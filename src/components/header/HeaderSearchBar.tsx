@@ -1,0 +1,263 @@
+import * as React from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Search, X, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useStoreConfig } from "@/providers/StoreProvider";
+import { categories } from "@/config/categories";
+
+/**
+ * HEADER SEARCH BAR — LightMart
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Prominent marketplace-style search bar supporting:
+ *   • Free-text product search
+ *   • Category-scoped search via dropdown
+ *   • Brand / SKU search (passed as query param — backend handles matching)
+ *   • Keyboard: Enter to search, Escape to clear, Tab-accessible dropdown
+ *
+ * On submit → navigates to /shop?q={query}&cat={categorySlug}
+ *
+ * Layout variants:
+ *   default  — full bar with category dropdown (desktop header)
+ *   compact  — no category dropdown (tablet / narrow spaces)
+ */
+
+const ALL_CATEGORIES_SLUG = "__all__";
+
+type SearchBarVariant = "default" | "compact";
+
+type HeaderSearchBarProps = {
+  variant?: SearchBarVariant;
+  className?: string;
+  /** Called after successful navigation (e.g. to close a mobile overlay) */
+  onSearch?: (query: string, categorySlug: string) => void;
+  autoFocus?: boolean;
+};
+
+export function HeaderSearchBar({
+  variant = "default",
+  className,
+  onSearch,
+  autoFocus = false,
+}: HeaderSearchBarProps) {
+  const { name } = useStoreConfig();
+  const navigate = useNavigate();
+
+  const [query, setQuery] = React.useState("");
+  const [categorySlug, setCategorySlug] = React.useState(ALL_CATEGORIES_SLUG);
+  const [catOpen, setCatOpen] = React.useState(false);
+
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const catMenuRef = React.useRef<HTMLDivElement>(null);
+
+  // Close category dropdown when clicking outside
+  React.useEffect(() => {
+    if (!catOpen) return;
+    function handleOutside(e: MouseEvent) {
+      if (!catMenuRef.current?.contains(e.target as Node)) {
+        setCatOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [catOpen]);
+
+  // Active category label
+  const activeCatLabel =
+    categorySlug === ALL_CATEGORIES_SLUG
+      ? "All"
+      : (categories.find((c) => c.slug === categorySlug)?.label ?? "All");
+
+  function handleSubmit(e?: React.FormEvent) {
+    e?.preventDefault();
+    const q = query.trim();
+    const cat = categorySlug === ALL_CATEGORIES_SLUG ? undefined : categorySlug;
+
+    // Navigate to /shop with typed search params matching the route schema
+    navigate({
+      to: "/shop",
+      search: {
+        ...(q   ? { q }   : {}),
+        ...(cat ? { cat } : {}),
+      },
+    });
+    onSearch?.(q, categorySlug);
+    setCatOpen(false);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter") handleSubmit();
+    if (e.key === "Escape") {
+      setQuery("");
+      inputRef.current?.blur();
+    }
+  }
+
+  function handleCatKey(e: React.KeyboardEvent, slug: string) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setCategorySlug(slug);
+      setCatOpen(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  const showCatDropdown = variant === "default";
+
+  return (
+    <form
+      role="search"
+      onSubmit={handleSubmit}
+      className={cn("flex w-full items-stretch", className)}
+      aria-label="Search products"
+    >
+      {/* ── Category scope dropdown (desktop only) ─────────────────────────── */}
+      {showCatDropdown && (
+        <div ref={catMenuRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setCatOpen((o) => !o)}
+            aria-haspopup="listbox"
+            aria-expanded={catOpen}
+            aria-label={`Search category: ${activeCatLabel}`}
+            className={cn(
+              "flex h-full items-center gap-1.5 rounded-l-xl border border-r-0 border-border",
+              "bg-secondary px-3 text-sm font-semibold text-foreground",
+              "hover:bg-accent transition-colors duration-150 whitespace-nowrap",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:z-10",
+              "min-w-[88px] max-w-[120px]",
+            )}
+          >
+            <span className="truncate">{activeCatLabel}</span>
+            <ChevronDown
+              className={cn(
+                "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+                catOpen && "rotate-180",
+              )}
+            />
+          </button>
+
+          {/* Dropdown list */}
+          {catOpen && (
+            <div
+              role="listbox"
+              aria-label="Select category"
+              className={cn(
+                "absolute left-0 top-full z-50 mt-1",
+                "w-52 rounded-xl border border-border bg-card",
+                "shadow-[var(--shadow-lg)] overflow-hidden",
+                "py-1",
+              )}
+            >
+              {/* All option */}
+              <button
+                role="option"
+                type="button"
+                aria-selected={categorySlug === ALL_CATEGORIES_SLUG}
+                onClick={() => { setCategorySlug(ALL_CATEGORIES_SLUG); setCatOpen(false); inputRef.current?.focus(); }}
+                onKeyDown={(e) => handleCatKey(e, ALL_CATEGORIES_SLUG)}
+                className={cn(
+                  "flex w-full items-center px-4 py-2.5 text-sm font-medium",
+                  "hover:bg-accent transition-colors text-left",
+                  categorySlug === ALL_CATEGORIES_SLUG
+                    ? "text-primary font-semibold bg-primary/5"
+                    : "text-foreground",
+                )}
+              >
+                All Categories
+              </button>
+
+              <div className="my-1 h-px bg-border" />
+
+              {/* Category list */}
+              <div className="max-h-72 overflow-y-auto">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.slug}
+                    role="option"
+                    type="button"
+                    aria-selected={categorySlug === cat.slug}
+                    onClick={() => { setCategorySlug(cat.slug); setCatOpen(false); inputRef.current?.focus(); }}
+                    onKeyDown={(e) => handleCatKey(e, cat.slug)}
+                    className={cn(
+                      "flex w-full items-center px-4 py-2.5 text-sm",
+                      "hover:bg-accent transition-colors text-left",
+                      categorySlug === cat.slug
+                        ? "text-primary font-semibold bg-primary/5"
+                        : "text-foreground font-medium",
+                    )}
+                  >
+                    {cat.highlight && (
+                      <span className="mr-2 size-1.5 rounded-full bg-off shrink-0" />
+                    )}
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Text input ─────────────────────────────────────────────────────── */}
+      <div className="relative flex min-w-0 flex-1">
+        <input
+          ref={inputRef}
+          type="search"
+          autoFocus={autoFocus}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={`Search products, brands, SKU…`}
+          aria-label={`Search in ${name}`}
+          autoComplete="off"
+          spellCheck={false}
+          className={cn(
+            "h-11 w-full border border-border bg-card",
+            "pl-4 pr-12 text-sm text-foreground",
+            "placeholder:text-muted-foreground",
+            "transition-all duration-150",
+            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset focus:border-primary/50",
+            // Shape: join with category btn on left, search btn on right
+            showCatDropdown
+              ? "rounded-none border-l-0"
+              : "rounded-l-xl border-r-0",
+          )}
+        />
+
+        {/* Clear button — appears when there is text */}
+        {query.length > 0 && (
+          <button
+            type="button"
+            onClick={() => { setQuery(""); inputRef.current?.focus(); }}
+            aria-label="Clear search"
+            tabIndex={-1}
+            className={cn(
+              "absolute right-3 top-1/2 -translate-y-1/2",
+              "grid size-5 place-items-center rounded-full",
+              "bg-muted text-muted-foreground",
+              "hover:bg-accent hover:text-foreground transition-colors",
+            )}
+          >
+            <X className="size-3" />
+          </button>
+        )}
+      </div>
+
+      {/* ── Search submit button ───────────────────────────────────────────── */}
+      <button
+        type="submit"
+        aria-label="Search"
+        className={cn(
+          "flex shrink-0 items-center justify-center",
+          "h-11 w-12 rounded-r-xl border border-border border-l-0",
+          "bg-primary text-primary-foreground",
+          "hover:bg-primary-hover active:scale-95",
+          "transition-all duration-150",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:z-10",
+        )}
+      >
+        <Search className="size-4.5" strokeWidth={2.5} />
+      </button>
+    </form>
+  );
+}
