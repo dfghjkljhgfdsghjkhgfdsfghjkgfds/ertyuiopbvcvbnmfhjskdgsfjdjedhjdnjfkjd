@@ -41,20 +41,20 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
         className={cn(
           "relative grid size-10 place-items-center rounded-lg",
           "text-muted-foreground transition-all duration-150",
-          "hover:bg-accent hover:text-foreground",
+          "hover:bg-accent hover:text-foreground active:scale-95",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           className,
         )}
       >
-        <ShoppingBag className="size-5" />
+        <ShoppingBag className="size-5.5" strokeWidth={2} />
         {!isEmpty && (
           <span
             aria-hidden="true"
             className={cn(
               "absolute -right-0.5 -top-0.5",
-              "flex h-4 min-w-4 items-center justify-center rounded-full",
+              "flex h-5 min-w-5 items-center justify-center rounded-full",
               "bg-primary text-primary-foreground",
-              "px-1 text-[9px] font-bold leading-none",
+              "px-1 text-[10px] font-bold leading-none shadow-sm",
             )}
           >
             {displayQty}

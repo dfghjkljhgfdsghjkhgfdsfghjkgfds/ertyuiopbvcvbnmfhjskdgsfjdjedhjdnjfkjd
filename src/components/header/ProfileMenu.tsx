@@ -68,7 +68,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
         aria-expanded={open}
         aria-label="Profile and account"
         className={cn(
-          "flex items-center gap-1.5 rounded-lg px-2.5 py-2",
+          "flex items-center gap-1.5 rounded-lg px-2.5 py-2 md:px-2.5 md:py-2",
           "text-sm font-semibold transition-all duration-150",
           open
             ? "bg-accent text-foreground"
@@ -78,13 +78,13 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
       >
         {/* Icon / avatar */}
         <span className={cn(
-          "grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
+          "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
           user
             ? "bg-primary text-primary-foreground"
             : "bg-secondary border border-border text-muted-foreground",
           open && !user && "bg-primary/10 text-primary border-primary/20",
         )}>
-          {initials ?? <User className="size-3.5" />}
+          {initials ?? <User className="size-4 md:size-3.5" />}
         </span>
 
         {/* Label */}
@@ -109,7 +109,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
           aria-label="Account menu"
           className={cn(
             "absolute right-0 top-full z-50 mt-2",
-            "w-56 rounded-xl border border-border bg-card",
+            "w-64 md:w-56 rounded-xl border border-border bg-card",
             "shadow-[var(--shadow-lg)] overflow-hidden py-1.5",
             "animate-in fade-in-0 zoom-in-95 duration-150",
           )}
@@ -136,9 +136,9 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                 disabled={logoutMutation.isPending}
                 onClick={() => logoutMutation.mutate()}
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-2.5",
+                  "flex w-full items-center gap-3 px-4 py-3 md:py-2.5",
                   "text-sm font-medium text-destructive",
-                  "hover:bg-destructive/10 transition-colors",
+                  "hover:bg-destructive/10 active:bg-destructive/15 transition-colors",
                   logoutMutation.isPending && "opacity-60 pointer-events-none",
                 )}
               >
@@ -153,7 +153,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
             /* ── Guest ── */
             <>
               <div className="px-4 pb-3 pt-2">
-                <p className="mb-2 text-xs text-muted-foreground">
+                <p className="mb-3 md:mb-2 text-xs text-muted-foreground">
                   Sign in to view your orders, wishlist and more.
                 </p>
                 <div className="flex gap-2">
@@ -162,8 +162,8 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                     search={{ tab: "login" }}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex-1 rounded-lg border border-primary py-1.5 text-center",
-                      "text-xs font-semibold text-primary hover:bg-primary/5 transition-colors",
+                      "flex-1 rounded-lg border border-primary py-2 md:py-1.5 text-center",
+                      "text-xs font-semibold text-primary hover:bg-primary/5 active:bg-primary/10 transition-colors",
                     )}
                   >
                     Sign in
@@ -173,8 +173,8 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                     search={{ tab: "register" }}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex-1 rounded-lg bg-primary py-1.5 text-center",
-                      "text-xs font-semibold text-primary-foreground hover:bg-primary-hover transition-colors",
+                      "flex-1 rounded-lg bg-primary py-2 md:py-1.5 text-center",
+                      "text-xs font-semibold text-primary-foreground hover:bg-primary-hover active:opacity-90 transition-all",
                     )}
                   >
                     Register
@@ -207,9 +207,9 @@ function MenuLink({
       role="menuitem"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 px-4 py-2.5",
+        "flex w-full items-center gap-3 px-4 py-3 md:py-2.5",
         "text-sm font-medium text-foreground",
-        "hover:bg-accent transition-colors duration-100",
+        "hover:bg-accent active:bg-accent/80 transition-colors duration-100",
       )}
     >
       <Icon className="size-4 shrink-0 text-muted-foreground" />

@@ -26,7 +26,7 @@ export function HeaderLogo({ compact = false, className }: HeaderLogoProps) {
       to="/"
       aria-label={`${name} — go to homepage`}
       className={cn(
-        "group flex shrink-0 items-center gap-2.5 outline-none",
+        "group flex shrink-0 items-center gap-2 md:gap-2.5 outline-none",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg",
         className,
       )}
@@ -39,9 +39,9 @@ export function HeaderLogo({ compact = false, className }: HeaderLogoProps) {
         width={40}
         height={40}
         className={cn(
-          "object-contain transition-opacity duration-150",
-          "group-hover:opacity-85",
-          compact ? "size-8" : "size-10",
+          "object-contain transition-all duration-150",
+          "group-hover:opacity-85 active:scale-95",
+          compact ? "size-8 md:size-8" : "size-9 md:size-10",
         )}
       />
 
@@ -51,7 +51,7 @@ export function HeaderLogo({ compact = false, className }: HeaderLogoProps) {
           className={cn(
             "select-none font-extrabold tracking-tight text-foreground",
             "transition-colors duration-150 group-hover:text-primary",
-            "text-xl leading-none",
+            "text-lg md:text-xl leading-none",
           )}
         >
           {name}

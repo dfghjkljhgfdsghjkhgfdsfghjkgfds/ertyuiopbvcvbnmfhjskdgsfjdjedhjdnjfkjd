@@ -247,7 +247,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
       </div>
 
       {/* Image column */}
-      <div className="relative overflow-hidden">
+      <div className="relative overflow-hidden hidden md:block">
         <img
           src={slide.image}
           alt={slide.imageAlt}
@@ -256,15 +256,10 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
           loading={idx === 0 ? "eager" : "lazy"}
           decoding="async"
           className={cn(
-            "h-56 md:h-full w-full object-cover",
+            "h-full w-full object-cover",
             "transition-transform duration-700",
           )}
         />
-        {/* Gradient overlay on mobile to blend with content */}
-        <div className={cn(
-          "absolute inset-0 md:hidden",
-          "bg-gradient-to-t from-black/40 to-transparent",
-        )} />
       </div>
     </div>
   );
