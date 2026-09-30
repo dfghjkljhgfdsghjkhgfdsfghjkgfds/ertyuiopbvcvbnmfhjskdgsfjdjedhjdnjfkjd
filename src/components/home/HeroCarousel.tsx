@@ -102,30 +102,30 @@ export function HeroCarousel() {
             onClick={() => go(current - 1)}
             aria-label="Previous slide"
             className={cn(
-              "absolute left-3 top-1/2 z-10 -translate-y-1/2",
-              "grid size-9 place-items-center rounded-full",
-              "bg-card/80 text-foreground backdrop-blur-sm",
-              "border border-border/50 shadow-[var(--shadow-sm)]",
-              "hover:bg-card transition-all duration-150",
+              "absolute left-2 md:left-3 top-1/2 z-10 -translate-y-1/2",
+              "grid size-10 md:size-9 place-items-center rounded-full",
+              "bg-card/90 text-foreground backdrop-blur-sm",
+              "border border-border/50 shadow-[var(--shadow-md)]",
+              "hover:bg-card active:scale-95 transition-all duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             )}
           >
-            <ChevronLeft className="size-4.5" />
+            <ChevronLeft className="size-5 md:size-4.5" />
           </button>
           <button
             type="button"
             onClick={() => go(current + 1)}
             aria-label="Next slide"
             className={cn(
-              "absolute right-3 top-1/2 z-10 -translate-y-1/2",
-              "grid size-9 place-items-center rounded-full",
-              "bg-card/80 text-foreground backdrop-blur-sm",
-              "border border-border/50 shadow-[var(--shadow-sm)]",
-              "hover:bg-card transition-all duration-150",
+              "absolute right-2 md:right-3 top-1/2 z-10 -translate-y-1/2",
+              "grid size-10 md:size-9 place-items-center rounded-full",
+              "bg-card/90 text-foreground backdrop-blur-sm",
+              "border border-border/50 shadow-[var(--shadow-md)]",
+              "hover:bg-card active:scale-95 transition-all duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             )}
           >
-            <ChevronRight className="size-4.5" />
+            <ChevronRight className="size-5 md:size-4.5" />
           </button>
         </>
       )}
@@ -135,7 +135,7 @@ export function HeroCarousel() {
         <div
           role="tablist"
           aria-label="Slide indicators"
-          className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5"
+          className="absolute bottom-4 md:bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2 md:gap-1.5"
         >
           {slides.map((slide, idx) => (
             <button
@@ -148,8 +148,8 @@ export function HeroCarousel() {
                 "rounded-full transition-all duration-300",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 idx === current
-                  ? "w-5 h-2 bg-primary-foreground opacity-90"
-                  : "size-2 bg-primary-foreground opacity-40 hover:opacity-60",
+                  ? "w-6 h-2.5 md:w-5 md:h-2 bg-primary-foreground opacity-90"
+                  : "size-2.5 md:size-2 bg-primary-foreground opacity-40 hover:opacity-60 active:opacity-70",
               )}
             />
           ))}
@@ -186,7 +186,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
       <div
         className={cn(
           "relative z-10 flex flex-col justify-center",
-          "px-6 py-8 md:px-10 md:py-12 lg:px-14 lg:py-16",
+          "px-5 py-10 md:px-10 md:py-12 lg:px-14 lg:py-16",
           slide.textColorClass,
         )}
       >
@@ -194,8 +194,8 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
         {slide.eyebrow && (
           <span
             className={cn(
-              "mb-3 inline-flex self-start items-center rounded-full px-3 py-1",
-              "text-xs font-bold uppercase tracking-widest",
+              "mb-2 md:mb-3 inline-flex self-start items-center rounded-full px-2.5 py-1 md:px-3 md:py-1",
+              "text-[10px] md:text-xs font-bold uppercase tracking-widest",
               slide.accentClass ?? "bg-white/15",
             )}
           >
@@ -204,7 +204,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
         )}
 
         {/* Headline — supports \n line break */}
-        <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl lg:text-5xl">
+        <h1 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight">
           {slide.heading.split("\n").map((line, i) => (
             <React.Fragment key={i}>
               {i > 0 && <br />}
@@ -214,19 +214,19 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
         </h1>
 
         {/* Subtext */}
-        <p className="mt-3 max-w-sm text-sm leading-relaxed opacity-90 md:text-base">
+        <p className="mt-2 md:mt-3 max-w-sm text-xs md:text-sm lg:text-base leading-relaxed opacity-90">
           {slide.subtext}
         </p>
 
         {/* CTA buttons */}
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-4 md:mt-6 flex flex-wrap gap-2 md:gap-3">
           <Link
             to={slide.ctaHref}
             className={cn(
-              "inline-flex items-center rounded-xl px-6 py-3",
-              "text-sm font-bold",
+              "inline-flex items-center rounded-lg md:rounded-xl px-4 py-2.5 md:px-6 md:py-3",
+              "text-xs md:text-sm font-bold",
               "bg-card text-foreground",
-              "hover:bg-card/90 transition-colors shadow-[var(--shadow-sm)]",
+              "hover:bg-card/90 active:scale-95 transition-all shadow-[var(--shadow-sm)]",
             )}
           >
             {slide.ctaLabel}
@@ -235,9 +235,9 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
             <Link
               to={slide.secondaryCta.href}
               className={cn(
-                "inline-flex items-center rounded-xl border px-6 py-3",
-                "text-sm font-semibold",
-                "border-current opacity-80 hover:opacity-100 transition-opacity",
+                "inline-flex items-center rounded-lg md:rounded-xl border px-4 py-2.5 md:px-6 md:py-3",
+                "text-xs md:text-sm font-semibold",
+                "border-current opacity-80 hover:opacity-100 active:opacity-90 transition-opacity",
               )}
             >
               {slide.secondaryCta.label}
@@ -256,14 +256,14 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
           loading={idx === 0 ? "eager" : "lazy"}
           decoding="async"
           className={cn(
-            "h-48 w-full object-cover md:h-full",
+            "h-56 md:h-full w-full object-cover",
             "transition-transform duration-700",
           )}
         />
         {/* Gradient overlay on mobile to blend with content */}
         <div className={cn(
           "absolute inset-0 md:hidden",
-          "bg-gradient-to-t from-black/30 to-transparent",
+          "bg-gradient-to-t from-black/40 to-transparent",
         )} />
       </div>
     </div>

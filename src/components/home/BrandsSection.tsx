@@ -94,7 +94,7 @@ function BrandCard({ brand }: { brand: Brand }) {
         width={90}
         height={40}
         loading="lazy"
-        className="h-9 w-auto max-w-[90px] object-contain grayscale group-hover:grayscale-0 transition-all duration-300"
+        className="h-9 w-auto max-w-[90px] object-contain transition-all duration-300"
       />
 
       {/* Name */}
