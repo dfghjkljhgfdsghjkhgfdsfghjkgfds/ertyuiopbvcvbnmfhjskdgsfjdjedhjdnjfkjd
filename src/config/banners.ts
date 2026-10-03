@@ -265,7 +265,6 @@ export const categorySpotlights: CategorySpotlight[] = [
   { categorySlug: "chandeliers",          productCount: 41  },
   { categorySlug: "table-lamps",          productCount: 68  },
   { categorySlug: "floor-lamps",          productCount: 35  },
-  { categorySlug: "led-lights",           productCount: 210 },
   { categorySlug: "smart-lights",         productCount: 57  },
   { categorySlug: "outdoor-lights",       productCount: 62  },
   { categorySlug: "decorative-lights",    productCount: 48  },

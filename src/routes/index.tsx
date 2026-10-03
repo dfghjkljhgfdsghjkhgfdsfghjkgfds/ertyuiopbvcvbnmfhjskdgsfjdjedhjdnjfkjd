@@ -69,20 +69,7 @@ function Index() {
         {/* 4. Promo / trust strip */}
         <PromoStrip className={SECTION_GAP} />
 
-        {/* 5. Popular categories */}
-        <section className={SECTION_GAP}>
-          <div className="mb-4">
-            <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
-              Shop by Category
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Browse our full range of lighting &amp; electrical products
-            </p>
-          </div>
-          <PopularCategories />
-        </section>
-
-        {/* 6. Deals of the Day */}
+        {/* 5. Deals of the Day */}
         {dealsSection && (
           <ProductSection
             config={dealsSection}
@@ -90,7 +77,7 @@ function Index() {
           />
         )}
 
-        {/* 7. Best Sellers */}
+        {/* 6. Best Sellers */}
         {bestSellersSection && (
           <ProductSection
             config={bestSellersSection}
@@ -98,10 +85,10 @@ function Index() {
           />
         )}
 
-        {/* 8. Popular Brands */}
+        {/* 7. Popular Brands */}
         <BrandsSection className={SECTION_GAP} />
 
-        {/* 9. New Arrivals */}
+        {/* 8. New Arrivals */}
         {newArrivalsSection && (
           <ProductSection
             config={newArrivalsSection}
@@ -109,7 +96,7 @@ function Index() {
           />
         )}
 
-        {/* 10. Top Rated */}
+        {/* 9. Top Rated */}
         {topRatedSection && (
           <ProductSection
             config={topRatedSection}
@@ -117,7 +104,7 @@ function Index() {
           />
         )}
 
-        {/* 11. Category spotlight — Ceiling Lights */}
+        {/* 10. Category spotlight — Ceiling Lights */}
         {ceilingSection && (
           <ProductSection
             config={ceilingSection}
