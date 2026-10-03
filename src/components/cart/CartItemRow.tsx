@@ -27,31 +27,29 @@ import type { CartItem } from "@/lib/cart";
  */
 
 type CartItemRowProps = {
-  item:    CartItem;
+  item: CartItem;
   compact?: boolean;
   className?: string;
 };
 
 export function CartItemRow({ item, compact = false, className }: CartItemRowProps) {
   const { removeItem, updateQty } = useCart();
-  const config  = useStoreConfig();
+  const config = useStoreConfig();
 
   const { product, variant, quantity } = item;
 
-  const image        = getPrimaryImage(product);
-  const effectivePrice   = variant?.price       ?? product.price;
-  const compareAtPrice   = variant?.compareAtPrice ?? product.compareAtPrice;
-  const lineTotal        = effectivePrice * quantity;
-  const discountPct      = variant
-    ? (compareAtPrice && compareAtPrice > effectivePrice
-        ? Math.round(((compareAtPrice - effectivePrice) / compareAtPrice) * 100)
-        : 0)
+  const image = getPrimaryImage(product);
+  const effectivePrice = variant?.price ?? product.price;
+  const compareAtPrice = variant?.compareAtPrice ?? product.compareAtPrice;
+  const lineTotal = effectivePrice * quantity;
+  const discountPct = variant
+    ? compareAtPrice && compareAtPrice > effectivePrice
+      ? Math.round(((compareAtPrice - effectivePrice) / compareAtPrice) * 100)
+      : 0
     : getDiscountPercent(product);
 
   // Stock for this specific line
-  const effectiveStock = product.trackInventory
-    ? (variant?.stockQty ?? product.stockQty)
-    : null;
+  const effectiveStock = product.trackInventory ? (variant?.stockQty ?? product.stockQty) : null;
   const isLowStock = effectiveStock !== null && effectiveStock > 0 && effectiveStock <= 5;
   const isOutOfStock = effectiveStock !== null && effectiveStock <= 0;
 
@@ -60,7 +58,7 @@ export function CartItemRow({ item, compact = false, className }: CartItemRowPro
     ? Object.entries(variant.attributes)
         .map(([slug, val]) => {
           const attr = product.attributes.find((a) => a.slug === slug);
-          const opt  = attr?.options.find((o) => o.value === val);
+          const opt = attr?.options.find((o) => o.value === val);
           return opt?.label ?? val;
         })
         .join(" · ")
@@ -118,8 +116,15 @@ export function CartItemRow({ item, compact = false, className }: CartItemRowPro
         {/* Stock warning */}
         {(isOutOfStock || isLowStock) && (
           <div className="flex items-center gap-1">
-            <AlertCircle className={cn("size-3 shrink-0", isOutOfStock ? "text-destructive" : "text-warning")} />
-            <span className={cn("text-[11px] font-semibold", isOutOfStock ? "text-destructive" : "text-warning")}>
+            <AlertCircle
+              className={cn("size-3 shrink-0", isOutOfStock ? "text-destructive" : "text-warning")}
+            />
+            <span
+              className={cn(
+                "text-[11px] font-semibold",
+                isOutOfStock ? "text-destructive" : "text-warning",
+              )}
+            >
               {isOutOfStock ? "Out of stock" : `Only ${effectiveStock} left`}
             </span>
           </div>

@@ -31,7 +31,9 @@ export function CartDrawer() {
   React.useEffect(() => {
     if (!isOpen) return;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [isOpen]);
 
   // ── Escape key ────────────────────────────────────────────────────────────
@@ -158,10 +160,7 @@ export function CartDrawer() {
 
             {/* ── Summary footer ──────────────────────────────────────── */}
             <div className="shrink-0 border-t border-border bg-background p-4">
-              <CartSummary
-                variant="drawer"
-                onCheckout={closeCart}
-              />
+              <CartSummary variant="drawer" onCheckout={closeCart} />
             </div>
           </>
         )}

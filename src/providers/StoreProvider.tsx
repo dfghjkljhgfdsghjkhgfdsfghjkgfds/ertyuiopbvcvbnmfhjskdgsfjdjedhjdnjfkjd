@@ -51,9 +51,7 @@ export function StoreProvider({ children, config = storeConfig }: StoreProviderP
   return (
     <StoreConfigCtx.Provider value={config}>
       <CartProvider>
-        <WishlistProvider>
-          {children}
-        </WishlistProvider>
+        <WishlistProvider>{children}</WishlistProvider>
       </CartProvider>
     </StoreConfigCtx.Provider>
   );

@@ -125,9 +125,7 @@ export function SearchInput({
               d="M3 5a1 1 0 000 2h14a1 1 0 100-2H3zm3 5a1 1 0 000 2h8a1 1 0 100-2H6zm2 5a1 1 0 000 2h4a1 1 0 100-2H8z"
             />
           </svg>
-          {filtersActive && (
-            <span className="sr-only">Filters active</span>
-          )}
+          {filtersActive && <span className="sr-only">Filters active</span>}
         </button>
       )}
     </div>

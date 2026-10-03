@@ -4,11 +4,7 @@ import { SlidersHorizontal, ArrowUpDown, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FilterOptions } from "@/lib/listing";
 import type { ListingSearch, SortKey } from "@/lib/listingSchema";
-import {
-  SORT_KEYS,
-  SORT_LABELS,
-  countActiveFilters,
-} from "@/lib/listingSchema";
+import { SORT_KEYS, SORT_LABELS, countActiveFilters } from "@/lib/listingSchema";
 import { FilterSidebar } from "@/components/shop/FilterSidebar";
 
 /**
@@ -29,14 +25,9 @@ type MobileFilterBarProps = {
   className?: string;
 };
 
-export function MobileFilterBar({
-  search,
-  options,
-  totalCount,
-  className,
-}: MobileFilterBarProps) {
+export function MobileFilterBar({ search, options, totalCount, className }: MobileFilterBarProps) {
   const [filterOpen, setFilterOpen] = React.useState(false);
-  const [sortOpen,   setSortOpen]   = React.useState(false);
+  const [sortOpen, setSortOpen] = React.useState(false);
   const navigate = useNavigate();
   const activeCount = countActiveFilters(search);
   const currentSort = search.sort ?? "relevance";
@@ -60,7 +51,10 @@ export function MobileFilterBar({
         <div className="relative flex-1">
           <button
             type="button"
-            onClick={() => { setSortOpen((o) => !o); setFilterOpen(false); }}
+            onClick={() => {
+              setSortOpen((o) => !o);
+              setFilterOpen(false);
+            }}
             className={cn(
               "flex w-full items-center justify-between gap-2 rounded-lg border border-border",
               "bg-card px-3 py-2 text-sm font-semibold text-foreground",
@@ -111,7 +105,10 @@ export function MobileFilterBar({
         {/* Filter button */}
         <button
           type="button"
-          onClick={() => { setFilterOpen(true); setSortOpen(false); }}
+          onClick={() => {
+            setFilterOpen(true);
+            setSortOpen(false);
+          }}
           aria-label={`Filters${activeCount > 0 ? `, ${activeCount} active` : ""}`}
           className={cn(
             "relative flex items-center gap-1.5 rounded-lg border px-3 py-2",
@@ -143,11 +140,7 @@ export function MobileFilterBar({
 
       {/* Close sort popover on outside click */}
       {sortOpen && (
-        <div
-          className="fixed inset-0 z-40"
-          aria-hidden="true"
-          onClick={() => setSortOpen(false)}
-        />
+        <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setSortOpen(false)} />
       )}
     </>
   );
@@ -162,12 +155,7 @@ type MobileFilterDrawerProps = {
   onClose: () => void;
 };
 
-function MobileFilterDrawer({
-  search,
-  options,
-  totalCount,
-  onClose,
-}: MobileFilterDrawerProps) {
+function MobileFilterDrawer({ search, options, totalCount, onClose }: MobileFilterDrawerProps) {
   // Close on Escape
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {

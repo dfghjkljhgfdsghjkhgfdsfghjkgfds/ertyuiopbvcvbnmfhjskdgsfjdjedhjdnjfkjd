@@ -259,16 +259,16 @@ export type CategorySpotlight = {
 };
 
 export const categorySpotlights: CategorySpotlight[] = [
-  { categorySlug: "ceiling-lights",       productCount: 124 },
-  { categorySlug: "pendant-lights",       productCount: 86  },
-  { categorySlug: "wall-lights",          productCount: 73  },
-  { categorySlug: "chandeliers",          productCount: 41  },
-  { categorySlug: "table-lamps",          productCount: 68  },
-  { categorySlug: "floor-lamps",          productCount: 35  },
-  { categorySlug: "led-lights",           productCount: 210 },
-  { categorySlug: "smart-lights",         productCount: 57  },
-  { categorySlug: "outdoor-lights",       productCount: 62  },
-  { categorySlug: "decorative-lights",    productCount: 48  },
-  { categorySlug: "fans",                 productCount: 93  },
+  { categorySlug: "ceiling-lights", productCount: 124 },
+  { categorySlug: "pendant-lights", productCount: 86 },
+  { categorySlug: "wall-lights", productCount: 73 },
+  { categorySlug: "chandeliers", productCount: 41 },
+  { categorySlug: "table-lamps", productCount: 68 },
+  { categorySlug: "floor-lamps", productCount: 35 },
+  { categorySlug: "led-lights", productCount: 210 },
+  { categorySlug: "smart-lights", productCount: 57 },
+  { categorySlug: "outdoor-lights", productCount: 62 },
+  { categorySlug: "decorative-lights", productCount: 48 },
+  { categorySlug: "fans", productCount: 93 },
   { categorySlug: "electrical-accessories", productCount: 145 },
 ];

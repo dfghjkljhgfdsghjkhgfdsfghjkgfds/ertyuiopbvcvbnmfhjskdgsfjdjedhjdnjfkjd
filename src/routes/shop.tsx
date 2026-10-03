@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ProductListingLayout } from "@/components/shop/ProductListingLayout";
-import { getPublishedProducts }  from "@/lib/products";
+import { getPublishedProducts } from "@/lib/products";
 import { filterProducts, sortProducts, paginateProducts, deriveFilterOptions } from "@/lib/listing";
 import { listingSearchSchema, PRODUCTS_PER_PAGE } from "@/lib/listingSchema";
 import { getCategoryBySlug } from "@/config/categories";
@@ -54,8 +54,8 @@ export const Route = createFileRoute("/shop")({
     return {
       meta: [
         { title },
-        { name: "description",        content: description },
-        { property: "og:title",       content: title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
         { property: "og:description", content: description },
       ],
     };
@@ -83,10 +83,10 @@ function ShopPage() {
   //      (so counts reflect what's available in the current category/brand,
   //       not the currently active filters — prevents "impossible" combos)
   const contextProducts = filterProducts(allProducts, {
-    cat:   search.cat,
-    sub:   undefined,    // show all subcategory options
+    cat: search.cat,
+    sub: undefined, // show all subcategory options
     brand: search.brand,
-    q:     search.q,
+    q: search.q,
   });
   const options = deriveFilterOptions(contextProducts);
 
@@ -97,7 +97,7 @@ function ShopPage() {
   if (search.cat) {
     const cat = getCategoryBySlug(search.cat);
     if (cat) {
-      title    = cat.label;
+      title = cat.label;
       subtitle = search.sub
         ? cat.subcategories.find((s) => s.slug === search.sub)?.label
         : `${cat.subcategories.length} subcategories`;
@@ -105,11 +105,11 @@ function ShopPage() {
   } else if (search.brand) {
     const brand = getBrandById(search.brand);
     if (brand) {
-      title    = brand.name;
+      title = brand.name;
       subtitle = brand.tagline ?? undefined;
     }
   } else if (search.q) {
-    title    = `Results for "${search.q}"`;
+    title = `Results for "${search.q}"`;
     subtitle = `${result.totalCount} product${result.totalCount !== 1 ? "s" : ""} found`;
   }
 

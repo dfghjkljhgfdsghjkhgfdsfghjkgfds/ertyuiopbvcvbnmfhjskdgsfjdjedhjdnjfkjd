@@ -44,15 +44,15 @@ export type ThemeConfig = {
    */
   radius: {
     /** Hairline — tags, micro chips */
-    xs:   string;
+    xs: string;
     /** Inputs, small buttons */
-    sm:   string;
+    sm: string;
     /** Default interactive elements */
-    md:   string;
+    md: string;
     /** Cards, panels, modals */
-    lg:   string;
+    lg: string;
     /** Large cards, hero banners */
-    xl:   string;
+    xl: string;
     /** Section containers */
     "2xl": string;
     /** Full pill */
@@ -75,29 +75,29 @@ export type ThemeConfig = {
    */
   colors: {
     /** Main CTA colour — buttons, active states, links */
-    primary:     string;
+    primary: string;
     /** Subtle tinted surface */
-    secondary:   string;
+    secondary: string;
     /** Page background */
-    background:  string;
+    background: string;
     /** Card / panel surface */
-    card:        string;
+    card: string;
     /** Default text */
-    foreground:  string;
+    foreground: string;
     /** Subdued text — labels, placeholders */
-    muted:       string;
+    muted: string;
     /** Current selling price */
-    price:       string;
+    price: string;
     /** Strikethrough compare-at price */
-    compare:     string;
+    compare: string;
     /** Star rating fill */
-    star:        string;
+    star: string;
     /** Wishlist heart */
-    heart:       string;
+    heart: string;
     /** In-stock / confirmation */
-    success:     string;
+    success: string;
     /** Low-stock / caution */
-    warning:     string;
+    warning: string;
     /** Error / delete */
     destructive: string;
   };
@@ -108,9 +108,9 @@ export type ThemeConfig = {
    */
   badgeTones: {
     sale: { bg: string; text: string };
-    new:  { bg: string; text: string };
-    hot:  { bg: string; text: string };
-    off:  { bg: string; text: string };
+    new: { bg: string; text: string };
+    hot: { bg: string; text: string };
+    off: { bg: string; text: string };
   };
 
   /**
@@ -119,10 +119,10 @@ export type ThemeConfig = {
    */
   shadows: {
     card: string;
-    nav:  string;
-    sm:   string;
-    md:   string;
-    lg:   string;
+    nav: string;
+    sm: string;
+    md: string;
+    lg: string;
   };
 };
 
@@ -130,18 +130,18 @@ export type ThemeConfig = {
 
 export const themeConfig: ThemeConfig = {
   brand: {
-    hue:    255, // indigo-violet — trustworthy, electrical/tech
+    hue: 255, // indigo-violet — trustworthy, electrical/tech
     chroma: 0.22,
   },
 
   radius: {
-    xs:    "2px",
-    sm:    "4px",
-    md:    "6px",
-    lg:    "8px",
-    xl:    "12px",
+    xs: "2px",
+    sm: "4px",
+    md: "6px",
+    lg: "8px",
+    xl: "12px",
     "2xl": "16px",
-    full:  "9999px",
+    full: "9999px",
   },
 
   fonts: {
@@ -150,34 +150,34 @@ export const themeConfig: ThemeConfig = {
   },
 
   colors: {
-    primary:     "primary",
-    secondary:   "secondary",
-    background:  "background",
-    card:        "card",
-    foreground:  "foreground",
-    muted:       "muted",
-    price:       "price",
-    compare:     "compare",
-    star:        "star",
-    heart:       "heart",
-    success:     "success",
-    warning:     "warning",
+    primary: "primary",
+    secondary: "secondary",
+    background: "background",
+    card: "card",
+    foreground: "foreground",
+    muted: "muted",
+    price: "price",
+    compare: "compare",
+    star: "star",
+    heart: "heart",
+    success: "success",
+    warning: "warning",
     destructive: "destructive",
   },
 
   badgeTones: {
-    sale: { bg: "bg-sale",  text: "text-sale-foreground" },
-    new:  { bg: "bg-new",   text: "text-new-foreground"  },
-    hot:  { bg: "bg-hot",   text: "text-hot-foreground"  },
-    off:  { bg: "bg-off",   text: "text-off-foreground"  },
+    sale: { bg: "bg-sale", text: "text-sale-foreground" },
+    new: { bg: "bg-new", text: "text-new-foreground" },
+    hot: { bg: "bg-hot", text: "text-hot-foreground" },
+    off: { bg: "bg-off", text: "text-off-foreground" },
   },
 
   shadows: {
     card: "shadow-card",
-    nav:  "shadow-nav",
-    sm:   "shadow-sm",
-    md:   "shadow-md",
-    lg:   "shadow-lg",
+    nav: "shadow-nav",
+    sm: "shadow-sm",
+    md: "shadow-md",
+    lg: "shadow-lg",
   },
 };
 

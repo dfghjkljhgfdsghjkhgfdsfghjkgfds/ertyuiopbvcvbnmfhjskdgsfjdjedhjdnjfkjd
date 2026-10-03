@@ -17,8 +17,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import {
-  ChevronRight, User, MapPin, CreditCard, Bell, Globe, LogOut,
-  Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ChevronLeft, X,
+  ChevronRight,
+  User,
+  MapPin,
+  CreditCard,
+  Bell,
+  Globe,
+  LogOut,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  ChevronLeft,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shop/PageHeader";
@@ -39,7 +51,7 @@ export const Route = createFileRoute("/settings")({
     const session = await getSession();
     if (!session.user) {
       throw redirect({
-        to:     "/auth",
+        to: "/auth",
         search: { redirect: location.href, tab: "login" },
       });
     }
@@ -50,29 +62,32 @@ export const Route = createFileRoute("/settings")({
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
 const profileSchema = z.object({
-  name:  z.string().min(2, "Name must be at least 2 characters"),
+  name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Enter a valid email address"),
 });
 
-const passwordSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword:     z
-    .string()
-    .min(8, "Must be at least 8 characters")
-    .regex(/[A-Z]/, "Must include an uppercase letter")
-    .regex(/[0-9]/, "Must include a number"),
-  confirmPassword: z.string(),
-}).refine((d) => d.newPassword === d.confirmPassword, {
-  message: "Passwords do not match",
-  path:    ["confirmPassword"],
-});
+const passwordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: z
+      .string()
+      .min(8, "Must be at least 8 characters")
+      .regex(/[A-Z]/, "Must include an uppercase letter")
+      .regex(/[0-9]/, "Must include a number"),
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
-type ProfileValues  = z.infer<typeof profileSchema>;
+type ProfileValues = z.infer<typeof profileSchema>;
 type PasswordValues = z.infer<typeof passwordSchema>;
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-type Panel = "profile" | "password" | "addresses" | "payments" | "notifications" | "language" | null;
+type Panel =
+  "profile" | "password" | "addresses" | "payments" | "notifications" | "language" | null;
 
 function SettingsPage() {
   const { user, setUser, logout } = useAuth();
@@ -94,15 +109,15 @@ function SettingsPage() {
     {
       title: "Account",
       items: [
-        { icon: User,       label: "Profile information", panel: "profile"  as Panel },
-        { icon: MapPin,     label: "Delivery addresses",  panel: "addresses" as Panel },
-        { icon: CreditCard, label: "Payment methods",     panel: "payments"  as Panel },
+        { icon: User, label: "Profile information", panel: "profile" as Panel },
+        { icon: MapPin, label: "Delivery addresses", panel: "addresses" as Panel },
+        { icon: CreditCard, label: "Payment methods", panel: "payments" as Panel },
       ],
     },
     {
       title: "Preferences",
       items: [
-        { icon: Bell,  label: "Notifications",  panel: "notifications" as Panel },
+        { icon: Bell, label: "Notifications", panel: "notifications" as Panel },
         { icon: Globe, label: "Language & region", panel: "language" as Panel },
       ],
     },
@@ -163,7 +178,9 @@ function SettingsPage() {
                 className="flex w-full items-center gap-3 border-b border-border px-4 py-4 hover:bg-accent transition-colors"
               >
                 <User className="size-5 shrink-0 text-primary" />
-                <span className="min-w-0 flex-1 truncate text-left font-semibold">Change password</span>
+                <span className="min-w-0 flex-1 truncate text-left font-semibold">
+                  Change password
+                </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
@@ -173,10 +190,11 @@ function SettingsPage() {
                 disabled={logoutMutation.isPending}
                 className="flex w-full items-center gap-3 px-4 py-4 hover:bg-destructive/8 transition-colors"
               >
-                {logoutMutation.isPending
-                  ? <Loader2 className="size-5 shrink-0 animate-spin text-destructive" />
-                  : <LogOut className="size-5 shrink-0 text-destructive" />
-                }
+                {logoutMutation.isPending ? (
+                  <Loader2 className="size-5 shrink-0 animate-spin text-destructive" />
+                ) : (
+                  <LogOut className="size-5 shrink-0 text-destructive" />
+                )}
                 <span className="min-w-0 flex-1 truncate text-left font-semibold text-destructive">
                   {logoutMutation.isPending ? "Signing out…" : "Log out"}
                 </span>
@@ -189,7 +207,13 @@ function SettingsPage() {
       {/* Slide-over panels */}
       {activePanel === "profile" && (
         <SlidePanel title="Profile Information" onClose={() => setActivePanel(null)}>
-          <ProfilePanel user={user} onSaved={(u) => { setUser(u); setActivePanel(null); }} />
+          <ProfilePanel
+            user={user}
+            onSaved={(u) => {
+              setUser(u);
+              setActivePanel(null);
+            }}
+          />
         </SlidePanel>
       )}
       {activePanel === "password" && (
@@ -197,14 +221,22 @@ function SettingsPage() {
           <PasswordPanel onSaved={() => setActivePanel(null)} />
         </SlidePanel>
       )}
-      {(activePanel === "addresses" || activePanel === "payments" ||
-        activePanel === "notifications" || activePanel === "language") && (
-        <SlidePanel title={
-          activePanel === "addresses"     ? "Delivery Addresses"  :
-          activePanel === "payments"      ? "Payment Methods"     :
-          activePanel === "notifications" ? "Notifications"       :
-          "Language & Region"
-        } onClose={() => setActivePanel(null)}>
+      {(activePanel === "addresses" ||
+        activePanel === "payments" ||
+        activePanel === "notifications" ||
+        activePanel === "language") && (
+        <SlidePanel
+          title={
+            activePanel === "addresses"
+              ? "Delivery Addresses"
+              : activePanel === "payments"
+                ? "Payment Methods"
+                : activePanel === "notifications"
+                  ? "Notifications"
+                  : "Language & Region"
+          }
+          onClose={() => setActivePanel(null)}
+        >
           <ComingSoonPanel />
         </SlidePanel>
       )}
@@ -214,7 +246,13 @@ function SettingsPage() {
 
 // ─── Profile panel ────────────────────────────────────────────────────────────
 
-function ProfilePanel({ user, onSaved }: { user: import("@/lib/auth").PublicUser; onSaved: (u: import("@/lib/auth").PublicUser) => void }) {
+function ProfilePanel({
+  user,
+  onSaved,
+}: {
+  user: import("@/lib/auth").PublicUser;
+  onSaved: (u: import("@/lib/auth").PublicUser) => void;
+}) {
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: { name: user.name, email: user.email },
@@ -295,7 +333,10 @@ function PasswordPanel({ onSaved }: { onSaved: () => void }) {
             type={showCur ? "text" : "password"}
             {...form.register("currentPassword")}
             disabled={mutation.isPending}
-            className={cn(fieldClass(!!form.formState.errors.currentPassword, mutation.isPending), "pr-10")}
+            className={cn(
+              fieldClass(!!form.formState.errors.currentPassword, mutation.isPending),
+              "pr-10",
+            )}
           />
           <EyeToggle show={showCur} onToggle={() => setShowCur((s) => !s)} />
         </div>
@@ -307,14 +348,20 @@ function PasswordPanel({ onSaved }: { onSaved: () => void }) {
             type={showNew ? "text" : "password"}
             {...form.register("newPassword")}
             disabled={mutation.isPending}
-            className={cn(fieldClass(!!form.formState.errors.newPassword, mutation.isPending), "pr-10")}
+            className={cn(
+              fieldClass(!!form.formState.errors.newPassword, mutation.isPending),
+              "pr-10",
+            )}
           />
           <EyeToggle show={showNew} onToggle={() => setShowNew((s) => !s)} />
         </div>
         <PasswordHints password={form.watch("newPassword")} />
       </PanelField>
 
-      <PanelField label="Confirm new password" error={form.formState.errors.confirmPassword?.message}>
+      <PanelField
+        label="Confirm new password"
+        error={form.formState.errors.confirmPassword?.message}
+      >
         <input
           type="password"
           {...form.register("confirmPassword")}
@@ -344,7 +391,15 @@ function ComingSoonPanel() {
 
 // ─── Shared components ────────────────────────────────────────────────────────
 
-function SlidePanel({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function SlidePanel({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <>
       {/* Backdrop */}
@@ -371,22 +426,29 @@ function SlidePanel({ title, onClose, children }: { title: string; onClose: () =
             <X className="size-4" />
           </button>
         </div>
-        <div className="overflow-y-auto h-[calc(100%-61px)] px-5 py-6">
-          {children}
-        </div>
+        <div className="overflow-y-auto h-[calc(100%-61px)] px-5 py-6">{children}</div>
       </div>
     </>
   );
 }
 
-function PanelField({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+function PanelField({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string | undefined;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-sm font-semibold text-foreground">{label}</label>
       {children}
       {error && (
         <p className="flex items-center gap-1 text-xs text-destructive">
-          <AlertCircle className="size-3 shrink-0" />{error}
+          <AlertCircle className="size-3 shrink-0" />
+          {error}
         </p>
       )}
     </div>
@@ -415,7 +477,14 @@ function SaveButton({ loading, label = "Save Changes" }: { loading: boolean; lab
         loading && "opacity-70 pointer-events-none",
       )}
     >
-      {loading ? <><Loader2 className="size-4 animate-spin" />{label.includes("Update") ? "Updating…" : "Saving…"}</> : label}
+      {loading ? (
+        <>
+          <Loader2 className="size-4 animate-spin" />
+          {label.includes("Update") ? "Updating…" : "Saving…"}
+        </>
+      ) : (
+        label
+      )}
     </button>
   );
 }
@@ -431,8 +500,12 @@ function ErrorBanner({ message }: { message: string }) {
 
 function EyeToggle({ show, onToggle }: { show: boolean; onToggle: () => void }) {
   return (
-    <button type="button" tabIndex={-1} onClick={onToggle}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+    <button
+      type="button"
+      tabIndex={-1}
+      onClick={onToggle}
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+    >
       {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
     </button>
   );
@@ -441,15 +514,23 @@ function EyeToggle({ show, onToggle }: { show: boolean; onToggle: () => void }) 
 function PasswordHints({ password }: { password: string }) {
   const checks = [
     { label: "At least 8 characters", ok: password.length >= 8 },
-    { label: "One uppercase letter",  ok: /[A-Z]/.test(password) },
-    { label: "One number",            ok: /[0-9]/.test(password) },
+    { label: "One uppercase letter", ok: /[A-Z]/.test(password) },
+    { label: "One number", ok: /[0-9]/.test(password) },
   ];
   if (!password) return null;
   return (
     <ul className="mt-1.5 space-y-1">
       {checks.map((c) => (
-        <li key={c.label} className={cn("flex items-center gap-1.5 text-xs", c.ok ? "text-success" : "text-muted-foreground")}>
-          <CheckCircle2 className={cn("size-3 shrink-0", c.ok ? "text-success" : "text-muted-foreground/40")} />
+        <li
+          key={c.label}
+          className={cn(
+            "flex items-center gap-1.5 text-xs",
+            c.ok ? "text-success" : "text-muted-foreground",
+          )}
+        >
+          <CheckCircle2
+            className={cn("size-3 shrink-0", c.ok ? "text-success" : "text-muted-foreground/40")}
+          />
           {c.label}
         </li>
       ))}

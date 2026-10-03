@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1790757465779,
+      "tag": "0000_tense_aqueduct",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1790757466000,
+      "tag": "0001_admin_roles_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790757467000,
+      "tag": "0002_catalog_seo_fields",
+      "breakpoints": true
+    }
+  ]
+}

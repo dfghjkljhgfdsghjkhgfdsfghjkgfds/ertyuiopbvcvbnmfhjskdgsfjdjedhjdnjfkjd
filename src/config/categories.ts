@@ -75,25 +75,25 @@ export type Category = {
  * CategoryNavigation.tsx. TypeScript will error if an unmapped key is used.
  */
 export type CategoryIconKey =
-  | "lightbulb"         // LED bulbs
-  | "lamp"              // floor lamps
-  | "lamp-ceiling"      // ceiling lights, downlights, panels
-  | "lamp-desk"         // pendant lights, table lamps
-  | "lamp-wall-up"      // wall lights
-  | "lamp-floor"        // floor lamps (alias)
-  | "zap"               // electrical power
-  | "sun"               // outdoor / solar / garden / street
-  | "battery"           // batteries
-  | "fan"               // fans
-  | "cable"             // wiring / cable
-  | "plug"              // electrical accessories / sockets
-  | "shield"            // MCB, protection
-  | "wrench"            // tools
-  | "sparkles"          // chandeliers
-  | "wifi"              // smart lights
-  | "flashlight"        // outdoor / security lights
-  | "party-popper"      // decorative lights
-  | "tag";              // clearance
+  | "lightbulb" // LED bulbs
+  | "lamp" // floor lamps
+  | "lamp-ceiling" // ceiling lights, downlights, panels
+  | "lamp-desk" // pendant lights, table lamps
+  | "lamp-wall-up" // wall lights
+  | "lamp-floor" // floor lamps (alias)
+  | "zap" // electrical power
+  | "sun" // outdoor / solar / garden / street
+  | "battery" // batteries
+  | "fan" // fans
+  | "cable" // wiring / cable
+  | "plug" // electrical accessories / sockets
+  | "shield" // MCB, protection
+  | "wrench" // tools
+  | "sparkles" // chandeliers
+  | "wifi" // smart lights
+  | "flashlight" // outdoor / security lights
+  | "party-popper" // decorative lights
+  | "tag"; // clearance
 
 // ─── Category Data ────────────────────────────────────────────────────────────
 
@@ -105,287 +105,286 @@ export type CategoryIconKey =
  * then clearance (99).
  */
 export const categories: Category[] = [
-
   // ── 1. Ceiling Lights ──────────────────────────────────────────────────────
   {
-    slug:     "ceiling-lights",
-    label:    "Ceiling Lights",
-    icon:     "lamp-ceiling",
+    slug: "ceiling-lights",
+    label: "Ceiling Lights",
+    icon: "lamp-ceiling",
     navOrder: 1,
     subcategories: [
-      { slug: "flush-mount",     label: "Flush Mount Lights" },
-      { slug: "semi-flush",      label: "Semi-Flush Lights"  },
-      { slug: "recessed-lights", label: "Recessed Lights"    },
-      { slug: "ceiling-panels",  label: "Ceiling Panel Lights"},
-      { slug: "oyster-lights",   label: "Oyster Lights"      },
+      { slug: "flush-mount", label: "Flush Mount Lights" },
+      { slug: "semi-flush", label: "Semi-Flush Lights" },
+      { slug: "recessed-lights", label: "Recessed Lights" },
+      { slug: "ceiling-panels", label: "Ceiling Panel Lights" },
+      { slug: "oyster-lights", label: "Oyster Lights" },
     ],
   },
 
   // ── 2. Pendant Lights ──────────────────────────────────────────────────────
   {
-    slug:     "pendant-lights",
-    label:    "Pendant Lights",
-    icon:     "lamp-desk",
+    slug: "pendant-lights",
+    label: "Pendant Lights",
+    icon: "lamp-desk",
     navOrder: 2,
     subcategories: [
-      { slug: "single-pendant",   label: "Single Pendant"     },
-      { slug: "cluster-pendant",  label: "Cluster Pendant"    },
-      { slug: "linear-pendant",   label: "Linear Pendant"     },
-      { slug: "mini-pendant",     label: "Mini Pendant"       },
+      { slug: "single-pendant", label: "Single Pendant" },
+      { slug: "cluster-pendant", label: "Cluster Pendant" },
+      { slug: "linear-pendant", label: "Linear Pendant" },
+      { slug: "mini-pendant", label: "Mini Pendant" },
       { slug: "industrial-pendant", label: "Industrial Style" },
     ],
   },
 
   // ── 3. Wall Lights ─────────────────────────────────────────────────────────
   {
-    slug:     "wall-lights",
-    label:    "Wall Lights",
-    icon:     "lamp-wall-up",
+    slug: "wall-lights",
+    label: "Wall Lights",
+    icon: "lamp-wall-up",
     navOrder: 3,
     subcategories: [
-      { slug: "wall-sconces",     label: "Wall Sconces"       },
-      { slug: "picture-lights",   label: "Picture Lights"     },
-      { slug: "wall-lanterns",    label: "Wall Lanterns"      },
-      { slug: "bedside-wall",     label: "Bedside Wall Lights"},
-      { slug: "bathroom-wall",    label: "Bathroom Lights"    },
+      { slug: "wall-sconces", label: "Wall Sconces" },
+      { slug: "picture-lights", label: "Picture Lights" },
+      { slug: "wall-lanterns", label: "Wall Lanterns" },
+      { slug: "bedside-wall", label: "Bedside Wall Lights" },
+      { slug: "bathroom-wall", label: "Bathroom Lights" },
     ],
   },
 
   // ── 4. Table Lamps ─────────────────────────────────────────────────────────
   {
-    slug:     "table-lamps",
-    label:    "Table Lamps",
-    icon:     "lamp-desk",
+    slug: "table-lamps",
+    label: "Table Lamps",
+    icon: "lamp-desk",
     navOrder: 4,
     subcategories: [
-      { slug: "bedside-lamps",    label: "Bedside Lamps"      },
-      { slug: "desk-lamps",       label: "Desk Lamps"         },
-      { slug: "study-lamps",      label: "Study Lamps"        },
-      { slug: "touch-lamps",      label: "Touch Lamps"        },
-      { slug: "usb-desk-lamps",   label: "USB Desk Lamps"     },
+      { slug: "bedside-lamps", label: "Bedside Lamps" },
+      { slug: "desk-lamps", label: "Desk Lamps" },
+      { slug: "study-lamps", label: "Study Lamps" },
+      { slug: "touch-lamps", label: "Touch Lamps" },
+      { slug: "usb-desk-lamps", label: "USB Desk Lamps" },
     ],
   },
 
   // ── 5. Floor Lamps ─────────────────────────────────────────────────────────
   {
-    slug:     "floor-lamps",
-    label:    "Floor Lamps",
-    icon:     "lamp-floor",
+    slug: "floor-lamps",
+    label: "Floor Lamps",
+    icon: "lamp-floor",
     navOrder: 5,
     subcategories: [
-      { slug: "arc-floor-lamps",      label: "Arc Floor Lamps"     },
-      { slug: "torchiere-lamps",      label: "Torchiere Lamps"     },
-      { slug: "tripod-floor-lamps",   label: "Tripod Floor Lamps"  },
-      { slug: "reading-floor-lamps",  label: "Reading Floor Lamps" },
-      { slug: "tree-floor-lamps",     label: "Tree Floor Lamps"    },
+      { slug: "arc-floor-lamps", label: "Arc Floor Lamps" },
+      { slug: "torchiere-lamps", label: "Torchiere Lamps" },
+      { slug: "tripod-floor-lamps", label: "Tripod Floor Lamps" },
+      { slug: "reading-floor-lamps", label: "Reading Floor Lamps" },
+      { slug: "tree-floor-lamps", label: "Tree Floor Lamps" },
     ],
   },
 
   // ── 6. Chandeliers ─────────────────────────────────────────────────────────
   {
-    slug:     "chandeliers",
-    label:    "Chandeliers",
-    icon:     "sparkles",
+    slug: "chandeliers",
+    label: "Chandeliers",
+    icon: "sparkles",
     navOrder: 6,
     subcategories: [
-      { slug: "crystal-chandeliers",   label: "Crystal Chandeliers"  },
-      { slug: "modern-chandeliers",    label: "Modern Chandeliers"   },
-      { slug: "rustic-chandeliers",    label: "Rustic Chandeliers"   },
-      { slug: "mini-chandeliers",      label: "Mini Chandeliers"     },
-      { slug: "drum-chandeliers",      label: "Drum Chandeliers"     },
+      { slug: "crystal-chandeliers", label: "Crystal Chandeliers" },
+      { slug: "modern-chandeliers", label: "Modern Chandeliers" },
+      { slug: "rustic-chandeliers", label: "Rustic Chandeliers" },
+      { slug: "mini-chandeliers", label: "Mini Chandeliers" },
+      { slug: "drum-chandeliers", label: "Drum Chandeliers" },
     ],
   },
 
   // ── 7. LED Lights ──────────────────────────────────────────────────────────
   {
-    slug:     "led-lights",
-    label:    "LED Lights",
-    icon:     "lightbulb",
+    slug: "led-lights",
+    label: "LED Lights",
+    icon: "lightbulb",
     navOrder: 7,
     subcategories: [
-      { slug: "led-bulbs",          label: "LED Bulbs"           },
-      { slug: "led-tubes",          label: "LED Tube Lights"     },
-      { slug: "led-strips",         label: "LED Strip Lights"    },
-      { slug: "led-downlights",     label: "LED Downlights"      },
-      { slug: "led-panel-lights",   label: "LED Panel Lights"    },
-      { slug: "led-battens",        label: "LED Battens"         },
+      { slug: "led-bulbs", label: "LED Bulbs" },
+      { slug: "led-tubes", label: "LED Tube Lights" },
+      { slug: "led-strips", label: "LED Strip Lights" },
+      { slug: "led-downlights", label: "LED Downlights" },
+      { slug: "led-panel-lights", label: "LED Panel Lights" },
+      { slug: "led-battens", label: "LED Battens" },
     ],
   },
 
   // ── 8. Smart Lights ────────────────────────────────────────────────────────
   {
-    slug:     "smart-lights",
-    label:    "Smart Lights",
-    icon:     "wifi",
+    slug: "smart-lights",
+    label: "Smart Lights",
+    icon: "wifi",
     navOrder: 8,
     subcategories: [
-      { slug: "smart-bulbs",        label: "Smart Bulbs"         },
-      { slug: "smart-strips",       label: "Smart Strip Lights"  },
-      { slug: "smart-switches",     label: "Smart Switches"      },
-      { slug: "smart-dimmers",      label: "Smart Dimmers"       },
-      { slug: "smart-controllers",  label: "Smart Controllers"   },
+      { slug: "smart-bulbs", label: "Smart Bulbs" },
+      { slug: "smart-strips", label: "Smart Strip Lights" },
+      { slug: "smart-switches", label: "Smart Switches" },
+      { slug: "smart-dimmers", label: "Smart Dimmers" },
+      { slug: "smart-controllers", label: "Smart Controllers" },
     ],
   },
 
   // ── 9. Outdoor Lights ──────────────────────────────────────────────────────
   {
-    slug:     "outdoor-lights",
-    label:    "Outdoor Lights",
-    icon:     "flashlight",
+    slug: "outdoor-lights",
+    label: "Outdoor Lights",
+    icon: "flashlight",
     navOrder: 9,
     subcategories: [
-      { slug: "outdoor-wall-lights",   label: "Outdoor Wall Lights"  },
-      { slug: "outdoor-post-lights",   label: "Post & Bollard Lights"},
-      { slug: "flood-lights",          label: "Flood Lights"         },
-      { slug: "security-lights",       label: "Security Lights"      },
-      { slug: "motion-sensor-lights",  label: "Motion Sensor Lights" },
+      { slug: "outdoor-wall-lights", label: "Outdoor Wall Lights" },
+      { slug: "outdoor-post-lights", label: "Post & Bollard Lights" },
+      { slug: "flood-lights", label: "Flood Lights" },
+      { slug: "security-lights", label: "Security Lights" },
+      { slug: "motion-sensor-lights", label: "Motion Sensor Lights" },
     ],
   },
 
   // ── 10. Decorative Lights ──────────────────────────────────────────────────
   {
-    slug:     "decorative-lights",
-    label:    "Decorative Lights",
-    icon:     "party-popper",
+    slug: "decorative-lights",
+    label: "Decorative Lights",
+    icon: "party-popper",
     navOrder: 10,
     subcategories: [
-      { slug: "fairy-lights",          label: "Fairy Lights"         },
-      { slug: "string-lights",         label: "String Lights"        },
-      { slug: "neon-signs",            label: "Neon Signs"           },
-      { slug: "festoon-lights",        label: "Festoon Lights"       },
-      { slug: "candle-holders",        label: "Candle Holders"       },
+      { slug: "fairy-lights", label: "Fairy Lights" },
+      { slug: "string-lights", label: "String Lights" },
+      { slug: "neon-signs", label: "Neon Signs" },
+      { slug: "festoon-lights", label: "Festoon Lights" },
+      { slug: "candle-holders", label: "Candle Holders" },
     ],
   },
 
   // ── 11. Downlights ─────────────────────────────────────────────────────────
   {
-    slug:     "downlights",
-    label:    "Downlights",
-    icon:     "lamp-ceiling",
+    slug: "downlights",
+    label: "Downlights",
+    icon: "lamp-ceiling",
     navOrder: 11,
     subcategories: [
-      { slug: "fixed-downlights",     label: "Fixed Downlights"     },
-      { slug: "adjustable-downlights",label: "Adjustable Downlights"},
-      { slug: "fire-rated-downlights",label: "Fire Rated Downlights"},
-      { slug: "ip65-downlights",      label: "IP65 Downlights"      },
+      { slug: "fixed-downlights", label: "Fixed Downlights" },
+      { slug: "adjustable-downlights", label: "Adjustable Downlights" },
+      { slug: "fire-rated-downlights", label: "Fire Rated Downlights" },
+      { slug: "ip65-downlights", label: "IP65 Downlights" },
     ],
   },
 
   // ── 12. Panel Lights ───────────────────────────────────────────────────────
   {
-    slug:     "panel-lights",
-    label:    "Panel Lights",
-    icon:     "lamp-ceiling",
+    slug: "panel-lights",
+    label: "Panel Lights",
+    icon: "lamp-ceiling",
     navOrder: 12,
     subcategories: [
-      { slug: "square-panels",         label: "Square Panel Lights"  },
-      { slug: "round-panels",          label: "Round Panel Lights"   },
-      { slug: "slim-panels",           label: "Slim Panel Lights"    },
-      { slug: "surface-panels",        label: "Surface Mount Panels" },
+      { slug: "square-panels", label: "Square Panel Lights" },
+      { slug: "round-panels", label: "Round Panel Lights" },
+      { slug: "slim-panels", label: "Slim Panel Lights" },
+      { slug: "surface-panels", label: "Surface Mount Panels" },
     ],
   },
 
   // ── 13. Track Lights ───────────────────────────────────────────────────────
   {
-    slug:     "track-lights",
-    label:    "Track Lights",
-    icon:     "lightbulb",
+    slug: "track-lights",
+    label: "Track Lights",
+    icon: "lightbulb",
     navOrder: 13,
     subcategories: [
-      { slug: "single-circuit-track",  label: "Single Circuit Track" },
-      { slug: "track-spotlights",      label: "Track Spotlights"     },
-      { slug: "track-pendants",        label: "Track Pendants"       },
-      { slug: "flexible-track",        label: "Flexible Track"       },
+      { slug: "single-circuit-track", label: "Single Circuit Track" },
+      { slug: "track-spotlights", label: "Track Spotlights" },
+      { slug: "track-pendants", label: "Track Pendants" },
+      { slug: "flexible-track", label: "Flexible Track" },
     ],
   },
 
   // ── 14. Street Lights ──────────────────────────────────────────────────────
   {
-    slug:     "street-lights",
-    label:    "Street Lights",
-    icon:     "sun",
+    slug: "street-lights",
+    label: "Street Lights",
+    icon: "sun",
     navOrder: 14,
     subcategories: [
-      { slug: "solar-street-lights",   label: "Solar Street Lights"  },
-      { slug: "led-street-lights",     label: "LED Street Lights"    },
-      { slug: "high-mast-lights",      label: "High Mast Lights"     },
-      { slug: "area-lights",           label: "Area Lights"          },
+      { slug: "solar-street-lights", label: "Solar Street Lights" },
+      { slug: "led-street-lights", label: "LED Street Lights" },
+      { slug: "high-mast-lights", label: "High Mast Lights" },
+      { slug: "area-lights", label: "Area Lights" },
     ],
   },
 
   // ── 15. Garden Lights ──────────────────────────────────────────────────────
   {
-    slug:     "garden-lights",
-    label:    "Garden Lights",
-    icon:     "sun",
+    slug: "garden-lights",
+    label: "Garden Lights",
+    icon: "sun",
     navOrder: 15,
     subcategories: [
-      { slug: "garden-spike-lights",   label: "Spike / Path Lights"  },
-      { slug: "solar-garden-lights",   label: "Solar Garden Lights"  },
-      { slug: "garden-bollards",       label: "Garden Bollards"      },
-      { slug: "underwater-lights",     label: "Underwater Lights"    },
-      { slug: "lawn-lights",           label: "Lawn Lights"          },
+      { slug: "garden-spike-lights", label: "Spike / Path Lights" },
+      { slug: "solar-garden-lights", label: "Solar Garden Lights" },
+      { slug: "garden-bollards", label: "Garden Bollards" },
+      { slug: "underwater-lights", label: "Underwater Lights" },
+      { slug: "lawn-lights", label: "Lawn Lights" },
     ],
   },
 
   // ── 16. Bulbs ──────────────────────────────────────────────────────────────
   {
-    slug:     "bulbs",
-    label:    "Bulbs",
-    icon:     "lightbulb",
+    slug: "bulbs",
+    label: "Bulbs",
+    icon: "lightbulb",
     navOrder: 16,
     subcategories: [
-      { slug: "e27-bulbs",      label: "E27 Bulbs"          },
-      { slug: "e14-bulbs",      label: "E14 Bulbs"          },
-      { slug: "b22-bulbs",      label: "B22 Bulbs"          },
-      { slug: "gu10-bulbs",     label: "GU10 Bulbs"         },
-      { slug: "halogen-bulbs",  label: "Halogen Bulbs"      },
-      { slug: "cfl-bulbs",      label: "CFL Bulbs"          },
-      { slug: "globe-bulbs",    label: "Globe / Decorative" },
+      { slug: "e27-bulbs", label: "E27 Bulbs" },
+      { slug: "e14-bulbs", label: "E14 Bulbs" },
+      { slug: "b22-bulbs", label: "B22 Bulbs" },
+      { slug: "gu10-bulbs", label: "GU10 Bulbs" },
+      { slug: "halogen-bulbs", label: "Halogen Bulbs" },
+      { slug: "cfl-bulbs", label: "CFL Bulbs" },
+      { slug: "globe-bulbs", label: "Globe / Decorative" },
     ],
   },
 
   // ── 17. Fans ───────────────────────────────────────────────────────────────
   {
-    slug:     "fans",
-    label:    "Fans",
-    icon:     "fan",
+    slug: "fans",
+    label: "Fans",
+    icon: "fan",
     navOrder: 17,
     subcategories: [
-      { slug: "ceiling-fans",      label: "Ceiling Fans"       },
-      { slug: "ceiling-fans-light",label: "Ceiling Fans + Light"},
-      { slug: "table-fans",        label: "Table Fans"         },
-      { slug: "wall-fans",         label: "Wall Fans"          },
-      { slug: "exhaust-fans",      label: "Exhaust Fans"       },
-      { slug: "pedestal-fans",     label: "Pedestal Fans"      },
-      { slug: "tower-fans",        label: "Tower Fans"         },
+      { slug: "ceiling-fans", label: "Ceiling Fans" },
+      { slug: "ceiling-fans-light", label: "Ceiling Fans + Light" },
+      { slug: "table-fans", label: "Table Fans" },
+      { slug: "wall-fans", label: "Wall Fans" },
+      { slug: "exhaust-fans", label: "Exhaust Fans" },
+      { slug: "pedestal-fans", label: "Pedestal Fans" },
+      { slug: "tower-fans", label: "Tower Fans" },
     ],
   },
 
   // ── 18. Electrical Accessories ─────────────────────────────────────────────
   {
-    slug:     "electrical-accessories",
-    label:    "Electrical Accessories",
-    icon:     "plug",
+    slug: "electrical-accessories",
+    label: "Electrical Accessories",
+    icon: "plug",
     navOrder: 18,
     subcategories: [
-      { slug: "switches",           label: "Switches"              },
-      { slug: "sockets-outlets",    label: "Sockets & Outlets"     },
-      { slug: "extension-boards",   label: "Extension Boards"      },
-      { slug: "wire-connectors",    label: "Wire Connectors"       },
-      { slug: "cable-management",   label: "Cable Management"      },
-      { slug: "conduit-fittings",   label: "Conduit & Fittings"    },
-      { slug: "mcb-db",             label: "MCBs & DB Boxes"       },
-      { slug: "electrical-tape",    label: "Electrical Tape"       },
+      { slug: "switches", label: "Switches" },
+      { slug: "sockets-outlets", label: "Sockets & Outlets" },
+      { slug: "extension-boards", label: "Extension Boards" },
+      { slug: "wire-connectors", label: "Wire Connectors" },
+      { slug: "cable-management", label: "Cable Management" },
+      { slug: "conduit-fittings", label: "Conduit & Fittings" },
+      { slug: "mcb-db", label: "MCBs & DB Boxes" },
+      { slug: "electrical-tape", label: "Electrical Tape" },
     ],
   },
 
   // ── 99. Clearance Sale ─────────────────────────────────────────────────────
   {
-    slug:      "clearance",
-    label:     "Clearance Sale",
-    icon:      "tag",
-    navOrder:  99,
+    slug: "clearance",
+    label: "Clearance Sale",
+    icon: "tag",
+    navOrder: 99,
     highlight: true,
     subcategories: [],
   },

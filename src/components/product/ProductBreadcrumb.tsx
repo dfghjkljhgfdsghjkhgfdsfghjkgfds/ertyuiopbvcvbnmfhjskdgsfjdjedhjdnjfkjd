@@ -23,9 +23,7 @@ type ProductBreadcrumbProps = {
 
 export function ProductBreadcrumb({ product, className }: ProductBreadcrumbProps) {
   const category = getCategoryBySlug(product.categorySlug);
-  const subCategory = category?.subcategories.find(
-    (s) => s.slug === product.subCategorySlug,
-  );
+  const subCategory = category?.subcategories.find((s) => s.slug === product.subCategorySlug);
 
   type Crumb = {
     label: string;
@@ -34,11 +32,14 @@ export function ProductBreadcrumb({ product, className }: ProductBreadcrumbProps
 
   const crumbs: Crumb[] = [
     { label: "Home", href: "/" },
-    ...(category
-      ? [{ label: category.label, href: `/shop?cat=${category.slug}` }]
-      : []),
+    ...(category ? [{ label: category.label, href: `/shop?cat=${category.slug}` }] : []),
     ...(subCategory
-      ? [{ label: subCategory.label, href: `/shop?cat=${product.categorySlug}&sub=${subCategory.slug}` }]
+      ? [
+          {
+            label: subCategory.label,
+            href: `/shop?cat=${product.categorySlug}&sub=${subCategory.slug}`,
+          },
+        ]
       : []),
     { label: product.name }, // last crumb has no link
   ];
@@ -52,12 +53,8 @@ export function ProductBreadcrumb({ product, className }: ProductBreadcrumbProps
         const isLast = idx === crumbs.length - 1;
         return (
           <span key={idx} className="flex items-center gap-1">
-            {idx > 0 && (
-              <ChevronRight className="size-3 shrink-0 text-border" aria-hidden="true" />
-            )}
-            {idx === 0 && (
-              <Home className="size-3 shrink-0" aria-hidden="true" />
-            )}
+            {idx > 0 && <ChevronRight className="size-3 shrink-0 text-border" aria-hidden="true" />}
+            {idx === 0 && <Home className="size-3 shrink-0" aria-hidden="true" />}
             {isLast ? (
               <span
                 aria-current="page"

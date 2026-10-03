@@ -32,17 +32,10 @@ const labelSize: Record<LoadingSize, string> = {
   lg: "text-base",
 };
 
-export function LoadingState({
-  label = "Loading…",
-  size = "md",
-  className,
-}: LoadingStateProps) {
+export function LoadingState({ label = "Loading…", size = "md", className }: LoadingStateProps) {
   return (
     <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 py-16 px-6",
-        className,
-      )}
+      className={cn("flex flex-col items-center justify-center gap-3 py-16 px-6", className)}
       role="status"
       aria-label={label}
       aria-live="polite"
@@ -56,9 +49,7 @@ export function LoadingState({
         aria-hidden="true"
       />
       {/* Label */}
-      <p className={cn("text-muted-foreground font-medium", labelSize[size])}>
-        {label}
-      </p>
+      <p className={cn("text-muted-foreground font-medium", labelSize[size])}>{label}</p>
     </div>
   );
 }

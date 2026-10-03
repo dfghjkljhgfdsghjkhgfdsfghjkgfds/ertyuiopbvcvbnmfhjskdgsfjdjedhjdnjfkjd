@@ -26,10 +26,7 @@ import {
  * Apply all active filters from `search` to `products`.
  * Returns a new array (does not mutate).
  */
-export function filterProducts(
-  products: Product[],
-  search: ListingSearch,
-): Product[] {
+export function filterProducts(products: Product[], search: ListingSearch): Product[] {
   return products.filter((p) => {
     // ── Category ──────────────────────────────────────────────────────────────
     if (search.cat && p.categorySlug !== search.cat) return false;
@@ -47,13 +44,7 @@ export function filterProducts(
     if (search.q) {
       const q = search.q.toLowerCase().trim();
       if (q.length > 0) {
-        const haystack = [
-          p.name,
-          p.brand ?? "",
-          p.shortDescription,
-          p.sku ?? "",
-          ...p.tags,
-        ]
+        const haystack = [p.name, p.brand ?? "", p.shortDescription, p.sku ?? "", ...p.tags]
           .join(" ")
           .toLowerCase();
 
@@ -133,17 +124,11 @@ export function filterProducts(
 }
 
 /** Check if a product has any of `wanted` values in a given attribute slug. */
-function matchesAttribute(
-  product: Product,
-  attributeSlug: string,
-  wanted: string[],
-): boolean {
+function matchesAttribute(product: Product, attributeSlug: string, wanted: string[]): boolean {
   if (wanted.length === 0) return true;
   const attr = product.attributes.find((a) => a.slug === attributeSlug);
   if (!attr) return false;
-  return attr.options.some((opt) =>
-    wanted.includes(opt.value.toLowerCase()),
-  );
+  return attr.options.some((opt) => wanted.includes(opt.value.toLowerCase()));
 }
 
 // ─── Sort ─────────────────────────────────────────────────────────────────────
@@ -157,14 +142,16 @@ function matchesAttribute(
  *   1 — some tokens match
  */
 function relevanceScore(product: Product, tokens: string[], rawQ: string): number {
-  const name        = product.name.toLowerCase();
+  const name = product.name.toLowerCase();
   const haystackFull = [
     product.name,
     product.brand ?? "",
     product.shortDescription,
     product.sku ?? "",
     ...product.tags,
-  ].join(" ").toLowerCase();
+  ]
+    .join(" ")
+    .toLowerCase();
 
   // Exact phrase in name
   if (name.includes(rawQ)) return 4;
@@ -185,29 +172,22 @@ export function sortProducts(products: Product[], sortKey: SortKey, query?: stri
   const arr = [...products];
   switch (sortKey) {
     case "newest":
-      return arr.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
+      return arr.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     case "price-asc":
       return arr.sort((a, b) => a.price - b.price);
     case "price-desc":
       return arr.sort((a, b) => b.price - a.price);
     case "rating":
-      return arr.sort(
-        (a, b) => b.rating - a.rating || b.ratingsCount - a.ratingsCount,
-      );
+      return arr.sort((a, b) => b.rating - a.rating || b.ratingsCount - a.ratingsCount);
     case "best-selling":
       return arr.sort((a, b) => b.soldCount - a.soldCount);
     case "discount":
-      return arr.sort(
-        (a, b) => getDiscountPercent(b) - getDiscountPercent(a),
-      );
+      return arr.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
     case "relevance":
     default:
       if (query && query.trim().length > 0) {
         // Query-aware relevance: score by match quality first, then soldCount
-        const rawQ  = query.toLowerCase().trim();
+        const rawQ = query.toLowerCase().trim();
         const tokens = rawQ.split(/\s+/).filter((t) => t.length > 0);
         return arr.sort((a, b) => {
           const scoreB = relevanceScore(b, tokens, rawQ);
@@ -246,11 +226,11 @@ export function paginateProducts(
   perPage: number = PRODUCTS_PER_PAGE,
 ): PaginatedResult {
   const clampedPage = Math.max(1, page);
-  const totalCount  = products.length;
-  const totalPages  = Math.max(1, Math.ceil(totalCount / perPage));
-  const safePage    = Math.min(clampedPage, totalPages);
-  const start       = (safePage - 1) * perPage;
-  const items       = products.slice(start, start + perPage);
+  const totalCount = products.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / perPage));
+  const safePage = Math.min(clampedPage, totalPages);
+  const start = (safePage - 1) * perPage;
+  const items = products.slice(start, start + perPage);
 
   return {
     items,
@@ -270,30 +250,35 @@ export function paginateProducts(
  * current result set (avoids showing impossible combinations).
  */
 export type FilterOptions = {
-  brands:     { id: string; count: number }[];
-  priceMin:   number;
-  priceMax:   number;
-  wattages:   { value: string; label: string; count: number }[];
+  brands: { id: string; count: number }[];
+  priceMin: number;
+  priceMax: number;
+  wattages: { value: string; label: string; count: number }[];
   colorTemps: { value: string; label: string; count: number }[];
-  colors:     { value: string; label: string; swatch?: string | undefined; count: number }[];
-  ratings:    { value: number; count: number }[];
-  discounts:  { minPct: number; count: number }[];
+  colors: { value: string; label: string; swatch?: string | undefined; count: number }[];
+  ratings: { value: number; count: number }[];
+  discounts: { minPct: number; count: number }[];
 };
 
 export function deriveFilterOptions(products: Product[]): FilterOptions {
   if (products.length === 0) {
     return {
-      brands: [], priceMin: 0, priceMax: 0,
-      wattages: [], colorTemps: [], colors: [],
-      ratings: [], discounts: [],
+      brands: [],
+      priceMin: 0,
+      priceMax: 0,
+      wattages: [],
+      colorTemps: [],
+      colors: [],
+      ratings: [],
+      discounts: [],
     };
   }
 
-  const brandMap   = new Map<string, number>();
+  const brandMap = new Map<string, number>();
   const wattageMap = new Map<string, { label: string; count: number }>();
-  const ctMap      = new Map<string, { label: string; count: number }>();
-  const colorMap   = new Map<string, { label: string; swatch?: string | undefined; count: number }>();
-  const ratingMap  = new Map<number, number>();
+  const ctMap = new Map<string, { label: string; count: number }>();
+  const colorMap = new Map<string, { label: string; swatch?: string | undefined; count: number }>();
+  const ratingMap = new Map<number, number>();
   let priceMin = Infinity;
   let priceMax = -Infinity;
 
@@ -341,10 +326,12 @@ export function deriveFilterOptions(products: Product[]): FilterOptions {
 
   // Discount buckets
   const discountBuckets = [10, 20, 30, 50];
-  const discounts = discountBuckets.map((minPct) => ({
-    minPct,
-    count: products.filter((p) => getDiscountPercent(p) >= minPct).length,
-  })).filter((d) => d.count > 0);
+  const discounts = discountBuckets
+    .map((minPct) => ({
+      minPct,
+      count: products.filter((p) => getDiscountPercent(p) >= minPct).length,
+    }))
+    .filter((d) => d.count > 0);
 
   return {
     brands: Array.from(brandMap.entries())

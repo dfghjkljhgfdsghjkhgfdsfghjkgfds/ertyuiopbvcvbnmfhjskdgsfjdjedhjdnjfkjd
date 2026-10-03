@@ -162,9 +162,7 @@ export function getPrimaryImage(product: Product): string {
 export function getDiscountPercent(product: Product): number {
   if (product.discountPercent !== null) return product.discountPercent;
   if (product.compareAtPrice && product.compareAtPrice > product.price) {
-    return Math.round(
-      ((product.compareAtPrice - product.price) / product.compareAtPrice) * 100,
-    );
+    return Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100);
   }
   return 0;
 }
@@ -196,7 +194,13 @@ export const products: Product[] = [
     price: 850,
     compareAtPrice: 1200,
     discountPercent: null,
-    images: [{ url: "https://static-01.daraz.com.np/p/0b61aa3b806511a7dcac64356b82aaca.jpg", alt: "Smarten Battery", isPrimary: true }],
+    images: [
+      {
+        url: "https://static-01.daraz.com.np/p/0b61aa3b806511a7dcac64356b82aaca.jpg",
+        alt: "Smarten Battery",
+        isPrimary: true,
+      },
+    ],
     stockQty: 150,
     trackInventory: true,
     attributes: [],
@@ -228,7 +232,13 @@ export const products: Product[] = [
     price: 1850,
     compareAtPrice: 2400,
     discountPercent: null,
-    images: [{ url: "https://static.vecteezy.com/system/resources/previews/048/743/381/non_2x/wall-lamp-isolated-on-a-transparent-background-png.png", alt: "Modern Wall Lamp", isPrimary: true }],
+    images: [
+      {
+        url: "https://static.vecteezy.com/system/resources/previews/048/743/381/non_2x/wall-lamp-isolated-on-a-transparent-background-png.png",
+        alt: "Modern Wall Lamp",
+        isPrimary: true,
+      },
+    ],
     stockQty: 95,
     trackInventory: true,
     attributes: [],
@@ -260,7 +270,13 @@ export const products: Product[] = [
     price: 2450,
     compareAtPrice: 3100,
     discountPercent: null,
-    images: [{ url: "https://img.drz.lazcdn.com/static/np/p/98fe39a7afc5c711bbd37f9289d9ef84.jpg_960x960q80.jpg_.webp", alt: "Outdoor Gate Light", isPrimary: true }],
+    images: [
+      {
+        url: "https://img.drz.lazcdn.com/static/np/p/98fe39a7afc5c711bbd37f9289d9ef84.jpg_960x960q80.jpg_.webp",
+        alt: "Outdoor Gate Light",
+        isPrimary: true,
+      },
+    ],
     stockQty: 72,
     trackInventory: true,
     attributes: [],
@@ -292,7 +308,13 @@ export const products: Product[] = [
     price: 1650,
     compareAtPrice: 2200,
     discountPercent: null,
-    images: [{ url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSgd36-NsJpd8uFAG9Qa87i854dyIG5QlmNpOw0gh1_g&s=10", alt: "Modern Wall Light", isPrimary: true }],
+    images: [
+      {
+        url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSgd36-NsJpd8uFAG9Qa87i854dyIG5QlmNpOw0gh1_g&s=10",
+        alt: "Modern Wall Light",
+        isPrimary: true,
+      },
+    ],
     stockQty: 88,
     trackInventory: true,
     attributes: [],
@@ -324,7 +346,13 @@ export const products: Product[] = [
     price: 3850,
     compareAtPrice: 4500,
     discountPercent: null,
-    images: [{ url: "https://static-01.daraz.com.np/p/0b175ed5197f6ed6d7fb818edcbd6fdf.jpg", alt: "Brilliant Flood Light", isPrimary: true }],
+    images: [
+      {
+        url: "https://static-01.daraz.com.np/p/0b175ed5197f6ed6d7fb818edcbd6fdf.jpg",
+        alt: "Brilliant Flood Light",
+        isPrimary: true,
+      },
+    ],
     stockQty: 45,
     trackInventory: true,
     attributes: [],
@@ -356,7 +384,13 @@ export const products: Product[] = [
     price: 8950,
     compareAtPrice: 11500,
     discountPercent: null,
-    images: [{ url: "https://png.pngtree.com/png-vector/20250929/ourmid/pngtree-elegant-small-ceiling-jhumar-light-crystal-hanging-chandelier-with-golden-metal-png-image_17622307.webp", alt: "Crystal Jhumar Chandelier", isPrimary: true }],
+    images: [
+      {
+        url: "https://png.pngtree.com/png-vector/20250929/ourmid/pngtree-elegant-small-ceiling-jhumar-light-crystal-hanging-chandelier-with-golden-metal-png-image_17622307.webp",
+        alt: "Crystal Jhumar Chandelier",
+        isPrimary: true,
+      },
+    ],
     stockQty: 22,
     trackInventory: true,
     attributes: [],
@@ -388,7 +422,13 @@ export const products: Product[] = [
     price: 2750,
     compareAtPrice: 3400,
     discountPercent: null,
-    images: [{ url: "https://freepngimg.com/save/50909-hanging-light-free-transparent-image-hq/1000x1000", alt: "Decorative Hanging Light", isPrimary: true }],
+    images: [
+      {
+        url: "https://freepngimg.com/save/50909-hanging-light-free-transparent-image-hq/1000x1000",
+        alt: "Decorative Hanging Light",
+        isPrimary: true,
+      },
+    ],
     stockQty: 64,
     trackInventory: true,
     attributes: [],
@@ -420,7 +460,13 @@ export const products: Product[] = [
     price: 12500,
     compareAtPrice: 15000,
     discountPercent: null,
-    images: [{ url: "https://5.imimg.com/data5/SELLER/Default/2021/12/GD/CA/CE/26534021/smarten-saver-170-ah.jpeg", alt: "Smarten Saver Battery 150Ah", isPrimary: true }],
+    images: [
+      {
+        url: "https://5.imimg.com/data5/SELLER/Default/2021/12/GD/CA/CE/26534021/smarten-saver-170-ah.jpeg",
+        alt: "Smarten Saver Battery 150Ah",
+        isPrimary: true,
+      },
+    ],
     stockQty: 38,
     trackInventory: true,
     attributes: [],
@@ -452,7 +498,13 @@ export const products: Product[] = [
     price: 18750,
     compareAtPrice: 22000,
     discountPercent: null,
-    images: [{ url: "https://www.smartenpowersystems.com/wp-content/uploads/2021/12/BRAVO-2.5KVA.jpg", alt: "Smarten Bravo Inverter 2.5KVA", isPrimary: true }],
+    images: [
+      {
+        url: "https://www.smartenpowersystems.com/wp-content/uploads/2021/12/BRAVO-2.5KVA.jpg",
+        alt: "Smarten Bravo Inverter 2.5KVA",
+        isPrimary: true,
+      },
+    ],
     stockQty: 28,
     trackInventory: true,
     attributes: [],
@@ -483,9 +535,7 @@ export function getPublishedProducts(): Product[] {
 
 /** Get products by category slug. */
 export function getProductsByCategory(categorySlug: string): Product[] {
-  return products.filter(
-    (p) => p.isPublished && p.categorySlug === categorySlug,
-  );
+  return products.filter((p) => p.isPublished && p.categorySlug === categorySlug);
 }
 
 /** Get featured products up to a limit. */
@@ -496,9 +546,7 @@ export function getFeaturedProducts(limit?: number): Product[] {
 
 /** Get best-selling products (sorted by soldCount desc) up to a limit. */
 export function getBestSellingProducts(limit?: number): Product[] {
-  const sorted = products
-    .filter((p) => p.isPublished)
-    .sort((a, b) => b.soldCount - a.soldCount);
+  const sorted = products.filter((p) => p.isPublished).sort((a, b) => b.soldCount - a.soldCount);
   return limit ? sorted.slice(0, limit) : sorted;
 }
 
@@ -506,20 +554,14 @@ export function getBestSellingProducts(limit?: number): Product[] {
 export function getNewestProducts(limit?: number): Product[] {
   const sorted = products
     .filter((p) => p.isPublished)
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   return limit ? sorted.slice(0, limit) : sorted;
 }
 
 /** Get products that are on sale (have a compareAtPrice > price). */
 export function getOnSaleProducts(limit?: number): Product[] {
   const onSale = products.filter(
-    (p) =>
-      p.isPublished &&
-      p.compareAtPrice !== null &&
-      p.compareAtPrice > p.price,
+    (p) => p.isPublished && p.compareAtPrice !== null && p.compareAtPrice > p.price,
   );
   return limit ? onSale.slice(0, limit) : onSale;
 }
@@ -527,12 +569,7 @@ export function getOnSaleProducts(limit?: number): Product[] {
 /** Get related products: same category, excluding the current product. */
 export function getRelatedProducts(product: Product, limit = 4): Product[] {
   return products
-    .filter(
-      (p) =>
-        p.isPublished &&
-        p.id !== product.id &&
-        p.categorySlug === product.categorySlug,
-    )
+    .filter((p) => p.isPublished && p.id !== product.id && p.categorySlug === product.categorySlug)
     .slice(0, limit);
 }
 

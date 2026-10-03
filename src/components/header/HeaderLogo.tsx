@@ -34,7 +34,7 @@ export function HeaderLogo({ compact = false, className }: HeaderLogoProps) {
       {/* Logo image */}
       <img
         src={logo}
-        alt=""                          /* decorative — link label covers it */
+        alt="" /* decorative — link label covers it */
         aria-hidden="true"
         width={40}
         height={40}

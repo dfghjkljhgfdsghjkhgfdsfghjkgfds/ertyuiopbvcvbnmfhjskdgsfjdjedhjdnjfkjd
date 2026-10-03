@@ -40,7 +40,6 @@ function CartPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-4 md:px-6 md:pt-6">
-
       {/* ── Page heading ─────────────────────────────────────────────── */}
       <div className="mb-6 flex items-center gap-3">
         <Link
@@ -54,12 +53,8 @@ function CartPage() {
           <ArrowLeft className="size-4.5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Shopping Cart
-          </h1>
-          {totalQty > 0 && (
-            <p className="text-sm text-muted-foreground">{itemLabel}</p>
-          )}
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Shopping Cart</h1>
+          {totalQty > 0 && <p className="text-sm text-muted-foreground">{itemLabel}</p>}
         </div>
       </div>
 
@@ -89,7 +84,6 @@ function CartPage() {
       ) : (
         /* ── Cart content ─────────────────────────────────────────────── */
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
-
           {/* Item list */}
           <div className="flex flex-col gap-3">
             {items.map((item) => (

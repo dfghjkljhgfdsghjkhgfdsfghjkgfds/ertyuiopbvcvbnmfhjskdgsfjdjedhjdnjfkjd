@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HeroCarousel }       from "@/components/home/HeroCarousel";
-import { PromoStrip }         from "@/components/home/PromoStrip";
-import { PopularCategories }  from "@/components/home/PopularCategories";
-import { ProductSection }     from "@/components/home/ProductSection";
-import { BrandsSection }      from "@/components/home/BrandsSection";
-import { HomepageFooter }     from "@/components/home/HomepageFooter";
-import { featuredSections }   from "@/config/banners";
-import { storeConfig }        from "@/config/store";
+import { HeroCarousel } from "@/components/home/HeroCarousel";
+import { PromoStrip } from "@/components/home/PromoStrip";
+import { PopularCategories } from "@/components/home/PopularCategories";
+import { ProductSection } from "@/components/home/ProductSection";
+import { BrandsSection } from "@/components/home/BrandsSection";
+import { HomepageFooter } from "@/components/home/HomepageFooter";
+import { featuredSections } from "@/config/banners";
+import { storeConfig } from "@/config/store";
 
 /**
  * HOMEPAGE — LightMart
@@ -33,10 +33,10 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: `${storeConfig.name} — ${storeConfig.tagline}` },
-      { name: "description",       content: storeConfig.tagline },
-      { property: "og:title",      content: `${storeConfig.name} — ${storeConfig.tagline}` },
+      { name: "description", content: storeConfig.tagline },
+      { property: "og:title", content: `${storeConfig.name} — ${storeConfig.tagline}` },
       { property: "og:description", content: storeConfig.tagline },
-      { property: "og:type",       content: "website" },
+      { property: "og:type", content: "website" },
     ],
   }),
   component: Index,
@@ -50,17 +50,16 @@ function Index() {
   // Pull named sections from the config array by id for explicit ordering.
   // Falling back to array position is safe too, but named lookup is more
   // resilient to reordering in banners.ts.
-  const dealsSection      = featuredSections.find((s) => s.id === "deals-of-the-day");
+  const dealsSection = featuredSections.find((s) => s.id === "deals-of-the-day");
   const bestSellersSection = featuredSections.find((s) => s.id === "best-sellers");
   const newArrivalsSection = featuredSections.find((s) => s.id === "new-arrivals");
-  const topRatedSection   = featuredSections.find((s) => s.id === "top-rated");
-  const ceilingSection    = featuredSections.find((s) => s.id === "ceiling-lights-picks");
+  const topRatedSection = featuredSections.find((s) => s.id === "top-rated");
+  const ceilingSection = featuredSections.find((s) => s.id === "ceiling-lights-picks");
 
   return (
     <>
       {/* ── Page content wrapper ─────────────────────────────────────────── */}
       <div className="mx-auto max-w-7xl px-4 pb-12 md:px-6">
-
         {/* 3. Hero carousel */}
         <section aria-label="Hero promotions" className="mt-4 md:mt-6">
           <HeroCarousel />
@@ -83,19 +82,11 @@ function Index() {
         </section>
 
         {/* 6. Deals of the Day */}
-        {dealsSection && (
-          <ProductSection
-            config={dealsSection}
-            className={SECTION_GAP}
-          />
-        )}
+        {dealsSection && <ProductSection config={dealsSection} className={SECTION_GAP} />}
 
         {/* 7. Best Sellers */}
         {bestSellersSection && (
-          <ProductSection
-            config={bestSellersSection}
-            className={SECTION_GAP}
-          />
+          <ProductSection config={bestSellersSection} className={SECTION_GAP} />
         )}
 
         {/* 8. Popular Brands */}
@@ -103,28 +94,14 @@ function Index() {
 
         {/* 9. New Arrivals */}
         {newArrivalsSection && (
-          <ProductSection
-            config={newArrivalsSection}
-            className={SECTION_GAP}
-          />
+          <ProductSection config={newArrivalsSection} className={SECTION_GAP} />
         )}
 
         {/* 10. Top Rated */}
-        {topRatedSection && (
-          <ProductSection
-            config={topRatedSection}
-            className={SECTION_GAP}
-          />
-        )}
+        {topRatedSection && <ProductSection config={topRatedSection} className={SECTION_GAP} />}
 
         {/* 11. Category spotlight — Ceiling Lights */}
-        {ceilingSection && (
-          <ProductSection
-            config={ceilingSection}
-            className={SECTION_GAP}
-          />
-        )}
-
+        {ceilingSection && <ProductSection config={ceilingSection} className={SECTION_GAP} />}
       </div>
 
       {/* 12. Footer — full width, outside the max-w container */}

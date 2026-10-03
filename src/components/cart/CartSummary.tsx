@@ -32,35 +32,34 @@ type CartSummaryProps = {
   className?: string;
 };
 
-export function CartSummary({
-  variant = "drawer",
-  onCheckout,
-  className,
-}: CartSummaryProps) {
-  const cart   = useCart();
+export function CartSummary({ variant = "drawer", onCheckout, className }: CartSummaryProps) {
+  const cart = useCart();
   const config = useStoreConfig();
 
   const { items, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, totalQty } = cart;
 
-  const isPage    = variant === "page";
+  const isPage = variant === "page";
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
   // ── Promo code state ────────────────────────────────────────────────────────
-  const [promoOpen,    setPromoOpen]    = React.useState(false);
-  const [promoInput,   setPromoInput]   = React.useState("");
+  const [promoOpen, setPromoOpen] = React.useState(false);
+  const [promoInput, setPromoInput] = React.useState("");
   const [promoApplied, setPromoApplied] = React.useState<string | null>(null);
-  const [promoError,   setPromoError]   = React.useState("");
+  const [promoError, setPromoError] = React.useState("");
 
   // Demo codes — swap with a real server call when backend is ready
   const DEMO_CODES: Record<string, string> = {
-    "SAVE10":  "10% off applied",
-    "FLAT200": "Rs. 200 off applied",
-    "WELCOME": "Welcome discount applied",
+    SAVE10: "10% off applied",
+    FLAT200: "Rs. 200 off applied",
+    WELCOME: "Welcome discount applied",
   };
 
   function handleApplyPromo() {
     const code = promoInput.trim().toUpperCase();
-    if (!code) { setPromoError("Please enter a promo code."); return; }
+    if (!code) {
+      setPromoError("Please enter a promo code.");
+      return;
+    }
     if (DEMO_CODES[code]) {
       setPromoApplied(code);
       setPromoError("");
@@ -78,7 +77,10 @@ export function CartSummary({
 
   // Shipping line copy
   const shippingLine = (() => {
-    if (config.shipping.freeShippingThreshold !== null && subtotal >= config.shipping.freeShippingThreshold) {
+    if (
+      config.shipping.freeShippingThreshold !== null &&
+      subtotal >= config.shipping.freeShippingThreshold
+    ) {
       return { label: "FREE", isValue: true, isFree: true };
     }
     if (shippingCost > 0) {
@@ -116,10 +118,7 @@ export function CartSummary({
       {/* Cost breakdown */}
       <div className="flex flex-col divide-y divide-border">
         {/* Subtotal */}
-        <SummaryRow
-          label="Subtotal"
-          value={formatPrice(subtotal, config)}
-        />
+        <SummaryRow label="Subtotal" value={formatPrice(subtotal, config)} />
 
         {/* Discount savings */}
         {discountTotal > 0 && (
@@ -181,7 +180,10 @@ export function CartSummary({
                   <input
                     type="text"
                     value={promoInput}
-                    onChange={(e) => { setPromoInput(e.target.value); setPromoError(""); }}
+                    onChange={(e) => {
+                      setPromoInput(e.target.value);
+                      setPromoError("");
+                    }}
                     onKeyDown={(e) => e.key === "Enter" && handleApplyPromo()}
                     placeholder="Enter promo code"
                     autoFocus
@@ -205,15 +207,17 @@ export function CartSummary({
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setPromoOpen(false); setPromoError(""); setPromoInput(""); }}
+                    onClick={() => {
+                      setPromoOpen(false);
+                      setPromoError("");
+                      setPromoInput("");
+                    }}
                     className="grid place-items-center rounded-lg border border-border p-2 text-muted-foreground hover:bg-accent transition-colors"
                   >
                     <X className="size-3.5" />
                   </button>
                 </div>
-                {promoError && (
-                  <p className="text-[11px] text-destructive">{promoError}</p>
-                )}
+                {promoError && <p className="text-[11px] text-destructive">{promoError}</p>}
               </div>
             )}
           </div>
@@ -293,10 +297,10 @@ export function CartSummary({
 // ─── Row helper ───────────────────────────────────────────────────────────────
 
 type SummaryRowProps = {
-  label:      string;
-  value:      string;
+  label: string;
+  value: string;
   valueClass?: string;
-  icon?:      React.ReactNode;
+  icon?: React.ReactNode;
 };
 
 function SummaryRow({ label, value, valueClass, icon }: SummaryRowProps) {

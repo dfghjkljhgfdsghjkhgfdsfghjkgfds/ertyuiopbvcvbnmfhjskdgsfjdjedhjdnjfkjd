@@ -19,17 +19,17 @@ import type { PaymentMethodId } from "@/lib/payments";
 // ─── Icon registry ─────────────────────────────────────────────────────────────
 
 const iconMap = {
-  "banknote":    Banknote,
+  banknote: Banknote,
   "credit-card": CreditCard,
-  "smartphone":  Smartphone,
-  "wallet":      Wallet,
+  smartphone: Smartphone,
+  wallet: Wallet,
 } as const;
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 type PaymentSelectorProps = {
-  selected:  PaymentMethodId;
-  onChange:  (id: PaymentMethodId) => void;
+  selected: PaymentMethodId;
+  onChange: (id: PaymentMethodId) => void;
   disabled?: boolean;
   className?: string;
 };
@@ -50,7 +50,7 @@ export function PaymentSelector({
       className={cn("flex flex-col gap-3", className)}
     >
       {paymentMethods.map((method) => {
-        const Icon      = iconMap[method.icon];
+        const Icon = iconMap[method.icon];
         const isSelected = selected === method.id;
         const isDisabled = disabled || !method.available;
 

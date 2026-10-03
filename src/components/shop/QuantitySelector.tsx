@@ -130,9 +130,7 @@ export function QuantitySelector({
         className={cn(
           cfg.button,
           "grid place-items-center transition-colors",
-          atMax
-            ? "text-muted-foreground cursor-not-allowed"
-            : "text-foreground hover:bg-accent",
+          atMax ? "text-muted-foreground cursor-not-allowed" : "text-foreground hover:bg-accent",
         )}
       >
         <Plus className={cfg.icon} strokeWidth={2.5} />

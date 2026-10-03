@@ -23,23 +23,21 @@
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type PaymentMethodId =
-  | "cash_on_delivery"
-  | "online_payment";
+export type PaymentMethodId = "cash_on_delivery" | "online_payment";
 
 export type PaymentMethod = {
-  id:          PaymentMethodId;
-  label:       string;
+  id: PaymentMethodId;
+  label: string;
   description: string;
   /** true = customers can select this method on the checkout page */
-  available:   boolean;
+  available: boolean;
   /** true = order is paid at delivery; no gateway integration needed */
-  isOffline:   boolean;
+  isOffline: boolean;
   /**
    * Icon name from the lucide-react registry — rendered by PaymentSelector.
    * Keep as a string to stay framework-agnostic in this data file.
    */
-  icon:        "banknote" | "credit-card" | "smartphone" | "wallet";
+  icon: "banknote" | "credit-card" | "smartphone" | "wallet";
   /**
    * For online methods: URL to redirect to for payment initiation.
    * null = provider not yet configured.
@@ -54,22 +52,22 @@ export type PaymentMethod = {
 
 export const paymentMethods: PaymentMethod[] = [
   {
-    id:          "cash_on_delivery",
-    label:       "Cash on Delivery",
+    id: "cash_on_delivery",
+    label: "Cash on Delivery",
     description: "Pay in cash when your order arrives at your door.",
-    available:   true,
-    isOffline:   true,
-    icon:        "banknote",
+    available: true,
+    isOffline: true,
+    icon: "banknote",
     providerUrl: null,
   },
   {
-    id:          "online_payment",
-    label:       "Online Payment",
+    id: "online_payment",
+    label: "Online Payment",
     description: "Pay securely via card, mobile banking, or digital wallet. (Coming soon)",
-    available:   false,   // Set true + implement initiate() when a provider is configured
-    isOffline:   false,
-    icon:        "credit-card",
-    providerUrl: null,    // e.g. "https://khalti.com/api/" or Stripe publishable key
+    available: false, // Set true + implement initiate() when a provider is configured
+    isOffline: false,
+    icon: "credit-card",
+    providerUrl: null, // e.g. "https://khalti.com/api/" or Stripe publishable key
   },
 ];
 

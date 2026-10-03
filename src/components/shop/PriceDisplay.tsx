@@ -75,28 +75,16 @@ export function PriceDisplay({
   return (
     <div className={cn("flex flex-col gap-0.5", className)}>
       {/* Selling price */}
-      <span className={cn("text-price", priceTextSize[size])}>
-        {formatPrice(price, config)}
-      </span>
+      <span className={cn("text-price", priceTextSize[size])}>{formatPrice(price, config)}</span>
 
       {/* Compare-at (crossed out) + inline discount % */}
       {hasCompare && (
         <span className="flex items-baseline gap-1.5">
-          <span
-            className={cn(
-              "text-compare line-through",
-              compareTextSize[size],
-            )}
-          >
+          <span className={cn("text-compare line-through", compareTextSize[size])}>
             {formatPrice(compareAtPrice!, config)}
           </span>
           {showPill && (
-            <span
-              className={cn(
-                "font-semibold text-hot",
-                discountTextSize[size],
-              )}
-            >
+            <span className={cn("font-semibold text-hot", discountTextSize[size])}>
               -{discount}%
             </span>
           )}

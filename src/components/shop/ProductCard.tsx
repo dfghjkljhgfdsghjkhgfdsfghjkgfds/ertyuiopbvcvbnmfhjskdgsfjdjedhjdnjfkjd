@@ -288,11 +288,7 @@ function HorizontalLayout({
         )}
 
         <div className="flex items-center justify-between gap-3">
-          <PriceDisplay
-            price={product.price}
-            compareAtPrice={product.compareAtPrice}
-            size="sm"
-          />
+          <PriceDisplay price={product.price} compareAtPrice={product.compareAtPrice} size="sm" />
           <button
             aria-label={`Add ${product.name} to cart`}
             onClick={onAddToCart}
@@ -333,9 +329,7 @@ function WishlistButton({
       className={cn(
         "grid shrink-0 place-items-center rounded-full transition-all duration-150",
         "hover:scale-110 active:scale-95",
-        wishlisted
-          ? "text-heart"
-          : "text-muted-foreground hover:text-heart",
+        wishlisted ? "text-heart" : "text-muted-foreground hover:text-heart",
         sizeClass,
       )}
     >

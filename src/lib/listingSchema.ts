@@ -41,13 +41,13 @@ export const SORT_KEYS = [
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export const SORT_LABELS: Record<SortKey, string> = {
-  relevance:    "Relevance",
-  newest:       "Newest",
-  "price-asc":  "Price: Low to High",
+  relevance: "Relevance",
+  newest: "Newest",
+  "price-asc": "Price: Low to High",
   "price-desc": "Price: High to Low",
-  rating:       "Highest Rated",
-  "best-selling":"Best Selling",
-  discount:     "Biggest Discount",
+  rating: "Highest Rated",
+  "best-selling": "Best Selling",
+  discount: "Biggest Discount",
 };
 
 // ─── Pagination ───────────────────────────────────────────────────────────────
@@ -58,36 +58,36 @@ export const PRODUCTS_PER_PAGE = 20;
 
 export const listingSearchSchema = z.object({
   // ── Context params ──────────────────────────────────────────────────────────
-  q:        z.string().optional(),
-  cat:      z.string().optional(),
-  sub:      z.string().optional(),
-  brand:    z.string().optional(),   // comma-separated brand ids
+  q: z.string().optional(),
+  cat: z.string().optional(),
+  sub: z.string().optional(),
+  brand: z.string().optional(), // comma-separated brand ids
 
   // ── Price range ─────────────────────────────────────────────────────────────
   minPrice: z.coerce.number().optional(),
   maxPrice: z.coerce.number().optional(),
 
   // ── Filter params ───────────────────────────────────────────────────────────
-  discount: z.coerce.number().optional(),   // minimum discount %
-  rating:   z.coerce.number().optional(),   // minimum star rating
+  discount: z.coerce.number().optional(), // minimum discount %
+  rating: z.coerce.number().optional(), // minimum star rating
 
   // ── Boolean flags ───────────────────────────────────────────────────────────
-  inStock:  z.enum(["true", "false"]).optional(),
+  inStock: z.enum(["true", "false"]).optional(),
 
   // ── Product attribute filters (lighting-specific) ───────────────────────────
   // All accept comma-separated values for multi-select
-  wattage:      z.string().optional(),   // e.g. "9w,12w"
-  colorTemp:    z.string().optional(),   // e.g. "3000k,6500k"
-  color:        z.string().optional(),   // e.g. "white,black"
-  lightType:    z.string().optional(),   // e.g. "led,halogen"
-  material:     z.string().optional(),   // e.g. "glass,metal"
-  shape:        z.string().optional(),   // e.g. "round,square"
-  location:     z.string().optional(),   // "indoor" | "outdoor" | "both"
-  smart:        z.enum(["true", "false"]).optional(),  // smart / non-smart
+  wattage: z.string().optional(), // e.g. "9w,12w"
+  colorTemp: z.string().optional(), // e.g. "3000k,6500k"
+  color: z.string().optional(), // e.g. "white,black"
+  lightType: z.string().optional(), // e.g. "led,halogen"
+  material: z.string().optional(), // e.g. "glass,metal"
+  shape: z.string().optional(), // e.g. "round,square"
+  location: z.string().optional(), // "indoor" | "outdoor" | "both"
+  smart: z.enum(["true", "false"]).optional(), // smart / non-smart
 
   // ── Sorting + pagination ─────────────────────────────────────────────────────
-  sort:     z.enum(SORT_KEYS).optional(),
-  page:     z.coerce.number().optional(),
+  sort: z.enum(SORT_KEYS).optional(),
+  page: z.coerce.number().optional(),
 });
 
 export type ListingSearch = z.infer<typeof listingSearchSchema>;
@@ -112,9 +112,19 @@ export function joinParam(values: string[]): string {
 export function countActiveFilters(search: ListingSearch): number {
   // Context params (q, cat, sub, brand) are not counted as "filters"
   const filterKeys: (keyof ListingSearch)[] = [
-    "minPrice", "maxPrice", "discount", "rating", "inStock",
-    "wattage", "colorTemp", "color", "lightType", "material",
-    "shape", "location", "smart",
+    "minPrice",
+    "maxPrice",
+    "discount",
+    "rating",
+    "inStock",
+    "wattage",
+    "colorTemp",
+    "color",
+    "lightType",
+    "material",
+    "shape",
+    "location",
+    "smart",
   ];
   return filterKeys.filter((k) => search[k] !== undefined && search[k] !== "").length;
 }

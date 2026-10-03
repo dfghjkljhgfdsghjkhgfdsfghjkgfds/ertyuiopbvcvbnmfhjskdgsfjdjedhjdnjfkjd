@@ -1,8 +1,15 @@
 import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  ShoppingBag, Zap, Heart, Shield, Truck, RefreshCw,
-  CheckCircle, AlertCircle, Package,
+  ShoppingBag,
+  Zap,
+  Heart,
+  Shield,
+  Truck,
+  RefreshCw,
+  CheckCircle,
+  AlertCircle,
+  Package,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
@@ -39,42 +46,37 @@ type ProductInfoPanelProps = {
 };
 
 export function ProductInfoPanel({ product }: ProductInfoPanelProps) {
-  const config   = useStoreConfig();
+  const config = useStoreConfig();
   const { addItem, openCart } = useCart();
   const { toggleItem, isWishlisted } = useWishlist();
   const navigate = useNavigate();
 
   // ── Variant / attribute state ──────────────────────────────────────────────
   const [selections, setSelections] = React.useState<Record<string, string>>({});
-  const [touched,    setTouched]    = React.useState<Set<string>>(new Set());
+  const [touched, setTouched] = React.useState<Set<string>>(new Set());
   const [qty, setQty] = React.useState(1);
 
-  const wishlisted     = isWishlisted(product.id);
-  const discountPct    = getDiscountPercent(product);
-  const brandData      = product.brand ? getBrandById(product.brand) : null;
-  const hasVariants    = product.attributes.length > 0;
+  const wishlisted = isWishlisted(product.id);
+  const discountPct = getDiscountPercent(product);
+  const brandData = product.brand ? getBrandById(product.brand) : null;
+  const hasVariants = product.attributes.length > 0;
 
   // Determine effective price (use matching variant price if available)
   const matchedVariant: ProductVariant | null = React.useMemo(() => {
     if (!hasVariants || product.variants.length === 0) return null;
     return (
       product.variants.find((v) =>
-        Object.entries(selections).every(
-          ([slug, val]) => v.attributes[slug] === val,
-        ),
+        Object.entries(selections).every(([slug, val]) => v.attributes[slug] === val),
       ) ?? null
     );
   }, [selections, product.variants, hasVariants]);
 
-  const effectivePrice       = matchedVariant?.price       ?? product.price;
-  const effectiveCompareAt   = matchedVariant?.compareAtPrice ?? product.compareAtPrice;
-  const effectiveStock       = matchedVariant?.stockQty    ?? product.stockQty;
+  const effectivePrice = matchedVariant?.price ?? product.price;
+  const effectiveCompareAt = matchedVariant?.compareAtPrice ?? product.compareAtPrice;
+  const effectiveStock = matchedVariant?.stockQty ?? product.stockQty;
 
   // Stock status
-  const isOutOfStock =
-    product.trackInventory &&
-    effectiveStock !== null &&
-    effectiveStock <= 0;
+  const isOutOfStock = product.trackInventory && effectiveStock !== null && effectiveStock <= 0;
 
   const isLowStock =
     !isOutOfStock &&
@@ -125,7 +127,6 @@ export function ProductInfoPanel({ product }: ProductInfoPanelProps) {
 
   return (
     <div className="flex flex-col gap-5">
-
       {/* ── 1. Brand + Title + Wishlist ──────────────────────────────── */}
       <div>
         {brandData && (
@@ -187,10 +188,7 @@ export function ProductInfoPanel({ product }: ProductInfoPanelProps) {
         />
         {discountPct > 0 && (
           <p className="mt-0.5 text-xs text-success font-medium">
-            You save {formatPrice(
-              (effectiveCompareAt ?? effectivePrice) - effectivePrice,
-              config,
-            )}
+            You save {formatPrice((effectiveCompareAt ?? effectivePrice) - effectivePrice, config)}
           </p>
         )}
         {config.tax.pricesIncludeTax && (
@@ -204,11 +202,15 @@ export function ProductInfoPanel({ product }: ProductInfoPanelProps) {
         <ul className="flex flex-col gap-2">
           <li className="flex items-start gap-2 text-sm">
             <Shield className="size-4 shrink-0 text-primary mt-0.5" />
-            <span><span className="font-semibold">Bank Offer</span> — Get 5% cashback on selected cards</span>
+            <span>
+              <span className="font-semibold">Bank Offer</span> — Get 5% cashback on selected cards
+            </span>
           </li>
           <li className="flex items-start gap-2 text-sm">
             <Package className="size-4 shrink-0 text-primary mt-0.5" />
-            <span><span className="font-semibold">Partner Offer</span> — Buy 2 or more, get 10% off</span>
+            <span>
+              <span className="font-semibold">Partner Offer</span> — Buy 2 or more, get 10% off
+            </span>
           </li>
         </ul>
       </div>
@@ -321,9 +323,7 @@ export function ProductInfoPanel({ product }: ProductInfoPanelProps) {
           <RefreshCw className="size-5 shrink-0 text-primary mt-0.5" />
           <div>
             <p className="text-sm font-semibold text-foreground">7-Day Return Policy</p>
-            <p className="text-xs text-muted-foreground">
-              Easy returns within 7 days of delivery
-            </p>
+            <p className="text-xs text-muted-foreground">Easy returns within 7 days of delivery</p>
           </div>
         </div>
 
@@ -333,9 +333,7 @@ export function ProductInfoPanel({ product }: ProductInfoPanelProps) {
             <Shield className="size-5 shrink-0 text-primary mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-foreground">Manufacturer Warranty</p>
-              <p className="text-xs text-muted-foreground">
-                Covered under manufacturer warranty
-              </p>
+              <p className="text-xs text-muted-foreground">Covered under manufacturer warranty</p>
             </div>
           </div>
         )}

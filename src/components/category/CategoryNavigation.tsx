@@ -1,10 +1,30 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Lightbulb, Lamp, LampCeiling, LampDesk, LampWallUp, LampFloor,
-  Zap, Sun, Battery, Fan, Cable, Plug, Shield, Wrench,
-  Sparkles, Tag, Wifi, Flashlight, PartyPopper,
-  ChevronLeft, ChevronRight, ChevronDown, X, Menu,
+  Lightbulb,
+  Lamp,
+  LampCeiling,
+  LampDesk,
+  LampWallUp,
+  LampFloor,
+  Zap,
+  Sun,
+  Battery,
+  Fan,
+  Cable,
+  Plug,
+  Shield,
+  Wrench,
+  Sparkles,
+  Tag,
+  Wifi,
+  Flashlight,
+  PartyPopper,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  X,
+  Menu,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sortedCategories } from "@/config/categories";
@@ -45,25 +65,25 @@ import { CategoryMenu } from "@/components/category/CategoryMenu";
  * Add an entry here whenever a new CategoryIconKey is defined in categories.ts.
  */
 const iconRegistry: Record<CategoryIconKey, React.ElementType> = {
-  lightbulb:       Lightbulb,
-  lamp:            Lamp,
-  "lamp-ceiling":  LampCeiling,
-  "lamp-desk":     LampDesk,
-  "lamp-wall-up":  LampWallUp,
-  "lamp-floor":    LampFloor,
-  zap:             Zap,
-  sun:             Sun,
-  battery:         Battery,
-  fan:             Fan,
-  cable:           Cable,
-  plug:            Plug,
-  shield:          Shield,
-  wrench:          Wrench,
-  sparkles:        Sparkles,
-  wifi:            Wifi,
-  flashlight:      Flashlight,
-  "party-popper":  PartyPopper,
-  tag:             Tag,
+  lightbulb: Lightbulb,
+  lamp: Lamp,
+  "lamp-ceiling": LampCeiling,
+  "lamp-desk": LampDesk,
+  "lamp-wall-up": LampWallUp,
+  "lamp-floor": LampFloor,
+  zap: Zap,
+  sun: Sun,
+  battery: Battery,
+  fan: Fan,
+  cable: Cable,
+  plug: Plug,
+  shield: Shield,
+  wrench: Wrench,
+  sparkles: Sparkles,
+  wifi: Wifi,
+  flashlight: Flashlight,
+  "party-popper": PartyPopper,
+  tag: Tag,
 };
 
 // ─── CategoryNavigation ───────────────────────────────────────────────────────
@@ -78,10 +98,7 @@ type CategoryNavigationProps = {
   className?: string;
 };
 
-export function CategoryNavigation({
-  sticky = true,
-  className,
-}: CategoryNavigationProps) {
+export function CategoryNavigation({ sticky = true, className }: CategoryNavigationProps) {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = React.useState(false);
@@ -124,7 +141,7 @@ export function CategoryNavigation({
         aria-label="Product categories"
         className={cn(
           "z-30 border-b border-border bg-card",
-          sticky && "sticky top-[73px]",   // sits just below the 73px header
+          sticky && "sticky top-[73px]", // sits just below the 73px header
           className,
         )}
       >
@@ -224,9 +241,7 @@ export function CategoryNavigation({
       </div>
 
       {/* ═══════════════════ MOBILE DRAWER ════════════════════ */}
-      {drawerOpen && (
-        <MobileDrawer onClose={() => setDrawerOpen(false)} />
-      )}
+      {drawerOpen && <MobileDrawer onClose={() => setDrawerOpen(false)} />}
     </>
   );
 }
@@ -245,9 +260,7 @@ function AllPill() {
         "flex shrink-0 items-center rounded-lg px-3 py-2.5",
         "text-sm font-semibold whitespace-nowrap transition-all duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        isAll
-          ? "bg-primary text-primary-foreground"
-          : "text-foreground hover:bg-accent",
+        isAll ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
       )}
     >
       All Categories
@@ -284,8 +297,7 @@ function MobileAllPill() {
 function MobileCategoryTile({ category }: { category: Category }) {
   const searchString = useRouterState({ select: (s) => s.location.searchStr });
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isActive =
-    pathname.startsWith("/shop") && searchString.includes(`cat=${category.slug}`);
+  const isActive = pathname.startsWith("/shop") && searchString.includes(`cat=${category.slug}`);
 
   const Icon = iconRegistry[category.icon];
 
@@ -353,7 +365,9 @@ function MobileDrawer({ onClose }: MobileDrawerProps) {
       aria-modal="true"
       role="dialog"
       aria-label="All categories"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       {/* Panel — slides in from left */}
       <div
@@ -455,7 +469,10 @@ function MobileDrawer({ onClose }: MobileDrawerProps) {
                           "text-sm text-foreground hover:bg-accent transition-colors",
                         )}
                       >
-                        <span className="size-1 shrink-0 rounded-full bg-muted-foreground/50" aria-hidden="true" />
+                        <span
+                          className="size-1 shrink-0 rounded-full bg-muted-foreground/50"
+                          aria-hidden="true"
+                        />
                         {sub.label}
                       </Link>
                     ))}

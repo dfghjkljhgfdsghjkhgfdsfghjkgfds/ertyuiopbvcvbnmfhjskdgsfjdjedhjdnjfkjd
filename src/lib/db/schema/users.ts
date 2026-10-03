@@ -1,0 +1,91 @@
+/**
+ * USERS SCHEMA — LightMart
+ * Tables: users, refresh_tokens, admin_sessions
+ */
+
+import { sql } from "drizzle-orm";
+import { text, integer, index, uniqueIndex, sqliteTable } from "drizzle-orm/sqlite-core";
+
+// ─── users ────────────────────────────────────────────────────────────────────
+
+export const users = sqliteTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role", {
+      enum: ["customer", "admin", "editor", "viewer", "super_admin"],
+    })
+      .notNull()
+      .default("customer"),
+    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    avatarUrl: text("avatar_url"),
+    phone: text("phone"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [
+    uniqueIndex("idx_users_email").on(t.email),
+    index("idx_users_role").on(t.role),
+    index("idx_users_deleted").on(t.deletedAt),
+  ],
+);
+
+// ─── refresh_tokens ───────────────────────────────────────────────────────────
+
+export const refreshTokens = sqliteTable(
+  "refresh_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    deviceInfo: text("device_info"),
+    expiresAt: text("expires_at").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [
+    uniqueIndex("idx_refresh_token_hash").on(t.tokenHash),
+    index("idx_refresh_user").on(t.userId),
+  ],
+);
+
+// ─── admin_sessions ───────────────────────────────────────────────────────────
+
+export const adminSessions = sqliteTable(
+  "admin_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    lastActive: text("last_active")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [index("idx_admin_sessions_user").on(t.userId)],
+);
+
+// ─── Inferred types ───────────────────────────────────────────────────────────
+
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+export type RefreshToken = typeof refreshTokens.$inferSelect;
+export type NewRefreshToken = typeof refreshTokens.$inferInsert;
+export type AdminSession = typeof adminSessions.$inferSelect;
+export type NewAdminSession = typeof adminSessions.$inferInsert;

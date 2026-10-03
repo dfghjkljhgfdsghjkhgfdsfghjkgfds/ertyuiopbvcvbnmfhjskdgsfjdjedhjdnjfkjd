@@ -41,13 +41,8 @@ type FilterSidebarProps = {
   className?: string;
 };
 
-export function FilterSidebar({
-  search,
-  options,
-  totalCount,
-  className,
-}: FilterSidebarProps) {
-  const navigate   = useNavigate();
+export function FilterSidebar({ search, options, totalCount, className }: FilterSidebarProps) {
+  const navigate = useNavigate();
   const activeCount = countActiveFilters(search);
 
   function update(patch: Partial<ListingSearch>) {
@@ -62,7 +57,7 @@ export function FilterSidebar({
     navigate({
       to: "/shop",
       search: {
-        q:   search.q,
+        q: search.q,
         cat: search.cat,
         sub: search.sub,
       },
@@ -128,7 +123,9 @@ export function FilterSidebar({
             onClick={() => update({ cat: undefined, sub: undefined })}
             className={cn(
               "flex items-center rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
-              !search.cat ? "bg-primary/10 text-primary font-semibold" : "text-foreground hover:bg-accent",
+              !search.cat
+                ? "bg-primary/10 text-primary font-semibold"
+                : "text-foreground hover:bg-accent",
             )}
           >
             All Categories
@@ -137,9 +134,7 @@ export function FilterSidebar({
             <div key={cat.slug}>
               <button
                 type="button"
-                onClick={() =>
-                  update({ cat: cat.slug, sub: undefined })
-                }
+                onClick={() => update({ cat: cat.slug, sub: undefined })}
                 className={cn(
                   "flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
                   search.cat === cat.slug && !search.sub
@@ -232,9 +227,7 @@ export function FilterSidebar({
                 label={`${minPct}% or more`}
                 checked={(search.discount ?? 0) >= minPct}
                 count={count}
-                onChange={(checked) =>
-                  update({ discount: checked ? minPct : undefined })
-                }
+                onChange={(checked) => update({ discount: checked ? minPct : undefined })}
               />
             ))}
           </div>
@@ -249,9 +242,7 @@ export function FilterSidebar({
               <button
                 key={value}
                 type="button"
-                onClick={() =>
-                  update({ rating: search.rating === value ? undefined : value })
-                }
+                onClick={() => update({ rating: search.rating === value ? undefined : value })}
                 className={cn(
                   "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors",
                   search.rating === value
@@ -284,9 +275,7 @@ export function FilterSidebar({
         <CheckboxRow
           label="In Stock Only"
           checked={search.inStock === "true"}
-          onChange={(checked) =>
-            update({ inStock: checked ? "true" : undefined })
-          }
+          onChange={(checked) => update({ inStock: checked ? "true" : undefined })}
         />
       </FilterGroup>
 
@@ -302,9 +291,7 @@ export function FilterSidebar({
                 count={count}
                 onChange={(checked) => {
                   const current = splitParam(search.colorTemp);
-                  const next = checked
-                    ? [...current, value]
-                    : current.filter((v) => v !== value);
+                  const next = checked ? [...current, value] : current.filter((v) => v !== value);
                   update({ colorTemp: next.length ? joinParam(next) : undefined });
                 }}
               />
@@ -325,9 +312,7 @@ export function FilterSidebar({
                 count={count}
                 onChange={(checked) => {
                   const current = splitParam(search.wattage);
-                  const next = checked
-                    ? [...current, value]
-                    : current.filter((v) => v !== value);
+                  const next = checked ? [...current, value] : current.filter((v) => v !== value);
                   update({ wattage: next.length ? joinParam(next) : undefined });
                 }}
               />
@@ -349,9 +334,7 @@ export function FilterSidebar({
                   title={`${label} (${count})`}
                   onClick={() => {
                     const current = splitParam(search.color);
-                    const next = active
-                      ? current.filter((v) => v !== value)
-                      : [...current, value];
+                    const next = active ? current.filter((v) => v !== value) : [...current, value];
                     update({ color: next.length ? joinParam(next) : undefined });
                   }}
                   className={cn(
@@ -387,16 +370,12 @@ export function FilterSidebar({
           <CheckboxRow
             label="Outdoor Rated"
             checked={search.location === "outdoor"}
-            onChange={(checked) =>
-              update({ location: checked ? "outdoor" : undefined })
-            }
+            onChange={(checked) => update({ location: checked ? "outdoor" : undefined })}
           />
           <CheckboxRow
             label="Indoor"
             checked={search.location === "indoor"}
-            onChange={(checked) =>
-              update({ location: checked ? "indoor" : undefined })
-            }
+            onChange={(checked) => update({ location: checked ? "indoor" : undefined })}
           />
         </div>
       </FilterGroup>
@@ -463,9 +442,7 @@ function CheckboxRow({ label, checked, count, onChange }: CheckboxRowProps) {
       <span className={cn("flex-1", checked ? "font-semibold text-primary" : "text-foreground")}>
         {label}
       </span>
-      {count !== undefined && (
-        <span className="text-xs text-muted-foreground">({count})</span>
-      )}
+      {count !== undefined && <span className="text-xs text-muted-foreground">({count})</span>}
     </label>
   );
 }

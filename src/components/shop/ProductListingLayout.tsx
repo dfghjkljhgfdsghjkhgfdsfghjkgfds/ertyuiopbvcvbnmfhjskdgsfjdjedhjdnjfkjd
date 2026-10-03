@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { FilterSidebar }      from "@/components/shop/FilterSidebar";
-import { MobileFilterBar }    from "@/components/shop/MobileFilterBar";
+import { FilterSidebar } from "@/components/shop/FilterSidebar";
+import { MobileFilterBar } from "@/components/shop/MobileFilterBar";
 import { ProductListingGrid } from "@/components/shop/ProductListingGrid";
 import type { FilterOptions, PaginatedResult } from "@/lib/listing";
 import type { ListingSearch } from "@/lib/listingSchema";
@@ -52,13 +52,10 @@ export function ProductListingLayout({
 }: ProductListingLayoutProps) {
   return (
     <div className={cn("mx-auto max-w-7xl px-4 pb-12 md:px-6", className)}>
-
       {/* ── Page title (desktop) ─────────────────────────────────────── */}
       <div className="hidden py-4 md:block">
         <h1 className="text-2xl font-extrabold tracking-tight text-foreground">{title}</h1>
-        {subtitle && (
-          <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
-        )}
+        {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
 
       {/* ── Mobile filter bar ────────────────────────────────────────── */}
@@ -72,32 +69,21 @@ export function ProductListingLayout({
       {/* ── Page title (mobile — below filter bar) ───────────────────── */}
       <div className="py-3 md:hidden">
         <h1 className="text-lg font-bold tracking-tight text-foreground">{title}</h1>
-        {subtitle && (
-          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
-        )}
+        {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
       </div>
 
       {/* ── Main content: sidebar + grid ─────────────────────────────── */}
       <div className="flex items-start gap-6">
-
         {/* Desktop filter sidebar — sticky so it stays visible while scrolling */}
         <div className="hidden w-56 shrink-0 md:block lg:w-64">
           <div className="sticky top-[120px]">
-            <FilterSidebar
-              search={search}
-              options={options}
-              totalCount={result.totalCount}
-            />
+            <FilterSidebar search={search} options={options} totalCount={result.totalCount} />
           </div>
         </div>
 
         {/* Product grid */}
         <div className="min-w-0 flex-1">
-          <ProductListingGrid
-            result={result}
-            search={search}
-            loading={loading}
-          />
+          <ProductListingGrid result={result} search={search} loading={loading} />
         </div>
       </div>
     </div>

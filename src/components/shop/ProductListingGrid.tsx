@@ -40,7 +40,12 @@ export function ProductListingGrid({
   // ── Loading state ──────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4", className)}>
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4",
+          className,
+        )}
+      >
         {Array.from({ length: 8 }).map((_, i) => (
           <ProductCardSkeleton key={i} />
         ))}
@@ -93,10 +98,12 @@ export function ProductListingGrid({
     <div className={className}>
       {/* Result count */}
       <p className="mb-3 text-sm text-muted-foreground">
-        {result.totalCount.toLocaleString()}{" "}
-        {result.totalCount === 1 ? "product" : "products"}
+        {result.totalCount.toLocaleString()} {result.totalCount === 1 ? "product" : "products"}
         {result.totalPages > 1 && (
-          <> — page {result.currentPage} of {result.totalPages}</>
+          <>
+            {" "}
+            — page {result.currentPage} of {result.totalPages}
+          </>
         )}
       </p>
 
@@ -150,9 +157,7 @@ function Pagination({ current, total, onPage, className }: PaginationProps) {
         className={cn(
           "flex h-9 items-center gap-1 rounded-lg border border-border px-3",
           "text-sm font-semibold transition-colors",
-          current <= 1
-            ? "pointer-events-none opacity-40"
-            : "hover:bg-accent text-foreground",
+          current <= 1 ? "pointer-events-none opacity-40" : "hover:bg-accent text-foreground",
         )}
       >
         ← Prev
@@ -195,9 +200,7 @@ function Pagination({ current, total, onPage, className }: PaginationProps) {
         className={cn(
           "flex h-9 items-center gap-1 rounded-lg border border-border px-3",
           "text-sm font-semibold transition-colors",
-          current >= total
-            ? "pointer-events-none opacity-40"
-            : "hover:bg-accent text-foreground",
+          current >= total ? "pointer-events-none opacity-40" : "hover:bg-accent text-foreground",
         )}
       >
         Next →
@@ -209,7 +212,9 @@ function Pagination({ current, total, onPage, className }: PaginationProps) {
 function buildPageList(current: number, total: number): (number | "…")[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const result: (number | "…")[] = [];
-  const show = new Set([1, total, current - 1, current, current + 1].filter((p) => p >= 1 && p <= total));
+  const show = new Set(
+    [1, total, current - 1, current, current + 1].filter((p) => p >= 1 && p <= total),
+  );
   let prev = 0;
   for (const p of Array.from(show).sort((a, b) => a - b)) {
     if (prev && p - prev > 1) result.push("…");

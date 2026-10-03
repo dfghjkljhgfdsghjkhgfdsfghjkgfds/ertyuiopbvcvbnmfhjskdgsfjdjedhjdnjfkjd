@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -17,7 +18,6 @@ import { StoreProvider } from "@/providers/StoreProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { storeConfig } from "@/config/store";
-
 
 function NotFoundComponent() {
   return (
@@ -128,22 +128,28 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAdminRoute = pathname.startsWith("/admin");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider initialUser={null}>
         <StoreProvider>
-          <div className="min-h-screen bg-background font-sans pb-20 md:pb-0">
-            <Header />
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          {isAdminRoute ? (
+            // Admin routes: no storefront chrome — AdminLayout in admin.tsx handles the shell
             <Outlet />
-            <BottomNav />
-            {/* Cart drawer — mounted here so it's available on every page */}
-            <CartDrawer />
-          </div>
+          ) : (
+            <div className="min-h-screen bg-background font-sans pb-20 md:pb-0">
+              <Header />
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+              <BottomNav />
+              {/* Cart drawer — mounted here so it's available on every page */}
+              <CartDrawer />
+            </div>
+          )}
         </StoreProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
 }
-
