@@ -67,18 +67,32 @@ function AdminLoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
+  const [thrownError, setThrownError] = React.useState<string | null>(null);
+
   const mutation = useMutation({
     mutationFn: (data: LoginValues) => adminLogin({ data }),
     onSuccess: (result) => {
+      console.log("[AdminLogin] onSuccess result:", result);
       if (result.success) {
-        // Use hard navigation to ensure the session cookie is picked up
-        // by the server-side beforeLoad guard on the admin routes.
-        window.location.href = redirectTo ?? "/admin/dashboard";
+        // Hard navigation ensures the SSR beforeLoad picks up the new session cookie.
+        const dest = redirectTo ?? "/admin/dashboard";
+        console.log("[AdminLogin] Navigating to:", dest);
+        window.location.href = dest;
+      } else {
+        setThrownError(null); // clear thrown errors on API-level failure
       }
+    },
+    onError: (err: unknown) => {
+      console.error("[AdminLogin] mutation error:", err);
+      const msg = err instanceof Error ? err.message : String(err);
+      setThrownError(msg);
     },
   });
 
-  const serverError = mutation.data && !mutation.data.success ? mutation.data.error : null;
+  const serverError =
+    thrownError ??
+    (mutation.data && !mutation.data.success ? mutation.data.error : null);
+
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
