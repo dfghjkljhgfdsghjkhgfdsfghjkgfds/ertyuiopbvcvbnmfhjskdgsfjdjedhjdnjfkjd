@@ -65,10 +65,7 @@ async function matchRefreshToken(rawToken: string, userId: string): Promise<bool
   const { refreshTokens } = await import("@/lib/db/schema/index");
   const { eq } = await import("drizzle-orm");
 
-  const allTokens = await db
-    .select()
-    .from(refreshTokens)
-    .where(eq(refreshTokens.userId, userId));
+  const allTokens = await db.select().from(refreshTokens).where(eq(refreshTokens.userId, userId));
 
   for (const t of allTokens) {
     if (await bcrypt.compare(rawToken, t.tokenHash)) {

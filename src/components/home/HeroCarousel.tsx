@@ -252,10 +252,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
           height={500}
           loading={idx === 0 ? "eager" : "lazy"}
           decoding="async"
-          className={cn(
-            "h-full w-full object-cover",
-            "transition-transform duration-700",
-          )}
+          className={cn("h-full w-full object-cover", "transition-transform duration-700")}
         />
       </div>
     </div>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * HOMEPAGE SECTIONS — LightMart Admin (/admin/homepage-sections)
  * Manage featured product sections and promo trust strip.
  */
@@ -71,6 +71,14 @@ export const saveSection = createServerFn({ method: "POST" })
           : ((data.badgeColor as "sale" | "new" | "hot" | "off" | undefined) ?? null),
       sortOrder: data.sortOrder ?? 0,
       isActive: data.isActive ?? true,
+    });
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+    await writeAuditLog({
+      userId: admin.id,
+      action: "update",
+      resource: "featured_sections",
+      resourceId: id,
+      newValue: data,
     });
     return { success: true };
   });

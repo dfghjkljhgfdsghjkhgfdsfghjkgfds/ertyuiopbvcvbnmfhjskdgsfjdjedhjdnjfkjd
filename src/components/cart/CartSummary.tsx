@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
+import { useMutation } from "@tanstack/react-query";
+import { validatePromoFn } from "@/lib/checkout";
 
 /**
  * CART SUMMARY — LightMart Cart
@@ -41,18 +43,39 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
   const isPage = variant === "page";
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
-  // ── Promo code state ────────────────────────────────────────────────────────
   const [promoOpen, setPromoOpen] = React.useState(false);
   const [promoInput, setPromoInput] = React.useState("");
   const [promoApplied, setPromoApplied] = React.useState<string | null>(null);
   const [promoError, setPromoError] = React.useState("");
+  const [promoDiscountAmount, setPromoDiscountAmount] = React.useState(0);
 
-  // Demo codes — swap with a real server call when backend is ready
-  const DEMO_CODES: Record<string, string> = {
-    SAVE10: "10% off applied",
-    FLAT200: "Rs. 200 off applied",
-    WELCOME: "Welcome discount applied",
-  };
+  const applyPromoMutation = useMutation({
+    mutationFn: (code: string) =>
+      validatePromoFn({
+        data: {
+          code,
+          cartItems: items.map((i) => ({
+            productId: i.product.id,
+            quantity: i.quantity,
+            lineTotal: (i.variant?.price ?? i.product.price) * i.quantity,
+          })),
+        },
+      }),
+    onSuccess: (res) => {
+      if (res.isValid) {
+        setPromoApplied(res.promoApplied!);
+        setPromoDiscountAmount(res.discountAmount);
+        setPromoError("");
+      } else {
+        setPromoError(res.error || "Invalid promo code.");
+        setPromoApplied(null);
+        setPromoDiscountAmount(0);
+      }
+    },
+    onError: () => {
+      setPromoError("Failed to validate promo. Please try again.");
+    },
+  });
 
   function handleApplyPromo() {
     const code = promoInput.trim().toUpperCase();
@@ -60,20 +83,18 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
       setPromoError("Please enter a promo code.");
       return;
     }
-    if (DEMO_CODES[code]) {
-      setPromoApplied(code);
-      setPromoError("");
-    } else {
-      setPromoError("Invalid promo code. Please try again.");
-    }
+    applyPromoMutation.mutate(code);
   }
 
   function handleRemovePromo() {
     setPromoApplied(null);
+    setPromoDiscountAmount(0);
     setPromoInput("");
     setPromoError("");
     setPromoOpen(false);
   }
+
+  const finalOrderTotal = Math.max(0, orderTotal - promoDiscountAmount);
 
   // Shipping line copy
   const shippingLine = (() => {
@@ -148,7 +169,7 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
               <Ticket className="size-3.5 text-destructive" />
               <span className="text-sm text-muted-foreground">Promo</span>
               <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
-                {promoApplied}
+                {promoApplied} (-{formatPrice(promoDiscountAmount, config)})
               </span>
             </div>
             <button
@@ -198,12 +219,13 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
                   <button
                     type="button"
                     onClick={handleApplyPromo}
+                    disabled={applyPromoMutation.isPending}
                     className={cn(
                       "rounded-lg bg-destructive px-3 py-2 text-xs font-bold text-white",
-                      "hover:bg-destructive/90 active:scale-95 transition-all",
+                      "hover:bg-destructive/90 active:scale-95 transition-all disabled:opacity-50",
                     )}
                   >
-                    Apply
+                    {applyPromoMutation.isPending ? "..." : "Apply"}
                   </button>
                   <button
                     type="button"
@@ -240,11 +262,10 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
           </div>
         )}
 
-        {/* Order total */}
         <div className="flex items-center justify-between px-4 py-3.5">
           <span className="text-base font-extrabold text-foreground">Total</span>
           <span className="text-lg font-extrabold text-price tabular-nums">
-            {formatPrice(orderTotal, config)}
+            {formatPrice(finalOrderTotal, config)}
           </span>
         </div>
       </div>
@@ -258,10 +279,10 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
         </div>
       )}
 
-      {/* Checkout CTA */}
       <div className="px-4 pb-4">
         <Link
           to="/checkout"
+          search={{ promo: promoApplied ?? undefined }}
           onClick={onCheckout}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-xl py-3.5",

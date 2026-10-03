@@ -1,10 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import {
-  getProduct,
-  getRelatedProducts,
-  getProductsByBrand,
-  getPublishedProducts,
-} from "@/lib/products";
+import { createServerFn } from "@tanstack/react-start";
 import { getCategoryBySlug } from "@/config/categories";
 import { getBrandById } from "@/lib/brands";
 import { storeConfig } from "@/config/store";
@@ -15,6 +10,8 @@ import { ProductBreadcrumb } from "@/components/product/ProductBreadcrumb";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { SectionHeading } from "@/components/shop/SectionHeading";
 import { useStoreConfig } from "@/providers/StoreProvider";
+import { useQuery } from "@tanstack/react-query";
+import type { Product } from "@/lib/products";
 
 /**
  * PRODUCT DETAIL PAGE — LightMart
@@ -34,13 +31,57 @@ import { useStoreConfig } from "@/providers/StoreProvider";
  * │  Similar Products  (same brand, different products)      │
  * └──────────────────────────────────────────────────────────┘
  *
- * All content is data-driven — no product-specific hard-coding anywhere.
- * Every section reads from the Product object returned by the loader.
+ * Products are now fetched from the database when USE_DB=true so that
+ * admin panel changes are immediately visible on the storefront.
  */
 
+// ─── Server functions ─────────────────────────────────────────────────────────
+
+const getStorefrontProduct = createServerFn({ method: "GET" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const USE_DB = process.env["USE_DB"] === "true";
+    if (!USE_DB) {
+      const { getProduct } = await import("@/lib/products");
+      return getProduct(id) ?? null;
+    }
+    const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
+    return dbGetProduct(id);
+  });
+
+const getStorefrontRelated = createServerFn({ method: "GET" })
+  .validator((input: { categorySlug: string; productId: string; limit: number }) => input)
+  .handler(async ({ data: { categorySlug, productId, limit } }) => {
+    const USE_DB = process.env["USE_DB"] === "true";
+    if (!USE_DB) {
+      const { getPublishedProducts } = await import("@/lib/products");
+      return getPublishedProducts()
+        .filter((p) => p.isPublished && p.id !== productId && p.categorySlug === categorySlug)
+        .slice(0, limit);
+    }
+    const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
+    const products = await dbGetProductsByCategory(categorySlug);
+    return products.filter((p) => p.id !== productId).slice(0, limit);
+  });
+
+const getStorefrontByBrand = createServerFn({ method: "GET" })
+  .validator((input: { brandId: string; productId: string }) => input)
+  .handler(async ({ data: { brandId, productId } }) => {
+    const USE_DB = process.env["USE_DB"] === "true";
+    if (!USE_DB) {
+      const { getProductsByBrand } = await import("@/lib/products");
+      return getProductsByBrand(brandId).filter((p) => p.id !== productId).slice(0, 4);
+    }
+    const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
+    const products = await dbGetProductsByBrand(brandId);
+    return products.filter((p) => p.id !== productId).slice(0, 4);
+  });
+
+// ─── Route ────────────────────────────────────────────────────────────────────
+
 export const Route = createFileRoute("/product/$id")({
-  loader: ({ params }) => {
-    const product = getProduct(params.id);
+  loader: async ({ params }) => {
+    const product = await getStorefrontProduct({ data: params.id });
     if (!product) throw notFound();
     return { product };
   },
@@ -84,21 +125,37 @@ function ProductPage() {
   const config = useStoreConfig();
 
   // Related: same category, exclude current
-  const related = getRelatedProducts(product, config.display.relatedProductsCount);
+  const { data: related = [] } = useQuery<Product[]>({
+    queryKey: ["product-related", product.id, product.categorySlug],
+    queryFn: () =>
+      getStorefrontRelated({
+        data: {
+          categorySlug: product.categorySlug,
+          productId: product.id,
+          limit: config.display.relatedProductsCount,
+        },
+      }),
+    staleTime: 60_000,
+  });
 
-  // Similar: same brand, different product — exclude current; fallback to newest
-  const similar = (() => {
-    if (product.brand) {
-      const byBrand = getProductsByBrand(product.brand)
-        .filter((p) => p.id !== product.id)
+  // Similar: same brand, different product
+  const { data: similar = [] } = useQuery<Product[]>({
+    queryKey: ["product-similar", product.id, product.brand],
+    queryFn: async () => {
+      if (product.brand) {
+        const byBrand = await getStorefrontByBrand({
+          data: { brandId: product.brand, productId: product.id },
+        });
+        if (byBrand.length > 0) return byBrand;
+      }
+      // Fallback: show other published products
+      const { getPublishedProducts } = await import("@/lib/products");
+      return getPublishedProducts()
+        .filter((p) => p.id !== product.id && p.categorySlug !== product.categorySlug)
         .slice(0, 4);
-      if (byBrand.length > 0) return byBrand;
-    }
-    // Fallback: show other published products from any category
-    return getPublishedProducts()
-      .filter((p) => p.id !== product.id && p.categorySlug !== product.categorySlug)
-      .slice(0, 4);
-  })();
+    },
+    staleTime: 60_000,
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 md:px-6">

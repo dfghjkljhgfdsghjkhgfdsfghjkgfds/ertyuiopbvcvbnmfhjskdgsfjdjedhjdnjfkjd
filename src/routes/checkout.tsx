@@ -13,6 +13,10 @@ import type { CheckoutFormValues } from "@/components/checkout/CheckoutForm";
 import type { PaymentMethodId } from "@/lib/payments";
 import type { OrderValidationError } from "@/lib/orders";
 
+const checkoutSearch = {
+  promo: (v: unknown) => (typeof v === "string" ? v : undefined),
+};
+
 /**
  * CHECKOUT PAGE — LightMart (/checkout)
  * ─────────────────────────────────────────────────────────────────────────────
@@ -34,6 +38,9 @@ import type { OrderValidationError } from "@/lib/orders";
  */
 
 export const Route = createFileRoute("/checkout")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    promo: typeof search["promo"] === "string" ? search["promo"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: `Checkout — ${storeConfig.name}` },
@@ -56,6 +63,7 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const { items, totalQty, clearCart } = useCart();
   const navigate = useNavigate();
+  const { promo: promoCode } = Route.useSearch();
 
   // Form submit ref — lets "Place Order" button outside the form trigger submit
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -97,6 +105,7 @@ function CheckoutPage() {
           },
           paymentMethodId,
           shippingMethodId: "standard",
+          promoCode: promoCode ?? null,
           notes: formValues.notes ?? null,
         },
       });

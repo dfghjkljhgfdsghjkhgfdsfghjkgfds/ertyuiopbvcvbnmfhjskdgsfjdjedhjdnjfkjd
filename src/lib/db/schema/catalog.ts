@@ -155,7 +155,9 @@ export const products = sqliteTable(
   },
   (t) => [
     uniqueIndex("idx_products_id").on(t.id),
-    uniqueIndex("idx_products_sku").on(t.sku),
+    // Note: SKU is NOT unique at DB level — multiple products can have null SKU.
+    // Uniqueness is enforced at application level when SKU is provided.
+    index("idx_products_sku").on(t.sku),
     index("idx_products_category").on(t.categoryId),
     index("idx_products_brand").on(t.brandId),
     index("idx_products_published").on(t.isPublished, t.deletedAt),
@@ -262,6 +264,30 @@ export const productVariants = sqliteTable(
   (t) => [index("idx_variants_product").on(t.productId), uniqueIndex("idx_variants_sku").on(t.sku)],
 );
 
+// ─── product_specifications ──────────────────────────────────────────────────
+// Key-value spec rows grouped by group_name (e.g. "Electrical", "Physical")
+
+export const productSpecifications = sqliteTable(
+  "product_specifications",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    groupName: text("group_name").notNull().default("General"),
+    label: text("label").notNull(),
+    value: text("value").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [index("idx_specs_product").on(t.productId)],
+);
+
 // ─── Inferred types ───────────────────────────────────────────────────────────
 
 export type Category = typeof categories.$inferSelect;
@@ -280,3 +306,5 @@ export type AttributeOption = typeof attributeOptions.$inferSelect;
 export type NewAttributeOption = typeof attributeOptions.$inferInsert;
 export type ProductVariant = typeof productVariants.$inferSelect;
 export type NewProductVariant = typeof productVariants.$inferInsert;
+export type ProductSpecification = typeof productSpecifications.$inferSelect;
+export type NewProductSpecification = typeof productSpecifications.$inferInsert;

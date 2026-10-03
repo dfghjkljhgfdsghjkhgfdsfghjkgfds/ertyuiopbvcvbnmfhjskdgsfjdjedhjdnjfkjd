@@ -24,6 +24,32 @@ import { z } from "zod";
 import { placeOrderService } from "@/lib/orders";
 import type { PlaceOrderResult } from "@/lib/orders";
 
+export const validatePromoFn = createServerFn({ method: "POST" })
+  .validator(z.object({
+    code: z.string(),
+    cartItems: z.array(z.object({
+      productId: z.string(),
+      lineTotal: z.number(),
+      quantity: z.number()
+    }))
+  }))
+  .handler(async ({ data }) => {
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    let userId: string | null = null;
+    try {
+      const token = getCookie("lm_access");
+      if (token) {
+        const payload = await verifyAccessToken(token);
+        userId = payload?.sub ?? null;
+      }
+    } catch {
+      // ignore
+    }
+    const { validatePromoCode } = await import("@/lib/promo.server");
+    return validatePromoCode(data.code, userId, data.cartItems);
+  });
+
 // ─── Input schema (Zod) ───────────────────────────────────────────────────────
 // Validated server-side before any processing.
 
@@ -50,6 +76,7 @@ const placeOrderInputSchema = z.object({
   shippingAddress: shippingAddressSchema,
   paymentMethodId: z.enum(["cash_on_delivery", "online_payment"]),
   shippingMethodId: z.string().min(1),
+  promoCode: z.string().nullable().optional(),
   notes: z.string().nullable(),
 });
 
@@ -71,7 +98,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     } catch {
       // unauthenticated checkout is allowed
     }
-    return placeOrderService({ ...data, userId });
+    return placeOrderService({ ...data, promoCode: data.promoCode ?? null, userId });
   });
 
 // ─── Type export for the route ────────────────────────────────────────────────

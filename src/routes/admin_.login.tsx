@@ -90,9 +90,7 @@ function AdminLoginPage() {
   });
 
   const serverError =
-    thrownError ??
-    (mutation.data && !mutation.data.success ? mutation.data.error : null);
-
+    thrownError ?? (mutation.data && !mutation.data.success ? mutation.data.error : null);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">

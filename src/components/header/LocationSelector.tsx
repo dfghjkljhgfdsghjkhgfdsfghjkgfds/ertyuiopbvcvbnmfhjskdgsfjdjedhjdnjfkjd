@@ -70,17 +70,17 @@ export function LocationSelector({ className }: LocationSelectorProps) {
       async (position) => {
         try {
           const { latitude, longitude } = position.coords;
-          
+
           // Use reverse geocoding API (OpenStreetMap Nominatim - free)
           const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
           );
-          
+
           if (!response.ok) throw new Error("Failed to get location details");
-          
+
           const data = await response.json();
           const address = data.address;
-          
+
           const locationData: LocationData = {
             pincode: address.postcode || "N/A",
             city: address.city || address.town || address.village || "Unknown",
@@ -88,7 +88,8 @@ export function LocationSelector({ className }: LocationSelectorProps) {
           };
 
           setLocation(locationData);
-          if (typeof window !== "undefined") localStorage.setItem("userLocation", JSON.stringify(locationData));
+          if (typeof window !== "undefined")
+            localStorage.setItem("userLocation", JSON.stringify(locationData));
           setIsDetecting(false);
           setOpen(false);
         } catch (err) {
@@ -107,14 +108,14 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         }
         setError(message);
         setIsDetecting(false);
-      }
+      },
     );
   }
 
   // Validate and set manual pincode
   async function handleManualSubmit(e: React.FormEvent) {
     e.preventDefault();
-    
+
     const input = manualInput.trim();
     if (!input) {
       setError("Please enter a pincode or city name");
@@ -127,7 +128,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
     try {
       // Check if input is a pincode (6 digits)
       const isPincode = /^\d{6}$/.test(input);
-      
+
       if (isPincode) {
         // For Indian pincodes, you can use India Post API or other services
         // For demo, we'll use a simple approach
@@ -136,21 +137,22 @@ export function LocationSelector({ className }: LocationSelectorProps) {
           city: "City", // In production, fetch from API
           state: "State", // In production, fetch from API
         };
-        
+
         setLocation(locationData);
-        if (typeof window !== "undefined") localStorage.setItem("userLocation", JSON.stringify(locationData));
+        if (typeof window !== "undefined")
+          localStorage.setItem("userLocation", JSON.stringify(locationData));
         setManualInput("");
         setOpen(false);
       } else {
         // Search by city name using Nominatim
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)},India&limit=1`
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)},India&limit=1`,
         );
-        
+
         if (!response.ok) throw new Error("Failed to search location");
-        
+
         const data = await response.json();
-        
+
         if (data.length === 0) {
           setError("Location not found. Please try a different search.");
           setIsDetecting(false);
@@ -201,9 +203,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
       >
         <MapPin className="size-4 shrink-0" />
         <div className="hidden md:flex flex-col items-start leading-tight">
-          <span className="text-[10px] font-normal text-muted-foreground">
-            Deliver to
-          </span>
+          <span className="text-[10px] font-normal text-muted-foreground">Deliver to</span>
           <span className="text-xs font-semibold text-foreground truncate max-w-[100px]">
             {location ? (location.pincode !== "N/A" ? location.pincode : location.city) : "Select"}
           </span>
@@ -236,9 +236,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
                 <div className="flex items-start gap-2">
                   <MapPin className="size-4 shrink-0 mt-0.5 text-primary" />
                   <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {location.city}
-                    </p>
+                    <p className="text-sm font-semibold text-foreground">{location.city}</p>
                     <p className="text-xs text-muted-foreground">
                       {location.pincode !== "N/A" ? `Pincode: ${location.pincode}` : location.state}
                     </p>

@@ -7,7 +7,11 @@ import { Search, Users, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
-import { AdminEmptyState, AdminErrorState, AdminTableSkeleton } from "@/components/admin/shared/AdminStates";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminTableSkeleton,
+} from "@/components/admin/shared/AdminStates";
 import { Badge } from "@/components/ui/badge";
 
 const listCustomersSchema = z.object({
@@ -34,8 +38,8 @@ export const listCustomers = createServerFn({ method: "GET" })
         or(
           like(users.name, `%${data.search}%`),
           like(users.email, `%${data.search}%`),
-          like(users.phone, `%${data.search}%`)
-        )!
+          like(users.phone, `%${data.search}%`),
+        )!,
       );
     }
 
@@ -52,7 +56,7 @@ export const listCustomers = createServerFn({ method: "GET" })
           isActive: users.isActive,
           createdAt: users.createdAt,
           orderCount: sql<number>`count(${orders.id})`,
-          totalSpent: sql<number>`coalesce(sum(${orders.orderTotal}), 0)`
+          totalSpent: sql<number>`coalesce(sum(${orders.orderTotal}), 0)`,
         })
         .from(users)
         .leftJoin(orders, eq(users.id, orders.userId))
@@ -99,10 +103,7 @@ function CustomersPage() {
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader
-        title="Customers"
-        description={`${data?.total ?? 0} total customers`}
-      />
+      <AdminPageHeader title="Customers" description={`${data?.total ?? 0} total customers`} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-48 max-w-xs">
@@ -125,14 +126,19 @@ function CustomersPage() {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="grid grid-cols-[2fr_1fr_1fr_1fr_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
           {["Customer", "Joined", "Orders", "Spent", "Status"].map((h) => (
-            <span key={h} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <span
+              key={h}
+              className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
+            >
               {h}
             </span>
           ))}
         </div>
 
         {isLoading ? (
-          <div className="p-4"><AdminTableSkeleton rows={8} cols={5} /></div>
+          <div className="p-4">
+            <AdminTableSkeleton rows={8} cols={5} />
+          </div>
         ) : !data || data.rows.length === 0 ? (
           <AdminEmptyState
             title="No customers found"
@@ -142,13 +148,18 @@ function CustomersPage() {
         ) : (
           <div className="divide-y divide-border">
             {data.rows.map((customer) => (
-              <div key={customer.id} className="grid grid-cols-[2fr_1fr_1fr_1fr_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors">
+              <div
+                key={customer.id}
+                className="grid grid-cols-[2fr_1fr_1fr_1fr_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors"
+              >
                 <div>
                   <p className="text-sm font-medium text-foreground truncate">{customer.name}</p>
                   <p className="text-xs text-muted-foreground truncate">{customer.email}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">{new Date(customer.createdAt).toLocaleDateString()}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(customer.createdAt).toLocaleDateString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">{customer.orderCount}</p>
@@ -159,7 +170,15 @@ function CustomersPage() {
                   </p>
                 </div>
                 <div>
-                  <Badge variant="outline" className={cn("text-[10px]", customer.isActive ? "bg-success/10 text-success border-success/20" : "bg-muted text-muted-foreground")}>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-[10px]",
+                      customer.isActive
+                        ? "bg-success/10 text-success border-success/20"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
                     {customer.isActive ? "Active" : "Inactive"}
                   </Badge>
                 </div>
@@ -171,10 +190,25 @@ function CustomersPage() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, data?.total ?? 0)} of {data?.total ?? 0}</span>
+          <span>
+            Showing {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, data?.total ?? 0)} of{" "}
+            {data?.total ?? 0}
+          </span>
           <div className="flex gap-2">
-            <button onClick={() => setPage((p) => p - 1)} disabled={page === 1} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40">Previous</button>
-            <button onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40">Next</button>
+            <button
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 1}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= totalPages}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
+            >
+              Next
+            </button>
           </div>
         </div>
       )}
