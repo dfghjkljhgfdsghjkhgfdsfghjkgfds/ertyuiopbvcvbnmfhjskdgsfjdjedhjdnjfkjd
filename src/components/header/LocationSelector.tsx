@@ -25,7 +25,8 @@ type LocationData = {
 export function LocationSelector({ className }: LocationSelectorProps) {
   const [open, setOpen] = React.useState(false);
   const [location, setLocation] = React.useState<LocationData | null>(() => {
-    // Load from localStorage on mount
+    // Load from localStorage on mount — guard for SSR (localStorage doesn't exist in Node)
+    if (typeof window === "undefined") return null;
     const saved = localStorage.getItem("userLocation");
     return saved ? JSON.parse(saved) : null;
   });
@@ -87,7 +88,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
           };
 
           setLocation(locationData);
-          localStorage.setItem("userLocation", JSON.stringify(locationData));
+          if (typeof window !== "undefined") localStorage.setItem("userLocation", JSON.stringify(locationData));
           setIsDetecting(false);
           setOpen(false);
         } catch (err) {
@@ -137,7 +138,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         };
         
         setLocation(locationData);
-        localStorage.setItem("userLocation", JSON.stringify(locationData));
+        if (typeof window !== "undefined") localStorage.setItem("userLocation", JSON.stringify(locationData));
         setManualInput("");
         setOpen(false);
       } else {
@@ -178,7 +179,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
   // Clear location
   function clearLocation() {
     setLocation(null);
-    localStorage.removeItem("userLocation");
+    if (typeof window !== "undefined") localStorage.removeItem("userLocation");
     setManualInput("");
     setError("");
   }
