@@ -71,7 +71,9 @@ function AdminLoginPage() {
     mutationFn: (data: LoginValues) => adminLogin({ data }),
     onSuccess: (result) => {
       if (result.success) {
-        navigate({ to: (redirectTo ?? "/admin/dashboard") as "/admin/dashboard" });
+        // Use hard navigation to ensure the session cookie is picked up
+        // by the server-side beforeLoad guard on the admin routes.
+        window.location.href = redirectTo ?? "/admin/dashboard";
       }
     },
   });
@@ -103,7 +105,6 @@ function AdminLoginPage() {
           )}
 
           <form
-            method="POST"
             onSubmit={form.handleSubmit((d) => mutation.mutate(d))}
             noValidate
             className="space-y-4"
