@@ -38,9 +38,9 @@ type ProductBadgeProps = {
 // Tone → Tailwind class pairs (all reference CSS tokens)
 const toneClasses: Record<ProductBadgeType["tone"], string> = {
   sale: "bg-sale text-sale-foreground",
-  new:  "bg-new  text-new-foreground",
-  hot:  "bg-hot  text-hot-foreground",
-  off:  "bg-off  text-off-foreground",
+  new: "bg-new  text-new-foreground",
+  hot: "bg-hot  text-hot-foreground",
+  off: "bg-off  text-off-foreground",
 };
 
 const sizeClasses: Record<BadgeSize, string> = {
@@ -55,8 +55,7 @@ export function ProductBadge({
   className,
 }: ProductBadgeProps) {
   // Only show explicit badges with sale/new/hot tones — never auto-generate discount badges
-  const resolved: ProductBadgeType | null =
-    badge && badge.tone !== "off" ? badge : null;
+  const resolved: ProductBadgeType | null = badge && badge.tone !== "off" ? badge : null;
 
   if (!resolved) return null;
 

@@ -67,8 +67,8 @@ export function EmptyState({
       </div>
 
       {/* Action */}
-      {actionLabel && (
-        actionHref ? (
+      {actionLabel &&
+        (actionHref ? (
           <Link
             to={actionHref}
             className="mt-2 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
@@ -83,8 +83,7 @@ export function EmptyState({
           >
             {actionLabel}
           </button>
-        ) : null
-      )}
+        ) : null)}
     </div>
   );
 }

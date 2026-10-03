@@ -55,7 +55,6 @@ export function Header() {
       >
         {/* ── Primary row ──────────────────────────────────────────────────── */}
         <div className="mx-auto flex max-w-7xl items-center gap-3 md:gap-4 px-3 md:px-6 py-2.5 md:py-3">
-
           {/* Logo — always visible */}
           <HeaderLogo className="shrink-0" />
 
@@ -72,7 +71,6 @@ export function Header() {
 
           {/* Right cluster */}
           <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-
             {/* Mobile: search icon opens overlay */}
             <button
               type="button"
@@ -212,12 +210,7 @@ function MobileSearchOverlay({ onClose }: MobileSearchOverlayProps) {
         </div>
 
         {/* Search bar — full with category dropdown */}
-        <HeaderSearchBar
-          variant="default"
-          autoFocus
-          onSearch={onClose}
-          className="w-full"
-        />
+        <HeaderSearchBar variant="default" autoFocus onSearch={onClose} className="w-full" />
 
         {/* Quick search hints */}
         <div className="mt-3">
@@ -225,11 +218,9 @@ function MobileSearchOverlay({ onClose }: MobileSearchOverlayProps) {
             Popular searches
           </p>
           <div className="flex flex-wrap gap-2">
-            {["LED Bulbs", "Solar Panels", "Extension Board", "Ceiling Fan", "MCB"].map(
-              (hint) => (
-                <HintChip key={hint} label={hint} onClose={onClose} />
-              ),
-            )}
+            {["LED Bulbs", "Solar Panels", "Extension Board", "Ceiling Fan", "MCB"].map((hint) => (
+              <HintChip key={hint} label={hint} onClose={onClose} />
+            ))}
           </div>
         </div>
       </div>

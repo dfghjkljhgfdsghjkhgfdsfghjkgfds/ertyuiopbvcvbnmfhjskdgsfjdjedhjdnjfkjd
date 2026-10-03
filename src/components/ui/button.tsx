@@ -91,11 +91,7 @@ const buttonVariants = cva(
         /**
          * Link — inline text style. No padding, no background.
          */
-        link: [
-          "bg-transparent text-primary underline-offset-4",
-          "hover:underline",
-          "p-0 h-auto",
-        ],
+        link: ["bg-transparent text-primary underline-offset-4", "hover:underline", "p-0 h-auto"],
       },
 
       size: {
@@ -143,8 +139,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   /** Render as a child element (e.g. wrap a Link) */
   asChild?: boolean;
   /** Show a loading spinner and disable the button */
@@ -173,7 +168,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             >
               <circle
                 className="opacity-25"
-                cx="12" cy="12" r="10"
+                cx="12"
+                cy="12"
+                r="10"
                 stroke="currentColor"
                 strokeWidth="4"
               />

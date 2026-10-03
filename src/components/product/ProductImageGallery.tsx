@@ -27,11 +27,7 @@ type ProductImageGalleryProps = {
   className?: string;
 };
 
-export function ProductImageGallery({
-  images,
-  productName,
-  className,
-}: ProductImageGalleryProps) {
+export function ProductImageGallery({ images, productName, className }: ProductImageGalleryProps) {
   const [activeIdx, setActiveIdx] = React.useState(0);
   const [zoomed, setZoomed] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -53,9 +49,15 @@ export function ProductImageGallery({
 
   // Keyboard navigation when gallery is focused
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "ArrowLeft")  { e.preventDefault(); prev(); }
-    if (e.key === "ArrowRight") { e.preventDefault(); next(); }
-    if (e.key === "Escape")     setZoomed(false);
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      prev();
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      next();
+    }
+    if (e.key === "Escape") setZoomed(false);
   }
 
   // Sync mobile scroll when activeIdx changes programmatically
@@ -68,10 +70,8 @@ export function ProductImageGallery({
 
   return (
     <div className={cn("w-full", className)}>
-
       {/* ── DESKTOP GALLERY ──────────────────────────────────────────── */}
       <div className="hidden md:flex gap-3">
-
         {/* Thumbnail strip */}
         {count > 1 && (
           <div className="flex flex-col gap-2 overflow-y-auto scrollbar-hide max-h-[480px] w-16 shrink-0">
@@ -79,7 +79,10 @@ export function ProductImageGallery({
               <button
                 key={idx}
                 type="button"
-                onClick={() => { setActiveIdx(idx); setZoomed(false); }}
+                onClick={() => {
+                  setActiveIdx(idx);
+                  setZoomed(false);
+                }}
                 aria-label={`View image ${idx + 1}`}
                 aria-current={idx === activeIdx ? "true" : undefined}
                 className={cn(
@@ -147,7 +150,10 @@ export function ProductImageGallery({
             <>
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); prev(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  prev();
+                }}
                 aria-label="Previous image"
                 className={cn(
                   "absolute left-2 top-1/2 -translate-y-1/2 z-10",
@@ -160,7 +166,10 @@ export function ProductImageGallery({
               </button>
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); next(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  next();
+                }}
                 aria-label="Next image"
                 className={cn(
                   "absolute right-2 top-1/2 -translate-y-1/2 z-10",

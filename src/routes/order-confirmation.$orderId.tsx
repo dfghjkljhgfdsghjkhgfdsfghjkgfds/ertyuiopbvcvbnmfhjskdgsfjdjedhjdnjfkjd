@@ -1,7 +1,13 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import {
-  CheckCircle, Package, Truck, MapPin, CreditCard,
-  Copy, Home, ShoppingBag,
+  CheckCircle,
+  Package,
+  Truck,
+  MapPin,
+  CreditCard,
+  Copy,
+  Home,
+  ShoppingBag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getOrder } from "@/lib/orders";
@@ -25,13 +31,13 @@ import { storeConfig, formatPrice } from "@/config/store";
  */
 
 export const Route = createFileRoute("/order-confirmation/$orderId")({
-  loader: ({ params }) => {
-    const order = getOrder(params.orderId);
+  loader: async ({ params }) => {
+    const order = await getOrder(params.orderId);
     if (!order) throw notFound();
     return { order };
   },
   head: ({ loaderData }) => {
-    const id = loaderData?.order.id ?? "Order";
+    const id = loaderData?.order?.id ?? "Order";
     return {
       meta: [
         { title: `Order Confirmed: ${id} — ${storeConfig.name}` },
@@ -46,16 +52,19 @@ function OrderConfirmationPage() {
   const { order } = Route.useLoaderData();
   const paymentMethod = getPaymentMethod(order.paymentMethodId);
 
-  const isCOD      = order.paymentMethodId === "cash_on_delivery";
+  const isCOD = order.paymentMethodId === "cash_on_delivery";
   const isConfirmed = order.status === "confirmed";
 
   async function copyOrderId() {
-    try { await navigator.clipboard.writeText(order.id); } catch { /* ignore */ }
+    try {
+      await navigator.clipboard.writeText(order.id);
+    } catch {
+      /* ignore */
+    }
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 md:px-6">
-
       {/* ── Success banner ───────────────────────────────────────────── */}
       <div className="mb-8 rounded-2xl bg-success/8 border border-success/20 px-6 py-8 text-center">
         <div className="mx-auto mb-4 grid size-16 place-items-center rounded-full bg-success/15 text-success">
@@ -87,9 +96,7 @@ function OrderConfirmationPage() {
           <span
             className={cn(
               "rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide",
-              isConfirmed
-                ? "bg-success/15 text-success"
-                : "bg-warning/15 text-warning",
+              isConfirmed ? "bg-success/15 text-success" : "bg-warning/15 text-warning",
             )}
           >
             {isConfirmed ? "Confirmed" : "Payment Pending"}
@@ -102,16 +109,28 @@ function OrderConfirmationPage() {
         <ol className="flex flex-col gap-3">
           {isCOD ? (
             <>
-              <NextStep num={1} text="We've received your order and are preparing it for dispatch." />
-              <NextStep num={2} text="Our team will pack and ship your order within 1–3 business days." />
-              <NextStep num={3} text="You'll receive an SMS/call when the delivery is on its way." />
+              <NextStep
+                num={1}
+                text="We've received your order and are preparing it for dispatch."
+              />
+              <NextStep
+                num={2}
+                text="Our team will pack and ship your order within 1–3 business days."
+              />
+              <NextStep
+                num={3}
+                text="You'll receive an SMS/call when the delivery is on its way."
+              />
               <NextStep num={4} text="Pay in cash when the order arrives at your door." />
             </>
           ) : (
             <>
               <NextStep num={1} text="Your order is placed and awaiting payment confirmation." />
               <NextStep num={2} text="Complete payment using your selected method." />
-              <NextStep num={3} text="Once payment is confirmed, we'll begin processing your order." />
+              <NextStep
+                num={3}
+                text="Once payment is confirmed, we'll begin processing your order."
+              />
               <NextStep num={4} text="You'll be notified when your order is dispatched." />
             </>
           )}
@@ -163,15 +182,12 @@ function OrderConfirmationPage() {
 
       {/* ── Two-column: address + payment ────────────────────────────── */}
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-
         {/* Shipping address */}
         <Section title="Delivery Address" icon={<MapPin className="size-4 text-primary" />}>
           <address className="not-italic text-sm text-foreground leading-relaxed">
             <p className="font-semibold">{order.shippingAddress.fullName}</p>
             <p>{order.shippingAddress.address}</p>
-            {order.shippingAddress.apartment && (
-              <p>{order.shippingAddress.apartment}</p>
-            )}
+            {order.shippingAddress.apartment && <p>{order.shippingAddress.apartment}</p>}
             <p>
               {order.shippingAddress.city}, {order.shippingAddress.state}{" "}
               {order.shippingAddress.postalCode}
@@ -194,9 +210,7 @@ function OrderConfirmationPage() {
             <span
               className={cn(
                 "rounded-full px-2.5 py-1 text-xs font-bold",
-                isConfirmed
-                  ? "bg-success/15 text-success"
-                  : "bg-warning/15 text-warning",
+                isConfirmed ? "bg-success/15 text-success" : "bg-warning/15 text-warning",
               )}
             >
               {isConfirmed ? "✓ Confirmed" : "⏳ Pending"}
@@ -212,7 +226,7 @@ function OrderConfirmationPage() {
         className="mt-6"
       >
         <div className="flex flex-col divide-y divide-border">
-          <TotalRow label="Subtotal"  value={formatPrice(order.subtotal,  storeConfig)} />
+          <TotalRow label="Subtotal" value={formatPrice(order.subtotal, storeConfig)} />
           {order.discountTotal > 0 && (
             <TotalRow
               label="Discount savings"

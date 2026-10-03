@@ -16,10 +16,7 @@ type BrandsSectionProps = {
   className?: string;
 };
 
-export function BrandsSection({
-  brands = getFeaturedBrands(),
-  className,
-}: BrandsSectionProps) {
+export function BrandsSection({ brands = getFeaturedBrands(), className }: BrandsSectionProps) {
   if (brands.length === 0) return null;
 
   // Duplicate the list to create a seamless loop
@@ -32,9 +29,7 @@ export function BrandsSection({
         <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
           Popular Brands
         </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Shop by your favourite brands
-        </p>
+        <p className="mt-0.5 text-sm text-muted-foreground">Shop by your favourite brands</p>
       </div>
 
       {/* Marquee wrapper — clips overflow, fades edges */}

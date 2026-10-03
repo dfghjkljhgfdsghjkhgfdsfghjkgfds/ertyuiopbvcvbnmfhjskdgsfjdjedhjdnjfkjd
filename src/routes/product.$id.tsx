@@ -1,15 +1,20 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { getProduct, getRelatedProducts, getProductsByBrand, getPublishedProducts } from "@/lib/products";
-import { getCategoryBySlug }  from "@/config/categories";
-import { getBrandById }       from "@/lib/brands";
-import { storeConfig }        from "@/config/store";
+import {
+  getProduct,
+  getRelatedProducts,
+  getProductsByBrand,
+  getPublishedProducts,
+} from "@/lib/products";
+import { getCategoryBySlug } from "@/config/categories";
+import { getBrandById } from "@/lib/brands";
+import { storeConfig } from "@/config/store";
 import { ProductImageGallery } from "@/components/product/ProductImageGallery";
-import { ProductInfoPanel }    from "@/components/product/ProductInfoPanel";
-import { ProductTabs }         from "@/components/product/ProductTabs";
-import { ProductBreadcrumb }   from "@/components/product/ProductBreadcrumb";
-import { ProductCard }         from "@/components/shop/ProductCard";
-import { SectionHeading }      from "@/components/shop/SectionHeading";
-import { useStoreConfig }      from "@/providers/StoreProvider";
+import { ProductInfoPanel } from "@/components/product/ProductInfoPanel";
+import { ProductTabs } from "@/components/product/ProductTabs";
+import { ProductBreadcrumb } from "@/components/product/ProductBreadcrumb";
+import { ProductCard } from "@/components/shop/ProductCard";
+import { SectionHeading } from "@/components/shop/SectionHeading";
+import { useStoreConfig } from "@/providers/StoreProvider";
 
 /**
  * PRODUCT DETAIL PAGE — LightMart
@@ -50,22 +55,21 @@ export const Route = createFileRoute("/product/$id")({
       };
     }
     const { product } = loaderData;
-    const brand   = product.brand ? getBrandById(product.brand) : null;
-    const cat     = getCategoryBySlug(product.categorySlug);
-    const title   = `${product.name}${brand ? ` — ${brand.name}` : ""} | ${storeConfig.name}`;
-    const description = product.shortDescription ||
+    const brand = product.brand ? getBrandById(product.brand) : null;
+    const cat = getCategoryBySlug(product.categorySlug);
+    const title = `${product.name}${brand ? ` — ${brand.name}` : ""} | ${storeConfig.name}`;
+    const description =
+      product.shortDescription ||
       `Buy ${product.name} at ${storeConfig.name}. ${cat ? `Browse more ${cat.label}.` : ""}`;
 
     return {
       meta: [
         { title },
-        { name: "description",        content: description },
-        { property: "og:title",       content: title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
         { property: "og:description", content: description },
-        { property: "og:type",        content: "product" },
-        ...(product.images[0]
-          ? [{ property: "og:image", content: product.images[0].url }]
-          : []),
+        { property: "og:type", content: "product" },
+        ...(product.images[0] ? [{ property: "og:image", content: product.images[0].url }] : []),
       ],
     };
   },
@@ -77,7 +81,7 @@ export const Route = createFileRoute("/product/$id")({
 
 function ProductPage() {
   const { product } = Route.useLoaderData();
-  const config      = useStoreConfig();
+  const config = useStoreConfig();
 
   // Related: same category, exclude current
   const related = getRelatedProducts(product, config.display.relatedProductsCount);
@@ -98,19 +102,14 @@ function ProductPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 md:px-6">
-
       {/* ── Breadcrumb ─────────────────────────────────────────────── */}
       <ProductBreadcrumb product={product} className="py-3" />
 
       {/* ── Hero: Gallery + Info ───────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,_5fr)_minmax(0,_6fr)] md:gap-8 lg:grid-cols-[minmax(0,_5fr)_minmax(0,_5fr)]">
-
         {/* Left: Image gallery — sticky on desktop */}
         <div className="md:sticky md:top-[120px] md:self-start">
-          <ProductImageGallery
-            images={product.images}
-            productName={product.name}
-          />
+          <ProductImageGallery images={product.images} productName={product.name} />
         </div>
 
         {/* Right: Info panel */}
@@ -146,9 +145,11 @@ function ProductPage() {
         <section aria-label="Similar products" className="mt-10">
           <SectionHeading
             title="Similar Products"
-            subtitle={product.brand
-              ? `More from ${getBrandById(product.brand)?.name ?? "this brand"}`
-              : "You might also want"}
+            subtitle={
+              product.brand
+                ? `More from ${getBrandById(product.brand)?.name ?? "this brand"}`
+                : "You might also want"
+            }
             viewAllHref="/shop"
             viewAllLabel="Browse all"
             size="md"

@@ -9,18 +9,18 @@
  */
 
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
-import type { PublicUser } from "@/lib/auth";
+import type { PublicUser } from "@/lib/auth-types";
 
 type AuthContextValue = {
-  user:    PublicUser | null;
+  user: PublicUser | null;
   setUser: (user: PublicUser | null) => void;
-  logout:  () => void;
+  logout: () => void;
 };
 
 const AuthCtx = createContext<AuthContextValue>({
-  user:    null,
+  user: null,
   setUser: () => {},
-  logout:  () => {},
+  logout: () => {},
 });
 
 export function useAuth(): AuthContextValue {
@@ -28,7 +28,7 @@ export function useAuth(): AuthContextValue {
 }
 
 type AuthProviderProps = {
-  children:    ReactNode;
+  children: ReactNode;
   initialUser: PublicUser | null;
 };
 
@@ -43,9 +43,5 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     setUserState(null);
   }, []);
 
-  return (
-    <AuthCtx.Provider value={{ user, setUser, logout }}>
-      {children}
-    </AuthCtx.Provider>
-  );
+  return <AuthCtx.Provider value={{ user, setUser, logout }}>{children}</AuthCtx.Provider>;
 }

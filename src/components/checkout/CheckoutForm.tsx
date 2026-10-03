@@ -23,18 +23,19 @@ import { User, Phone, Mail, MapPin, Building2, Globe } from "lucide-react";
 // ─── Validation schema (mirrors shippingAddressSchema in checkout.ts) ─────────
 
 export const checkoutFormSchema = z.object({
-  fullName:   z.string().min(2,  "Full name must be at least 2 characters"),
-  phone:      z.string()
-                .min(7,  "Phone number must be at least 7 digits")
-                .regex(/^[+\d\s()-]+$/, "Please enter a valid phone number"),
-  email:      z.string().email("Please enter a valid email address"),
-  address:    z.string().min(5,  "Please enter your street address"),
-  apartment:  z.string().optional(),
-  city:       z.string().min(2,  "City is required"),
-  state:      z.string().min(2,  "State / Province is required"),
-  postalCode: z.string().min(2,  "Postal code is required"),
-  country:    z.string().min(2,  "Country is required"),
-  notes:      z.string().optional(),
+  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  phone: z
+    .string()
+    .min(7, "Phone number must be at least 7 digits")
+    .regex(/^[+\d\s()-]+$/, "Please enter a valid phone number"),
+  email: z.string().email("Please enter a valid email address"),
+  address: z.string().min(5, "Please enter your street address"),
+  apartment: z.string().optional(),
+  city: z.string().min(2, "City is required"),
+  state: z.string().min(2, "State / Province is required"),
+  postalCode: z.string().min(2, "Postal code is required"),
+  country: z.string().min(2, "Country is required"),
+  notes: z.string().optional(),
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
@@ -65,7 +66,7 @@ export function CheckoutForm({
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
     defaultValues: {
-      country: "Nepal",    // LightMart default
+      country: "Nepal", // LightMart default
       ...defaultValues,
     },
   });
@@ -80,11 +81,7 @@ export function CheckoutForm({
       {/* ── Customer Information ─────────────────────────────────────── */}
       <FormSection title="Customer Information" icon={<User className="size-4 text-primary" />}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField
-            label="Full Name"
-            error={errors.fullName?.message}
-            required
-          >
+          <FormField label="Full Name" error={errors.fullName?.message} required>
             <input
               {...register("fullName")}
               type="text"
@@ -95,11 +92,7 @@ export function CheckoutForm({
             />
           </FormField>
 
-          <FormField
-            label="Phone Number"
-            error={errors.phone?.message}
-            required
-          >
+          <FormField label="Phone Number" error={errors.phone?.message} required>
             <div className="relative">
               <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
@@ -191,11 +184,7 @@ export function CheckoutForm({
           </FormField>
 
           {/* State / Province */}
-          <FormField
-            label="State / Province"
-            error={errors.state?.message}
-            required
-          >
+          <FormField label="State / Province" error={errors.state?.message} required>
             <input
               {...register("state")}
               type="text"
@@ -207,11 +196,7 @@ export function CheckoutForm({
           </FormField>
 
           {/* Postal code */}
-          <FormField
-            label="Postal Code"
-            error={errors.postalCode?.message}
-            required
-          >
+          <FormField label="Postal Code" error={errors.postalCode?.message} required>
             <input
               {...register("postalCode")}
               type="text"
@@ -247,10 +232,7 @@ export function CheckoutForm({
             rows={3}
             placeholder="Special instructions, landmarks, or anything we should know…"
             disabled={disabled}
-            className={cn(
-              inputCn(false, disabled),
-              "h-auto resize-none py-2.5 leading-relaxed",
-            )}
+            className={cn(inputCn(false, disabled), "h-auto resize-none py-2.5 leading-relaxed")}
           />
         </FormField>
       </FormSection>
@@ -296,7 +278,11 @@ function FormField({ label, error, hint, required, className, children }: FormFi
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-semibold text-foreground">
         {label}
-        {required && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}
+        {required && (
+          <span className="ml-0.5 text-destructive" aria-hidden="true">
+            *
+          </span>
+        )}
         {hint && !required && (
           <span className="ml-1.5 text-xs font-normal text-muted-foreground">({hint})</span>
         )}

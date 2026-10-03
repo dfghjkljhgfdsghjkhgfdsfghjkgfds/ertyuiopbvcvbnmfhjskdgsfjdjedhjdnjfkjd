@@ -1,0 +1,135 @@
+/**
+ * ADMIN TOPBAR — LightMart
+ * Fixed top navigation with hamburger, breadcrumb slot, and profile menu.
+ */
+
+import * as React from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
+import { Menu, LogOut, User, ChevronDown, Bell } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { adminLogout } from "@/lib/admin/logout-fn";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AdminBreadcrumb } from "./AdminBreadcrumb";
+
+type AdminTopbarProps = {
+  adminName: string;
+  adminEmail: string;
+  adminRole: string;
+  onMenuToggle: () => void;
+};
+
+const ROLE_LABELS: Record<string, string> = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  catalog_manager: "Catalog Manager",
+  order_manager: "Order Manager",
+  content_manager: "Content Manager",
+  customer_support: "Customer Support",
+};
+
+export function AdminTopbar({ adminName, adminEmail, adminRole, onMenuToggle }: AdminTopbarProps) {
+  const navigate = useNavigate();
+
+  const logoutMutation = useMutation({
+    mutationFn: () => adminLogout(),
+    onSuccess: () => navigate({ to: "/admin/login" }),
+  });
+
+  const initials = adminName
+    .split(" ")
+    .map((w) => w[0] ?? "")
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  return (
+    <header className="h-14 border-b border-border bg-card flex items-center gap-3 px-4 shrink-0 sticky top-0 z-30">
+      {/* Hamburger — mobile only */}
+      <button
+        onClick={onMenuToggle}
+        className="lg:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+        aria-label="Open navigation"
+      >
+        <Menu className="size-5" />
+      </button>
+
+      {/* Breadcrumb */}
+      <div className="flex-1 min-w-0">
+        <AdminBreadcrumb />
+      </div>
+
+      {/* Right side */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {/* Notifications — placeholder */}
+        <button
+          className="relative p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+          aria-label="Notifications"
+        >
+          <Bell className="size-4.5" />
+        </button>
+
+        {/* Profile menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-2 py-1.5",
+                "text-sm text-foreground hover:bg-accent transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              )}
+            >
+              <Avatar className="size-7">
+                <AvatarFallback className="bg-primary/15 text-primary text-xs font-bold">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden sm:block font-medium truncate max-w-32">{adminName}</span>
+              <ChevronDown className="size-3.5 text-muted-foreground hidden sm:block" />
+            </button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold text-foreground">{adminName}</span>
+                <span className="text-xs text-muted-foreground truncate">{adminEmail}</span>
+                <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                  {ROLE_LABELS[adminRole] ?? adminRole}
+                </span>
+              </div>
+            </DropdownMenuLabel>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem asChild>
+              <a href="/" className="cursor-pointer">
+                <User className="size-4 mr-2" />
+                View Store
+              </a>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              onClick={() => logoutMutation.mutate()}
+              disabled={logoutMutation.isPending}
+              className="text-destructive focus:text-destructive cursor-pointer"
+            >
+              <LogOut className="size-4 mr-2" />
+              {logoutMutation.isPending ? "Signing out…" : "Sign Out"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}

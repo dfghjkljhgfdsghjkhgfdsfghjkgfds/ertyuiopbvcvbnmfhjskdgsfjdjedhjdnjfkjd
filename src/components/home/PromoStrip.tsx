@@ -1,6 +1,4 @@
-import {
-  Shield, Wrench, Zap, Truck, RefreshCw, Headphones, Star,
-} from "lucide-react";
+import { Shield, Wrench, Zap, Truck, RefreshCw, Headphones, Star } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { promoBanners } from "@/config/banners";
@@ -19,13 +17,13 @@ import type { PromoBanner } from "@/config/banners";
 // ─── Icon registry ────────────────────────────────────────────────────────────
 
 const iconRegistry: Record<PromoBanner["icon"], LucideIcon> = {
-  shield:   Shield,
-  wrench:   Wrench,
-  zap:      Zap,
-  truck:    Truck,
-  refresh:  RefreshCw,
-  headset:  Headphones,
-  star:     Star,
+  shield: Shield,
+  wrench: Wrench,
+  zap: Zap,
+  truck: Truck,
+  refresh: RefreshCw,
+  headset: Headphones,
+  star: Star,
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -35,10 +33,7 @@ type PromoStripProps = {
   className?: string;
 };
 
-export function PromoStrip({
-  items = promoBanners,
-  className,
-}: PromoStripProps) {
+export function PromoStrip({ items = promoBanners, className }: PromoStripProps) {
   if (items.length === 0) return null;
 
   return (
@@ -56,11 +51,7 @@ export function PromoStrip({
             key={item.id}
             className="flex min-w-[140px] flex-1 flex-col items-center justify-center gap-1.5 px-4 py-2 text-center"
           >
-            <Icon
-              className="size-5 shrink-0 text-primary"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
+            <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
             <span className="text-xs font-bold text-foreground whitespace-nowrap">
               {item.label}
             </span>

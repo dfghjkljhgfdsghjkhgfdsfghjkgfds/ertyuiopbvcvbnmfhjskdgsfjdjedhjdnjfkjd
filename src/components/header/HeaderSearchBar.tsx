@@ -76,7 +76,7 @@ export function HeaderSearchBar({
     navigate({
       to: "/shop",
       search: {
-        ...(q   ? { q }   : {}),
+        ...(q ? { q } : {}),
         ...(cat ? { cat } : {}),
       },
     });
@@ -153,7 +153,11 @@ export function HeaderSearchBar({
                 role="option"
                 type="button"
                 aria-selected={categorySlug === ALL_CATEGORIES_SLUG}
-                onClick={() => { setCategorySlug(ALL_CATEGORIES_SLUG); setCatOpen(false); inputRef.current?.focus(); }}
+                onClick={() => {
+                  setCategorySlug(ALL_CATEGORIES_SLUG);
+                  setCatOpen(false);
+                  inputRef.current?.focus();
+                }}
                 onKeyDown={(e) => handleCatKey(e, ALL_CATEGORIES_SLUG)}
                 className={cn(
                   "flex w-full items-center px-4 py-2.5 text-sm font-medium",
@@ -176,7 +180,11 @@ export function HeaderSearchBar({
                     role="option"
                     type="button"
                     aria-selected={categorySlug === cat.slug}
-                    onClick={() => { setCategorySlug(cat.slug); setCatOpen(false); inputRef.current?.focus(); }}
+                    onClick={() => {
+                      setCategorySlug(cat.slug);
+                      setCatOpen(false);
+                      inputRef.current?.focus();
+                    }}
                     onKeyDown={(e) => handleCatKey(e, cat.slug)}
                     className={cn(
                       "flex w-full items-center px-4 py-2.5 text-sm",
@@ -218,9 +226,7 @@ export function HeaderSearchBar({
             "transition-all duration-150",
             "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset focus:border-primary/50",
             // Shape: join with category btn on left, search btn on right
-            showCatDropdown
-              ? "rounded-none border-l-0"
-              : "rounded-l-xl border-r-0",
+            showCatDropdown ? "rounded-none border-l-0" : "rounded-l-xl border-r-0",
           )}
         />
 
@@ -228,7 +234,10 @@ export function HeaderSearchBar({
         {query.length > 0 && (
           <button
             type="button"
-            onClick={() => { setQuery(""); inputRef.current?.focus(); }}
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
             aria-label="Clear search"
             tabIndex={-1}
             className={cn(

@@ -1,0 +1,37 @@
+/**
+ * BRANDS REPOSITORY — LightMart
+ * DB-backed brand queries matching the signatures of src/lib/brands.ts helpers.
+ */
+
+import { eq, isNull, and } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { brands } from "@/lib/db/schema/index";
+import type { Brand } from "@/lib/db/schema/index";
+
+// ─── Queries ──────────────────────────────────────────────────────────────────
+
+/** All active brands. */
+export async function dbGetBrands(): Promise<Brand[]> {
+  return db
+    .select()
+    .from(brands)
+    .where(and(eq(brands.isActive, true), isNull(brands.deletedAt)));
+}
+
+/** Featured brands only (homepage carousel). */
+export async function dbGetFeaturedBrands(): Promise<Brand[]> {
+  return db
+    .select()
+    .from(brands)
+    .where(and(eq(brands.featured, true), eq(brands.isActive, true), isNull(brands.deletedAt)));
+}
+
+/** Look up a brand by its id (slug). */
+export async function dbGetBrandById(id: string): Promise<Brand | null> {
+  const row = await db
+    .select()
+    .from(brands)
+    .where(and(eq(brands.id, id), isNull(brands.deletedAt)))
+    .get();
+  return row ?? null;
+}

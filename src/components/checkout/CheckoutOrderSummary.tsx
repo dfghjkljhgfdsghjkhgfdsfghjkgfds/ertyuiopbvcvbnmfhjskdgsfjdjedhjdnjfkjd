@@ -20,7 +20,7 @@ type CheckoutOrderSummaryProps = {
 };
 
 export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
-  const cart   = useCart();
+  const cart = useCart();
   const config = useStoreConfig();
   const { items, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, totalQty } = cart;
 
@@ -28,7 +28,10 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
 
   // Shipping line text
   const shippingText = (() => {
-    if (config.shipping.freeShippingThreshold !== null && subtotal >= config.shipping.freeShippingThreshold) {
+    if (
+      config.shipping.freeShippingThreshold !== null &&
+      subtotal >= config.shipping.freeShippingThreshold
+    ) {
       return { text: "FREE", green: true };
     }
     if (shippingCost > 0) return { text: formatPrice(shippingCost, config), green: false };
@@ -42,7 +45,10 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
   return (
     <aside
       aria-label="Order summary"
-      className={cn("rounded-xl border border-border bg-card overflow-hidden shadow-[var(--shadow-card)]", className)}
+      className={cn(
+        "rounded-xl border border-border bg-card overflow-hidden shadow-[var(--shadow-card)]",
+        className,
+      )}
     >
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-border px-4 py-3.5">
@@ -134,7 +140,10 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
         <TotalRow
           label="Delivery"
           value={shippingText.text}
-          valueClass={cn(shippingText.green && "text-success font-semibold", !shippingCost && !shippingText.green && "text-xs text-muted-foreground")}
+          valueClass={cn(
+            shippingText.green && "text-success font-semibold",
+            !shippingCost && !shippingText.green && "text-xs text-muted-foreground",
+          )}
           icon={<Truck className="size-3 text-muted-foreground" />}
         />
 
@@ -176,10 +185,7 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
             <ShieldCheck className="size-3.5 shrink-0 text-success" />
             <span>Secure checkout</span>
           </div>
-          <Link
-            to="/cart"
-            className="text-xs text-primary hover:underline underline-offset-2"
-          >
+          <Link to="/cart" className="text-xs text-primary hover:underline underline-offset-2">
             Edit cart
           </Link>
         </div>
@@ -191,10 +197,10 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
 // ─── Row helper ───────────────────────────────────────────────────────────────
 
 type TotalRowProps = {
-  label:       string;
-  value:       string;
+  label: string;
+  value: string;
   valueClass?: string;
-  icon?:       React.ReactNode;
+  icon?: React.ReactNode;
 };
 
 function TotalRow({ label, value, valueClass, icon }: TotalRowProps) {

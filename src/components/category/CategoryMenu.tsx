@@ -44,8 +44,7 @@ export function CategoryMenu({ category, onClose }: CategoryMenuProps) {
   const hasSubcategories = category.subcategories.length > 0;
 
   // Active when the URL has ?cat=<slug>
-  const isActive =
-    pathname.startsWith("/shop") && searchString.includes(`cat=${category.slug}`);
+  const isActive = pathname.startsWith("/shop") && searchString.includes(`cat=${category.slug}`);
 
   // ── Hover delay ──────────────────────────────────────────────────────────
   // Small delay prevents accidental opens when moving the mouse across the bar
@@ -98,9 +97,12 @@ export function CategoryMenu({ category, onClose }: CategoryMenuProps) {
   }
 
   // Cleanup timer on unmount
-  React.useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-  }, []);
+  React.useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   return (
     <div
@@ -116,7 +118,10 @@ export function CategoryMenu({ category, onClose }: CategoryMenuProps) {
         onKeyDown={handleKeyDown}
         aria-haspopup={hasSubcategories ? "menu" : undefined}
         aria-expanded={hasSubcategories ? open : undefined}
-        onClick={() => { setOpen(false); onClose?.(); }}
+        onClick={() => {
+          setOpen(false);
+          onClose?.();
+        }}
         className={cn(
           // Layout
           "flex items-center gap-1 whitespace-nowrap",
@@ -173,7 +178,10 @@ export function CategoryMenu({ category, onClose }: CategoryMenuProps) {
             to="/shop"
             search={{ cat: category.slug }}
             role="menuitem"
-            onClick={() => { setOpen(false); onClose?.(); }}
+            onClick={() => {
+              setOpen(false);
+              onClose?.();
+            }}
             className={cn(
               "flex items-center px-4 py-2.5",
               "text-xs font-semibold uppercase tracking-wide text-primary",
@@ -193,7 +201,10 @@ export function CategoryMenu({ category, onClose }: CategoryMenuProps) {
               to="/shop"
               search={{ cat: category.slug, sub: sub.slug }}
               role="menuitem"
-              onClick={() => { setOpen(false); onClose?.(); }}
+              onClick={() => {
+                setOpen(false);
+                onClose?.();
+              }}
               className={cn(
                 "flex items-center gap-3 px-4 py-2.5",
                 "text-sm text-foreground font-medium",

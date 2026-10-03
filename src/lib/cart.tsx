@@ -25,14 +25,7 @@
  *   the product/variant stockQty (when trackInventory is true).
  */
 
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useEffect,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
 import type { Product, ProductVariant } from "@/lib/products";
 import { storeConfig } from "@/config/store";
 import { getDiscountPercent } from "@/lib/products";
@@ -40,8 +33,8 @@ import { getDiscountPercent } from "@/lib/products";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type CartItem = {
-  product:  Product;
-  variant:  ProductVariant | null;
+  product: Product;
+  variant: ProductVariant | null;
   quantity: number;
 };
 
@@ -59,7 +52,7 @@ export type CartTotals = {
 };
 
 export type CartContext = CartTotals & {
-  items:    CartItem[];
+  items: CartItem[];
   /** Total number of individual units across all line items */
   totalQty: number;
 
@@ -77,18 +70,14 @@ export type CartContext = CartTotals & {
 
   /** Update the quantity of a specific line item.
    *  qty ≤ 0 removes the item; qty is capped at available stock. */
-  updateQty: (
-    productId: string,
-    variantId: string | null | undefined,
-    qty: number,
-  ) => void;
+  updateQty: (productId: string, variantId: string | null | undefined, qty: number) => void;
 
   /** Empty the cart */
   clearCart: () => void;
 
   /** true when the cart drawer/sheet is visible */
-  isOpen:    boolean;
-  openCart:  () => void;
+  isOpen: boolean;
+  openCart: () => void;
   closeCart: () => void;
 };
 
@@ -117,25 +106,25 @@ function maxStock(product: Product, variant: ProductVariant | null): number | nu
 
 /** Compute all totals from the items array + store config. */
 function computeTotals(items: CartItem[]): CartTotals & { totalQty: number } {
-  let subtotal      = 0; // original (pre-discount) price total
+  let subtotal = 0; // original (pre-discount) price total
   let discountTotal = 0;
-  let totalQty      = 0;
+  let totalQty = 0;
 
   for (const item of items) {
-    const price    = linePrice(item);
-    const compare  = item.variant?.compareAtPrice ?? item.product.compareAtPrice;
-    totalQty      += item.quantity;
+    const price = linePrice(item);
+    const compare = item.variant?.compareAtPrice ?? item.product.compareAtPrice;
+    totalQty += item.quantity;
 
     if (compare !== null && compare > price) {
       // Use compareAtPrice as the original price
-      subtotal      += compare * item.quantity;
+      subtotal += compare * item.quantity;
       discountTotal += (compare - price) * item.quantity;
     } else {
       // Use getDiscountPercent for products without compareAtPrice but with discountPercent
       const pct = getDiscountPercent(item.product);
       if (pct > 0) {
         const fakeCompare = Math.round(price / (1 - pct / 100));
-        subtotal      += fakeCompare * item.quantity;
+        subtotal += fakeCompare * item.quantity;
         discountTotal += (fakeCompare - price) * item.quantity;
       } else {
         // No discount — original price equals selling price
@@ -150,7 +139,7 @@ function computeTotals(items: CartItem[]): CartTotals & { totalQty: number } {
   // Shipping (threshold check uses the discounted amount customers actually pay)
   let shippingCost = 0;
   const freeThreshold = storeConfig.shipping.freeShippingThreshold;
-  const defaultShip   = storeConfig.shipping.defaultShippingCost;
+  const defaultShip = storeConfig.shipping.defaultShippingCost;
   if (items.length > 0) {
     if (freeThreshold !== null && discountedSubtotal >= freeThreshold) {
       shippingCost = 0;
@@ -182,7 +171,7 @@ function computeTotals(items: CartItem[]): CartTotals & { totalQty: number } {
 type SerializedItem = {
   productId: string;
   variantId: string | null;
-  quantity:  number;
+  quantity: number;
 };
 
 function saveCart(items: CartItem[]): void {
@@ -191,7 +180,7 @@ function saveCart(items: CartItem[]): void {
     const data: SerializedItem[] = items.map((i) => ({
       productId: i.product.id,
       variantId: i.variant?.id ?? null,
-      quantity:  i.quantity,
+      quantity: i.quantity,
     }));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
@@ -217,7 +206,7 @@ const CartCtx = createContext<CartContext | null>(null);
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items,  setItems]  = useState<CartItem[]>([]);
+  const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -226,7 +215,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     // Lazy-import products to avoid circular dep at module level
     import("@/lib/products").then(({ getProduct }) => {
       const saved = loadCart();
-      if (saved.length === 0) { setHydrated(true); return; }
+      if (saved.length === 0) {
+        setHydrated(true);
+        return;
+      }
 
       const restored: CartItem[] = [];
       for (const s of saved) {
@@ -240,7 +232,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
         // Re-validate stock
         const stock = maxStock(product, variant);
-        const qty   = stock !== null ? Math.min(s.quantity, stock) : s.quantity;
+        const qty = stock !== null ? Math.min(s.quantity, stock) : s.quantity;
         if (qty <= 0) continue;
 
         restored.push({ product, variant, quantity: qty });
@@ -272,10 +264,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       let result: "ok" | "out_of_stock" | "max_reached" = "ok";
 
       setItems((prev) => {
-        const key      = lineKey(product.id, variant?.id);
+        const key = lineKey(product.id, variant?.id);
         const existing = prev.find((i) => lineKey(i.product.id, i.variant?.id) === key);
         const currentQty = existing?.quantity ?? 0;
-        const desired    = currentQty + qty;
+        const desired = currentQty + qty;
 
         if (stock !== null && currentQty >= stock) {
           result = "max_reached";
@@ -290,9 +282,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
         if (existing) {
           return prev.map((i) =>
-            lineKey(i.product.id, i.variant?.id) === key
-              ? { ...i, quantity: clamped }
-              : i,
+            lineKey(i.product.id, i.variant?.id) === key ? { ...i, quantity: clamped } : i,
           );
         }
         return [...prev, { product, variant, quantity: clamped }];
@@ -305,13 +295,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // ── removeItem ────────────────────────────────────────────────────────────
 
-  const removeItem = useCallback(
-    (productId: string, variantId?: string | null) => {
-      const key = lineKey(productId, variantId);
-      setItems((prev) => prev.filter((i) => lineKey(i.product.id, i.variant?.id) !== key));
-    },
-    [],
-  );
+  const removeItem = useCallback((productId: string, variantId?: string | null) => {
+    const key = lineKey(productId, variantId);
+    setItems((prev) => prev.filter((i) => lineKey(i.product.id, i.variant?.id) !== key));
+  }, []);
 
   // ── updateQty ─────────────────────────────────────────────────────────────
 
@@ -324,7 +311,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
         return prev.map((i) => {
           if (lineKey(i.product.id, i.variant?.id) !== key) return i;
-          const stock   = maxStock(i.product, i.variant);
+          const stock = maxStock(i.product, i.variant);
           const clamped = stock !== null ? Math.min(qty, stock) : qty;
           return { ...i, quantity: clamped };
         });
@@ -333,9 +320,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const clearCart  = useCallback(() => { setItems([]); }, []);
-  const openCart   = useCallback(() => setIsOpen(true), []);
-  const closeCart  = useCallback(() => setIsOpen(false), []);
+  const clearCart = useCallback(() => {
+    setItems([]);
+  }, []);
+  const openCart = useCallback(() => setIsOpen(true), []);
+  const closeCart = useCallback(() => setIsOpen(false), []);
 
   // ── Computed totals ───────────────────────────────────────────────────────
 

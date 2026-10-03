@@ -6,7 +6,12 @@ import { cn } from "@/lib/utils";
 const items = [
   { icon: Bell, title: "Suha just uploaded a new product!", time: "12 min ago", unread: true },
   { icon: Gift, title: "Black Friday Deals in One Place", time: "49 min ago", unread: true },
-  { icon: MessageCircle, title: "Share your experience, it is matters!", time: "58 min ago", unread: true },
+  {
+    icon: MessageCircle,
+    title: "Share your experience, it is matters!",
+    time: "58 min ago",
+    unread: true,
+  },
   { icon: Truck, title: "Your order has been delivered.", time: "Yesterday", unread: false },
   { icon: Heart, title: "Your wishlist is updated.", time: "2 days ago", unread: false },
   { icon: Zap, title: "11% Price drop! Hurry up.", time: "2 days ago", unread: false },
@@ -17,9 +22,15 @@ export const Route = createFileRoute("/notifications")({
   head: () => ({
     meta: [
       { title: "Notifications — Light Mart" },
-      { name: "description", content: "Order updates, price drops and deal alerts from Light Mart." },
+      {
+        name: "description",
+        content: "Order updates, price drops and deal alerts from Light Mart.",
+      },
       { property: "og:title", content: "Notifications — Light Mart" },
-      { property: "og:description", content: "Order updates, price drops and deal alerts from Light Mart." },
+      {
+        property: "og:description",
+        content: "Order updates, price drops and deal alerts from Light Mart.",
+      },
     ],
   }),
   component: Notifications,

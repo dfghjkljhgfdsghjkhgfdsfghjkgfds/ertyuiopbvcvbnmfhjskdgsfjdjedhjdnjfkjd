@@ -22,10 +22,10 @@ type ProductTabsProps = {
 type TabKey = "highlights" | "specs" | "description" | "reviews";
 
 const TAB_LABELS: Record<TabKey, string> = {
-  highlights:  "Highlights",
-  specs:       "Specifications",
+  highlights: "Highlights",
+  specs: "Specifications",
   description: "Description",
-  reviews:     "Reviews",
+  reviews: "Reviews",
 };
 
 export function ProductTabs({ product, className }: ProductTabsProps) {
@@ -65,18 +65,10 @@ export function ProductTabs({ product, className }: ProductTabsProps) {
 
       {/* Tab panels */}
       <div className="p-5 md:p-6">
-        {active === "highlights" && (
-          <HighlightsPanel product={product} />
-        )}
-        {active === "specs" && (
-          <SpecsPanel attributes={product.attributes} />
-        )}
-        {active === "description" && (
-          <DescriptionPanel description={product.longDescription} />
-        )}
-        {active === "reviews" && (
-          <ReviewsPanel product={product} />
-        )}
+        {active === "highlights" && <HighlightsPanel product={product} />}
+        {active === "specs" && <SpecsPanel attributes={product.attributes} />}
+        {active === "description" && <DescriptionPanel description={product.longDescription} />}
+        {active === "reviews" && <ReviewsPanel product={product} />}
       </div>
     </div>
   );
@@ -110,9 +102,7 @@ function HighlightsPanel({ product }: { product: Product }) {
 
   if (bullets.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No highlights available for this product.
-      </p>
+      <p className="text-sm text-muted-foreground">No highlights available for this product.</p>
     );
   }
 
@@ -133,9 +123,7 @@ function HighlightsPanel({ product }: { product: Product }) {
 function SpecsPanel({ attributes }: { attributes: ProductAttribute[] }) {
   if (attributes.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No specifications available for this product.
-      </p>
+      <p className="text-sm text-muted-foreground">No specifications available for this product.</p>
     );
   }
 
@@ -170,21 +158,19 @@ function SpecsPanel({ attributes }: { attributes: ProductAttribute[] }) {
 function DescriptionPanel({ description }: { description: string }) {
   if (!description) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No description available for this product.
-      </p>
+      <p className="text-sm text-muted-foreground">No description available for this product.</p>
     );
   }
 
   return (
     <div className="prose prose-sm max-w-none text-foreground">
-      {description.split("\n").map((paragraph, i) => (
+      {description.split("\n").map((paragraph, i) =>
         paragraph.trim() ? (
           <p key={i} className="mb-3 text-sm leading-relaxed text-foreground last:mb-0">
             {paragraph}
           </p>
-        ) : null
-      ))}
+        ) : null,
+      )}
     </div>
   );
 }
@@ -222,11 +208,16 @@ function ReviewsPanel({ product }: { product: Product }) {
   // Rating distribution (mock for now)
   const ratingBuckets = [5, 4, 3, 2, 1].map((stars) => ({
     stars,
-    count: stars === 5 ? Math.round(product.ratingsCount * 0.55)
-         : stars === 4 ? Math.round(product.ratingsCount * 0.28)
-         : stars === 3 ? Math.round(product.ratingsCount * 0.10)
-         : stars === 2 ? Math.round(product.ratingsCount * 0.04)
-         : Math.round(product.ratingsCount * 0.03),
+    count:
+      stars === 5
+        ? Math.round(product.ratingsCount * 0.55)
+        : stars === 4
+          ? Math.round(product.ratingsCount * 0.28)
+          : stars === 3
+            ? Math.round(product.ratingsCount * 0.1)
+            : stars === 2
+              ? Math.round(product.ratingsCount * 0.04)
+              : Math.round(product.ratingsCount * 0.03),
   }));
 
   return (
@@ -256,9 +247,8 @@ function ReviewsPanel({ product }: { product: Product }) {
                 <div
                   className="h-full rounded-full bg-star"
                   style={{
-                    width: product.ratingsCount > 0
-                      ? `${(count / product.ratingsCount) * 100}%`
-                      : "0%",
+                    width:
+                      product.ratingsCount > 0 ? `${(count / product.ratingsCount) * 100}%` : "0%",
                   }}
                 />
               </div>

@@ -1,24 +1,17 @@
 /**
  * ORDER SERVICE — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
- * Authoritative server-side order types and in-process order store.
+ * Server-side order business logic.
  *
- * ARCHITECTURE NOTES
+ * PERSISTENCE
  * ─────────────────────────────────────────────────────────────────────────────
- * • This file runs exclusively on the server (imported only from server
- *   functions in checkout.ts).
- * • Prices are NEVER trusted from the client. The server re-fetches every
- *   product from the catalogue and recalculates the order total.
- * • Inventory is reduced atomically when the order is created.
- * • The in-memory store (`orderStore`) is a stand-in for a real database.
- *   Replace the store implementation with DB calls without touching any
- *   other file — the types and interface stay the same.
+ * Orders are persisted to the database via src/lib/db/repositories/orders.repo.ts
+ * The in-memory orderStore and inventoryDeltas have been removed.
  *
- * UPGRADING TO A REAL DATABASE
+ * PRICE INTEGRITY
  * ─────────────────────────────────────────────────────────────────────────────
- *   1. Remove `orderStore` and the in-memory helpers below.
- *   2. Implement `createOrder`, `getOrder`, `listOrders` against your ORM/DB.
- *   3. The checkout server function (checkout.ts) needs no changes.
+ * Prices are NEVER trusted from the client. The server re-fetches every
+ * product from the catalogue and recalculates the order total.
  */
 
 import { storeConfig } from "@/config/store";
@@ -28,77 +21,61 @@ import type { PaymentMethodId } from "@/lib/payments";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type OrderStatus =
-  | "pending"          // placed, awaiting payment or confirmation
-  | "payment_pending"  // online payment initiated but not yet confirmed
-  | "confirmed"        // COD or payment verified
-  | "processing"       // being packed
-  | "shipped"          // in transit
-  | "delivered"        // completed
-  | "cancelled"        // cancelled before fulfilment
-  | "refunded";        // refunded after delivery
+  | "pending"
+  | "payment_pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "refunded";
 
 export type OrderItem = {
-  productId:    string;
-  variantId:    string | null;
-  /** Resolved product name at time of order (snapshot) */
-  productName:  string;
-  /** Resolved variant label e.g. "9W · Cool White" (snapshot) */
+  productId: string;
+  variantId: string | null;
+  productName: string;
   variantLabel: string | null;
-  /** SKU at time of order (snapshot) */
-  sku:          string | null;
-  /** Server-authoritative unit price at time of order */
-  unitPrice:    number;
-  /** Server-authoritative compare-at price (for discount display) */
+  sku: string | null;
+  unitPrice: number;
   compareAtPrice: number | null;
-  quantity:     number;
-  /** unitPrice × quantity */
-  lineTotal:    number;
+  quantity: number;
+  lineTotal: number;
 };
 
 export type ShippingAddress = {
-  fullName:   string;
-  phone:      string;
-  email:      string;
-  address:    string;
-  apartment:  string | null;
-  city:       string;
-  state:      string;
+  fullName: string;
+  phone: string;
+  email: string;
+  address: string;
+  apartment: string | null;
+  city: string;
+  state: string;
   postalCode: string;
-  country:    string;
+  country: string;
 };
 
 export type Order = {
-  /** Human-readable ID: LM-YYYYMMDD-XXXXX */
-  id:              string;
-  status:          OrderStatus;
-  items:           OrderItem[];
+  id: string;
+  status: OrderStatus;
+  items: OrderItem[];
   shippingAddress: ShippingAddress;
   paymentMethodId: PaymentMethodId;
-  /** Currency code from store config at time of order */
-  currencyCode:    string;
-  /** Sum of lineTotal for all items (server-calculated) */
-  subtotal:        number;
-  /** Shipping fee (server-calculated from store config) */
-  shippingCost:    number;
-  /** Tax amount (server-calculated; 0 if pricesIncludeTax) */
-  taxAmount:       number;
-  /** subtotal + shippingCost + taxAmount */
-  orderTotal:      number;
-  /** Total savings vs compare-at prices */
-  discountTotal:   number;
-  /** ISO 8601 */
-  createdAt:       string;
-  updatedAt:       string;
-  /** Optional notes from the customer */
-  notes:           string | null;
+  currencyCode: string;
+  subtotal: number;
+  shippingCost: number;
+  taxAmount: number;
+  orderTotal: number;
+  discountTotal: number;
+  createdAt: string;
+  updatedAt: string;
+  notes: string | null;
 };
 
 // ─── Validation errors ────────────────────────────────────────────────────────
 
 export type OrderValidationError = {
-  code:    "EMPTY_CART" | "OUT_OF_STOCK" | "PRODUCT_UNAVAILABLE" | "PRICE_CHANGED";
+  code: "EMPTY_CART" | "OUT_OF_STOCK" | "PRODUCT_UNAVAILABLE" | "PRICE_CHANGED";
   message: string;
-  /** productId that caused the error (when applicable) */
   productId?: string;
 };
 
@@ -106,55 +83,38 @@ export type OrderValidationError = {
 
 export type PlaceOrderInput = {
   cartItems: {
-    productId:  string;
-    variantId:  string | null;
-    /** Client-reported qty — server will re-validate against stock */
-    quantity:   number;
+    productId: string;
+    variantId: string | null;
+    quantity: number;
   }[];
-  shippingAddress:  ShippingAddress;
-  paymentMethodId:  PaymentMethodId;
+  shippingAddress: ShippingAddress;
+  paymentMethodId: PaymentMethodId;
   shippingMethodId: string;
-  notes:            string | null;
+  notes: string | null;
+  userId?: string | null;
 };
 
 export type PlaceOrderResult =
-  | { success: true;  order: Order }
-  | { success: false; errors: OrderValidationError[] };
+  { success: true; order: Order } | { success: false; errors: OrderValidationError[] };
 
-// ─── In-memory order store ────────────────────────────────────────────────────
-// Replace with DB persistence in production.
-
-const orderStore = new Map<string, Order>();
-// In-memory inventory deltas (productId → qty reduced)
-const inventoryDeltas = new Map<string, number>();
-
-// ─── Order ID generator ───────────────────────────────────────────────────────
-
-function generateOrderId(): string {
-  const date   = new Date();
-  const ymd    = date.toISOString().slice(0, 10).replace(/-/g, "");
-  const random = Math.random().toString(36).slice(2, 7).toUpperCase();
-  return `LM-${ymd}-${random}`;
-}
-
-// ─── Server-side price calculator ────────────────────────────────────────────
+// ─── Server-side price calculator ─────────────────────────────────────────────
 
 /**
  * Recalculate all order totals server-side from the authoritative product
  * catalogue. Never trust client-submitted prices.
  */
 export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
-  orderItems:    OrderItem[];
-  subtotal:      number;
+  orderItems: OrderItem[];
+  subtotal: number;
   discountTotal: number;
-  shippingCost:  number;
-  taxAmount:     number;
-  orderTotal:    number;
-  errors:        OrderValidationError[];
+  shippingCost: number;
+  taxAmount: number;
+  orderTotal: number;
+  errors: OrderValidationError[];
 } {
-  const orderItems:    OrderItem[]             = [];
-  const errors:        OrderValidationError[]  = [];
-  let subtotal      = 0;
+  const orderItems: OrderItem[] = [];
+  const errors: OrderValidationError[] = [];
+  let subtotal = 0;
   let discountTotal = 0;
 
   for (const cartItem of items) {
@@ -162,8 +122,8 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
 
     if (!product || !product.isPublished) {
       errors.push({
-        code:      "PRODUCT_UNAVAILABLE",
-        message:   `Product "${cartItem.productId}" is no longer available.`,
+        code: "PRODUCT_UNAVAILABLE",
+        message: `Product "${cartItem.productId}" is no longer available.`,
         productId: cartItem.productId,
       });
       continue;
@@ -175,8 +135,8 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
       variant = product.variants.find((v) => v.id === cartItem.variantId) ?? null;
       if (!variant) {
         errors.push({
-          code:      "PRODUCT_UNAVAILABLE",
-          message:   `Selected variant for "${product.name}" is no longer available.`,
+          code: "PRODUCT_UNAVAILABLE",
+          message: `Selected variant for "${product.name}" is no longer available.`,
           productId: product.id,
         });
         continue;
@@ -184,20 +144,17 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
     }
 
     // Server-authoritative price
-    const unitPrice    = variant?.price       ?? product.price;
-    const compareAt    = variant?.compareAtPrice ?? product.compareAtPrice;
+    const unitPrice = variant?.price ?? product.price;
+    const compareAt = variant?.compareAtPrice ?? product.compareAtPrice;
 
-    // Stock check (subtract any deltas from this order batch)
+    // Stock check
     if (product.trackInventory) {
       const available = variant?.stockQty ?? product.stockQty;
-      const reserved  = inventoryDeltas.get(
-        variant ? `${product.id}::${variant.id}` : product.id,
-      ) ?? 0;
-      const effective  = (available ?? Infinity) - reserved;
+      const effective = available ?? Infinity;
       if (effective < cartItem.quantity) {
         errors.push({
-          code:      "OUT_OF_STOCK",
-          message:   `"${product.name}" only has ${Math.max(0, effective)} units available.`,
+          code: "OUT_OF_STOCK",
+          message: `"${product.name}" only has ${Math.max(0, effective)} units available.`,
           productId: product.id,
         });
         continue;
@@ -216,21 +173,21 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
     }
 
     const lineTotal = unitPrice * cartItem.quantity;
-    subtotal       += lineTotal;
+    subtotal += lineTotal;
 
     if (compareAt && compareAt > unitPrice) {
       discountTotal += (compareAt - unitPrice) * cartItem.quantity;
     }
 
     orderItems.push({
-      productId:    product.id,
-      variantId:    variant?.id ?? null,
-      productName:  product.name,
+      productId: product.id,
+      variantId: variant?.id ?? null,
+      productName: product.name,
       variantLabel,
-      sku:          variant?.sku ?? product.sku,
+      sku: variant?.sku ?? product.sku,
       unitPrice,
       compareAtPrice: compareAt,
-      quantity:     cartItem.quantity,
+      quantity: cartItem.quantity,
       lineTotal,
     });
   }
@@ -238,7 +195,7 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
   // Shipping (server-authoritative)
   let shippingCost = 0;
   const freeThresh = storeConfig.shipping.freeShippingThreshold;
-  const defShip    = storeConfig.shipping.defaultShippingCost;
+  const defShip = storeConfig.shipping.defaultShippingCost;
   if (orderItems.length > 0) {
     if (freeThresh !== null && subtotal >= freeThresh) {
       shippingCost = 0;
@@ -258,80 +215,146 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
   return { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, errors };
 }
 
-// ─── Reserve inventory (call after order is created) ─────────────────────────
+// ─── Main place-order function ────────────────────────────────────────────────
 
-export function reserveInventory(items: OrderItem[]): void {
-  for (const item of items) {
-    const key = item.variantId
-      ? `${item.productId}::${item.variantId}`
-      : item.productId;
-    inventoryDeltas.set(key, (inventoryDeltas.get(key) ?? 0) + item.quantity);
-  }
-  // In production: run a DB UPDATE to decrement stockQty in a transaction.
-}
-
-// ─── CRUD ─────────────────────────────────────────────────────────────────────
-
-export function createOrder(order: Order): Order {
-  orderStore.set(order.id, order);
-  return order;
-}
-
-export function getOrder(id: string): Order | undefined {
-  return orderStore.get(id);
-}
-
-export function listOrders(): Order[] {
-  return Array.from(orderStore.values()).sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
-}
-
-// ─── Main place-order function (called by server function) ───────────────────
-
-export function placeOrderService(input: PlaceOrderInput): PlaceOrderResult {
+export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   if (input.cartItems.length === 0) {
     return {
       success: false,
-      errors:  [{ code: "EMPTY_CART", message: "Your cart is empty." }],
+      errors: [{ code: "EMPTY_CART", message: "Your cart is empty." }],
     };
   }
 
-  const {
-    orderItems,
-    subtotal,
-    discountTotal,
-    shippingCost,
-    taxAmount,
-    orderTotal,
-    errors,
-  } = calculateOrderTotals(input.cartItems);
+  const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, errors } =
+    calculateOrderTotals(input.cartItems);
 
   if (errors.length > 0) {
     return { success: false, errors };
   }
 
-  const now   = new Date().toISOString();
-  const order: Order = {
-    id:              generateOrderId(),
-    status:          input.paymentMethodId === "cash_on_delivery" ? "confirmed" : "payment_pending",
-    items:           orderItems,
-    shippingAddress: input.shippingAddress,
-    paymentMethodId: input.paymentMethodId,
-    currencyCode:    storeConfig.currencyCode,
+  const status = input.paymentMethodId === "cash_on_delivery" ? "confirmed" : "payment_pending";
+
+  // Persist order to database
+  const { dbCreateOrder } = await import("@/lib/db/repositories/orders.repo");
+  const dbOrder = await dbCreateOrder({
+    userId: input.userId ?? null,
+    status,
+    currencyCode: storeConfig.currencyCode,
     subtotal,
     shippingCost,
     taxAmount,
     orderTotal,
     discountTotal,
-    createdAt:       now,
-    updatedAt:       now,
-    notes:           input.notes,
+    paymentMethod: input.paymentMethodId,
+    shippingMethod: input.shippingMethodId,
+    notes: input.notes,
+    // Flatten shipping address fields
+    fullName: input.shippingAddress.fullName,
+    phone: input.shippingAddress.phone,
+    email: input.shippingAddress.email,
+    address: input.shippingAddress.address,
+    apartment: input.shippingAddress.apartment,
+    city: input.shippingAddress.city,
+    state: input.shippingAddress.state,
+    postalCode: input.shippingAddress.postalCode,
+    country: input.shippingAddress.country,
+    items: orderItems.map((item) => ({
+      productId: item.productId,
+      variantId: item.variantId,
+      productName: item.productName,
+      variantLabel: item.variantLabel,
+      sku: item.sku,
+      unitPrice: item.unitPrice,
+      compareAtPrice: item.compareAtPrice,
+      quantity: item.quantity,
+      lineTotal: item.lineTotal,
+    })),
+  });
+
+  // Reconstruct the Order shape expected by the checkout route
+  const order: Order = {
+    id: dbOrder.id,
+    status: dbOrder.status,
+    items: dbOrder.items.map((i) => ({
+      productId: i.productId,
+      variantId: i.variantId,
+      productName: i.productName,
+      variantLabel: i.variantLabel,
+      sku: i.sku,
+      unitPrice: i.unitPrice,
+      compareAtPrice: i.compareAtPrice,
+      quantity: i.quantity,
+      lineTotal: i.lineTotal,
+    })),
+    shippingAddress: {
+      fullName: dbOrder.fullName,
+      phone: dbOrder.phone,
+      email: dbOrder.email,
+      address: dbOrder.address,
+      apartment: dbOrder.apartment,
+      city: dbOrder.city,
+      state: dbOrder.state,
+      postalCode: dbOrder.postalCode,
+      country: dbOrder.country,
+    },
+    paymentMethodId: dbOrder.paymentMethod as PaymentMethodId,
+    currencyCode: dbOrder.currencyCode,
+    subtotal: dbOrder.subtotal,
+    shippingCost: dbOrder.shippingCost,
+    taxAmount: dbOrder.taxAmount,
+    orderTotal: dbOrder.orderTotal,
+    discountTotal: dbOrder.discountTotal,
+    createdAt: dbOrder.createdAt,
+    updatedAt: dbOrder.updatedAt,
+    notes: dbOrder.notes,
   };
 
-  // Reserve inventory before persisting the order
-  reserveInventory(orderItems);
-  createOrder(order);
-
   return { success: true, order };
+}
+
+// ─── Legacy sync helpers (kept for compatibility) ─────────────────────────────
+// These were used by the old in-memory store. They now delegate to the DB.
+// Kept so that any remaining imports don't break during migration.
+
+export async function getOrder(id: string): Promise<Order | undefined> {
+  const { dbGetOrder } = await import("@/lib/db/repositories/orders.repo");
+  const dbOrder = await dbGetOrder(id);
+  if (!dbOrder) return undefined;
+
+  return {
+    id: dbOrder.id,
+    status: dbOrder.status,
+    items: dbOrder.items.map((i) => ({
+      productId: i.productId,
+      variantId: i.variantId,
+      productName: i.productName,
+      variantLabel: i.variantLabel,
+      sku: i.sku,
+      unitPrice: i.unitPrice,
+      compareAtPrice: i.compareAtPrice,
+      quantity: i.quantity,
+      lineTotal: i.lineTotal,
+    })),
+    shippingAddress: {
+      fullName: dbOrder.fullName,
+      phone: dbOrder.phone,
+      email: dbOrder.email,
+      address: dbOrder.address,
+      apartment: dbOrder.apartment,
+      city: dbOrder.city,
+      state: dbOrder.state,
+      postalCode: dbOrder.postalCode,
+      country: dbOrder.country,
+    },
+    paymentMethodId: dbOrder.paymentMethod as PaymentMethodId,
+    currencyCode: dbOrder.currencyCode,
+    subtotal: dbOrder.subtotal,
+    shippingCost: dbOrder.shippingCost,
+    taxAmount: dbOrder.taxAmount,
+    orderTotal: dbOrder.orderTotal,
+    discountTotal: dbOrder.discountTotal,
+    createdAt: dbOrder.createdAt,
+    updatedAt: dbOrder.updatedAt,
+    notes: dbOrder.notes,
+  };
 }

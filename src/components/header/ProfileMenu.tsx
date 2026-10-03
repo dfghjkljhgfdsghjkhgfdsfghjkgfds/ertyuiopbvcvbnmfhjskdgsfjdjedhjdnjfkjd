@@ -21,7 +21,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
-  const menuRef    = React.useRef<HTMLDivElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
 
   // Close on outside click
@@ -38,7 +38,10 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
   React.useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") { setOpen(false); triggerRef.current?.focus(); }
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -54,7 +57,12 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
   });
 
   const initials = user
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
     : null;
 
   return (
@@ -96,10 +104,12 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
             {user ? user.name.split(" ")[0] : "Sign in"}
           </span>
         </span>
-        <ChevronDown className={cn(
-          "hidden lg:block size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
-          open && "rotate-180",
-        )} />
+        <ChevronDown
+          className={cn(
+            "hidden lg:block size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+            open && "rotate-180",
+          )}
+        />
       </button>
 
       {/* Dropdown */}
@@ -124,10 +134,25 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
               </div>
               <div className="my-1 h-px bg-border" />
 
-              <MenuLink to="/pages"         icon={Heart}    label="My Wishlist"      onClick={() => setOpen(false)} />
-              <MenuLink to="/notifications" icon={Bell}     label="Notifications"    onClick={() => setOpen(false)} />
+              <MenuLink
+                to="/pages"
+                icon={Heart}
+                label="My Wishlist"
+                onClick={() => setOpen(false)}
+              />
+              <MenuLink
+                to="/notifications"
+                icon={Bell}
+                label="Notifications"
+                onClick={() => setOpen(false)}
+              />
               <div className="my-1 h-px bg-border" />
-              <MenuLink to="/settings"      icon={Settings} label="Account Settings" onClick={() => setOpen(false)} />
+              <MenuLink
+                to="/settings"
+                icon={Settings}
+                label="Account Settings"
+                onClick={() => setOpen(false)}
+              />
               <div className="my-1 h-px bg-border" />
 
               <button
@@ -142,10 +167,11 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                   logoutMutation.isPending && "opacity-60 pointer-events-none",
                 )}
               >
-                {logoutMutation.isPending
-                  ? <Loader2 className="size-4 shrink-0 animate-spin" />
-                  : <LogOut className="size-4 shrink-0" />
-                }
+                {logoutMutation.isPending ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin" />
+                ) : (
+                  <LogOut className="size-4 shrink-0" />
+                )}
                 {logoutMutation.isPending ? "Signing out…" : "Log out"}
               </button>
             </>
@@ -183,8 +209,18 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
               </div>
 
               <div className="my-1 h-px bg-border" />
-              <MenuLink to="/pages"         icon={Heart}    label="My Wishlist"      onClick={() => setOpen(false)} />
-              <MenuLink to="/notifications" icon={Bell}     label="Notifications"    onClick={() => setOpen(false)} />
+              <MenuLink
+                to="/pages"
+                icon={Heart}
+                label="My Wishlist"
+                onClick={() => setOpen(false)}
+              />
+              <MenuLink
+                to="/notifications"
+                icon={Bell}
+                label="Notifications"
+                onClick={() => setOpen(false)}
+              />
             </>
           )}
         </div>
@@ -194,7 +230,10 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
 }
 
 function MenuLink({
-  to, icon: Icon, label, onClick,
+  to,
+  icon: Icon,
+  label,
+  onClick,
 }: {
   to: string;
   icon: React.ElementType;

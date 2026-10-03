@@ -18,11 +18,11 @@ import { cn } from "@/lib/utils";
  */
 
 const navLinks = [
-  { to: "/",             label: "Home",          exact: true  },
-  { to: "/shop",         label: "Shop",          exact: false },
-  { to: "/pages",        label: "Wishlist",       exact: false },
-  { to: "/notifications",label: "Notifications", exact: false },
-  { to: "/settings",     label: "Settings",      exact: false },
+  { to: "/", label: "Home", exact: true },
+  { to: "/shop", label: "Shop", exact: false },
+  { to: "/pages", label: "Wishlist", exact: false },
+  { to: "/notifications", label: "Notifications", exact: false },
+  { to: "/settings", label: "Settings", exact: false },
 ] as const;
 
 export function DesktopNav() {
@@ -40,7 +40,6 @@ export function DesktopNav() {
       {/* Main nav bar */}
       <div className="border-b border-border bg-card shadow-[var(--shadow-xs)]">
         <div className="mx-auto flex max-w-6xl items-center gap-8 px-6 py-3.5">
-
           {/* Brand */}
           <Link to="/" className="flex shrink-0 items-center gap-2.5 group">
             <img
@@ -50,9 +49,7 @@ export function DesktopNav() {
               height={36}
               className="size-9 rounded-lg object-contain transition-opacity group-hover:opacity-80"
             />
-            <span className="text-lg font-extrabold tracking-tight text-foreground">
-              {name}
-            </span>
+            <span className="text-lg font-extrabold tracking-tight text-foreground">{name}</span>
           </Link>
 
           {/* Nav links */}
@@ -79,7 +76,6 @@ export function DesktopNav() {
 
           {/* Right-side actions */}
           <div className="flex shrink-0 items-center gap-1">
-
             {/* Search */}
             <Link
               to="/shop"

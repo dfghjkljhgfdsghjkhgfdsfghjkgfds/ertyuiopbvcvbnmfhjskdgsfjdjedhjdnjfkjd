@@ -9,13 +9,7 @@
  * useState calls below for a useLocalStorage hook or a server-side session.
  */
 
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 import type { Product } from "@/lib/products";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -47,9 +41,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Product[]>([]);
 
   const addItem = useCallback((product: Product) => {
-    setItems((prev) =>
-      prev.some((p) => p.id === product.id) ? prev : [...prev, product],
-    );
+    setItems((prev) => (prev.some((p) => p.id === product.id) ? prev : [...prev, product]));
   }, []);
 
   const removeItem = useCallback((productId: string) => {

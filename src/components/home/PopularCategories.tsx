@@ -2,9 +2,25 @@ import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  Lightbulb, Lamp, LampCeiling, LampDesk, LampWallUp, LampFloor,
-  Zap, Sun, Battery, Fan, Cable, Plug, Shield, Wrench,
-  Sparkles, Tag, Wifi, Flashlight, PartyPopper,
+  Lightbulb,
+  Lamp,
+  LampCeiling,
+  LampDesk,
+  LampWallUp,
+  LampFloor,
+  Zap,
+  Sun,
+  Battery,
+  Fan,
+  Cable,
+  Plug,
+  Shield,
+  Wrench,
+  Sparkles,
+  Tag,
+  Wifi,
+  Flashlight,
+  PartyPopper,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,25 +52,25 @@ import type { CategorySpotlight } from "@/config/banners";
 // ─── Icon registry (mirrors CategoryNavigation.tsx) ──────────────────────────
 
 const iconRegistry: Record<CategoryIconKey, LucideIcon> = {
-  lightbulb:       Lightbulb,
-  lamp:            Lamp,
-  "lamp-ceiling":  LampCeiling,
-  "lamp-desk":     LampDesk,
-  "lamp-wall-up":  LampWallUp,
-  "lamp-floor":    LampFloor,
-  zap:             Zap,
-  sun:             Sun,
-  battery:         Battery,
-  fan:             Fan,
-  cable:           Cable,
-  plug:            Plug,
-  shield:          Shield,
-  wrench:          Wrench,
-  sparkles:        Sparkles,
-  wifi:            Wifi,
-  flashlight:      Flashlight,
-  "party-popper":  PartyPopper,
-  tag:             Tag,
+  lightbulb: Lightbulb,
+  lamp: Lamp,
+  "lamp-ceiling": LampCeiling,
+  "lamp-desk": LampDesk,
+  "lamp-wall-up": LampWallUp,
+  "lamp-floor": LampFloor,
+  zap: Zap,
+  sun: Sun,
+  battery: Battery,
+  fan: Fan,
+  cable: Cable,
+  plug: Plug,
+  shield: Shield,
+  wrench: Wrench,
+  sparkles: Sparkles,
+  wifi: Wifi,
+  flashlight: Flashlight,
+  "party-popper": PartyPopper,
+  tag: Tag,
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -76,8 +92,13 @@ export function PopularCategories({
   // Resolve category data for each spotlight; skip entries with unknown slugs
   const resolved = spotlights
     .map((s) => ({ spotlight: s, category: getCategoryBySlug(s.categorySlug) }))
-    .filter((r): r is { spotlight: CategorySpotlight; category: NonNullable<ReturnType<typeof getCategoryBySlug>> } =>
-      r.category !== undefined,
+    .filter(
+      (
+        r,
+      ): r is {
+        spotlight: CategorySpotlight;
+        category: NonNullable<ReturnType<typeof getCategoryBySlug>>;
+      } => r.category !== undefined,
     );
 
   // Update scroll button visibility
@@ -192,14 +213,7 @@ type CategoryCardProps = {
   highlight?: boolean | undefined;
 };
 
-function CategoryCard({
-  slug,
-  label,
-  Icon,
-  image,
-  productCount,
-  highlight,
-}: CategoryCardProps) {
+function CategoryCard({ slug, label, Icon, image, productCount, highlight }: CategoryCardProps) {
   return (
     <Link
       to="/shop"

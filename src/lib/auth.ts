@@ -5,9 +5,10 @@
  *   • Password hashing with bcryptjs
  *   • JWT access + refresh token signing/verifying with jose
  *   • HTTP-only cookie helpers (SameSite=Strict, Secure)
- *   • In-memory user store (replace with DB calls)
- *   • In-memory refresh token store (replace with DB)
  *   • Rate limiter (5 login attempts per IP per minute)
+ *
+ * User storage and refresh token storage have been moved to the DB layer:
+ *   src/lib/db/repositories/users.repo.ts
  *
  * NEVER import this file in client components — it runs server-side only.
  */
@@ -17,91 +18,59 @@ import { SignJWT, jwtVerify } from "jose";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const ACCESS_SECRET  = new TextEncoder().encode(
-  process.env["JWT_ACCESS_SECRET"]  ?? "lm-access-secret-change-in-production-32chars",
+const ACCESS_SECRET = new TextEncoder().encode(
+  process.env["JWT_ACCESS_SECRET"] ?? "lm-access-secret-change-in-production-32chars",
 );
 const REFRESH_SECRET = new TextEncoder().encode(
   process.env["JWT_REFRESH_SECRET"] ?? "lm-refresh-secret-change-in-production-32chars",
 );
 
-const ACCESS_TTL  = 15 * 60;          // 15 minutes (seconds)
-const REFRESH_TTL = 7 * 24 * 60 * 60; // 7 days (seconds)
+export const ACCESS_TTL = 15 * 60; // 15 minutes (seconds)
+export const REFRESH_TTL = 7 * 24 * 60 * 60; // 7 days (seconds)
 const BCRYPT_ROUNDS = 12;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+/** Role values — must stay in sync with users DB schema enum */
+export type UserRole = "customer" | "admin" | "editor" | "viewer" | "super_admin";
+
+/** Full user record shape (matches DB users row, minus internal fields) */
 export type User = {
-  id:        string;
-  name:      string;
-  email:     string;
+  id: string;
+  name: string;
+  email: string;
   /** bcrypt hash — never send to client */
-  password:  string;
+  passwordHash: string;
+  role: UserRole;
+  isActive: boolean;
+  avatarUrl: string | null;
+  phone: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Safe user shape for client — no password hash */
+export type PublicUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatarUrl: string | null;
+  phone: string | null;
   createdAt: string;
 };
 
-export type PublicUser = Omit<User, "password">;
-
 export type AuthTokens = {
-  accessToken:  string;
+  accessToken: string;
   refreshToken: string;
 };
 
 export type JWTPayload = {
-  sub:   string; // userId
+  sub: string; // userId
   email: string;
-  name:  string;
+  name: string;
+  role: UserRole; // included for admin route guards
 };
-
-// ─── In-memory user store ─────────────────────────────────────────────────────
-// Replace with real DB (e.g. Drizzle, Prisma) without changing the API.
-
-const userStore = new Map<string, User>();
-
-export function getUserByEmail(email: string): User | undefined {
-  for (const u of userStore.values()) {
-    if (u.email.toLowerCase() === email.toLowerCase()) return u;
-  }
-  return undefined;
-}
-
-export function getUserById(id: string): User | undefined {
-  return userStore.get(id);
-}
-
-export function createUser(name: string, email: string, hashedPassword: string): User {
-  const id   = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const user: User = {
-    id,
-    name,
-    email: email.toLowerCase(),
-    password: hashedPassword,
-    createdAt: new Date().toISOString(),
-  };
-  userStore.set(id, user);
-  return user;
-}
-
-// ─── In-memory refresh token store ───────────────────────────────────────────
-// Stores single-use refresh tokens keyed by userId.
-// Replace with DB table for multi-device support.
-
-const refreshStore = new Map<string, string>(); // userId → hashedRefreshToken
-
-export function storeRefreshToken(userId: string, token: string): void {
-  refreshStore.set(userId, token);
-}
-
-export function consumeRefreshToken(userId: string, token: string): boolean {
-  const stored = refreshStore.get(userId);
-  if (!stored) return false;
-  const valid = stored === token;
-  if (valid) refreshStore.delete(userId); // single-use: delete after consumption
-  return valid;
-}
-
-export function revokeRefreshToken(userId: string): void {
-  refreshStore.delete(userId);
-}
 
 // ─── Password helpers ──────────────────────────────────────────────────────────
 
@@ -135,9 +104,10 @@ export async function verifyAccessToken(token: string): Promise<JWTPayload | nul
   try {
     const { payload } = await jwtVerify(token, ACCESS_SECRET);
     return {
-      sub:   payload.sub as string,
+      sub: payload.sub as string,
       email: payload["email"] as string,
-      name:  payload["name"]  as string,
+      name: payload["name"] as string,
+      role: (payload["role"] as UserRole) ?? "customer",
     };
   } catch {
     return null;
@@ -166,7 +136,9 @@ export function accessCookie(token: string): string {
     "HttpOnly",
     "SameSite=Strict",
     IS_PROD ? "Secure" : "",
-  ].filter(Boolean).join("; ");
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 /** Build Set-Cookie header value for the refresh token */
@@ -178,7 +150,9 @@ export function refreshCookie(token: string): string {
     "HttpOnly",
     "SameSite=Strict",
     IS_PROD ? "Secure" : "",
-  ].filter(Boolean).join("; ");
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 /** Clear both auth cookies (logout) */
@@ -200,14 +174,16 @@ export function parseCookies(cookieHeader: string): Record<string, string> {
 }
 
 // ─── Rate limiter (5 attempts per IP per minute) ──────────────────────────────
+// In-memory store is acceptable for dev. For production, migrate to DB-backed
+// rate limiting (store rate counters in store_settings or a dedicated table).
 
 type RateEntry = { count: number; resetAt: number };
 const rateStore = new Map<string, RateEntry>();
 
 export function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
-  const now     = Date.now();
-  const window  = 60_000; // 1 minute
-  const max     = 5;
+  const now = Date.now();
+  const window = 60_000; // 1 minute
+  const max = 5;
 
   const entry = rateStore.get(ip);
 
@@ -222,4 +198,19 @@ export function checkRateLimit(ip: string): { allowed: boolean; remaining: numbe
 
   entry.count++;
   return { allowed: true, remaining: max - entry.count };
+}
+
+// ─── toPublicUser helper ───────────────────────────────────────────────────────
+
+/** Strip sensitive fields from a DB user row to produce a PublicUser. */
+export function toPublicUser(user: User): PublicUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    avatarUrl: user.avatarUrl,
+    phone: user.phone,
+    createdAt: user.createdAt,
+  };
 }

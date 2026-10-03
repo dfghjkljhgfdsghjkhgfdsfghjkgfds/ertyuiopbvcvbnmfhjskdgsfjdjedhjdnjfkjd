@@ -28,29 +28,29 @@ import type { PlaceOrderResult } from "@/lib/orders";
 // Validated server-side before any processing.
 
 const shippingAddressSchema = z.object({
-  fullName:   z.string().min(2,  "Full name is required"),
-  phone:      z.string().min(7,  "Valid phone number is required"),
-  email:      z.string().email("Valid email address is required"),
-  address:    z.string().min(5,  "Street address is required"),
-  apartment:  z.string().nullable(),
-  city:       z.string().min(2,  "City is required"),
-  state:      z.string().min(2,  "State / Province is required"),
-  postalCode: z.string().min(2,  "Postal code is required"),
-  country:    z.string().min(2,  "Country is required"),
+  fullName: z.string().min(2, "Full name is required"),
+  phone: z.string().min(7, "Valid phone number is required"),
+  email: z.string().email("Valid email address is required"),
+  address: z.string().min(5, "Street address is required"),
+  apartment: z.string().nullable(),
+  city: z.string().min(2, "City is required"),
+  state: z.string().min(2, "State / Province is required"),
+  postalCode: z.string().min(2, "Postal code is required"),
+  country: z.string().min(2, "Country is required"),
 });
 
 const cartItemSchema = z.object({
   productId: z.string().min(1),
   variantId: z.string().nullable(),
-  quantity:  z.number().int().min(1).max(999),
+  quantity: z.number().int().min(1).max(999),
 });
 
 const placeOrderInputSchema = z.object({
-  cartItems:        z.array(cartItemSchema).min(1, "Cart cannot be empty"),
-  shippingAddress:  shippingAddressSchema,
-  paymentMethodId:  z.enum(["cash_on_delivery", "online_payment"]),
+  cartItems: z.array(cartItemSchema).min(1, "Cart cannot be empty"),
+  shippingAddress: shippingAddressSchema,
+  paymentMethodId: z.enum(["cash_on_delivery", "online_payment"]),
   shippingMethodId: z.string().min(1),
-  notes:            z.string().nullable(),
+  notes: z.string().nullable(),
 });
 
 // ─── Server function ──────────────────────────────────────────────────────────
@@ -58,7 +58,20 @@ const placeOrderInputSchema = z.object({
 export const placeOrder = createServerFn({ method: "POST" })
   .validator(placeOrderInputSchema)
   .handler(async ({ data }): Promise<PlaceOrderResult> => {
-    return placeOrderService(data);
+    // Optionally attach authenticated userId to the order
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    let userId: string | null = null;
+    try {
+      const token = getCookie("lm_access");
+      if (token) {
+        const payload = await verifyAccessToken(token);
+        userId = payload?.sub ?? null;
+      }
+    } catch {
+      // unauthenticated checkout is allowed
+    }
+    return placeOrderService({ ...data, userId });
   });
 
 // ─── Type export for the route ────────────────────────────────────────────────

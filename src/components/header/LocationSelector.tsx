@@ -24,7 +24,16 @@ type LocationData = {
 
 export function LocationSelector({ className }: LocationSelectorProps) {
   const [open, setOpen] = React.useState(false);
+<<<<<<< HEAD
   const [location, setLocation] = React.useState<LocationData | null>(null);
+=======
+  const [location, setLocation] = React.useState<LocationData | null>(() => {
+    // Load from localStorage on mount — guard for SSR (localStorage doesn't exist in Node)
+    if (typeof window === "undefined") return null;
+    const saved = localStorage.getItem("userLocation");
+    return saved ? JSON.parse(saved) : null;
+  });
+>>>>>>> 2cb0b58749d45a8d2d9c2674fe73612918a124e3
   const [isDetecting, setIsDetecting] = React.useState(false);
   const [manualInput, setManualInput] = React.useState("");
   const [error, setError] = React.useState("");
@@ -99,9 +108,13 @@ export function LocationSelector({ className }: LocationSelectorProps) {
           };
 
           setLocation(locationData);
+<<<<<<< HEAD
           if (typeof window !== "undefined") {
             localStorage.setItem("userLocation", JSON.stringify(locationData));
           }
+=======
+          if (typeof window !== "undefined") localStorage.setItem("userLocation", JSON.stringify(locationData));
+>>>>>>> 2cb0b58749d45a8d2d9c2674fe73612918a124e3
           setIsDetecting(false);
           setOpen(false);
         } catch (err) {
@@ -151,9 +164,13 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         };
         
         setLocation(locationData);
+<<<<<<< HEAD
         if (typeof window !== "undefined") {
           localStorage.setItem("userLocation", JSON.stringify(locationData));
         }
+=======
+        if (typeof window !== "undefined") localStorage.setItem("userLocation", JSON.stringify(locationData));
+>>>>>>> 2cb0b58749d45a8d2d9c2674fe73612918a124e3
         setManualInput("");
         setOpen(false);
       } else {
@@ -196,9 +213,13 @@ export function LocationSelector({ className }: LocationSelectorProps) {
   // Clear location
   function clearLocation() {
     setLocation(null);
+<<<<<<< HEAD
     if (typeof window !== "undefined") {
       localStorage.removeItem("userLocation");
     }
+=======
+    if (typeof window !== "undefined") localStorage.removeItem("userLocation");
+>>>>>>> 2cb0b58749d45a8d2d9c2674fe73612918a124e3
     setManualInput("");
     setError("");
   }

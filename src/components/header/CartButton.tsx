@@ -28,9 +28,7 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
   const isEmpty = totalQty === 0;
   const displayQty = totalQty > 99 ? "99+" : String(totalQty);
 
-  const label = isEmpty
-    ? "Open cart"
-    : `Open cart, ${totalQty} item${totalQty === 1 ? "" : "s"}`;
+  const label = isEmpty ? "Open cart" : `Open cart, ${totalQty} item${totalQty === 1 ? "" : "s"}`;
 
   if (variant === "icon") {
     return (

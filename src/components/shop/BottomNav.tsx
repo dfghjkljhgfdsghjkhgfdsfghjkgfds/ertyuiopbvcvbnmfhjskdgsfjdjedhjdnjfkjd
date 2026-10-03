@@ -25,11 +25,11 @@ export function BottomNav() {
   const location = useRouterState({ select: (s) => s.location.pathname });
 
   const items: NavItem[] = [
-    { type: "link",   to: "/",              label: "Home",      icon: Home,        exact: true  },
-    { type: "link",   to: "/notifications", label: "Updates",   icon: Bell,        exact: false },
-    { type: "action",                        label: "Cart",      icon: ShoppingBag              },
-    { type: "link",   to: "/pages",          label: "Wishlist",  icon: Heart,       exact: false },
-    { type: "link",   to: "/settings",       label: "Account",   icon: Settings,    exact: false },
+    { type: "link", to: "/", label: "Home", icon: Home, exact: true },
+    { type: "link", to: "/notifications", label: "Updates", icon: Bell, exact: false },
+    { type: "action", label: "Cart", icon: ShoppingBag },
+    { type: "link", to: "/pages", label: "Wishlist", icon: Heart, exact: false },
+    { type: "link", to: "/settings", label: "Account", icon: Settings, exact: false },
   ];
 
   function isActive(to: string, exact = false) {
@@ -37,10 +37,7 @@ export function BottomNav() {
   }
 
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 md:hidden"
-      aria-label="Mobile navigation"
-    >
+    <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Mobile navigation">
       {/* Elevated bar */}
       <div className="border-t border-border bg-card shadow-[var(--shadow-nav)]">
         <ul className="mx-auto grid max-w-lg grid-cols-5">

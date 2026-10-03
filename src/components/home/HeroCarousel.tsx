@@ -51,8 +51,14 @@ export function HeroCarousel() {
 
   // Keyboard navigation when the carousel is focused
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "ArrowLeft")  { e.preventDefault(); go(current - 1); }
-    if (e.key === "ArrowRight") { e.preventDefault(); go(current + 1); }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      go(current - 1);
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      go(current + 1);
+    }
   }
 
   function go(index: number) {
@@ -76,21 +82,12 @@ export function HeroCarousel() {
       {/* ── Slide track ────────────────────────────────────────────── */}
       <div
         ref={trackRef}
-        className={cn(
-          "flex",
-          !reducedMotion && "transition-transform duration-500 ease-in-out",
-        )}
+        className={cn("flex", !reducedMotion && "transition-transform duration-500 ease-in-out")}
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >
         {slides.map((slide, idx) => (
-          <Slide
-            key={slide.id}
-            slide={slide}
-            isActive={idx === current}
-            idx={idx}
-            total={count}
-          />
+          <Slide key={slide.id} slide={slide} isActive={idx === current} idx={idx} total={count} />
         ))}
       </div>
 

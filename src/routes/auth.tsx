@@ -14,6 +14,7 @@ import { z } from "zod";
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { loginUser, registerUser } from "@/lib/auth-server";
+import type { PublicUser } from "@/lib/auth-types";
 import { useAuth } from "@/providers/AuthProvider";
 import { storeConfig } from "@/config/store";
 
@@ -21,7 +22,7 @@ import { storeConfig } from "@/config/store";
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
-  tab:      z.enum(["login", "register"]).optional(),
+  tab: z.enum(["login", "register"]).optional(),
 });
 
 export const Route = createFileRoute("/auth")({
@@ -39,25 +40,27 @@ export const Route = createFileRoute("/auth")({
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
 const loginSchema = z.object({
-  email:    z.string().email("Enter a valid email address"),
+  email: z.string().email("Enter a valid email address"),
   password: z.string().min(1, "Password is required"),
 });
 
-const registerSchema = z.object({
-  name:            z.string().min(2, "Name must be at least 2 characters"),
-  email:           z.string().email("Enter a valid email address"),
-  password:        z
-    .string()
-    .min(8, "Must be at least 8 characters")
-    .regex(/[A-Z]/, "Must include an uppercase letter")
-    .regex(/[0-9]/, "Must include a number"),
-  confirmPassword: z.string(),
-}).refine((d) => d.password === d.confirmPassword, {
-  message: "Passwords do not match",
-  path:    ["confirmPassword"],
-});
+const registerSchema = z
+  .object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    email: z.string().email("Enter a valid email address"),
+    password: z
+      .string()
+      .min(8, "Must be at least 8 characters")
+      .regex(/[A-Z]/, "Must include an uppercase letter")
+      .regex(/[0-9]/, "Must include a number"),
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
-type LoginValues    = z.infer<typeof loginSchema>;
+type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -70,7 +73,7 @@ function AuthPage() {
 
   const redirectTo = redirect ?? "/";
 
-  function handleSuccess(user: { id: string; name: string; email: string; createdAt: string }) {
+  function handleSuccess(user: import("@/lib/auth").PublicUser) {
     setUser(user);
     navigate({ to: redirectTo as "/" });
   }
@@ -157,7 +160,7 @@ function AuthPage() {
 
 // ─── Login Form ───────────────────────────────────────────────────────────────
 
-function LoginForm({ onSuccess }: { onSuccess: (u: any) => void }) {
+function LoginForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
   const [showPw, setShowPw] = React.useState(false);
 
   const form = useForm<LoginValues>({
@@ -177,7 +180,7 @@ function LoginForm({ onSuccess }: { onSuccess: (u: any) => void }) {
   const serverError = !mutation.data?.success ? mutation.data?.error : null;
 
   return (
-    <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} noValidate className="space-y-4">
+    <form method="POST" onSubmit={form.handleSubmit((d) => mutation.mutate(d))} noValidate className="space-y-4">
       {/* Server error */}
       {serverError && (
         <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2.5">
@@ -213,7 +216,10 @@ function LoginForm({ onSuccess }: { onSuccess: (u: any) => void }) {
             placeholder="••••••••"
             disabled={mutation.isPending}
             {...form.register("password")}
-            className={cn(inputClass(!!form.formState.errors.password, mutation.isPending), "pr-10")}
+            className={cn(
+              inputClass(!!form.formState.errors.password, mutation.isPending),
+              "pr-10",
+            )}
           />
           <button
             type="button"
@@ -233,9 +239,9 @@ function LoginForm({ onSuccess }: { onSuccess: (u: any) => void }) {
 
 // ─── Register Form ────────────────────────────────────────────────────────────
 
-function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
-  const [showPw,   setShowPw]   = React.useState(false);
-  const [showCpw,  setShowCpw]  = React.useState(false);
+function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
+  const [showPw, setShowPw] = React.useState(false);
+  const [showCpw, setShowCpw] = React.useState(false);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -255,7 +261,7 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
   const serverError = !mutation.data?.success ? mutation.data?.error : null;
 
   return (
-    <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} noValidate className="space-y-4">
+    <form method="POST" onSubmit={form.handleSubmit((d) => mutation.mutate(d))} noValidate className="space-y-4">
       {serverError && (
         <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2.5">
           <AlertCircle className="size-4 shrink-0 text-destructive mt-0.5" />
@@ -263,7 +269,11 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
         </div>
       )}
 
-      <FormField label="Full name" error={form.formState.errors.name?.message} disabled={mutation.isPending}>
+      <FormField
+        label="Full name"
+        error={form.formState.errors.name?.message}
+        disabled={mutation.isPending}
+      >
         <input
           type="text"
           autoComplete="name"
@@ -274,7 +284,11 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
         />
       </FormField>
 
-      <FormField label="Email address" error={form.formState.errors.email?.message} disabled={mutation.isPending}>
+      <FormField
+        label="Email address"
+        error={form.formState.errors.email?.message}
+        disabled={mutation.isPending}
+      >
         <input
           type="email"
           autoComplete="email"
@@ -285,7 +299,11 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
         />
       </FormField>
 
-      <FormField label="Password" error={form.formState.errors.password?.message} disabled={mutation.isPending}>
+      <FormField
+        label="Password"
+        error={form.formState.errors.password?.message}
+        disabled={mutation.isPending}
+      >
         <div className="relative">
           <input
             type={showPw ? "text" : "password"}
@@ -293,16 +311,27 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
             placeholder="Min 8 chars, 1 uppercase, 1 number"
             disabled={mutation.isPending}
             {...form.register("password")}
-            className={cn(inputClass(!!form.formState.errors.password, mutation.isPending), "pr-10")}
+            className={cn(
+              inputClass(!!form.formState.errors.password, mutation.isPending),
+              "pr-10",
+            )}
           />
-          <button type="button" tabIndex={-1} onClick={() => setShowPw((s) => !s)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => setShowPw((s) => !s)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
             {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
       </FormField>
 
-      <FormField label="Confirm password" error={form.formState.errors.confirmPassword?.message} disabled={mutation.isPending}>
+      <FormField
+        label="Confirm password"
+        error={form.formState.errors.confirmPassword?.message}
+        disabled={mutation.isPending}
+      >
         <div className="relative">
           <input
             type={showCpw ? "text" : "password"}
@@ -310,10 +339,17 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
             placeholder="Repeat your password"
             disabled={mutation.isPending}
             {...form.register("confirmPassword")}
-            className={cn(inputClass(!!form.formState.errors.confirmPassword, mutation.isPending), "pr-10")}
+            className={cn(
+              inputClass(!!form.formState.errors.confirmPassword, mutation.isPending),
+              "pr-10",
+            )}
           />
-          <button type="button" tabIndex={-1} onClick={() => setShowCpw((s) => !s)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => setShowCpw((s) => !s)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
             {showCpw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
@@ -322,7 +358,11 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: any) => void }) {
       {/* Password strength hint */}
       <PasswordStrength password={form.watch("password")} />
 
-      <SubmitButton loading={mutation.isPending} label="Create Account" loadingLabel="Creating account…" />
+      <SubmitButton
+        loading={mutation.isPending}
+        label="Create Account"
+        loadingLabel="Creating account…"
+      />
     </form>
   );
 }
@@ -335,8 +375,8 @@ function FormField({
   disabled,
   children,
 }: {
-  label:    string;
-  error?:   string;
+  label: string;
+  error?: string | undefined;
   disabled: boolean;
   children: React.ReactNode;
 }) {
@@ -369,7 +409,15 @@ function inputClass(hasError: boolean, disabled: boolean) {
   );
 }
 
-function SubmitButton({ loading, label, loadingLabel }: { loading: boolean; label: string; loadingLabel: string }) {
+function SubmitButton({
+  loading,
+  label,
+  loadingLabel,
+}: {
+  loading: boolean;
+  label: string;
+  loadingLabel: string;
+}) {
   return (
     <button
       type="submit"
@@ -397,8 +445,8 @@ function SubmitButton({ loading, label, loadingLabel }: { loading: boolean; labe
 function PasswordStrength({ password }: { password: string }) {
   const checks = [
     { label: "At least 8 characters", ok: password.length >= 8 },
-    { label: "One uppercase letter",  ok: /[A-Z]/.test(password) },
-    { label: "One number",            ok: /[0-9]/.test(password) },
+    { label: "One uppercase letter", ok: /[A-Z]/.test(password) },
+    { label: "One number", ok: /[0-9]/.test(password) },
   ];
 
   if (!password) return null;
@@ -406,8 +454,16 @@ function PasswordStrength({ password }: { password: string }) {
   return (
     <ul className="space-y-1">
       {checks.map((c) => (
-        <li key={c.label} className={cn("flex items-center gap-1.5 text-xs", c.ok ? "text-success" : "text-muted-foreground")}>
-          <CheckCircle2 className={cn("size-3 shrink-0", c.ok ? "text-success" : "text-muted-foreground/40")} />
+        <li
+          key={c.label}
+          className={cn(
+            "flex items-center gap-1.5 text-xs",
+            c.ok ? "text-success" : "text-muted-foreground",
+          )}
+        >
+          <CheckCircle2
+            className={cn("size-3 shrink-0", c.ok ? "text-success" : "text-muted-foreground/40")}
+          />
           {c.label}
         </li>
       ))}

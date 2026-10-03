@@ -99,20 +99,20 @@ export const storeConfig: StoreConfig = {
   siteUrl: "https://lightmart.com.np", // TODO: replace with actual production URL
   locale: "en-NP",
   contact: {
-    email: null,    // TODO: add support email
-    phone: null,    // TODO: add phone number
-    address: null,  // TODO: add physical address
+    email: null, // TODO: add support email
+    phone: null, // TODO: add phone number
+    address: null, // TODO: add physical address
   },
   social: {
-    facebook: null,   // TODO: add Facebook page URL
-    instagram: null,  // TODO: add Instagram profile URL
-    twitter: null,    // TODO: add Twitter/X profile URL
-    youtube: null,    // TODO: add YouTube channel URL
-    whatsapp: null,   // TODO: add WhatsApp contact URL
+    facebook: null, // TODO: add Facebook page URL
+    instagram: null, // TODO: add Instagram profile URL
+    twitter: null, // TODO: add Twitter/X profile URL
+    youtube: null, // TODO: add YouTube channel URL
+    whatsapp: null, // TODO: add WhatsApp contact URL
   },
   shipping: {
     freeShippingThreshold: null, // TODO: set free shipping minimum order amount
-    defaultShippingCost: null,   // TODO: set default shipping fee
+    defaultShippingCost: null, // TODO: set default shipping fee
   },
   tax: {
     pricesIncludeTax: true,
@@ -134,10 +134,7 @@ export const storeConfig: StoreConfig = {
  */
 export function formatPrice(
   amount: number,
-  config: Pick<
-    StoreConfig,
-    "currencySymbol" | "currencyPosition" | "locale"
-  > = storeConfig,
+  config: Pick<StoreConfig, "currencySymbol" | "currencyPosition" | "locale"> = storeConfig,
 ): string {
   const formatted = new Intl.NumberFormat(config.locale, {
     minimumFractionDigits: 0,

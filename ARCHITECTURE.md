@@ -19,16 +19,16 @@ files only. You do not touch components.
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Framework | React 19 |
-| Routing + SSR | TanStack Router + TanStack Start |
-| Styling | Tailwind CSS v4 (custom design tokens) |
-| State | React Context (no external state library) |
+| Layer         | Technology                                |
+| ------------- | ----------------------------------------- |
+| Framework     | React 19                                  |
+| Routing + SSR | TanStack Router + TanStack Start          |
+| Styling       | Tailwind CSS v4 (custom design tokens)    |
+| State         | React Context (no external state library) |
 | Data fetching | TanStack Query (wired, ready for API use) |
-| Build | Vite 8 + Bun |
-| Type checking | TypeScript 5 |
-| UI primitives | Radix UI + shadcn/ui components |
+| Build         | Vite 8 + Bun                              |
+| Type checking | TypeScript 5                              |
+| UI primitives | Radix UI + shadcn/ui components           |
 
 ---
 
@@ -129,9 +129,9 @@ Controls all promotional content: hero carousel slides, promo strip items,
 and featured product sections.
 
 ```ts
-export const heroBanners: HeroBanner[]     // carousel slides
-export const promoBanners: PromoBanner[]   // selling-point strip
-export const featuredSections: FeaturedSection[]  // product section config
+export const heroBanners: HeroBanner[]; // carousel slides
+export const promoBanners: PromoBanner[]; // selling-point strip
+export const featuredSections: FeaturedSection[]; // product section config
 ```
 
 `FeaturedSection.strategy` supports: `"manual"` | `"category"` | `"newest"` |
@@ -147,20 +147,21 @@ accordingly using helpers from `lib/products.ts`.
 The full product type supports the complete WooCommerce-style feature set.
 Key fields:
 
-| Field | Type | Purpose |
-|---|---|---|
-| `id` | `string` | URL slug, used in `/product/:id` |
-| `categorySlug` | `string` | Must match a slug in `categories.ts` |
-| `price` | `number` | Selling price in store currency |
-| `compareAtPrice` | `number \| null` | Crossed-out "was" price |
-| `images` | `ProductImage[]` | One must have `isPrimary: true` |
-| `attributes` | `ProductAttribute[]` | e.g. Wattage, Colour |
-| `variants` | `ProductVariant[]` | Specific attribute combinations |
-| `stockQty` | `number \| null` | `null` = not tracked |
-| `isPublished` | `boolean` | `false` = hidden draft |
-| `isFeatured` | `boolean` | Pinned to featured sections |
+| Field            | Type                 | Purpose                              |
+| ---------------- | -------------------- | ------------------------------------ |
+| `id`             | `string`             | URL slug, used in `/product/:id`     |
+| `categorySlug`   | `string`             | Must match a slug in `categories.ts` |
+| `price`          | `number`             | Selling price in store currency      |
+| `compareAtPrice` | `number \| null`     | Crossed-out "was" price              |
+| `images`         | `ProductImage[]`     | One must have `isPrimary: true`      |
+| `attributes`     | `ProductAttribute[]` | e.g. Wattage, Colour                 |
+| `variants`       | `ProductVariant[]`   | Specific attribute combinations      |
+| `stockQty`       | `number \| null`     | `null` = not tracked                 |
+| `isPublished`    | `boolean`            | `false` = hidden draft               |
+| `isFeatured`     | `boolean`            | Pinned to featured sections          |
 
 **Lookup helpers exported:**
+
 - `getProduct(id)` — by id
 - `getPublishedProducts()` — all visible
 - `getProductsByCategory(slug)` — filtered
@@ -195,11 +196,11 @@ Mounted once in `__root.tsx` wrapping the entire app body.
 
 ### Hooks
 
-| Hook | Import from | Returns |
-|---|---|---|
-| `useStoreConfig()` | `@/providers/StoreProvider` | Full `StoreConfig` object |
-| `useCart()` | `@/lib/cart` | `CartContext` (items, totalQty, subtotal, addItem, …) |
-| `useWishlist()` | `@/lib/wishlist` | `WishlistContext` (items, count, toggleItem, …) |
+| Hook               | Import from                 | Returns                                               |
+| ------------------ | --------------------------- | ----------------------------------------------------- |
+| `useStoreConfig()` | `@/providers/StoreProvider` | Full `StoreConfig` object                             |
+| `useCart()`        | `@/lib/cart`                | `CartContext` (items, totalQty, subtotal, addItem, …) |
+| `useWishlist()`    | `@/lib/wishlist`            | `WishlistContext` (items, count, toggleItem, …)       |
 
 ---
 
@@ -228,14 +229,14 @@ TanStack Router uses **file-based routing**. Route files live in `src/routes/`.
 The generated `src/routeTree.gen.ts` is auto-updated by the Vite plugin — do
 not edit it manually.
 
-| Route | File | Notes |
-|---|---|---|
-| `/` | `index.tsx` | Homepage |
-| `/shop` | `shop.tsx` | Search param: `?cat=<slug>` |
-| `/product/:id` | `product.$id.tsx` | Loader throws `notFound()` for missing ids |
-| `/pages` | `pages.tsx` | Wishlist (currently named "pages" in the file tree) |
-| `/notifications` | `notifications.tsx` | |
-| `/settings` | `settings.tsx` | |
+| Route            | File                | Notes                                               |
+| ---------------- | ------------------- | --------------------------------------------------- |
+| `/`              | `index.tsx`         | Homepage                                            |
+| `/shop`          | `shop.tsx`          | Search param: `?cat=<slug>`                         |
+| `/product/:id`   | `product.$id.tsx`   | Loader throws `notFound()` for missing ids          |
+| `/pages`         | `pages.tsx`         | Wishlist (currently named "pages" in the file tree) |
+| `/notifications` | `notifications.tsx` |                                                     |
+| `/settings`      | `settings.tsx`      |                                                     |
 
 ---
 

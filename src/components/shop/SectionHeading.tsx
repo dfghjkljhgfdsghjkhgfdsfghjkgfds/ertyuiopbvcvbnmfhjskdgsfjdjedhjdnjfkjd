@@ -54,9 +54,7 @@ export function SectionHeading({
       {/* Title + subtitle */}
       <div className="min-w-0">
         <h2 className={titleClass[size]}>{title}</h2>
-        {subtitle && (
-          <p className={cn("mt-0.5", subtitleClass[size])}>{subtitle}</p>
-        )}
+        {subtitle && <p className={cn("mt-0.5", subtitleClass[size])}>{subtitle}</p>}
       </div>
 
       {/* View all link */}

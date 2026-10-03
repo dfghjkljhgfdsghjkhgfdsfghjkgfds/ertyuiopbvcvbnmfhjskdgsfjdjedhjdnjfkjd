@@ -38,14 +38,14 @@ export const Route = createFileRoute("/checkout")({
     meta: [
       { title: `Checkout — ${storeConfig.name}` },
       { name: "description", content: "Complete your order securely." },
-      { name: "robots", content: "noindex" },   // don't index checkout in search
+      { name: "robots", content: "noindex" }, // don't index checkout in search
     ],
   }),
   beforeLoad: async ({ location }) => {
     const session = await getSession();
     if (!session.user) {
       throw redirect({
-        to:     "/auth",
+        to: "/auth",
         search: { redirect: location.href, tab: "login" },
       });
     }
@@ -61,8 +61,7 @@ function CheckoutPage() {
   const formRef = React.useRef<HTMLFormElement>(null);
 
   // Payment method state — default to first available method
-  const [paymentMethodId, setPaymentMethodId] =
-    React.useState<PaymentMethodId>("cash_on_delivery");
+  const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>("cash_on_delivery");
 
   // Loading / error state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -83,18 +82,18 @@ function CheckoutPage() {
           cartItems: items.map((item) => ({
             productId: item.product.id,
             variantId: item.variant?.id ?? null,
-            quantity:  item.quantity,
+            quantity: item.quantity,
           })),
           shippingAddress: {
-            fullName:   formValues.fullName,
-            phone:      formValues.phone,
-            email:      formValues.email,
-            address:    formValues.address,
-            apartment:  formValues.apartment ?? null,
-            city:       formValues.city,
-            state:      formValues.state,
+            fullName: formValues.fullName,
+            phone: formValues.phone,
+            email: formValues.email,
+            address: formValues.address,
+            apartment: formValues.apartment ?? null,
+            city: formValues.city,
+            state: formValues.state,
             postalCode: formValues.postalCode,
-            country:    formValues.country,
+            country: formValues.country,
           },
           paymentMethodId,
           shippingMethodId: "standard",
@@ -113,10 +112,12 @@ function CheckoutPage() {
       }
     } catch (err) {
       console.error("Checkout error:", err);
-      setServerErrors([{
-        code:    "EMPTY_CART",
-        message: "Something went wrong. Please try again.",
-      }]);
+      setServerErrors([
+        {
+          code: "EMPTY_CART",
+          message: "Something went wrong. Please try again.",
+        },
+      ]);
     } finally {
       setIsSubmitting(false);
     }
@@ -137,9 +138,7 @@ function CheckoutPage() {
           <ShieldCheck className="size-7" strokeWidth={1.5} />
         </div>
         <p className="text-lg font-bold text-foreground">Your cart is empty</p>
-        <p className="text-sm text-muted-foreground">
-          Add some products before checking out.
-        </p>
+        <p className="text-sm text-muted-foreground">Add some products before checking out.</p>
         <Link
           to="/shop"
           className="mt-2 rounded-xl bg-primary px-8 py-3 text-base font-bold text-primary-foreground hover:bg-primary-hover transition-colors"
@@ -152,7 +151,6 @@ function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-4 md:px-6 md:pt-6">
-
       {/* ── Page heading ─────────────────────────────────────────────── */}
       <div className="mb-6 flex items-center gap-3">
         <Link
@@ -199,16 +197,10 @@ function CheckoutPage() {
 
       {/* ── Main layout ──────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
-
         {/* Left column: form + payment */}
         <div className="flex flex-col gap-6">
-
           {/* Checkout form (address + contact) */}
-          <CheckoutForm
-            formRef={formRef}
-            onValidSubmit={handleValidForm}
-            disabled={isSubmitting}
-          />
+          <CheckoutForm formRef={formRef} onValidSubmit={handleValidForm} disabled={isSubmitting} />
 
           {/* Payment method selector */}
           <section className="rounded-xl border border-border bg-card p-5">
@@ -222,10 +214,7 @@ function CheckoutPage() {
 
           {/* Place Order button — mobile only (desktop uses sidebar) */}
           <div className="lg:hidden">
-            <PlaceOrderButton
-              isSubmitting={isSubmitting}
-              onClick={handlePlaceOrderClick}
-            />
+            <PlaceOrderButton isSubmitting={isSubmitting} onClick={handlePlaceOrderClick} />
           </div>
         </div>
 
@@ -235,10 +224,7 @@ function CheckoutPage() {
 
           {/* Place Order button — desktop only */}
           <div className="hidden lg:block">
-            <PlaceOrderButton
-              isSubmitting={isSubmitting}
-              onClick={handlePlaceOrderClick}
-            />
+            <PlaceOrderButton isSubmitting={isSubmitting} onClick={handlePlaceOrderClick} />
           </div>
 
           {/* Trust note */}

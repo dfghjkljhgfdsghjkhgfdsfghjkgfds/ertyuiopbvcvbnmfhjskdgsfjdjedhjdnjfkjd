@@ -30,10 +30,7 @@ function Wishlist() {
             Saved items {items.length > 0 && `(${items.length})`}
           </h1>
           {items.length > 0 && (
-            <button
-              onClick={clearWishlist}
-              className="text-sm font-semibold text-muted-foreground"
-            >
+            <button onClick={clearWishlist} className="text-sm font-semibold text-muted-foreground">
               Clear all
             </button>
           )}
