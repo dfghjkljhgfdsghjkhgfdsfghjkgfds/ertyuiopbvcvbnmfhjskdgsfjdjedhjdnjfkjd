@@ -68,15 +68,6 @@ function Index() {
         {/* 4. Promo / trust strip */}
         <PromoStrip className={SECTION_GAP} />
 
-<<<<<<< HEAD
-        {/* 5. Deals of the Day */}
-        {dealsSection && (
-          <ProductSection
-            config={dealsSection}
-            className={SECTION_GAP}
-          />
-        )}
-=======
         {/* 5. Popular categories */}
         <section className={SECTION_GAP}>
           <div className="mb-4">
@@ -92,45 +83,25 @@ function Index() {
 
         {/* 6. Deals of the Day */}
         {dealsSection && <ProductSection config={dealsSection} className={SECTION_GAP} />}
->>>>>>> 2cb0b58749d45a8d2d9c2674fe73612918a124e3
 
-        {/* 6. Best Sellers */}
+        {/* 7. Best Sellers */}
         {bestSellersSection && (
           <ProductSection config={bestSellersSection} className={SECTION_GAP} />
         )}
 
-        {/* 7. Popular Brands */}
+        {/* 8. Popular Brands */}
         <BrandsSection className={SECTION_GAP} />
 
-        {/* 8. New Arrivals */}
+        {/* 9. New Arrivals */}
         {newArrivalsSection && (
           <ProductSection config={newArrivalsSection} className={SECTION_GAP} />
         )}
 
-<<<<<<< HEAD
-        {/* 9. Top Rated */}
-        {topRatedSection && (
-          <ProductSection
-            config={topRatedSection}
-            className={SECTION_GAP}
-          />
-        )}
-
-        {/* 10. Category spotlight — Ceiling Lights */}
-        {ceilingSection && (
-          <ProductSection
-            config={ceilingSection}
-            className={SECTION_GAP}
-          />
-        )}
-
-=======
         {/* 10. Top Rated */}
         {topRatedSection && <ProductSection config={topRatedSection} className={SECTION_GAP} />}
 
         {/* 11. Category spotlight — Ceiling Lights */}
         {ceilingSection && <ProductSection config={ceilingSection} className={SECTION_GAP} />}
->>>>>>> 2cb0b58749d45a8d2d9c2674fe73612918a124e3
       </div>
 
       {/* 12. Footer — full width, outside the max-w container */}

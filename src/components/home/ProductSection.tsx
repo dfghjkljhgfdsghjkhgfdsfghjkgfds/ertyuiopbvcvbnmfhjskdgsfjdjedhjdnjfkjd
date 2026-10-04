@@ -112,7 +112,8 @@ function ConfigDrivenSection({
           );
       }
     },
-    staleTime: 30_000,
+    staleTime: 0,
+      refetchOnWindowFocus: true,
   });
 
   if (!isLoading && products.length === 0) return null;
