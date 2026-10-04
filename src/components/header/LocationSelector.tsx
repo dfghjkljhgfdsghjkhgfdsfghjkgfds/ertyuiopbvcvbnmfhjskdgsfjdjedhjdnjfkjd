@@ -24,16 +24,27 @@ type LocationData = {
 
 export function LocationSelector({ className }: LocationSelectorProps) {
   const [open, setOpen] = React.useState(false);
-  const [location, setLocation] = React.useState<LocationData | null>(() => {
-    // Load from localStorage on mount — guard for SSR (localStorage doesn't exist in Node)
-    if (typeof window === "undefined") return null;
-    const saved = localStorage.getItem("userLocation");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [location, setLocation] = React.useState<LocationData | null>(null);
   const [isDetecting, setIsDetecting] = React.useState(false);
   const [manualInput, setManualInput] = React.useState("");
   const [error, setError] = React.useState("");
   const menuRef = React.useRef<HTMLDivElement>(null);
+  const [isClient, setIsClient] = React.useState(false);
+
+  // Load from localStorage only on client side (SSR-safe)
+  React.useEffect(() => {
+    setIsClient(true);
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("userLocation");
+      if (saved) {
+        try {
+          setLocation(JSON.parse(saved));
+        } catch (e) {
+          console.error("Failed to parse saved location:", e);
+        }
+      }
+    }
+  }, []);
 
   // Close on outside click
   React.useEffect(() => {
@@ -88,8 +99,9 @@ export function LocationSelector({ className }: LocationSelectorProps) {
           };
 
           setLocation(locationData);
-          if (typeof window !== "undefined")
+          if (typeof window !== "undefined") {
             localStorage.setItem("userLocation", JSON.stringify(locationData));
+          }
           setIsDetecting(false);
           setOpen(false);
         } catch (err) {
@@ -139,8 +151,9 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         };
 
         setLocation(locationData);
-        if (typeof window !== "undefined")
+        if (typeof window !== "undefined") {
           localStorage.setItem("userLocation", JSON.stringify(locationData));
+        }
         setManualInput("");
         setOpen(false);
       } else {
@@ -167,7 +180,9 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         };
 
         setLocation(locationData);
-        localStorage.setItem("userLocation", JSON.stringify(locationData));
+        if (typeof window !== "undefined") {
+          localStorage.setItem("userLocation", JSON.stringify(locationData));
+        }
         setManualInput("");
         setOpen(false);
       }
@@ -181,7 +196,9 @@ export function LocationSelector({ className }: LocationSelectorProps) {
   // Clear location
   function clearLocation() {
     setLocation(null);
-    if (typeof window !== "undefined") localStorage.removeItem("userLocation");
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("userLocation");
+    }
     setManualInput("");
     setError("");
   }
