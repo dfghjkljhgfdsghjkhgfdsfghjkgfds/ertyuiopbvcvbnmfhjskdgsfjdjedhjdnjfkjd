@@ -90,8 +90,7 @@ function ShopPage() {
   const { data: allProducts = [], isLoading } = useQuery<Product[]>({
     queryKey: ["storefront-all-products"],
     queryFn: () => getAllStorefrontProducts({ data: undefined }),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    staleTime: 30_000,
   });
 
   // ── 2. Filter ─────────────────────────────────────────────────────────────
