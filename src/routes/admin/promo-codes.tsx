@@ -221,7 +221,6 @@ function PromoCodesPage() {
     const now = new Date().toISOString();
     if (!promo.isActive) return { label: "Inactive", cls: "bg-muted text-muted-foreground" };
     if (promo.validUntil && now > promo.validUntil) return { label: "Expired", cls: "bg-destructive/10 text-destructive border-destructive/20" };
-    if (promo.validFrom && now < promo.validFrom) return { label: "Scheduled", cls: "bg-warning/10 text-warning border-warning/20" };
     return { label: "Active", cls: "bg-success/10 text-success border-success/20" };
   }
 
@@ -355,7 +354,7 @@ function PromoSheet({ promo, onClose, onSaved }: { promo: PromoRow | "new" | nul
 
   const form = useForm<PromoValues>({
     resolver: zodResolver(promoSchema),
-    defaultValues: { code: "", description: "", appliesTo: "all", restrictedProductIds: [], type: "percent", value: 0, minOrderAmount: null, maxUses: null, perUserLimit: 1, validFrom: "", validUntil: "", isActive: true },
+    defaultValues: { code: "", description: "", appliesTo: "all", restrictedProductIds: [], type: "percent", value: 0, minOrderAmount: null, maxUses: null, perUserLimit: 1, validFrom: new Date().toISOString().slice(0, 16), validUntil: "", isActive: true },
   });
 
   const appliesTo = form.watch("appliesTo");
@@ -363,7 +362,7 @@ function PromoSheet({ promo, onClose, onSaved }: { promo: PromoRow | "new" | nul
   React.useEffect(() => {
     if (promo) {
       if (promo === "new") {
-        form.reset({ code: "", description: "", appliesTo: "all", restrictedProductIds: [], type: "percent", value: 0, minOrderAmount: null, maxUses: null, perUserLimit: 1, validFrom: "", validUntil: "", isActive: true });
+        form.reset({ code: "", description: "", appliesTo: "all", restrictedProductIds: [], type: "percent", value: 0, minOrderAmount: null, maxUses: null, perUserLimit: 1, validFrom: new Date().toISOString().slice(0, 16), validUntil: "", isActive: true });
         setSelectedProducts([]);
       } else {
         form.reset({

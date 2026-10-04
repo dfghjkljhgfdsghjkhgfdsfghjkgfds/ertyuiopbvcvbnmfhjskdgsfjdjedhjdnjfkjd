@@ -89,10 +89,10 @@ function Index() {
           <ProductSection config={bestSellersSection} className={SECTION_GAP} />
         )}
 
-        {/* 8. Popular Brands */}
+        {/* 7. Popular Brands */}
         <BrandsSection className={SECTION_GAP} />
 
-        {/* 9. New Arrivals */}
+        {/* 8. New Arrivals */}
         {newArrivalsSection && (
           <ProductSection config={newArrivalsSection} className={SECTION_GAP} />
         )}
