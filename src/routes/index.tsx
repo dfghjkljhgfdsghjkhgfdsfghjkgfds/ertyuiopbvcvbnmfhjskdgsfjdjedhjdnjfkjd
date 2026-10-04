@@ -74,7 +74,7 @@ function Index() {
           />
         )}
 
-        {/* 6. Best Sellers */}
+        {/* 7. Best Sellers */}
         {bestSellersSection && (
           <ProductSection config={bestSellersSection} className={SECTION_GAP} />
         )}

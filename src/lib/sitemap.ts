@@ -40,25 +40,25 @@ export function generateMainSitemap(): string {
   const urls: SitemapUrl[] = [
     {
       loc: SITE_URL,
-      lastmod: currentDate,
+      ...(currentDate ? { lastmod: currentDate } : {}),
       changefreq: "daily",
       priority: 1.0,
     },
     {
       loc: `${SITE_URL}/shop`,
-      lastmod: currentDate,
+      ...(currentDate ? { lastmod: currentDate } : {}),
       changefreq: "daily",
       priority: 0.9,
     },
     {
       loc: `${SITE_URL}/auth`,
-      lastmod: currentDate,
+      ...(currentDate ? { lastmod: currentDate } : {}),
       changefreq: "monthly",
       priority: 0.5,
     },
     {
       loc: `${SITE_URL}/pages`,
-      lastmod: currentDate,
+      ...(currentDate ? { lastmod: currentDate } : {}),
       changefreq: "weekly",
       priority: 0.6,
     },
@@ -73,12 +73,15 @@ export function generateProductsSitemap(): string {
 
   const urls: SitemapUrl[] = products
     .filter((p) => p.isPublished)
-    .map((product) => ({
-      loc: `${SITE_URL}/product/${product.id}`,
-      lastmod: product.updatedAt.split("T")[0],
-      changefreq: "weekly" as const,
-      priority: product.isFeatured ? 0.9 : 0.8,
-    }));
+    .map((product) => {
+      const lastmod = product.updatedAt?.split("T")[0];
+      return {
+        loc: `${SITE_URL}/product/${product.id}`,
+        ...(lastmod ? { lastmod } : {}),
+        changefreq: "weekly" as const,
+        priority: product.isFeatured ? 0.9 : 0.8,
+      };
+    });
 
   return generateXML(urls);
 }
@@ -89,7 +92,7 @@ export function generateCategoriesSitemap(): string {
 
   const urls: SitemapUrl[] = categories.map((category) => ({
     loc: `${SITE_URL}/shop?cat=${category.slug}`,
-    lastmod: currentDate,
+    ...(currentDate ? { lastmod: currentDate } : {}),
     changefreq: "weekly" as const,
     priority: 0.8,
   }));

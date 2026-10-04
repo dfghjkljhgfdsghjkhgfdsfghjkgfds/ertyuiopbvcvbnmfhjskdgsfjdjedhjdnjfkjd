@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { ProductListingLayout } from "@/components/shop/ProductListingLayout";
-import { getPublishedProducts } from "@/lib/products";
 import { filterProducts, sortProducts, paginateProducts, deriveFilterOptions } from "@/lib/listing";
 import { listingSearchSchema, PRODUCTS_PER_PAGE } from "@/lib/listingSchema";
 import { getCategoryBySlug } from "@/config/categories";
 import { getBrandById } from "@/lib/brands";
 import { storeConfig } from "@/config/store";
+import type { Product } from "@/lib/products";
 
 /**
  * SHOP / LISTING ROUTE — LightMart
@@ -22,7 +24,24 @@ import { storeConfig } from "@/config/store";
  * All filtering, sorting and pagination happens in pure functions from
  * src/lib/listing.ts — no logic lives inside the component.
  * The UI is assembled by ProductListingLayout — no layout code here.
+ *
+ * Products are now fetched from the database when USE_DB=true so that
+ * admin panel changes are immediately reflected here.
  */
+
+// ─── Server function ──────────────────────────────────────────────────────────
+
+const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async () => {
+  const USE_DB = process.env["USE_DB"] === "true";
+  if (!USE_DB) {
+    const { getPublishedProducts } = await import("@/lib/products");
+    return getPublishedProducts();
+  }
+  const { dbGetPublishedProducts } = await import("@/lib/db/repositories/products.repo");
+  return dbGetPublishedProducts();
+});
+
+// ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/shop")({
   validateSearch: listingSearchSchema,
@@ -67,8 +86,13 @@ export const Route = createFileRoute("/shop")({
 function ShopPage() {
   const search = Route.useSearch();
 
-  // ── 1. Start with all published products ─────────────────────────────────
-  const allProducts = getPublishedProducts();
+  // Fetch products from DB (or static fallback) via server function
+  const { data: allProducts = [], isLoading } = useQuery<Product[]>({
+    queryKey: ["storefront-all-products"],
+    queryFn: () => getAllStorefrontProducts({ data: undefined }),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
 
   // ── 2. Filter ─────────────────────────────────────────────────────────────
   const filtered = filterProducts(allProducts, search);

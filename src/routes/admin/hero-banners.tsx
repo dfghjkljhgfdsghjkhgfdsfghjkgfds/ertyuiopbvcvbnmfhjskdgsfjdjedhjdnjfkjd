@@ -1,4 +1,4 @@
-﻿/**
+/**
  * HERO BANNERS — LightMart Admin (/admin/hero-banners)
  * Create, edit, reorder, toggle active, archive hero carousel slides.
  */
@@ -113,7 +113,15 @@ export const toggleBanner = createServerFn({ method: "POST" })
     const admin = await requireAdmin();
     await requirePermission(admin, "homepage.update");
     const { dbUpdateHeroBanner } = await import("@/lib/db/repositories/catalog-write.repo");
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
     await dbUpdateHeroBanner(id, { isActive });
+    await writeAuditLog({
+      userId: admin.id,
+      action: "status_change",
+      resource: "hero_banners",
+      resourceId: id,
+      newValue: { isActive },
+    });
     return { success: true };
   });
 
@@ -124,7 +132,14 @@ export const archiveBanner = createServerFn({ method: "POST" })
     const admin = await requireAdmin();
     await requirePermission(admin, "homepage.update");
     const { dbArchiveHeroBanner } = await import("@/lib/db/repositories/catalog-write.repo");
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
     await dbArchiveHeroBanner(id);
+    await writeAuditLog({
+      userId: admin.id,
+      action: "delete",
+      resource: "hero_banners",
+      resourceId: id,
+    });
     return { success: true };
   });
 

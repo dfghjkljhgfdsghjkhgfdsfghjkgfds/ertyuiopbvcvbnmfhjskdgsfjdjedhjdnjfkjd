@@ -90,6 +90,7 @@ export type PlaceOrderInput = {
   shippingAddress: ShippingAddress;
   paymentMethodId: PaymentMethodId;
   shippingMethodId: string;
+  promoCode?: string | null | undefined;
   notes: string | null;
   userId?: string | null;
 };
@@ -103,15 +104,20 @@ export type PlaceOrderResult =
  * Recalculate all order totals server-side from the authoritative product
  * catalogue. Never trust client-submitted prices.
  */
-export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
+export async function calculateOrderTotals(
+  items: PlaceOrderInput["cartItems"],
+  promoCode?: string | null,
+  userId?: string | null
+): Promise<{
   orderItems: OrderItem[];
   subtotal: number;
   discountTotal: number;
   shippingCost: number;
   taxAmount: number;
   orderTotal: number;
+  promoApplied?: string | undefined;
   errors: OrderValidationError[];
-} {
+}> {
   const orderItems: OrderItem[] = [];
   const errors: OrderValidationError[] = [];
   let subtotal = 0;
@@ -204,15 +210,37 @@ export function calculateOrderTotals(items: PlaceOrderInput["cartItems"]): {
     }
   }
 
+  let promoDiscount = 0;
+  let promoApplied: string | undefined;
+
+  if (promoCode) {
+    const { validatePromoCode } = await import("@/lib/promo.server");
+    const pValidation = await validatePromoCode(
+      promoCode,
+      userId ?? null,
+      orderItems.map((i) => ({ productId: i.productId, lineTotal: i.lineTotal, quantity: i.quantity }))
+    );
+    if (pValidation.isValid) {
+      promoDiscount = pValidation.discountAmount;
+      promoApplied = pValidation.promoApplied;
+    }
+  }
+
+  // Calculate final order total using promoDiscount
+  // We apply promo on top of existing product discounts
+  const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
+
   // Tax (only when not included in prices)
   let taxAmount = 0;
   if (!storeConfig.tax.pricesIncludeTax && storeConfig.tax.defaultRate !== null) {
-    taxAmount = Math.round(subtotal * storeConfig.tax.defaultRate);
+    taxAmount = Math.round(discountedSubtotal * storeConfig.tax.defaultRate);
   }
 
-  const orderTotal = subtotal + shippingCost + taxAmount;
+  const orderTotal = discountedSubtotal + shippingCost + taxAmount;
+  // Increase total discount shown to the user by adding promo discount
+  discountTotal += promoDiscount;
 
-  return { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, errors };
+  return { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, promoApplied, errors };
 }
 
 // ─── Main place-order function ────────────────────────────────────────────────
@@ -225,8 +253,8 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     };
   }
 
-  const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, errors } =
-    calculateOrderTotals(input.cartItems);
+  const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, promoApplied, errors } =
+    await calculateOrderTotals(input.cartItems, input.promoCode, input.userId);
 
   if (errors.length > 0) {
     return { success: false, errors };
@@ -270,6 +298,11 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
       lineTotal: item.lineTotal,
     })),
   });
+
+  if (promoApplied) {
+    const { recordPromoRedemption } = await import("@/lib/promo.server");
+    await recordPromoRedemption(promoApplied, dbOrder.id, input.userId ?? null, discountTotal);
+  }
 
   // Reconstruct the Order shape expected by the checkout route
   const order: Order = {

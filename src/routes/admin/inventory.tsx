@@ -5,7 +5,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { Search, PackageOpen } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
-import { AdminEmptyState, AdminErrorState, AdminTableSkeleton } from "@/components/admin/shared/AdminStates";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminTableSkeleton,
+} from "@/components/admin/shared/AdminStates";
 import { Badge } from "@/components/ui/badge";
 
 const listInventoryLogsSchema = z.object({
@@ -19,7 +23,7 @@ export const listInventoryLogs = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
-    await requirePermission(admin, "products.view"); 
+    await requirePermission(admin, "products.view");
 
     const { db } = await import("@/lib/db/client");
     const { inventoryLogs } = await import("@/lib/db/schema/commerce");
@@ -28,10 +32,7 @@ export const listInventoryLogs = createServerFn({ method: "GET" })
 
     let where;
     if (data.search) {
-      where = or(
-        like(products.name, `%${data.search}%`),
-        like(products.sku, `%${data.search}%`)
-      );
+      where = or(like(products.name, `%${data.search}%`), like(products.sku, `%${data.search}%`));
     }
 
     const offset = (data.page - 1) * data.limit;
@@ -120,14 +121,19 @@ function InventoryPage() {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
           {["Product", "Adjustment", "Reason", "Stock Before/After", "Date"].map((h) => (
-            <span key={h} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <span
+              key={h}
+              className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
+            >
               {h}
             </span>
           ))}
         </div>
 
         {isLoading ? (
-          <div className="p-4"><AdminTableSkeleton rows={8} cols={5} /></div>
+          <div className="p-4">
+            <AdminTableSkeleton rows={8} cols={5} />
+          </div>
         ) : !data || data.rows.length === 0 ? (
           <AdminEmptyState
             title="No inventory logs found"
@@ -137,28 +143,42 @@ function InventoryPage() {
         ) : (
           <div className="divide-y divide-border">
             {data.rows.map((log) => (
-              <div key={log.id} className="grid grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors">
+              <div
+                key={log.id}
+                className="grid grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors"
+              >
                 <div>
-                  <p className="text-sm font-medium text-foreground truncate">{log.productName || "Unknown Product"}</p>
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {log.productName || "Unknown Product"}
+                  </p>
                   <p className="text-xs text-muted-foreground">SKU: {log.productSku || "N/A"}</p>
                 </div>
                 <div>
-                  <span className={`text-sm font-bold ${log.changeQty > 0 ? 'text-success' : log.changeQty < 0 ? 'text-destructive' : ''}`}>
-                    {log.changeQty > 0 ? '+' : ''}{log.changeQty}
+                  <span
+                    className={`text-sm font-bold ${log.changeQty > 0 ? "text-success" : log.changeQty < 0 ? "text-destructive" : ""}`}
+                  >
+                    {log.changeQty > 0 ? "+" : ""}
+                    {log.changeQty}
                   </span>
                 </div>
                 <div>
-                  <Badge variant="outline" className="text-[10px] capitalize bg-muted text-muted-foreground">
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] capitalize bg-muted text-muted-foreground"
+                  >
                     {log.reason}
                   </Badge>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">
-                    {log.beforeQty !== null ? log.beforeQty : "?"} → {log.afterQty !== null ? log.afterQty : "?"}
+                    {log.beforeQty !== null ? log.beforeQty : "?"} →{" "}
+                    {log.afterQty !== null ? log.afterQty : "?"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">{new Date(log.createdAt).toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </p>
                 </div>
               </div>
             ))}
@@ -168,10 +188,25 @@ function InventoryPage() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, data?.total ?? 0)} of {data?.total ?? 0}</span>
+          <span>
+            Showing {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, data?.total ?? 0)} of{" "}
+            {data?.total ?? 0}
+          </span>
           <div className="flex gap-2">
-            <button onClick={() => setPage((p) => p - 1)} disabled={page === 1} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40">Previous</button>
-            <button onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40">Next</button>
+            <button
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 1}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= totalPages}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
+            >
+              Next
+            </button>
           </div>
         </div>
       )}

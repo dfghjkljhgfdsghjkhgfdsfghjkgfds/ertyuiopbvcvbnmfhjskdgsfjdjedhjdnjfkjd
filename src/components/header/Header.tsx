@@ -127,14 +127,10 @@ export function Header() {
       <CategoryNavigation />
 
       {/* ════════════════════ MOBILE SEARCH OVERLAY ════════════════════ */}
-      {mobileSearchOpen && (
-        <MobileSearchOverlay onClose={() => setMobileSearchOpen(false)} />
-      )}
+      {mobileSearchOpen && <MobileSearchOverlay onClose={() => setMobileSearchOpen(false)} />}
 
       {/* ════════════════════ MOBILE MENU DRAWER ════════════════════ */}
-      {mobileMenuOpen && (
-        <MobileMenuDrawer onClose={() => setMobileMenuOpen(false)} />
-      )}
+      {mobileMenuOpen && <MobileMenuDrawer onClose={() => setMobileMenuOpen(false)} />}
     </>
   );
 }
@@ -400,7 +396,15 @@ function MobileMenuDrawer({ onClose }: MobileMenuDrawerProps) {
   );
 }
 
-function MobileMenuLink({ to, label, onClose }: { to: string; label: string; onClose: () => void }) {
+function MobileMenuLink({
+  to,
+  label,
+  onClose,
+}: {
+  to: string;
+  label: string;
+  onClose: () => void;
+}) {
   return (
     <Link
       to={to as "/"}

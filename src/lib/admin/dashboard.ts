@@ -12,8 +12,13 @@ import type { DateRange } from "@/lib/db/repositories/dashboard.repo";
 export const DATE_PRESETS = ["today", "yesterday", "7d", "30d", "month", "custom"] as const;
 export type DatePreset = (typeof DATE_PRESETS)[number];
 
-async function resolveRange(preset: DatePreset, customFrom?: string, customTo?: string): Promise<DateRange> {
-  const { todayRange, yesterdayRange, last7DaysRange, last30DaysRange, thisMonthRange } = await import("@/lib/db/repositories/dashboard.repo");
+async function resolveRange(
+  preset: DatePreset,
+  customFrom?: string,
+  customTo?: string,
+): Promise<DateRange> {
+  const { todayRange, yesterdayRange, last7DaysRange, last30DaysRange, thisMonthRange } =
+    await import("@/lib/db/repositories/dashboard.repo");
   switch (preset) {
     case "today":
       return todayRange();

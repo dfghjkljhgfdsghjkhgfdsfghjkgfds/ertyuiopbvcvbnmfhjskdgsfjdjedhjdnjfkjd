@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PRODUCTS LIST — LightMart Admin (/admin/products)
  * Search, filter by category/brand/status, bulk actions.
  */
@@ -140,7 +140,7 @@ const searchSchema = z.object({
   status: z.enum(["all", "published", "draft"]).optional(),
 });
 
-export const Route = createFileRoute("/admin/products")({
+export const Route = createFileRoute("/admin/products/")({
   validateSearch: searchSchema,
   head: () => ({ meta: [{ title: "Products — LightMart Admin" }] }),
   component: ProductsPage,
@@ -227,7 +227,8 @@ function ProductsPage() {
         description={`${data?.total ?? 0} products`}
         action={
           <Link
-            to="/admin/products/new"
+            to="/admin/products/$id"
+            params={{ id: "new" }}
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
           >
             <Plus className="size-4" /> Add Product
@@ -336,7 +337,8 @@ function ProductsPage() {
             icon={Package}
             action={
               <Link
-                to="/admin/products/new"
+                to="/admin/products/$id"
+                params={{ id: "new" }}
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
               >
                 Add Product

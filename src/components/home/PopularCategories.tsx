@@ -105,7 +105,7 @@ export function PopularCategories({
   const updateScrollButtons = React.useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    
+
     setCanScrollLeft(el.scrollLeft > 0);
     setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
   }, []);

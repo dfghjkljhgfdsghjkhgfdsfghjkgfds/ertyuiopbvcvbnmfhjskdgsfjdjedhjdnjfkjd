@@ -85,13 +85,15 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
         )}
       >
         {/* Icon / avatar */}
-        <span className={cn(
-          "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
-          user
-            ? "bg-primary text-primary-foreground"
-            : "bg-secondary border border-border text-muted-foreground",
-          open && !user && "bg-primary/10 text-primary border-primary/20",
-        )}>
+        <span
+          className={cn(
+            "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
+            user
+              ? "bg-primary text-primary-foreground"
+              : "bg-secondary border border-border text-muted-foreground",
+            open && !user && "bg-primary/10 text-primary border-primary/20",
+          )}
+        >
           {initials ?? <User className="size-4 md:size-3.5" />}
         </span>
 

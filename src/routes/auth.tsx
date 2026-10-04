@@ -180,7 +180,12 @@ function LoginForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
   const serverError = !mutation.data?.success ? mutation.data?.error : null;
 
   return (
-    <form method="POST" onSubmit={form.handleSubmit((d) => mutation.mutate(d))} noValidate className="space-y-4">
+    <form
+      method="POST"
+      onSubmit={form.handleSubmit((d) => mutation.mutate(d))}
+      noValidate
+      className="space-y-4"
+    >
       {/* Server error */}
       {serverError && (
         <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2.5">
@@ -261,7 +266,12 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
   const serverError = !mutation.data?.success ? mutation.data?.error : null;
 
   return (
-    <form method="POST" onSubmit={form.handleSubmit((d) => mutation.mutate(d))} noValidate className="space-y-4">
+    <form
+      method="POST"
+      onSubmit={form.handleSubmit((d) => mutation.mutate(d))}
+      noValidate
+      className="space-y-4"
+    >
       {serverError && (
         <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2.5">
           <AlertCircle className="size-4 shrink-0 text-destructive mt-0.5" />

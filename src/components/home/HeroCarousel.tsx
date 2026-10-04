@@ -1,14 +1,17 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { heroBanners } from "@/config/banners";
+import { getStorefrontHeroBanners } from "@/lib/storefront-data";
 import type { HeroBanner } from "@/config/banners";
 
 /**
  * HERO CAROUSEL — LightMart Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Features:
+ *  • Slides come from the DB via getStorefrontHeroBanners (USE_DB=true)
+ *    or fall back to the static config array (dev / USE_DB not set)
  *  • Auto-advances every 5 s (pauses on hover / focus / keyboard)
  *  • Prev / Next arrow buttons (hidden when only 1 slide)
  *  • Dot pagination indicators
@@ -17,13 +20,31 @@ import type { HeroBanner } from "@/config/banners";
  *  • Keyboard: ArrowLeft / ArrowRight to navigate
  *  • Respects prefers-reduced-motion (disables auto-advance + transition)
  *  • Responsive: square image on mobile, wide two-column on md+
- *  • All slide content (heading, subtext, CTA) driven by heroBanners config
  */
 
 const AUTOPLAY_INTERVAL_MS = 5000;
 
+// Skeleton shown while banners are loading
+function CarouselSkeleton() {
+  return (
+    <div className="relative w-full overflow-hidden rounded-2xl bg-muted animate-pulse aspect-[2/1] md:aspect-[3/1]" />
+  );
+}
+
 export function HeroCarousel() {
-  const slides = heroBanners;
+  const { data: slides = [], isLoading } = useQuery<HeroBanner[]>({
+    queryKey: ["banners", "hero"],
+    queryFn: () => getStorefrontHeroBanners() as Promise<HeroBanner[]>,
+    staleTime: 120_000, // 2 min — matches live-data polling spec
+  });
+
+  if (isLoading) return <CarouselSkeleton />;
+  if (slides.length === 0) return null;
+
+  return <Carousel slides={slides} />;
+}
+
+function Carousel({ slides }: { slides: HeroBanner[] }) {
   const count = slides.length;
 
   const [current, setCurrent] = React.useState(0);
@@ -71,7 +92,7 @@ export function HeroCarousel() {
     <section
       aria-label="Featured promotions"
       aria-roledescription="carousel"
-      className="relative w-full overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)]"
+      className="relative w-full overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)] h-[220px] sm:h-[280px] md:h-[340px] lg:h-[400px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -82,7 +103,7 @@ export function HeroCarousel() {
       {/* ── Slide track ────────────────────────────────────────────── */}
       <div
         ref={trackRef}
-        className={cn("flex", !reducedMotion && "transition-transform duration-500 ease-in-out")}
+        className={cn("flex h-full", !reducedMotion && "transition-transform duration-500 ease-in-out")}
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >
@@ -173,7 +194,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
       aria-label={`${idx + 1} of ${total}: ${slide.heading.replace("\n", " ")}`}
       aria-hidden={!isActive}
       className={cn(
-        "relative w-full shrink-0",
+        "relative w-full shrink-0 h-full",
         // Two-column layout on md+: text left, image right
         "grid grid-cols-1 md:grid-cols-2",
         slide.bgColorClass,
@@ -252,10 +273,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
           height={500}
           loading={idx === 0 ? "eager" : "lazy"}
           decoding="async"
-          className={cn(
-            "h-full w-full object-cover",
-            "transition-transform duration-700",
-          )}
+          className={cn("h-full w-full object-cover", "transition-transform duration-700")}
         />
       </div>
     </div>

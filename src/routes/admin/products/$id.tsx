@@ -10,7 +10,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save, Eye, EyeOff, ChevronLeft, AlertCircle } from "lucide-react";
+import { Loader2, Save, Eye, EyeOff, ChevronLeft, AlertCircle, X, Plus, GripVertical, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
@@ -30,8 +30,37 @@ export const getProductForEdit = createServerFn({ method: "GET" })
     const admin = await requireAdmin();
     await requirePermission(admin, "products.view");
     if (id === "new") return null;
-    const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProduct(id);
+    const { dbGetProductAdmin } = await import("@/lib/db/repositories/products.repo");
+    return dbGetProductAdmin(id);
+  });
+
+
+export const getProductSpecs = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data: { id } }) => {
+    const { requireAdmin } = await import("@/lib/admin/auth.server");
+    await requireAdmin();
+    if (id === "new") return [];
+    const { dbGetProductSpecifications } = await import("@/lib/db/repositories/catalog-write.repo");
+    return dbGetProductSpecifications(id);
+  });
+
+export const saveProductSpecs = createServerFn({ method: "POST" })
+  .validator(z.object({
+    productId: z.string(),
+    specs: z.array(z.object({
+      groupName: z.string().default("General"),
+      label: z.string().min(1),
+      value: z.string().min(1),
+    })),
+  }))
+  .handler(async ({ data: { productId, specs } }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "products.update");
+    const { dbUpsertProductSpecifications } = await import("@/lib/db/repositories/catalog-write.repo");
+    await dbUpsertProductSpecifications(productId, specs);
+    return { success: true };
   });
 
 export const getProductFormOptions = createServerFn({ method: "GET" }).handler(async () => {
@@ -95,8 +124,9 @@ const productSchema = z.object({
   // SEO
   seoTitle: z.string().max(80).nullable().optional(),
   seoDescription: z.string().max(200).nullable().optional(),
-  // Primary image URL
+  // Images
   primaryImageUrl: z.string().nullable().optional(),
+  galleryImageUrls: z.array(z.string()).optional(),
 });
 
 type ProductValues = z.infer<typeof productSchema>;
@@ -118,17 +148,27 @@ export const upsertProduct = createServerFn({ method: "POST" })
           .filter(Boolean)
       : [];
 
+    const discountAmt =
+      data.compareAtPrice && data.compareAtPrice > data.price
+        ? data.compareAtPrice - data.price
+        : 0;
+    const discountPercent =
+      data.compareAtPrice && data.compareAtPrice > data.price
+        ? Math.round((discountAmt / data.compareAtPrice) * 100)
+        : null;
+
     const payload = {
       id: data.id,
       name: data.name,
-      shortDescription: data.shortDescription ?? "",
-      longDescription: data.longDescription ?? "",
-      brandId: data.brandId ?? null,
-      sku: data.sku ?? null,
+      shortDescription: data.shortDescription || "",
+      longDescription: data.longDescription || "",
+      brandId: data.brandId || null,
+      sku: data.sku || null,
       categoryId: data.categoryId,
-      subcategoryId: data.subcategoryId ?? null,
+      subcategoryId: data.subcategoryId || null,
       price: data.price,
-      compareAtPrice: data.compareAtPrice ?? null,
+      compareAtPrice: data.compareAtPrice || null,
+      discountPercent,
       stockQty: data.stockQty ?? null,
       trackInventory: data.trackInventory ?? true,
       badgeLabel: data.badgeLabel ?? null,
@@ -154,6 +194,17 @@ export const upsertProduct = createServerFn({ method: "POST" })
           sortOrder: 0,
         });
       }
+      if (data.galleryImageUrls?.length) {
+        for (let i = 0; i < data.galleryImageUrls.length; i++) {
+          await dbAddProductImage({
+            productId: created.id,
+            url: data.galleryImageUrls[i]!,
+            alt: data.name,
+            isPrimary: false,
+            sortOrder: i + 1,
+          });
+        }
+      }
       await writeAuditLog({
         userId: admin.id,
         action: "create",
@@ -164,21 +215,30 @@ export const upsertProduct = createServerFn({ method: "POST" })
     }
 
     await dbUpdateProduct(data.id, payload);
+
+    // Replace all images
+    const { db } = await import("@/lib/db/client");
+    const { productImages } = await import("@/lib/db/schema/catalog");
+    const { eq } = await import("drizzle-orm");
+    await db.delete(productImages).where(eq(productImages.productId, data.id));
+
     if (data.primaryImageUrl) {
-      const { db } = await import("@/lib/db/client");
-      const { productImages } = await import("@/lib/db/schema/catalog");
-      const { eq } = await import("drizzle-orm");
-      const existing = await db
-        .select()
-        .from(productImages)
-        .where(eq(productImages.productId, data.id));
-      if (existing.length === 0) {
+      await dbAddProductImage({
+        productId: data.id,
+        url: data.primaryImageUrl,
+        alt: data.name,
+        isPrimary: true,
+        sortOrder: 0,
+      });
+    }
+    if (data.galleryImageUrls?.length) {
+      for (let i = 0; i < data.galleryImageUrls.length; i++) {
         await dbAddProductImage({
           productId: data.id,
-          url: data.primaryImageUrl,
+          url: data.galleryImageUrls[i]!,
           alt: data.name,
-          isPrimary: true,
-          sortOrder: 0,
+          isPrimary: false,
+          sortOrder: i + 1,
         });
       }
     }
@@ -243,8 +303,42 @@ function ProductFormPage() {
       seoTitle: null,
       seoDescription: null,
       primaryImageUrl: null,
+      galleryImageUrls: [],
     },
   });
+
+  // Specifications state — managed separately since it's a dynamic list outside react-hook-form
+  const [specs, setSpecs] = React.useState<SpecRow[]>([]);
+
+  const { data: existingSpecs } = useQuery({
+    queryKey: ["admin", "product-specs", id],
+    queryFn: () => getProductSpecs({ data: { id } }),
+    enabled: !isNew,
+  });
+
+  React.useEffect(() => {
+    if (existingSpecs) {
+      setSpecs(existingSpecs.map(s => ({ groupName: s.groupName, label: s.label, value: s.value })));
+    }
+  }, [existingSpecs]);
+
+  const specsMutation = useMutation({
+    mutationFn: (productId: string) =>
+      saveProductSpecs({ data: { productId, specs } }),
+  });
+
+  const watchName = form.watch("name");
+  const isIdDirty = form.formState.dirtyFields.id;
+
+  React.useEffect(() => {
+    if (isNew && !isIdDirty && watchName) {
+      const generatedSlug = watchName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "");
+      form.setValue("id", generatedSlug, { shouldValidate: true });
+    }
+  }, [watchName, isNew, isIdDirty, form]);
 
   React.useEffect(() => {
     if (product) {
@@ -257,6 +351,10 @@ function ProductFormPage() {
       })();
       const primaryImg =
         product.images.find((i) => i.isPrimary)?.url ?? product.images[0]?.url ?? null;
+      const galleryImg = product.images
+        .filter((i) => i.url !== primaryImg)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((i) => i.url);
       form.reset({
         id: product.id,
         name: product.name,
@@ -280,15 +378,19 @@ function ProductFormPage() {
         seoTitle: product.seoTitle ?? null,
         seoDescription: product.seoDescription ?? null,
         primaryImageUrl: primaryImg,
+        galleryImageUrls: galleryImg,
       });
     }
   }, [product]);
 
   const mutation = useMutation({
     mutationFn: (values: ProductValues) => upsertProduct({ data: { isNew, data: values } }),
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
+      // Save specs after product is saved (product must exist first)
+      await specsMutation.mutateAsync(result.id).catch(() => {});
       toast.success(isNew ? "Product created." : "Product saved.");
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
+      qc.invalidateQueries({ queryKey: ["admin", "product-specs", result.id] });
       if (isNew) navigate({ to: "/admin/products/$id", params: { id: result.id } });
     },
     onError: (err: Error) => toast.error(err.message || "Failed to save product."),
@@ -361,7 +463,7 @@ function ProductFormPage() {
       <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))}>
         <Tabs defaultValue="basic" className="space-y-4">
           <TabsList className="flex-wrap gap-1">
-            {["basic", "pricing", "inventory", "media", "seo"].map((t) => (
+            {["basic", "pricing", "inventory", "specifications", "media", "seo"].map((t) => (
               <TabsTrigger key={t} value={t} className="capitalize">
                 {t}
               </TabsTrigger>
@@ -580,9 +682,49 @@ function ProductFormPage() {
                 />
               )}
             />
-            <p className="text-xs text-muted-foreground">
-              Additional images and gallery ordering will be available after creating the product.
-            </p>
+
+            <div className="pt-4 border-t border-border">
+              <label className="text-sm font-semibold text-foreground mb-2 block">
+                Gallery images
+              </label>
+              <Controller
+                control={form.control}
+                name="galleryImageUrls"
+                render={({ field }) => (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {(field.value || []).map((url, i) => (
+                      <div key={i} className="relative group">
+                        <img
+                          src={url}
+                          alt=""
+                          className="w-full h-32 object-contain rounded-lg border border-border bg-muted/30"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newArr = [...(field.value || [])];
+                            newArr.splice(i, 1);
+                            field.onChange(newArr);
+                          }}
+                          className="absolute top-2 right-2 rounded-full bg-destructive text-destructive-foreground p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </div>
+                    ))}
+                    <MediaPicker
+                      value={null}
+                      label="Add gallery image"
+                      onChange={(url) => {
+                        if (url) {
+                          field.onChange([...(field.value || []), url]);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+              />
+            </div>
           </TabsContent>
 
           {/* ── SEO ────────────────────────────────────────────────── */}
@@ -597,6 +739,14 @@ function ProductFormPage() {
                 className={inputCls(false) + " resize-none"}
               />
             </Field>
+          </TabsContent>
+
+          {/* ── Specifications ──────────────────────────────────── */}
+          <TabsContent value="specifications" className="space-y-4">
+            <SpecificationsEditor
+              specs={specs}
+              onChange={setSpecs}
+            />
           </TabsContent>
         </Tabs>
       </form>
@@ -635,5 +785,154 @@ function inputCls(hasError: boolean) {
     "w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors",
     "focus:ring-2 focus:ring-ring focus:border-ring placeholder:text-muted-foreground",
     hasError ? "border-destructive" : "border-border",
+  );
+}
+
+// ─── Specifications Editor ────────────────────────────────────────────────────
+
+type SpecRow = { groupName: string; label: string; value: string };
+
+const COMMON_GROUPS = [
+  "General",
+  "Electrical",
+  "Physical",
+  "Lighting",
+  "Installation",
+  "Warranty",
+  "Performance",
+  "Compatibility",
+];
+
+function SpecificationsEditor({
+  specs,
+  onChange,
+}: {
+  specs: SpecRow[];
+  onChange: (specs: SpecRow[]) => void;
+}) {
+  function addRow() {
+    onChange([...specs, { groupName: "General", label: "", value: "" }]);
+  }
+
+  function removeRow(i: number) {
+    onChange(specs.filter((_, idx) => idx !== i));
+  }
+
+  function updateRow(i: number, field: keyof SpecRow, val: string) {
+    const next = specs.map((s, idx) => (idx === i ? { ...s, [field]: val } : s));
+    onChange(next);
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Specifications</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Add technical specs shown on the product page (e.g. Wattage: 9W, Material: Aluminum).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={addRow}
+          className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
+        >
+          <Plus className="size-3.5" /> Add Row
+        </button>
+      </div>
+
+      {specs.length === 0 ? (
+        <div className="rounded-xl border-2 border-dashed border-border p-8 text-center text-muted-foreground">
+          <GripVertical className="size-8 mx-auto mb-2 opacity-30" />
+          <p className="text-sm">No specifications yet.</p>
+          <p className="text-xs mt-1">Click "Add Row" to add spec rows like Wattage, Color Temp, etc.</p>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-border overflow-hidden">
+          {/* Header */}
+          <div className="grid grid-cols-[180px_1fr_1fr_40px] gap-2 px-4 py-2.5 border-b border-border bg-muted/40">
+            {["Group", "Label", "Value", ""].map((h) => (
+              <span key={h} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</span>
+            ))}
+          </div>
+          <div className="divide-y divide-border">
+            {specs.map((spec, i) => (
+              <div key={i} className="grid grid-cols-[180px_1fr_1fr_40px] gap-2 px-4 py-2.5 items-center">
+                {/* Group selector */}
+                <select
+                  value={spec.groupName}
+                  onChange={(e) => updateRow(i, "groupName", e.target.value)}
+                  className="rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+                >
+                  {COMMON_GROUPS.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                  {!COMMON_GROUPS.includes(spec.groupName) && (
+                    <option value={spec.groupName}>{spec.groupName}</option>
+                  )}
+                </select>
+                {/* Label */}
+                <input
+                  type="text"
+                  placeholder="e.g. Wattage"
+                  value={spec.label}
+                  onChange={(e) => updateRow(i, "label", e.target.value)}
+                  className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+                />
+                {/* Value */}
+                <input
+                  type="text"
+                  placeholder="e.g. 9W"
+                  value={spec.value}
+                  onChange={(e) => updateRow(i, "value", e.target.value)}
+                  className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+                />
+                {/* Remove */}
+                <button
+                  type="button"
+                  onClick={() => removeRow(i)}
+                  className="rounded-md p-1.5 hover:bg-destructive/10 transition-colors group"
+                  title="Remove row"
+                >
+                  <Trash2 className="size-3.5 text-muted-foreground group-hover:text-destructive" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quick-add common specs */}
+      {specs.length < 20 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-muted-foreground">Quick add common specs:</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { groupName: "Electrical", label: "Wattage", value: "" },
+              { groupName: "Electrical", label: "Voltage", value: "220-240V" },
+              { groupName: "Lighting", label: "Color Temperature", value: "" },
+              { groupName: "Lighting", label: "Lumens", value: "" },
+              { groupName: "Lighting", label: "Base Type", value: "" },
+              { groupName: "Physical", label: "Material", value: "" },
+              { groupName: "Physical", label: "Color", value: "" },
+              { groupName: "Physical", label: "Dimensions", value: "" },
+              { groupName: "Physical", label: "Weight", value: "" },
+              { groupName: "Warranty", label: "Warranty", value: "1 Year" },
+            ]
+              .filter((preset) => !specs.some((s) => s.label === preset.label))
+              .map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => onChange([...specs, preset])}
+                  className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                >
+                  + {preset.label}
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

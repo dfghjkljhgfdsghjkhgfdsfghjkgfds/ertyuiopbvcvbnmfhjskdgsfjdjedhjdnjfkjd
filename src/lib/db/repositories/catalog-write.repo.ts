@@ -16,6 +16,7 @@ import {
   productAttributes,
   attributeOptions,
   productVariants,
+  productSpecifications,
 } from "@/lib/db/schema/catalog";
 import type {
   NewCategory,
@@ -26,6 +27,7 @@ import type {
   NewProductAttribute,
   NewAttributeOption,
   NewProductVariant,
+  NewProductSpecification,
   Category,
   Brand,
   Product,
@@ -289,7 +291,16 @@ export async function dbCreateProduct(input: ProductInput): Promise<Product> {
     createdAt: now,
     updatedAt: now,
   };
-  await db.insert(products).values(data);
+  try {
+    await db.insert(products).values(data);
+  } catch (err: any) {
+    if (err.message && err.message.includes("UNIQUE constraint failed: products.id")) {
+      throw new Error(
+        `A product with the slug (ID) "${input.id}" already exists. Please use a unique slug.`,
+      );
+    }
+    throw err;
+  }
   const row = await db.select().from(products).where(eq(products.id, input.id)).get();
   if (!row) throw new Error("Failed to create product");
   return row;
@@ -616,4 +627,53 @@ export async function dbUpdateFeaturedSection(
     .update(featuredSections)
     .set({ ...patch, updatedAt: now })
     .where(eq(featuredSections.id, id));
+}
+
+// ─── Product specifications ───────────────────────────────────────────────────
+
+export type SpecificationInput = {
+  groupName?: string;
+  label: string;
+  value: string;
+};
+
+/** Replace ALL specs for a product with new ones (full upsert). */
+export async function dbUpsertProductSpecifications(
+  productId: string,
+  specs: SpecificationInput[],
+): Promise<void> {
+  const now = nowIso();
+  await db.transaction(async (tx) => {
+    await tx.delete(productSpecifications).where(eq(productSpecifications.productId, productId));
+    if (specs.length === 0) return;
+    const rows: NewProductSpecification[] = specs.map((s, i) => ({
+      id: genId("spec"),
+      productId,
+      groupName: s.groupName ?? "General",
+      label: s.label,
+      value: s.value,
+      sortOrder: i,
+      createdAt: now,
+      updatedAt: now,
+    }));
+    await tx.insert(productSpecifications).values(rows);
+  });
+}
+
+/** Get all specifications for a product. */
+export async function dbGetProductSpecifications(
+  productId: string,
+): Promise<{ id: string; groupName: string; label: string; value: string; sortOrder: number }[]> {
+  const { asc } = await import("drizzle-orm");
+  return db
+    .select({
+      id: productSpecifications.id,
+      groupName: productSpecifications.groupName,
+      label: productSpecifications.label,
+      value: productSpecifications.value,
+      sortOrder: productSpecifications.sortOrder,
+    })
+    .from(productSpecifications)
+    .where(eq(productSpecifications.productId, productId))
+    .orderBy(asc(productSpecifications.sortOrder));
 }

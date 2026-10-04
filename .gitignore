@@ -21,6 +21,14 @@ dist-ssr
 .env.*
 !.env.example
 
+# Database files — contain real data, never commit
+*.db
+*.db-shm
+*.db-wal
+
+# Local dev uploads — files uploaded via the admin panel in dev
+public/uploads/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
