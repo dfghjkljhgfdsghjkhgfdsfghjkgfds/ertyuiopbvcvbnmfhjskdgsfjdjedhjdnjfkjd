@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { PromoStrip } from "@/components/home/PromoStrip";
-import { PopularCategories } from "@/components/home/PopularCategories";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { HomepageFooter } from "@/components/home/HomepageFooter";
@@ -16,14 +15,13 @@ import { storeConfig } from "@/config/store";
  *   2.  Category navigation ← rendered by __root.tsx via CategoryNavigation
  *   3.  Hero banner carousel
  *   4.  Promo strip         (trust badges)
- *   5.  Popular categories
- *   6.  Deals of the Day    (featuredSections[0] — strategy: on-sale)
- *   7.  Best Sellers        (featuredSections[1] — strategy: best-selling)
- *   8.  Popular Brands
- *   9.  New Arrivals        (featuredSections[2] — strategy: newest)
- *   10. Top Rated           (featuredSections[3] — strategy: top-rated)
- *   11. Ceiling Lights      (featuredSections[4] — strategy: category)
- *   12. Footer
+ *   5.  Deals of the Day    (featuredSections[0] — strategy: on-sale)
+ *   6.  Best Sellers        (featuredSections[1] — strategy: best-selling)
+ *   7.  Popular Brands
+ *   8.  New Arrivals        (featuredSections[2] — strategy: newest)
+ *   9.  Top Rated           (featuredSections[3] — strategy: top-rated)
+ *   10. Ceiling Lights      (featuredSections[4] — strategy: category)
+ *   11. Footer
  *
  * Every section is data-driven — add/remove/reorder by editing config files,
  * not by changing this file or the component implementations.
@@ -68,21 +66,13 @@ function Index() {
         {/* 4. Promo / trust strip */}
         <PromoStrip className={SECTION_GAP} />
 
-        {/* 5. Popular categories */}
-        <section className={SECTION_GAP}>
-          <div className="mb-4">
-            <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
-              Shop by Category
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Browse our full range of lighting &amp; electrical products
-            </p>
-          </div>
-          <PopularCategories />
-        </section>
-
-        {/* 6. Deals of the Day */}
-        {dealsSection && <ProductSection config={dealsSection} className={SECTION_GAP} />}
+        {/* 5. Deals of the Day */}
+        {dealsSection && (
+          <ProductSection
+            config={dealsSection}
+            className={SECTION_GAP}
+          />
+        )}
 
         {/* 7. Best Sellers */}
         {bestSellersSection && (
@@ -97,14 +87,24 @@ function Index() {
           <ProductSection config={newArrivalsSection} className={SECTION_GAP} />
         )}
 
-        {/* 10. Top Rated */}
-        {topRatedSection && <ProductSection config={topRatedSection} className={SECTION_GAP} />}
+        {/* 9. Top Rated */}
+        {topRatedSection && (
+          <ProductSection
+            config={topRatedSection}
+            className={SECTION_GAP}
+          />
+        )}
 
-        {/* 11. Category spotlight — Ceiling Lights */}
-        {ceilingSection && <ProductSection config={ceilingSection} className={SECTION_GAP} />}
+        {/* 10. Category spotlight — Ceiling Lights */}
+        {ceilingSection && (
+          <ProductSection
+            config={ceilingSection}
+            className={SECTION_GAP}
+          />
+        )}
       </div>
 
-      {/* 12. Footer — full width, outside the max-w container */}
+      {/* 11. Footer — full width, outside the max-w container */}
       <HomepageFooter />
     </>
   );
