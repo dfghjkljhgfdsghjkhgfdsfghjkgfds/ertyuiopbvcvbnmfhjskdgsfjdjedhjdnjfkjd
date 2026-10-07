@@ -1,0 +1,7 @@
+{
+  "task_id": "task-arch-restructure",
+  "task_description": "Restructure the LightMart codebase into frontend/, backend/, database/, shared/, scripts/, docs/ layers with shims preserving all existing imports. Routes stay in src/routes/. Frozen storefront files untouched. Build and tests remain green.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

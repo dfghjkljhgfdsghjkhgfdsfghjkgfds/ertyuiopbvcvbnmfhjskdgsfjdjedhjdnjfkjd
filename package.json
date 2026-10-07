@@ -9,10 +9,11 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
+    "test": "node --import tsx/esm --test tests/*.test.ts",
     "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "node --import tsx/esm src/lib/db/seed.ts",
+    "db:seed": "node --import tsx/esm scripts/db/seed.ts",
     "db:studio": "drizzle-kit studio"
   },
   "overrides": {
@@ -20,7 +21,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@libsql/client": "^0.18.0",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",
@@ -63,6 +63,7 @@
     "input-otp": "^1.4.2",
     "jose": "^6.2.12",
     "lucide-react": "^0.575.0",
+    "postgres": "^3.4.9",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.2.0",

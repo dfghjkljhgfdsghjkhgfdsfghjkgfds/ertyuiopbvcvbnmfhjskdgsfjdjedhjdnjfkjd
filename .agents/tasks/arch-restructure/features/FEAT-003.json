@@ -1,0 +1,75 @@
+{
+  "id": "FEAT-003",
+  "type": "refactor",
+  "description": "Move admin UI components and AuthProvider to frontend/, move use-mobile hook to frontend/shared/hooks/, leave shims at original paths, create frontend/ index barrels, and do final full build + test verification. This FEAT requires FEAT-001 (for @frontend/* alias) to be complete.",
+  "status": "pending",
+  "steps": [
+    "Step 1: Verify FEAT-001 and FEAT-002 are complete — @frontend/* alias exists in tsconfig.json, backend/repositories/ has all repo files.",
+
+    "Step 2: Move src/hooks/use-mobile.tsx to frontend/shared/hooks/use-mobile.tsx. The file has no project imports (pure React hook). Replace src/hooks/use-mobile.tsx with shim: `export * from '@frontend/shared/hooks/use-mobile';`",
+
+    "Step 3: Move src/providers/AuthProvider.tsx to frontend/app/providers/AuthProvider.tsx. Copy the full file. In the copy, update: `import { getSession, logoutUser } from '@/lib/auth-server'` can stay as-is (shim exists). `import type { PublicUser } from '@/lib/auth-types'` can stay as-is or change to `@shared/types/auth.types` — keep as-is for minimal changes. Replace src/providers/AuthProvider.tsx with shim: `export * from '@frontend/app/providers/AuthProvider';`",
+
+    "Step 4: Move src/components/account/AddressBook.tsx to frontend/features/addresses/components/AddressBook.tsx. Copy the full file. Internal imports: `@/lib/delivery-fn` stays (valid), `@/components/location/LocationFields` stays (valid), `@/lib/utils` stays (shim exists). Replace src/components/account/AddressBook.tsx with shim: `export * from '@frontend/features/addresses/components/AddressBook';`",
+
+    "Step 5: Move src/lib/admin/use-admin.ts to frontend/admin/shared/use-admin.ts. Copy the full file (imports only @tanstack/react-router — no changes needed). Replace src/lib/admin/use-admin.ts with shim: `export * from '@frontend/admin/shared/use-admin';`",
+
+    "Step 6: Move src/components/admin/shared/AdminPageHeader.tsx to frontend/admin/shared/AdminPageHeader.tsx. Copy full file. Internal import: `@/lib/utils` (shim exists — no change needed). Replace original with shim: `export * from '@frontend/admin/shared/AdminPageHeader';`",
+
+    "Step 7: Move src/components/admin/shared/AdminStates.tsx to frontend/admin/shared/AdminStates.tsx. Copy full file. Internal imports: `@/lib/utils`, `@/components/ui/skeleton` — both valid. Replace original with shim: `export * from '@frontend/admin/shared/AdminStates';`",
+
+    "Step 8: Move src/components/admin/shared/ConfirmDialog.tsx to frontend/admin/shared/ConfirmDialog.tsx. Copy full file. Imports: `@/components/ui/alert-dialog`, `@/lib/utils` — both valid. Replace original with shim: `export * from '@frontend/admin/shared/ConfirmDialog';`",
+
+    "Step 9: Move src/components/admin/shared/StatsCard.tsx to frontend/admin/shared/StatsCard.tsx. Copy full file. Imports: `@/lib/utils`, `@/components/ui/skeleton` — both valid. Replace original with shim: `export * from '@frontend/admin/shared/StatsCard';`",
+
+    "Step 10: Move src/components/admin/media/ImageField.tsx to frontend/admin/media/ImageField.tsx. Copy full file. Replace original with shim: `export * from '@frontend/admin/media/ImageField';`",
+
+    "Step 11: Move src/components/admin/media/MediaPicker.tsx to frontend/admin/media/MediaPicker.tsx. Copy full file. Internal imports: `@/lib/admin/media-fn` (shim exists — valid), UI imports valid. Replace original with shim: `export * from '@frontend/admin/media/MediaPicker';`",
+
+    "Step 12: Move src/components/admin/products/FulfilmentTabs.tsx to frontend/admin/products/FulfilmentTabs.tsx. Copy full file. Internal imports: `@/lib/fulfilment` (stays valid), `@/lib/admin/product-schema` (stays valid — file canonical at src/lib/admin/product-schema.ts), `@/config/store` (valid), link/react-router imports valid. Replace original with shim: `export * from '@frontend/admin/products/FulfilmentTabs';`",
+
+    "Step 13: Move src/components/admin/products/VariantsEditor.tsx to frontend/admin/products/VariantsEditor.tsx. Copy full file. Internal imports: `@/lib/admin/product-schema` (valid), `@/lib/admin/variant-combos` (valid — file canonical at src/lib/admin/variant-combos.ts), `@/components/admin/media/MediaPicker` (shim exists). Replace original with shim: `export * from '@frontend/admin/products/VariantsEditor';`",
+
+    "Step 14: Move src/components/admin/settings/SettingsForm.tsx to frontend/admin/settings/SettingsForm.tsx. Copy full file. Internal imports: `@/lib/admin/settings-schema` (valid), `@/lib/admin/settings-fn` (valid), `@/config/store` (valid), `@/components/admin/shared/AdminStates` (shim exists), `@/components/admin/media/MediaPicker` (shim exists). Replace original with shim: `export * from '@frontend/admin/settings/SettingsForm';`",
+
+    "Step 15: Move src/components/admin/settings/SettingsTabs.tsx to frontend/admin/settings/SettingsTabs.tsx. Copy full file. Only router and UI imports. Replace original with shim: `export * from '@frontend/admin/settings/SettingsTabs';`",
+
+    "Step 16: Move src/components/admin/layout/AdminBreadcrumb.tsx to frontend/admin/layout/AdminBreadcrumb.tsx. Copy full file. Only router/UI imports. Replace original with shim: `export * from '@frontend/admin/layout/AdminBreadcrumb';`",
+
+    "Step 17: Move src/components/admin/layout/AdminTopbar.tsx to frontend/admin/layout/AdminTopbar.tsx. Copy full file. Import: `@/lib/admin/logout-fn` stays valid (canonical at src/lib/admin/logout-fn.ts). Replace original with shim: `export * from '@frontend/admin/layout/AdminTopbar';`",
+
+    "Step 18: Move src/components/admin/layout/AdminSidebar.tsx to frontend/admin/layout/AdminSidebar.tsx. Copy full file. Imports: `@/lib/utils` (shim), `@/lib/db/schema/roles` (valid), `@/hooks/use-mobile` (shim exists after step 2). Replace original with shim: `export * from '@frontend/admin/layout/AdminSidebar';`",
+
+    "Step 19: Move src/components/admin/layout/AdminLayout.tsx to frontend/admin/layout/AdminLayout.tsx. Copy full file. Import: `import type { Permission } from '@/lib/db/schema/roles'` stays valid. Replace original with shim: `export * from '@frontend/admin/layout/AdminLayout';`",
+
+    "Step 20: Create all frontend/ index barrels. Create: frontend/admin/layout/index.ts (`export * from './AdminLayout'; export * from './AdminSidebar'; export * from './AdminTopbar'; export * from './AdminBreadcrumb';`), frontend/admin/shared/index.ts (`export * from './AdminPageHeader'; export * from './AdminStates'; export * from './ConfirmDialog'; export * from './StatsCard'; export * from './use-admin';`), frontend/admin/media/index.ts (`export * from './ImageField'; export * from './MediaPicker';`), frontend/admin/products/index.ts (`export * from './FulfilmentTabs'; export * from './VariantsEditor';`), frontend/admin/settings/index.ts (`export * from './SettingsForm'; export * from './SettingsTabs';`), frontend/features/addresses/components/index.ts (`export * from './AddressBook';`), frontend/app/providers/index.ts (`export * from './AuthProvider';`), frontend/shared/hooks/index.ts (`export * from './use-mobile';`)",
+
+    "Step 21: Run `bunx tsc --noEmit`. Fix any TypeScript errors found. Common issues: (a) if a moved .tsx file has a type-only named export that conflicts with re-export via export *, add `export type { TypeName } from '...'` explicitly in the shim; (b) if AdminLayout or other components export a type that is then expected as a default import somewhere, check for default exports.",
+
+    "Step 22: Run `bun run test`. Confirm all tests pass. The tests use relative imports that point to src/lib/ canonical files — all of which remain unchanged.",
+
+    "Step 23: Run `bun run build`. Fix any build errors. The build verifies that: (a) all server function boundaries are intact, (b) no client-side code accidentally imports server-only modules.",
+
+    "Step 24: Commit all changes with message: 'refactor: production architecture restructure — frontend/backend/shared/database layers with shim compatibility'. Include all created and modified files."
+  ],
+  "acceptance_criteria": [
+    "`bunx tsc --noEmit` exits 0 — no TypeScript errors",
+    "`bun run test` exits 0 — all tests pass",
+    "`bun run build` exits 0 — production build succeeds",
+    "All admin components exist at their new frontend/admin/ canonical paths",
+    "All original src/components/admin/ paths still work via shims (existing route imports unbroken)",
+    "AuthProvider exists at frontend/app/providers/AuthProvider.tsx and src/providers/AuthProvider.tsx is a shim",
+    "use-mobile exists at frontend/shared/hooks/use-mobile.tsx and src/hooks/use-mobile.tsx is a shim",
+    "AddressBook exists at frontend/features/addresses/components/AddressBook.tsx",
+    "No frozen storefront files were modified (src/components/cart/, checkout/, header/, home/, product/, shop/, category/, src/providers/StoreProvider.tsx, src/lib/cart.tsx, src/lib/wishlist.tsx, src/routes/__root.tsx, src/styles.css)",
+    "No test files were modified",
+    "src/routes/ structure is unchanged (TanStack Start routing unaffected)"
+  ],
+  "verification": [
+    "bunx tsc --noEmit",
+    "bun run test",
+    "bun run build"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

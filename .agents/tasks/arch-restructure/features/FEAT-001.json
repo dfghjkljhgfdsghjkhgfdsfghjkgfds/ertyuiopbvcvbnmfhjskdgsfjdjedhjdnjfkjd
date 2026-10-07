@@ -1,0 +1,43 @@
+{
+  "id": "FEAT-001",
+  "type": "refactor",
+  "description": "Foundation layer: update tsconfig.json with new aliases and include paths, create all directory scaffolding, move shared utilities (cn, auth-types, admin-auth-types, permission-labels) to shared/ with shims, create shared/constants mirrors for config files, create database/ navigation mirrors for DB schema/client/errors, and copy seed script to scripts/db/.",
+  "status": "completed",
+  "steps": [
+    "Step 1: Update tsconfig.json. Add to 'include' array: 'frontend/**/*.ts', 'frontend/**/*.tsx', 'backend/**/*.ts', 'shared/**/*.ts', 'database/**/*.ts', 'scripts/**/*.ts'. Add to 'paths': '@frontend/*': ['./frontend/*'], '@backend/*': ['./backend/*'], '@shared/*': ['./shared/*'], '@database/*': ['./database/*']. DO NOT modify vite.config.ts.",
+    "Step 2: Create all directory scaffolding. Create these directories (use `New-Item -ItemType Directory -Force`): frontend/, frontend/app/, frontend/app/providers/, frontend/app/routes/, frontend/app/layouts/, frontend/admin/, frontend/admin/layout/, frontend/admin/shared/, frontend/admin/media/, frontend/admin/products/, frontend/admin/settings/, frontend/features/, frontend/features/products/, frontend/features/addresses/, frontend/features/addresses/components/, frontend/features/cart/, frontend/features/checkout/, frontend/features/orders/, frontend/features/reviews/, frontend/features/authentication/, frontend/shared/, frontend/shared/hooks/, frontend/shared/components/, backend/, backend/auth/, backend/api/, backend/api/admin/, backend/api/delivery/, backend/repositories/, backend/repositories/admin-users/, backend/repositories/audit/, backend/repositories/brands/, backend/repositories/catalog/, backend/repositories/categories/, backend/repositories/dashboard/, backend/repositories/homepage/, backend/repositories/media/, backend/repositories/orders/, backend/repositories/products/, backend/repositories/settings/, backend/repositories/shipping/, backend/repositories/users/, backend/services/, backend/services/auth/, backend/services/cart/, backend/services/checkout/, backend/services/delivery/, backend/services/media/, backend/services/orders/, backend/services/products/, backend/services/promotions/, backend/services/reviews/, backend/services/storefront/, backend/services/variants/, backend/services/addresses/, backend/errors/, backend/utils/, shared/, shared/types/, shared/constants/, shared/utils/, database/, database/schema/, database/client/, database/utils/, database/migrations/, database/seeds/, scripts/, scripts/db/, docs/",
+    "Step 3: Move src/lib/utils.ts to shared/utils/cn.ts. The file content is: `import { clsx, type ClassValue } from 'clsx'; import { twMerge } from 'tailwind-merge'; export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }`. Replace src/lib/utils.ts with shim: `export * from '@shared/utils/cn';`",
+    "Step 4: Move src/lib/auth-types.ts to shared/types/auth.types.ts. Copy the full file content. Replace src/lib/auth-types.ts with shim: `export * from '@shared/types/auth.types';`",
+    "Step 5: Move src/lib/admin/auth-types.ts to shared/types/admin-auth.types.ts. Copy full file content. In the new file, the import `import type { PublicUser, UserRole } from '@/lib/auth-types'` should be changed to `import type { PublicUser, UserRole } from '@shared/types/auth.types'` (the shim at @/lib/auth-types will also work, but update for clarity). The import `import type { Permission } from '@/lib/db/schema/roles'` stays. Replace src/lib/admin/auth-types.ts with shim: `export * from '@shared/types/admin-auth.types';`",
+    "Step 6: Move src/lib/admin/permission-labels.ts to shared/constants/permission-labels.ts. Copy full file content (no imports to update — it has no project imports). Replace src/lib/admin/permission-labels.ts with shim: `export * from '@shared/constants/permission-labels';`",
+    "Step 7: Create shared/utils/index.ts: `export * from './cn';`",
+    "Step 8: Create shared/types/index.ts: `export * from './auth.types'; export * from './admin-auth.types';`",
+    "Step 9: Create shared/constants/index.ts: `export * from './permission-labels'; export * from './store.config'; export * from './banners.config'; export * from './categories.config';`",
+    "Step 10: Create shared/constants mirror files: shared/constants/store.config.ts (`export * from '@/config/store';`), shared/constants/categories.config.ts (`export * from '@/config/categories';`), shared/constants/banners.config.ts (`export * from '@/config/banners';`)",
+    "Step 11: Create database/ navigation mirror files: database/client/index.ts (`export * from '@/lib/db/client';`), database/utils/errors.ts (`export * from '@/lib/db/errors';`). For database/schema/, create: index.ts, catalog.ts, commerce.ts, homepage.ts, policies.ts, promotions.ts, reviews.ts, roles.ts, shipping.ts, store.ts, users.ts — each re-exporting from the corresponding @/lib/db/schema/<name>. Add a comment at top of database/schema/index.ts: '// NAVIGATION ONLY — canonical schema is at src/lib/db/schema/. drizzle-kit reads from there. Do not use this file in application code.'",
+    "Step 12: Create database/migrations/README.md: '# Migrations\\n\\nMigration files are at `src/lib/db/migrations/`. They are immutable — never edit committed migrations.\\n\\nCommands:\\n- Generate: `bun run db:generate`\\n- Apply: `bun run db:migrate`'",
+    "Step 13: Create database/seeds/README.md: '# Seeds\\n\\nThe seed script is at `scripts/db/seed.ts` (formerly `src/lib/db/seed.ts`).\\n\\nRun: `bun run db:seed`'",
+    "Step 14: Copy src/lib/db/seed.ts to scripts/db/seed.ts. The copy is identical — no imports need changing since @/ paths work with tsx/esm. Update package.json 'db:seed' script from 'node --import tsx/esm src/lib/db/seed.ts' to 'node --import tsx/esm scripts/db/seed.ts'.",
+    "Step 15: Create docs/architecture.md with an overview of the new directory structure. Explain: (a) frontend/ = canonical home for admin UI components and React hooks, (b) backend/ = canonical home for repositories + navigation mirrors for service files, (c) shared/ = canonical home for shared types/utils/constants, (d) database/ = navigation mirrors for DB layer, (e) src/lib/ remains canonical for most service files due to frozen file dependencies, (f) shim pattern explanation, (g) where to put new code.",
+    "Step 16: Create docs/conventions.md explaining import conventions: use @backend/, @frontend/, @shared/, @database/ for new cross-layer imports; use @/ for anything in src/."
+  ],
+  "acceptance_criteria": [
+    "`bunx tsc --noEmit` exits 0 — no TypeScript errors",
+    "All original @/lib/utils imports still resolve (shim at src/lib/utils.ts re-exports from @shared/utils/cn)",
+    "All original @/lib/auth-types imports still resolve (shim at src/lib/auth-types.ts)",
+    "All original @/lib/admin/auth-types imports still resolve (shim at src/lib/admin/auth-types.ts)",
+    "All original @/lib/admin/permission-labels imports still resolve (shim at src/lib/admin/permission-labels.ts)",
+    "shared/utils/cn.ts contains the actual cn() function implementation",
+    "shared/types/auth.types.ts contains the actual UserRole, User, PublicUser, AuthTokens, JWTPayload type definitions",
+    "shared/types/admin-auth.types.ts contains the actual AdminSession, ADMIN_ROLE_VALUES, isAdminRole definitions",
+    "scripts/db/seed.ts exists and package.json db:seed script points to it",
+    "No frozen storefront files were modified",
+    "drizzle.config.ts still points to ./src/lib/db/schema/index.ts (unchanged)"
+  ],
+  "verification": [
+    "bunx tsc --noEmit",
+    "bun run test (all existing tests still pass — they use relative imports that still resolve)"
+  ],
+  "blocked_reason": null,
+  "findings": "All 16 steps completed. tsconfig.json updated with 5 new include paths and 4 new aliases (@frontend, @backend, @shared, @database). All directory scaffolding created. shared/utils/cn.ts, shared/types/auth.types.ts, shared/types/admin-auth.types.ts, shared/constants/permission-labels.ts contain canonical implementations. Shims placed at all original src/lib/ paths. Index barrel files created. database/ navigation mirrors created for all schema files plus client and errors. database/migrations/README.md and database/seeds/README.md created. scripts/db/seed.ts created with @/ alias imports (relative imports updated). package.json db:seed script updated. docs/architecture.md and docs/conventions.md created. bunx tsc --noEmit exits 0. bun run test (25 tests) exits 0."
+}
