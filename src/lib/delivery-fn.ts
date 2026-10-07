@@ -1,0 +1,175 @@
+/**
+ * STOREFRONT DELIVERY / ADDRESS SERVER FUNCTIONS — LightMart
+ * Safe to import from components; server code is lazy-loaded in handlers.
+ *
+ *   getLocationTree        province → district → area dropdown data
+ *   getProductDeliveryQuote "Likely delivered in 2–3 days · Rs. 100" for a destination
+ *   checkCartLine          server stock/variant check before "Add to cart"
+ *   listMyAddresses / saveMyAddress / deleteMyAddress / setDefaultAddress
+ */
+
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import type { ProductDeliveryQuote } from "@/lib/fulfilment";
+import type { LocationTree } from "@/lib/db/repositories/shipping.repo";
+import type { SavedAddress } from "@/lib/addresses.server";
+
+export type { LocationTree, SavedAddress };
+
+export const getLocationTree = createServerFn({ method: "GET" }).handler(
+  async (): Promise<LocationTree> => {
+    const { dbGetLocationTree } = await import("@/lib/db/repositories/shipping.repo");
+    return dbGetLocationTree();
+  },
+);
+
+const destinationSchema = z.object({
+  provinceId: z.string().max(80).nullable().optional(),
+  districtId: z.string().min(1).max(80),
+  areaId: z.string().max(160).nullable().optional(),
+});
+
+export const getProductDeliveryQuote = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      productId: z.string().min(1).max(160),
+      variantId: z.string().max(160).nullable().optional(),
+      destination: destinationSchema,
+    }),
+  )
+  .handler(async ({ data }): Promise<ProductDeliveryQuote | null> => {
+    const [{ dbGetProductsByIds }, { getServerStoreConfig }, delivery] = await Promise.all([
+      import("@/lib/db/repositories/products.repo"),
+      import("@/lib/orders"),
+      import("@/lib/delivery.server"),
+    ]);
+    const [products, config, ctx] = await Promise.all([
+      dbGetProductsByIds([data.productId]),
+      getServerStoreConfig(),
+      delivery.loadDeliveryContext(data.destination, [data.productId]),
+    ]);
+    const product = products[0];
+    if (!product) return null;
+    if (!ctx.resolved.ok)
+      return { available: false, reason: ctx.resolved.error, destinationLabel: "" };
+    const variant = data.variantId
+      ? (product.variants.find((v) => v.id === data.variantId) ?? null)
+      : null;
+    return delivery.quoteProduct(
+      config,
+      product,
+      variant,
+      ctx.resolved.location,
+      ctx.zones,
+      ctx.rules,
+    );
+  });
+
+/**
+ * Server-side check before adding to the cart: product published, variant
+ * exists & active, enough stock for the requested total quantity.
+ */
+export const checkCartLine = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      productId: z.string().min(1).max(160),
+      variantId: z.string().max(160).nullable(),
+      quantity: z.number().int().min(1).max(999),
+    }),
+  )
+  .handler(
+    async ({
+      data,
+    }): Promise<
+      { ok: true; maxQty: number | null } | { ok: false; error: string; maxQty?: number }
+    > => {
+      const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
+      const product = (await dbGetProductsByIds([data.productId]))[0];
+      if (!product || !product.isPublished)
+        return { ok: false, error: "This product is no longer available." };
+      const hasVariants = product.variants.some((v) => v.isActive !== false);
+      const variant = data.variantId ? product.variants.find((v) => v.id === data.variantId) : null;
+      if (hasVariants && !variant)
+        return { ok: false, error: "Please select the product options." };
+      if (variant && variant.isActive === false) {
+        return { ok: false, error: "This option is currently unavailable." };
+      }
+      if (!product.trackInventory || product.fulfilment?.allowBackorder)
+        return { ok: true, maxQty: null };
+      const stock = variant ? variant.stockQty : product.stockQty;
+      if (stock === null) return { ok: true, maxQty: null };
+      if (stock <= 0) return { ok: false, error: "This item is out of stock.", maxQty: 0 };
+      if (data.quantity > stock) {
+        return { ok: false, error: `Only ${stock} left in stock.`, maxQty: stock };
+      }
+      return { ok: true, maxQty: stock };
+    },
+  );
+
+// ─── Address book (signed-in customers) ──────────────────────────────────────
+
+async function requireCustomerId(): Promise<string> {
+  const { readSession } = await import("@/lib/session.server");
+  const session = await readSession("customer");
+  if (!session) throw new Error("Please sign in to manage your addresses.");
+  return session.sub;
+}
+
+export const listMyAddresses = createServerFn({ method: "GET" }).handler(
+  async (): Promise<SavedAddress[]> => {
+    const { readSession } = await import("@/lib/session.server");
+    const session = await readSession("customer");
+    if (!session) return [];
+    const { listCustomerAddresses } = await import("@/lib/addresses.server");
+    return listCustomerAddresses(session.sub);
+  },
+);
+
+const phone = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .refine(
+    (v) => /^(\+?977[\s-]?)?(9[6-8]\d{8}|0?\d{1,2}[\s-]?\d{6,7})$/.test(v),
+    "Enter a valid Nepal phone number",
+  );
+
+export const addressInputSchema = z.object({
+  label: z.string().trim().max(30).nullable().optional(),
+  fullName: z.string().trim().min(2, "Full name is required").max(100),
+  phone,
+  email: z.string().trim().email("Enter a valid email").max(160).nullable().optional(),
+  provinceId: z.string().min(1, "Province is required").max(80),
+  districtId: z.string().min(1, "District is required").max(80),
+  areaId: z.string().max(160).nullable(),
+  areaName: z.string().trim().max(120).nullable(),
+  ward: z.string().trim().max(10).nullable(),
+  address: z.string().trim().min(3, "Full address is required").max(300),
+  landmark: z.string().trim().max(160).nullable(),
+  isDefault: z.boolean().optional(),
+});
+
+export const saveMyAddress = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string().max(80).nullable(), address: addressInputSchema }))
+  .handler(async ({ data }) => {
+    const userId = await requireCustomerId();
+    const { saveCustomerAddress } = await import("@/lib/addresses.server");
+    return saveCustomerAddress(userId, data.id, data.address);
+  });
+
+export const deleteMyAddress = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string().min(1).max(80) }))
+  .handler(async ({ data }) => {
+    const userId = await requireCustomerId();
+    const { deleteCustomerAddress } = await import("@/lib/addresses.server");
+    await deleteCustomerAddress(userId, data.id);
+    return { success: true };
+  });
+
+export const setDefaultAddress = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string().min(1).max(80) }))
+  .handler(async ({ data }) => {
+    const userId = await requireCustomerId();
+    const { setDefaultCustomerAddress } = await import("@/lib/addresses.server");
+    return { success: await setDefaultCustomerAddress(userId, data.id) };
+  });

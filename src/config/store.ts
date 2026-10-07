@@ -29,6 +29,8 @@ export type StoreConfig = {
   siteUrl: string;
   /** BCP 47 locale string for Intl number/date formatting e.g. "en-NP" */
   locale: string;
+  /** IANA time zone used for delivery dates and cut-off times */
+  timezone: string;
   /** Contact information (use null for fields not yet configured) */
   contact: {
     email: string | null;
@@ -43,18 +45,40 @@ export type StoreConfig = {
     youtube: string | null;
     whatsapp: string | null;
   };
-  /** Shipping settings */
+  /**
+   * Shipping settings. Charges and delivery times per destination live in the
+   * delivery_zones table (Admin → Delivery Zones); these are the global rules.
+   */
   shipping: {
-    /**
-     * Minimum cart total (in store currency) to qualify for free shipping.
-     * Set to null if not yet configured — components should handle null gracefully.
-     */
+    /** Orders at/above this amount ship free (a zone may override). null = off */
     freeShippingThreshold: number | null;
+    /** Days to pack & dispatch an order (a product may override) */
+    processingDays: number;
+    /** Orders placed at/after this hour (0–23, store time) start processing next day. null = off */
+    cutoffHour: number | null;
+    /** Weekdays with no dispatch/delivery (0 = Sunday … 6 = Saturday) */
+    nonWorkingDays: number[];
+    /** Holiday dates (YYYY-MM-DD) skipped in delivery estimates */
+    holidays: string[];
+    /** "range" = "Likely delivered in 2–3 days" · "date" = "Likely delivered by 11 Oct" */
+    estimateDisplay: "range" | "date";
     /**
-     * Default shipping fee when below the free-shipping threshold.
-     * Set to null if not yet configured.
+     * Multi-product carts: "highest" = one charge (the highest line) ·
+     * "sum" = each product line charged · "per_item" = charged per unit
      */
-    defaultShippingCost: number | null;
+    cartRule: "highest" | "sum" | "per_item";
+    /** Whether Cash on Delivery is offered (shown on product pages) */
+    codAvailable: boolean;
+  };
+  /** Customer review rules */
+  reviews: {
+    requireLogin: boolean;
+    /** Only customers who bought the product may review */
+    requirePurchase: boolean;
+    /** Publish immediately instead of waiting for moderation */
+    autoApprove: boolean;
+    allowPhotos: boolean;
+    maxPhotos: number;
   };
   /** Tax / VAT settings */
   tax: {
@@ -65,6 +89,25 @@ export type StoreConfig = {
      * Set to null if not yet configured.
      */
     defaultRate: number | null;
+    /** Label shown on invoices / cart e.g. "VAT" */
+    label: string;
+    /** Business tax registration number (PAN / VAT no.) shown on invoices */
+    registrationNumber: string | null;
+  };
+  /** Site-wide SEO defaults (per-product/category values override these) */
+  seo: {
+    metaTitle: string | null;
+    metaDescription: string | null;
+    keywords: string | null;
+    ogImageUrl: string | null;
+    /** false = ask search engines not to index the site */
+    allowIndexing: boolean;
+    googleVerification: string | null;
+  };
+  /** Checkout payment methods. Only offline methods can be switched on without a gateway. */
+  payments: {
+    cod: { enabled: boolean; label: string; description: string };
+    bankTransfer: { enabled: boolean; label: string; description: string; instructions: string };
   };
   /** Product display preferences */
   display: {
@@ -98,6 +141,7 @@ export const storeConfig: StoreConfig = {
   currencyPosition: "prefix",
   siteUrl: "https://lightmart.com.np", // TODO: replace with actual production URL
   locale: "en-NP",
+  timezone: "Asia/Kathmandu",
   contact: {
     email: null, // TODO: add support email
     phone: null, // TODO: add phone number
@@ -111,12 +155,48 @@ export const storeConfig: StoreConfig = {
     whatsapp: null, // TODO: add WhatsApp contact URL
   },
   shipping: {
-    freeShippingThreshold: null, // TODO: set free shipping minimum order amount
-    defaultShippingCost: null, // TODO: set default shipping fee
+    freeShippingThreshold: null,
+    processingDays: 1,
+    cutoffHour: null,
+    nonWorkingDays: [6], // Saturday
+    holidays: [],
+    estimateDisplay: "range",
+    cartRule: "highest",
+    codAvailable: true,
+  },
+  reviews: {
+    requireLogin: true,
+    requirePurchase: false,
+    autoApprove: false,
+    allowPhotos: true,
+    maxPhotos: 5,
   },
   tax: {
     pricesIncludeTax: true,
     defaultRate: null, // TODO: set tax rate e.g. 0.13 for 13% VAT
+    label: "VAT",
+    registrationNumber: null,
+  },
+  seo: {
+    metaTitle: null,
+    metaDescription: null,
+    keywords: null,
+    ogImageUrl: null,
+    allowIndexing: true,
+    googleVerification: null,
+  },
+  payments: {
+    cod: {
+      enabled: true,
+      label: "Cash on Delivery",
+      description: "Pay in cash when your order arrives at your door.",
+    },
+    bankTransfer: {
+      enabled: false,
+      label: "Bank Transfer",
+      description: "Transfer the order amount to our bank account.",
+      instructions: "",
+    },
   },
   display: {
     productsPerPage: 20,

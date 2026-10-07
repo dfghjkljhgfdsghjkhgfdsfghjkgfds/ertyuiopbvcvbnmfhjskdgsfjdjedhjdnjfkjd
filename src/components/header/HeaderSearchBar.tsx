@@ -2,8 +2,7 @@ import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStoreConfig } from "@/providers/StoreProvider";
-import { categories } from "@/config/categories";
+import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
 
 /**
  * HEADER SEARCH BAR — LightMart
@@ -40,6 +39,7 @@ export function HeaderSearchBar({
   autoFocus = false,
 }: HeaderSearchBarProps) {
   const { name } = useStoreConfig();
+  const { categories } = useCatalog();
   const navigate = useNavigate();
 
   const [query, setQuery] = React.useState("");

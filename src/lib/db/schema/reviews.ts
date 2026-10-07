@@ -4,13 +4,13 @@
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, index, sqliteTable } from "drizzle-orm/sqlite-core";
+import { text, boolean, integer, index, pgTable } from "drizzle-orm/pg-core";
 import { products } from "./catalog";
 import { users } from "./users";
 
 // ─── reviews ──────────────────────────────────────────────────────────────────
 
-export const reviews = sqliteTable(
+export const reviews = pgTable(
   "reviews",
   {
     id: text("id").primaryKey(),
@@ -19,6 +19,7 @@ export const reviews = sqliteTable(
       .references(() => products.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     reviewerName: text("reviewer_name").notNull(),
+    /** Legacy: no longer collected. Kept so historical rows stay intact. */
     reviewerEmail: text("reviewer_email"),
     rating: integer("rating").notNull(), // 1–5
     title: text("title"),
@@ -28,17 +29,15 @@ export const reviews = sqliteTable(
     })
       .notNull()
       .default("pending"),
-    isVerifiedPurchase: integer("is_verified_purchase", { mode: "boolean" })
-      .notNull()
-      .default(false),
+    isVerifiedPurchase: boolean("is_verified_purchase").notNull().default(false),
     helpfulCount: integer("helpful_count").notNull().default(0),
     adminNote: text("admin_note"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -49,7 +48,29 @@ export const reviews = sqliteTable(
   ],
 );
 
+// ─── review_images ────────────────────────────────────────────────────────────
+
+export const reviewImages = pgTable(
+  "review_images",
+  {
+    id: text("id").primaryKey(),
+    reviewId: text("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    storageKey: text("storage_key").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index("idx_review_images_review").on(t.reviewId)],
+);
+
 // ─── Inferred types ───────────────────────────────────────────────────────────
 
 export type Review = typeof reviews.$inferSelect;
 export type NewReview = typeof reviews.$inferInsert;
+export type ReviewImage = typeof reviewImages.$inferSelect;

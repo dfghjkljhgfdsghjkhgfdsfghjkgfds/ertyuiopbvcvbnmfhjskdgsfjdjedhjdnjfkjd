@@ -27,7 +27,7 @@ type SEOHeadProps = {
 };
 
 const DEFAULT_TITLE = "LightMart - Best Batteries, Inverters & Lights Online Store in Nepal";
-const DEFAULT_DESCRIPTION = "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart. Smarten, Havells, Philips, Brilliant brands. Free delivery across Nepal.";
+const DEFAULT_DESCRIPTION = "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart. Smarten, Havells, Philips, Brilliant brands..";
 const DEFAULT_KEYWORDS = "batteries online nepal, inverter price nepal, LED lights nepal, Smarten battery, ceiling lights, pendant lights, wall lights, flood lights, jhumar lights, electrical accessories, power backup, solar panels, Havells, Philips, Brilliant, home lighting, outdoor lights, smart lights";
 const SITE_URL = "https://lightmart.com";
 

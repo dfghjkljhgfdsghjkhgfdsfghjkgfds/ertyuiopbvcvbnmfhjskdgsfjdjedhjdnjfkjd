@@ -6,14 +6,22 @@
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, real, index, uniqueIndex, sqliteTable } from "drizzle-orm/sqlite-core";
+import {
+  text,
+  boolean,
+  integer,
+  doublePrecision,
+  index,
+  uniqueIndex,
+  pgTable,
+} from "drizzle-orm/pg-core";
 import { users } from "./users";
 
 // ─── store_settings ───────────────────────────────────────────────────────────
 // Key/value store for all configurable store settings.
 // Keys are dotted paths: "store.name", "shipping.freeThreshold", etc.
 
-export const storeSettings = sqliteTable(
+export const storeSettings = pgTable(
   "store_settings",
   {
     key: text("key").primaryKey(),
@@ -22,31 +30,31 @@ export const storeSettings = sqliteTable(
     updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [index("idx_store_settings_key").on(t.key)],
 );
 
 // ─── shipping_zones ───────────────────────────────────────────────────────────
 
-export const shippingZones = sqliteTable("shipping_zones", {
+export const shippingZones = pgTable("shipping_zones", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   countries: text("countries").notNull().default("[]"), // JSON array of country codes
   regions: text("regions"), // JSON array
-  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: text("created_at")
     .notNull()
-    .default(sql`(datetime('now'))`),
+    .default(sql`now()`),
   updatedAt: text("updated_at")
     .notNull()
-    .default(sql`(datetime('now'))`),
+    .default(sql`now()`),
   deletedAt: text("deleted_at"),
 });
 
 // ─── shipping_methods ─────────────────────────────────────────────────────────
 
-export const shippingMethods = sqliteTable(
+export const shippingMethods = pgTable(
   "shipping_methods",
   {
     id: text("id").primaryKey(),
@@ -57,19 +65,19 @@ export const shippingMethods = sqliteTable(
     type: text("type", {
       enum: ["flat_rate", "free", "weight_based"],
     }).notNull(),
-    cost: real("cost").notNull().default(0),
-    freeAbove: real("free_above"),
-    minWeightKg: real("min_weight_kg"),
-    maxWeightKg: real("max_weight_kg"),
+    cost: doublePrecision("cost").notNull().default(0),
+    freeAbove: doublePrecision("free_above"),
+    minWeightKg: doublePrecision("min_weight_kg"),
+    maxWeightKg: doublePrecision("max_weight_kg"),
     estimatedDays: text("estimated_days"), // e.g. "3-5 days"
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [index("idx_shipping_methods_zone").on(t.zoneId)],
@@ -77,45 +85,45 @@ export const shippingMethods = sqliteTable(
 
 // ─── tax_rules ────────────────────────────────────────────────────────────────
 
-export const taxRules = sqliteTable("tax_rules", {
+export const taxRules = pgTable("tax_rules", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  rate: real("rate").notNull(), // e.g. 0.13 for 13%
+  rate: doublePrecision("rate").notNull(), // e.g. 0.13 for 13%
   countries: text("countries").notNull().default("[]"), // JSON array
-  isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
-  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  isDefault: boolean("is_default").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: text("created_at")
     .notNull()
-    .default(sql`(datetime('now'))`),
+    .default(sql`now()`),
   updatedAt: text("updated_at")
     .notNull()
-    .default(sql`(datetime('now'))`),
+    .default(sql`now()`),
   deletedAt: text("deleted_at"),
 });
 
 // ─── payment_method_configs ───────────────────────────────────────────────────
 
-export const paymentMethodConfigs = sqliteTable(
+export const paymentMethodConfigs = pgTable(
   "payment_method_configs",
   {
     id: text("id").primaryKey(),
     methodId: text("method_id").notNull(), // matches PaymentMethodId
     label: text("label").notNull(),
-    isAvailable: integer("is_available", { mode: "boolean" }).notNull().default(false),
+    isAvailable: boolean("is_available").notNull().default(false),
     // Store API key reference name only — never store key values here
     providerKey: text("provider_key"),
     // JSON config blob (provider-specific, no secrets)
     config: text("config").notNull().default("{}"),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [uniqueIndex("idx_payment_method_id").on(t.methodId)],
 );
 
 // ─── seo_settings ─────────────────────────────────────────────────────────────
 
-export const seoSettings = sqliteTable(
+export const seoSettings = pgTable(
   "seo_settings",
   {
     id: text("id").primaryKey(),
@@ -130,17 +138,17 @@ export const seoSettings = sqliteTable(
     robots: text("robots").notNull().default("index,follow"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [index("idx_seo_entity").on(t.entityType, t.entityId)],
 );
 
 // ─── media_files ──────────────────────────────────────────────────────────────
 
-export const mediaFiles = sqliteTable(
+export const mediaFiles = pgTable(
   "media_files",
   {
     id: text("id").primaryKey(),
@@ -154,7 +162,7 @@ export const mediaFiles = sqliteTable(
     uploadedBy: text("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -166,7 +174,7 @@ export const mediaFiles = sqliteTable(
 
 // ─── audit_logs ───────────────────────────────────────────────────────────────
 
-export const auditLogs = sqliteTable(
+export const auditLogs = pgTable(
   "audit_logs",
   {
     id: text("id").primaryKey(),
@@ -192,7 +200,7 @@ export const auditLogs = sqliteTable(
     userAgent: text("user_agent"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [
     index("idx_audit_user").on(t.userId),
@@ -204,7 +212,7 @@ export const auditLogs = sqliteTable(
 
 // ─── admin_notifications ─────────────────────────────────────────────────────
 
-export const adminNotifications = sqliteTable(
+export const adminNotifications = pgTable(
   "admin_notifications",
   {
     id: text("id").primaryKey(),
@@ -222,12 +230,12 @@ export const adminNotifications = sqliteTable(
     body: text("body").notNull(),
     // JSON metadata (e.g. { orderId: "LM-..." })
     metadata: text("metadata").notNull().default("{}"),
-    isRead: integer("is_read", { mode: "boolean" }).notNull().default(false),
+    isRead: boolean("is_read").notNull().default(false),
     readBy: text("read_by").references(() => users.id, { onDelete: "set null" }),
     readAt: text("read_at"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [

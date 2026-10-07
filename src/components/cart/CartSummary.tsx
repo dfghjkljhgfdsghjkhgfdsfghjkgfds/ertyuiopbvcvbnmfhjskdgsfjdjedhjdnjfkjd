@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
-import { useMutation } from "@tanstack/react-query";
-import { validatePromoFn } from "@/lib/checkout";
+import { usePromoCode } from "@/lib/use-promo-code";
+import { useCartQuote } from "@/lib/use-cart-quote";
+import { openLocationPicker, toDestination, useDeliveryLocation } from "@/lib/delivery-location";
 
 /**
  * CART SUMMARY — LightMart Cart
@@ -38,85 +39,46 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
   const cart = useCart();
   const config = useStoreConfig();
 
-  const { items, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, totalQty } = cart;
+  const { items, subtotal, discountTotal, taxAmount, orderTotal, totalQty } = cart;
+  const destination = toDestination(useDeliveryLocation());
 
   const isPage = variant === "page";
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
   const [promoOpen, setPromoOpen] = React.useState(false);
   const [promoInput, setPromoInput] = React.useState("");
-  const [promoApplied, setPromoApplied] = React.useState<string | null>(null);
-  const [promoError, setPromoError] = React.useState("");
-  const [promoDiscountAmount, setPromoDiscountAmount] = React.useState(0);
-
-  const applyPromoMutation = useMutation({
-    mutationFn: (code: string) =>
-      validatePromoFn({
-        data: {
-          code,
-          cartItems: items.map((i) => ({
-            productId: i.product.id,
-            quantity: i.quantity,
-            lineTotal: (i.variant?.price ?? i.product.price) * i.quantity,
-          })),
-        },
-      }),
-    onSuccess: (res) => {
-      if (res.isValid) {
-        setPromoApplied(res.promoApplied!);
-        setPromoDiscountAmount(res.discountAmount);
-        setPromoError("");
-      } else {
-        setPromoError(res.error || "Invalid promo code.");
-        setPromoApplied(null);
-        setPromoDiscountAmount(0);
-      }
-    },
-    onError: () => {
-      setPromoError("Failed to validate promo. Please try again.");
-    },
-  });
-
-  function handleApplyPromo() {
-    const code = promoInput.trim().toUpperCase();
-    if (!code) {
-      setPromoError("Please enter a promo code.");
-      return;
-    }
-    applyPromoMutation.mutate(code);
-  }
+  const promo = usePromoCode(items, destination);
+  // Server quote: delivery for the shopper's location + promo + tax.
+  const { quote } = useCartQuote(items, { promoCode: promo.applied, destination });
+  const promoApplied = promo.applied;
+  const promoError = promo.error;
+  const promoDiscountAmount = promo.discount;
+  const setPromoError = (_: string) => promo.clearError();
+  const handleApplyPromo = () => promo.apply(promoInput);
+  const applyPromoMutation = { isPending: promo.isPending };
 
   function handleRemovePromo() {
-    setPromoApplied(null);
-    setPromoDiscountAmount(0);
+    promo.remove();
     setPromoInput("");
-    setPromoError("");
     setPromoOpen(false);
   }
 
-  const finalOrderTotal = Math.max(0, orderTotal - promoDiscountAmount);
+  const finalOrderTotal = quote?.orderTotal ?? orderTotal;
+  const delivery = quote?.delivery ?? null;
 
-  // Shipping line copy
+  // Delivery line copy — only ever from the server quote.
   const shippingLine = (() => {
-    if (
-      config.shipping.freeShippingThreshold !== null &&
-      subtotal >= config.shipping.freeShippingThreshold
-    ) {
-      return { label: "FREE", isValue: true, isFree: true };
+    if (!destination || quote?.shippingPending) {
+      return { label: "Select location", isValue: false, isFree: false };
     }
-    if (shippingCost > 0) {
-      return { label: formatPrice(shippingCost, config), isValue: true, isFree: false };
-    }
-    if (config.shipping.freeShippingThreshold !== null) {
-      const remaining = config.shipping.freeShippingThreshold - subtotal;
-      return {
-        label: `Add ${formatPrice(remaining, config)} more for free shipping`,
-        isValue: false,
-        isFree: false,
-      };
-    }
-    return { label: "Calculated at checkout", isValue: false, isFree: false };
+    if (!quote) return { label: "Calculating…", isValue: false, isFree: false };
+    if (!delivery) return { label: "Not deliverable", isValue: false, isFree: false };
+    if (quote.shippingCost === 0) return { label: "FREE", isValue: true, isFree: true };
+    return { label: formatPrice(quote.shippingCost, config), isValue: true, isFree: false };
   })();
+  const deliveryIssue = quote?.issues.find(
+    (i) => i.code === "NOT_DELIVERABLE" || i.code === "ADDRESS_INVALID",
+  );
 
   if (items.length === 0) return null;
 
@@ -161,6 +123,29 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
           )}
           icon={<Truck className="size-3.5 text-muted-foreground" />}
         />
+        {(!destination || delivery || deliveryIssue) && (
+          <div className="px-4 py-2 text-[11px]">
+            {deliveryIssue ? (
+              <p className="text-destructive">{deliveryIssue.message}</p>
+            ) : delivery ? (
+              <p className="text-muted-foreground">
+                {delivery.estimate.label} to {delivery.destinationLabel}
+                {quote &&
+                  quote.shippingCost > 0 &&
+                  delivery.freeShippingAbove !== null &&
+                  ` · Free above ${formatPrice(delivery.freeShippingAbove, config)}`}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={openLocationPicker}
+                className="text-primary hover:underline"
+              >
+                Choose your delivery location to see charges and delivery time
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Promo code */}
         {promoApplied ? (
@@ -282,7 +267,7 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
       <div className="px-4 pb-4">
         <Link
           to="/checkout"
-          search={{ promo: promoApplied ?? undefined }}
+          search={{ promo: promoApplied ?? undefined, pay: undefined }}
           onClick={onCheckout}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-xl py-3.5",

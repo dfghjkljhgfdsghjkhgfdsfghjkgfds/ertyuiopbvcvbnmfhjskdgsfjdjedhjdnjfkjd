@@ -1,33 +1,85 @@
 /**
  * DATABASE CLIENT — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
- * Drizzle ORM client backed by libSQL / Turso.
+ * Drizzle ORM client backed by Supabase (PostgreSQL via the `postgres` driver).
  *
- * LOCAL DEV:  Set DATABASE_URL=file:./dev.db   (SQLite file in project root)
- * PRODUCTION: Set DATABASE_URL=libsql://...    (Turso edge DB)
- *             Set DATABASE_AUTH_TOKEN=...       (Turso auth token)
+ * CONNECTION OPTIONS (set in .env):
+ *
+ * Option A — Direct connection URL (Direct Connection in Supabase dashboard):
+ *   DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
+ *
+ * Option B — Supabase pooler (recommended for serverless / edge; IPv4-only):
+ *   DATABASE_URL=postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:5432/postgres
+ *
+ * Special characters in password MUST be URL-encoded in the connection string:
+ *   @ → %40   # → %23   * → %2A   $ → %24
+ *
+ * Option C — Explicit params (avoids URL-encoding entirely):
+ *   DATABASE_HOST=aws-0-[REGION].pooler.supabase.com
+ *   DATABASE_PORT=5432
+ *   DATABASE_USER=postgres.[PROJECT-REF]
+ *   DATABASE_PASSWORD=raw-password-no-encoding-needed
+ *   DATABASE_NAME=postgres
  *
  * This file MUST only be imported from server-side code (server functions,
  * seed scripts, repository files). Never import it in client components.
  */
 
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "@/lib/db/schema/index";
 
 // ─── Connection ───────────────────────────────────────────────────────────────
 
-const url = process.env["DATABASE_URL"] ?? "file:./dev.db";
-const authToken = process.env["DATABASE_AUTH_TOKEN"];
+// Supabase's session-mode pooler (port 5432) caps total clients (15 on the free
+// tier), so keep each process's pool small and close idle sockets quickly.
+const POOL_OPTIONS = {
+  max: Number(process.env["DATABASE_POOL_MAX"] ?? 5),
+  idle_timeout: 20,
+  connect_timeout: 15,
+} as const;
 
-const libsqlClient = createClient({
-  url,
-  ...(authToken ? { authToken } : {}),
-});
+function createConnection(): postgres.Sql {
+  // Option C: explicit params take priority (avoids URL-encoding issues)
+  const dbHost = process.env["DATABASE_HOST"];
+  if (dbHost) {
+    return postgres({
+      host: dbHost,
+      port: Number(process.env["DATABASE_PORT"] ?? 5432),
+      database: process.env["DATABASE_NAME"] ?? "postgres",
+      username: process.env["DATABASE_USER"] ?? "postgres",
+      password: process.env["DATABASE_PASSWORD"] ?? "",
+      prepare: false, // required for PgBouncer / Supabase pooler
+      ssl: "require",
+      ...POOL_OPTIONS,
+    });
+  }
+
+  // Option A / B: connection URL
+  const url = process.env["DATABASE_URL"];
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL environment variable is not set. " +
+        "Add it to your .env file (see .env.example).",
+    );
+  }
+
+  return postgres(url, {
+    prepare: false, // required for PgBouncer / Supabase pooler
+    ssl: process.env["NODE_ENV"] === "production" ? "require" : "prefer",
+    ...POOL_OPTIONS,
+  });
+}
+
+// Reuse one pool per process. Without this, every Vite hot-reload of this module
+// opened a fresh pool and leaked the old one until the pooler refused new clients.
+const globalForDb = globalThis as unknown as { __lightmartSql?: postgres.Sql };
+const queryClient = globalForDb.__lightmartSql ?? createConnection();
+globalForDb.__lightmartSql = queryClient;
 
 // ─── Drizzle instance ─────────────────────────────────────────────────────────
 
-export const db = drizzle(libsqlClient, { schema });
+export const db = drizzle(queryClient, { schema });
 
 // ─── Type helpers ─────────────────────────────────────────────────────────────
 

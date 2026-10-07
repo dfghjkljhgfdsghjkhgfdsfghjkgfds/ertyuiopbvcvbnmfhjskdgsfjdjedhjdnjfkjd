@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Home } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getCategoryBySlug } from "@/config/categories";
+import { useCatalog } from "@/providers/StoreProvider";
 import type { Product } from "@/lib/products";
 
 /**
@@ -22,7 +21,7 @@ type ProductBreadcrumbProps = {
 };
 
 export function ProductBreadcrumb({ product, className }: ProductBreadcrumbProps) {
-  const category = getCategoryBySlug(product.categorySlug);
+  const category = useCatalog().getCategory(product.categorySlug);
   const subCategory = category?.subcategories.find((s) => s.slug === product.subCategorySlug);
 
   type Crumb = {
@@ -47,25 +46,24 @@ export function ProductBreadcrumb({ product, className }: ProductBreadcrumbProps
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn("hidden md:flex items-center gap-1 text-xs text-muted-foreground", className)}
+      className={cn("hidden md:flex items-center gap-1.5 text-sm text-muted-foreground", className)}
     >
       {crumbs.map((crumb, idx) => {
         const isLast = idx === crumbs.length - 1;
         return (
           <span key={idx} className="flex items-center gap-1">
-            {idx > 0 && <ChevronRight className="size-3 shrink-0 text-border" aria-hidden="true" />}
-            {idx === 0 && <Home className="size-3 shrink-0" aria-hidden="true" />}
+            {idx > 0 && <span className="text-muted-foreground/60" aria-hidden="true">/</span>}
             {isLast ? (
               <span
                 aria-current="page"
-                className="font-medium text-foreground line-clamp-1 max-w-[200px]"
+                className="font-medium text-foreground line-clamp-1 max-w-[420px]"
               >
                 {crumb.label}
               </span>
             ) : (
               <Link
                 to={crumb.href!}
-                className="hover:text-foreground hover:underline transition-colors truncate max-w-[120px]"
+                className="hover:text-[#2A55E5] transition-colors truncate max-w-[220px]"
               >
                 {crumb.label}
               </Link>

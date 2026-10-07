@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { ProductAttribute, AttributeOption } from "@/lib/products";
+import type { OptionState } from "@/lib/variants";
 
 /**
  * PRODUCT VARIANT SELECTOR — LightMart Product Detail Page
@@ -32,6 +33,8 @@ type ProductVariantSelectorProps = {
   /** Set of attribute slugs the user has interacted with (for validation) */
   touched: Set<string>;
   onSelect: (attributeSlug: string, value: string) => void;
+  /** Availability of each value given the other choices (default: available) */
+  getState?: (attributeSlug: string, value: string) => OptionState;
   className?: string;
 };
 
@@ -40,6 +43,7 @@ export function ProductVariantSelector({
   selections,
   touched,
   onSelect,
+  getState = () => "available",
   className,
 }: ProductVariantSelectorProps) {
   if (attributes.length === 0) return null;
@@ -70,6 +74,7 @@ export function ProductVariantSelector({
                 <OptionButton
                   key={opt.value}
                   option={opt}
+                  state={getState(attr.slug, opt.value)}
                   isSelected={selected === opt.value}
                   onSelect={() => onSelect(attr.slug, opt.value)}
                 />
@@ -93,12 +98,23 @@ export function ProductVariantSelector({
 
 type OptionButtonProps = {
   option: AttributeOption;
+  state: OptionState;
   isSelected: boolean;
   onSelect: () => void;
 };
 
-function OptionButton({ option, isSelected, onSelect }: OptionButtonProps) {
+function OptionButton({ option, state, isSelected, onSelect }: OptionButtonProps) {
   const hasSwatch = !!option.swatch;
+  // Combinations that don't exist can't be picked; sold-out ones can (to see
+  // details) but are struck through.
+  const unavailable = state === "unavailable";
+  const soldOut = state === "out_of_stock";
+  const title = unavailable
+    ? `${option.label} — not available with your other choices`
+    : soldOut
+      ? `${option.label} — out of stock`
+      : option.label;
+  const thumb = !hasSwatch ? option.images?.[0] : undefined;
 
   if (hasSwatch) {
     // Colour swatch circle
@@ -106,11 +122,13 @@ function OptionButton({ option, isSelected, onSelect }: OptionButtonProps) {
       <button
         type="button"
         onClick={onSelect}
-        title={option.label}
-        aria-label={option.label}
+        disabled={unavailable}
+        title={title}
+        aria-label={title}
         aria-pressed={isSelected}
         className={cn(
-          "relative size-8 rounded-full border-2 transition-all duration-150",
+          "relative size-8 rounded-full border-2 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-30",
+          soldOut && "opacity-50",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
           "hover:scale-110 active:scale-95",
           isSelected
@@ -141,14 +159,19 @@ function OptionButton({ option, isSelected, onSelect }: OptionButtonProps) {
     );
   }
 
-  // Text pill
+  // Text pill (with a small photo when the value has its own images, e.g. a colour)
   return (
     <button
       type="button"
       onClick={onSelect}
+      disabled={unavailable}
+      title={title}
       aria-pressed={isSelected}
       className={cn(
-        "rounded-lg border px-3.5 py-1.5 text-sm font-medium transition-all duration-150",
+        "flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-sm font-medium transition-all duration-150",
+        "disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40",
+        soldOut && "text-muted-foreground line-through decoration-1",
+        thumb && "py-1 pl-1",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "hover:border-primary/50 active:scale-95",
         isSelected
@@ -156,6 +179,7 @@ function OptionButton({ option, isSelected, onSelect }: OptionButtonProps) {
           : "border-border bg-card text-foreground",
       )}
     >
+      {thumb && <img src={thumb} alt="" className="size-9 rounded-md bg-muted object-contain" />}
       {option.label}
     </button>
   );

@@ -271,3 +271,178 @@ export const getStorefrontProductsByBrand = createServerFn({ method: "GET" })
     const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
     return dbGetProductsByBrand(brandId);
   });
+
+// ─── Bootstrap: store config + catalog meta ──────────────────────────────────
+// Loaded once by the root route so every page (and SSR) gets DB-backed store
+// settings, categories and brands without each component fetching separately.
+
+export type StorefrontSubCategory = {
+  id: string;
+  slug: string;
+  label: string;
+  image: string | null;
+};
+
+export type StorefrontCategory = {
+  id: string;
+  slug: string;
+  label: string;
+  /** Icon key — resolved by CategoryIcon (falls back to keyword matching on slug/label) */
+  icon: string;
+  image: string | null;
+  highlight: boolean;
+  navOrder: number;
+  description: string | null;
+  subcategories: StorefrontSubCategory[];
+};
+
+export type StorefrontBrand = {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  tagline: string | null;
+  shopUrl: string;
+  featured: boolean;
+  productCount: number | null;
+};
+
+export type StorefrontBootstrap = {
+  config: import("@/config/store").StoreConfig;
+  categories: StorefrontCategory[];
+  brands: StorefrontBrand[];
+};
+
+export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
+  async (): Promise<StorefrontBootstrap> => {
+    const { storeConfig } = await import("@/config/store");
+
+    if (!USE_DB) {
+      const { sortedCategories } = await import("@/config/categories");
+      const { brands } = await import("@/lib/brands");
+      return {
+        config: storeConfig,
+        categories: sortedCategories.map((c, i) => ({
+          id: c.slug,
+          slug: c.slug,
+          label: c.label,
+          icon: c.icon,
+          image: c.image ?? null,
+          highlight: c.highlight ?? false,
+          navOrder: c.navOrder ?? i,
+          description: null,
+          subcategories: c.subcategories.map((s) => ({
+            id: s.slug,
+            slug: s.slug,
+            label: s.label,
+            image: s.image ?? null,
+          })),
+        })),
+        brands: brands.map((b) => ({ ...b })),
+      };
+    }
+
+    const [{ dbGetStoreConfig }, { db }, schema, orm] = await Promise.all([
+      import("@/lib/db/repositories/settings.repo"),
+      import("@/lib/db/client"),
+      import("@/lib/db/schema/catalog"),
+      import("drizzle-orm"),
+    ]);
+    const { categories, subcategories, brands, products } = schema;
+    const { and, eq, isNull, asc, sql } = orm;
+
+    const [config, cats, subs, brandRows, counts] = await Promise.all([
+      dbGetStoreConfig(storeConfig),
+      db
+        .select()
+        .from(categories)
+        .where(and(eq(categories.isActive, true), isNull(categories.deletedAt)))
+        .orderBy(asc(categories.navOrder), asc(categories.label)),
+      db
+        .select()
+        .from(subcategories)
+        .where(and(eq(subcategories.isActive, true), isNull(subcategories.deletedAt)))
+        .orderBy(asc(subcategories.navOrder), asc(subcategories.label)),
+      db
+        .select()
+        .from(brands)
+        .where(and(eq(brands.isActive, true), isNull(brands.deletedAt)))
+        .orderBy(asc(brands.sortOrder), asc(brands.name)),
+      db
+        .select({ brandId: products.brandId, n: sql<number>`count(*)::int` })
+        .from(products)
+        .where(and(eq(products.isPublished, true), isNull(products.deletedAt)))
+        .groupBy(products.brandId),
+    ]);
+
+    const countByBrand = new Map(counts.map((c) => [c.brandId, c.n]));
+
+    return {
+      config,
+      categories: cats.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        label: c.label,
+        icon: c.icon,
+        image: c.imageUrl ?? null,
+        highlight: c.highlight,
+        navOrder: c.navOrder,
+        description: c.description ?? null,
+        subcategories: subs
+          .filter((s) => s.parentId === c.id)
+          .map((s) => ({ id: s.id, slug: s.slug, label: s.label, image: s.imageUrl ?? null })),
+      })),
+      brands: brandRows.map((b) => ({
+        id: b.id,
+        name: b.name,
+        logoUrl: b.logoUrl ?? null,
+        tagline: b.tagline ?? null,
+        // Older rows were saved with an empty "?brand=" — always derive a working link.
+        shopUrl:
+          b.shopUrl && !/[?&]brand=$/.test(b.shopUrl) ? b.shopUrl : `/shop?brand=${b.id}`,
+        featured: b.featured,
+        productCount: countByBrand.get(b.id) ?? 0,
+      })),
+    };
+  },
+);
+
+// ─── Products by id (cart restore) ────────────────────────────────────────────
+
+export const getStorefrontProductsByIds = createServerFn({ method: "GET" })
+  .validator((ids: string[]) => ids.slice(0, 100))
+  .handler(async ({ data: ids }) => {
+    if (ids.length === 0) return [];
+    if (!USE_DB) {
+      const { getProduct } = await import("@/lib/products");
+      return ids.map((id) => getProduct(id)).filter((p) => p !== undefined);
+    }
+    const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
+    return dbGetProductsByIds(ids);
+  });
+
+// ─── Homepage section products ────────────────────────────────────────────────
+// Products an admin pinned to a section (via the product form or the Homepage
+// Sections page) come first; the section's strategy fills the remaining slots.
+
+export const getStorefrontSectionProducts = createServerFn({ method: "GET" })
+  .validator(
+    (input: {
+      strategy: string;
+      productIds: string[] | null;
+      categorySlug: string | null;
+      limit: number;
+    }) => input,
+  )
+  .handler(async ({ data }) => {
+    const limit = Math.max(1, Math.min(data.limit, 24));
+    if (!USE_DB) {
+      const lib = await import("@/lib/products");
+      const all = lib.getPublishedProducts();
+      const pinned = (data.productIds ?? [])
+        .map((id) => all.find((p) => p.id === id))
+        .filter((p) => p !== undefined);
+      return pinned.slice(0, limit);
+    }
+    const { dbGetSectionProducts } = await import("@/lib/db/repositories/products.repo");
+    return dbGetSectionProducts({ ...data, limit });
+  });

@@ -1,19 +1,130 @@
-﻿import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { MapPinned, RotateCcw } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
-import { AdminEmptyState } from "@/components/admin/shared/AdminStates";
-import { Construction } from "lucide-react";
+import { SettingsTabs } from "@/components/admin/settings/SettingsTabs";
+import { SettingsForm, type SettingsSection } from "@/components/admin/settings/SettingsForm";
+
+const SECTIONS: SettingsSection[] = [
+  {
+    title: "Delivery estimates",
+    description:
+      "How “Likely delivered in 2–3 days” is calculated: today → + processing days → + the zone's (or product's) transit days. Non-working days and holidays are skipped.",
+    fields: [
+      {
+        key: "shipping.processingDays",
+        label: "Processing time (days to pack & dispatch)",
+        type: "number",
+        get: (c) => c.shipping.processingDays,
+        help: "Products can override this in their Delivery & Shipping tab.",
+      },
+      {
+        key: "shipping.cutoffHour",
+        label: "Same-day cut-off hour (0–23, store time)",
+        type: "number",
+        nullable: true,
+        get: (c) => c.shipping.cutoffHour,
+        help: "Orders at or after this hour start processing the next day. Blank = no cut-off.",
+      },
+      {
+        key: "shipping.estimateDisplay",
+        label: "Show the estimate as",
+        type: "select",
+        get: (c) => c.shipping.estimateDisplay,
+        options: [
+          { value: "range", label: "Days — “Likely delivered in 2–3 days”" },
+          { value: "date", label: "Dates — “Likely delivered by 11 Oct”" },
+        ],
+      },
+      {
+        key: "store.timezone",
+        label: "Store time zone",
+        type: "text",
+        get: (c) => c.timezone,
+        placeholder: "Asia/Kathmandu",
+      },
+      {
+        key: "shipping.nonWorkingDays",
+        label: "Non-working days (no dispatch / delivery)",
+        type: "weekdays",
+        wide: true,
+        get: (c) => c.shipping.nonWorkingDays,
+        help: "Highlighted days are skipped when counting delivery days.",
+      },
+      {
+        key: "shipping.holidays",
+        label: "Holidays (one YYYY-MM-DD date per line)",
+        type: "dates",
+        get: (c) => c.shipping.holidays,
+        placeholder: "2026-10-21\n2026-10-22",
+        help: "e.g. Dashain and Tihar closures. Skipped like non-working days.",
+      },
+    ],
+  },
+  {
+    title: "Delivery charges",
+    description:
+      "Charges per destination are set on each delivery zone (Standard charge) and can be overridden per product (Custom / Free delivery).",
+    fields: [
+      {
+        key: "shipping.cartRule",
+        label: "When a cart has several products",
+        type: "select",
+        wide: true,
+        get: (c) => c.shipping.cartRule,
+        options: [
+          { value: "highest", label: "Charge once — the highest delivery charge in the cart" },
+          { value: "sum", label: "Charge each product line (charges are added up)" },
+          { value: "per_item", label: "Charge per unit (charge × quantity, added up)" },
+        ],
+        help: "Free-delivery products never add a charge.",
+      },
+      {
+        key: "shipping.freeThreshold",
+        label: "Free delivery on orders above (Rs.)",
+        type: "number",
+        nullable: true,
+        get: (c) => c.shipping.freeShippingThreshold,
+        help: "Blank = no store-wide threshold. A zone can set its own threshold.",
+      },
+    ],
+  },
+];
 
 export const Route = createFileRoute("/admin/settings/shipping")({
   head: () => ({ meta: [{ title: "Shipping Settings — LightMart Admin" }] }),
-  component: function Page() {
+  component: function ShippingSettingsPage() {
     return (
       <div>
-        <AdminPageHeader title="Shipping" description="Configure shipping settings." />
-        <AdminEmptyState
-          title="Coming in Step 4"
-          description="Shipping configuration will be implemented in the next step."
-          icon={Construction}
-        />
+        <AdminPageHeader title="Store Settings" description="Delivery times, charges and rules." />
+        <SettingsTabs />
+        <div className="mb-5 grid gap-3 sm:grid-cols-2">
+          <Link
+            to="/admin/delivery-zones"
+            className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 hover:bg-accent/50"
+          >
+            <MapPinned className="mt-0.5 size-5 text-primary" />
+            <span>
+              <span className="block text-sm font-semibold">Delivery zones →</span>
+              <span className="block text-xs text-muted-foreground">
+                Kathmandu Valley, Outside Valley… — areas covered, delivery days and standard
+                charge.
+              </span>
+            </span>
+          </Link>
+          <Link
+            to="/admin/return-policies"
+            className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 hover:bg-accent/50"
+          >
+            <RotateCcw className="mt-0.5 size-5 text-primary" />
+            <span>
+              <span className="block text-sm font-semibold">Return policies →</span>
+              <span className="block text-xs text-muted-foreground">
+                No Returns, 7 Days, 30 Days… — assign them to categories and products.
+              </span>
+            </span>
+          </Link>
+        </div>
+        <SettingsForm sections={SECTIONS} />
       </div>
     );
   },

@@ -8,9 +8,20 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save, Eye, EyeOff, ChevronLeft, AlertCircle, X, Plus, GripVertical, Trash2 } from "lucide-react";
+import {
+  Loader2,
+  Save,
+  Eye,
+  EyeOff,
+  ChevronLeft,
+  AlertCircle,
+  X,
+  Plus,
+  GripVertical,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
@@ -20,6 +31,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
+import { productSchema, slugify, type ProductValues } from "@/lib/admin/product-schema";
+import { VariantsEditor } from "@/components/admin/products/VariantsEditor";
+import {
+  DeliveryTab,
+  ExpiryTab,
+  ReturnsTab,
+  WarrantyTab,
+} from "@/components/admin/products/FulfilmentTabs";
+import { getFulfilmentOptions } from "@/lib/admin/shipping-fn";
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -31,9 +51,28 @@ export const getProductForEdit = createServerFn({ method: "GET" })
     await requirePermission(admin, "products.view");
     if (id === "new") return null;
     const { dbGetProductAdmin } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProductAdmin(id);
+    const product = await dbGetProductAdmin(id);
+    if (!product) return null;
+    const { db } = await import("@/lib/db/client");
+    const { featuredSections } = await import("@/lib/db/schema/homepage");
+    const { isNull } = await import("drizzle-orm");
+    const sections = await db
+      .select({ id: featuredSections.id, productIds: featuredSections.productIds })
+      .from(featuredSections)
+      .where(isNull(featuredSections.deletedAt));
+    const sectionIds = sections
+      .filter((s) => {
+        try {
+          return (JSON.parse(s.productIds ?? "[]") as string[]).includes(id);
+        } catch {
+          return false;
+        }
+      })
+      .map((s) => s.id);
+    const { dbGetProductZoneRules } = await import("@/lib/db/repositories/shipping.repo");
+    const zoneRules = await dbGetProductZoneRules([id]);
+    return { ...product, sectionIds, zoneRules };
   });
-
 
 export const getProductSpecs = createServerFn({ method: "GET" })
   .validator(z.object({ id: z.string() }))
@@ -46,19 +85,24 @@ export const getProductSpecs = createServerFn({ method: "GET" })
   });
 
 export const saveProductSpecs = createServerFn({ method: "POST" })
-  .validator(z.object({
-    productId: z.string(),
-    specs: z.array(z.object({
-      groupName: z.string().default("General"),
-      label: z.string().min(1),
-      value: z.string().min(1),
-    })),
-  }))
+  .validator(
+    z.object({
+      productId: z.string(),
+      specs: z.array(
+        z.object({
+          groupName: z.string().default("General"),
+          label: z.string().min(1),
+          value: z.string().min(1),
+        }),
+      ),
+    }),
+  )
   .handler(async ({ data: { productId, specs } }) => {
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
     await requirePermission(admin, "products.update");
-    const { dbUpsertProductSpecifications } = await import("@/lib/db/repositories/catalog-write.repo");
+    const { dbUpsertProductSpecifications } =
+      await import("@/lib/db/repositories/catalog-write.repo");
     await dbUpsertProductSpecifications(productId, specs);
     return { success: true };
   });
@@ -68,8 +112,9 @@ export const getProductFormOptions = createServerFn({ method: "GET" }).handler(a
   await requireAdmin();
   const { db } = await import("@/lib/db/client");
   const { categories, subcategories, brands } = await import("@/lib/db/schema/catalog");
-  const { isNull, asc, eq } = await import("drizzle-orm");
-  const [cats, subs, brs] = await Promise.all([
+  const { featuredSections } = await import("@/lib/db/schema/homepage");
+  const { isNull, asc } = await import("drizzle-orm");
+  const [cats, subs, brs, secs] = await Promise.all([
     db
       .select({ id: categories.id, label: categories.label })
       .from(categories)
@@ -88,48 +133,22 @@ export const getProductFormOptions = createServerFn({ method: "GET" }).handler(a
       .from(brands)
       .where(isNull(brands.deletedAt))
       .orderBy(asc(brands.name)),
+    db
+      .select({
+        id: featuredSections.id,
+        heading: featuredSections.heading,
+        strategy: featuredSections.strategy,
+        isActive: featuredSections.isActive,
+        limitCount: featuredSections.limitCount,
+      })
+      .from(featuredSections)
+      .where(isNull(featuredSections.deletedAt))
+      .orderBy(asc(featuredSections.sortOrder)),
   ]);
-  return { categories: cats, subcategories: subs, brands: brs };
+  return { categories: cats, subcategories: subs, brands: brs, sections: secs };
 });
 
-const productSchema = z.object({
-  id: z
-    .string()
-    .min(2)
-    .max(120)
-    .regex(/^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/, "Lowercase letters, numbers, hyphens"),
-  name: z.string().min(1, "Product name required").max(200),
-  shortDescription: z.string().max(300).optional(),
-  longDescription: z.string().max(10000).optional(),
-  brandId: z.string().nullable().optional(),
-  sku: z.string().max(80).nullable().optional(),
-  categoryId: z.string().min(1, "Category required"),
-  subcategoryId: z.string().nullable().optional(),
-  // Pricing
-  compareAtPrice: z.coerce.number().min(0).nullable().optional(),
-  price: z.coerce.number().min(0, "Price required"),
-  // Inventory
-  stockQty: z.coerce.number().int().min(0).nullable().optional(),
-  trackInventory: z.boolean().optional(),
-  // Display
-  badgeTone: z.enum(["sale", "new", "off", "hot", ""]).optional(),
-  badgeLabel: z.string().max(30).nullable().optional(),
-  isPublished: z.boolean().optional(),
-  isFeatured: z.boolean().optional(),
-  // Shipping
-  weightKg: z.coerce.number().min(0).nullable().optional(),
-  freeShipping: z.boolean().optional(),
-  // Tags
-  tagsRaw: z.string().optional(), // comma-separated
-  // SEO
-  seoTitle: z.string().max(80).nullable().optional(),
-  seoDescription: z.string().max(200).nullable().optional(),
-  // Images
-  primaryImageUrl: z.string().nullable().optional(),
-  galleryImageUrls: z.array(z.string()).optional(),
-});
-
-type ProductValues = z.infer<typeof productSchema>;
+// Schema shared with the form (client) and upsertProduct (server).
 
 export const upsertProduct = createServerFn({ method: "POST" })
   .validator(z.object({ isNew: z.boolean(), data: productSchema }))
@@ -177,11 +196,131 @@ export const upsertProduct = createServerFn({ method: "POST" })
       isPublished: data.isPublished ?? false,
       isFeatured: data.isFeatured ?? false,
       weightKg: data.weightKg ?? null,
-      freeShipping: data.freeShipping ?? false,
+      freeShipping: data.shippingChargeType === "free",
       tags,
-      seoTitle: data.seoTitle ?? null,
-      seoDescription: data.seoDescription ?? null,
+      seoTitle: data.seoTitle || null,
+      seoDescription: data.seoDescription || null,
+      seoKeywords: data.seoKeywords || null,
+      fulfilment: {
+        shippingChargeType: data.shippingChargeType,
+        deliveryMode: data.deliveryMode,
+        processingDays: data.processingDays ?? null,
+        allowBackorder: data.allowBackorder ?? false,
+        lowStockThreshold: data.lowStockThreshold ?? null,
+        returnMode: data.returnMode,
+        returnPolicyId: data.returnMode === "policy" ? data.returnPolicyId || null : null,
+        returnCustomDays: data.returnMode === "custom" ? (data.returnCustomDays ?? 0) : null,
+        returnCustomNote: data.returnMode === "custom" ? data.returnCustomNote || null : null,
+        warrantyType: data.warrantyType,
+        warrantyDuration: data.warrantyType === "none" ? null : (data.warrantyDuration ?? null),
+        warrantyUnit: data.warrantyType === "none" ? null : (data.warrantyUnit ?? null),
+        warrantyTerms: data.warrantyType === "none" ? null : data.warrantyTerms || null,
+        guaranteeType: data.guaranteeType,
+        guaranteeDuration: data.guaranteeType === "none" ? null : (data.guaranteeDuration ?? null),
+        guaranteeUnit: data.guaranteeType === "none" ? null : (data.guaranteeUnit ?? null),
+        guaranteeTerms: data.guaranteeType === "none" ? null : data.guaranteeTerms || null,
+        expiryMode: data.expiryMode,
+        expiryDate: data.expiryMode === "fixed" ? data.expiryDate || null : null,
+        shelfLifeValue: data.expiryMode === "shelf_life" ? (data.shelfLifeValue ?? null) : null,
+        shelfLifeUnit: data.expiryMode === "shelf_life" ? (data.shelfLifeUnit ?? null) : null,
+        showExpiry: data.showExpiry ?? true,
+      },
     };
+
+    // Snapshot for the audit log (price, stock and policy changes are tracked).
+    const { dbGetProductAdmin } = await import("@/lib/db/repositories/products.repo");
+    const before = isNew ? null : await dbGetProductAdmin(data.id);
+    if (!isNew && !before) throw new Error("Product not found.");
+    const auditView = (p: Record<string, unknown> | null) =>
+      p && {
+        price: p["price"],
+        compareAtPrice: p["compareAtPrice"],
+        stockQty: p["stockQty"],
+        shippingChargeType: p["shippingChargeType"],
+        deliveryMode: p["deliveryMode"],
+        returnMode: p["returnMode"],
+        returnPolicyId: p["returnPolicyId"],
+        returnCustomDays: p["returnCustomDays"],
+        warrantyType: p["warrantyType"],
+        warrantyDuration: p["warrantyDuration"],
+        warrantyUnit: p["warrantyUnit"],
+        isPublished: p["isPublished"],
+        variants: Array.isArray(p["variants"])
+          ? (
+              p["variants"] as {
+                sku: string | null;
+                price: number;
+                stockQty: number | null;
+                isActive?: boolean;
+              }[]
+            ).map((v) => ({
+              sku: v.sku,
+              price: v.price,
+              stockQty: v.stockQty,
+              isActive: v.isActive,
+            }))
+          : undefined,
+      };
+
+    const { dbSetProductSections, dbUpsertProductAttributes, dbUpsertProductVariants } =
+      await import("@/lib/db/repositories/catalog-write.repo");
+    const { dbSetProductZoneRules } = await import("@/lib/db/repositories/shipping.repo");
+    async function saveExtras(productId: string) {
+      if (data.sectionIds) await dbSetProductSections(productId, data.sectionIds);
+      await dbSetProductZoneRules(
+        productId,
+        (data.zoneRules ?? []).map((r) => ({
+          zoneId: r.zoneId,
+          isAvailable: r.isAvailable,
+          minDays: data.deliveryMode === "custom" ? (r.minDays ?? null) : null,
+          maxDays: data.deliveryMode === "custom" ? (r.maxDays ?? r.minDays ?? null) : null,
+          charge: data.shippingChargeType === "custom" ? (r.charge ?? null) : null,
+        })),
+      );
+      if (data.attributes) {
+        const attrs = data.attributes.map((a) => ({
+          name: a.name.trim(),
+          slug: slugify(a.name),
+          options: a.values.map((o) => ({
+            value: o.label.trim(),
+            label: o.label.trim(),
+            swatch: o.swatch ?? null,
+            imageUrls: o.imageUrls,
+          })),
+        }));
+        await dbUpsertProductAttributes(productId, attrs);
+        await dbUpsertProductVariants(
+          productId,
+          attrs.length === 0
+            ? []
+            : (data.variants ?? []).map((v) => ({
+                sku: v.sku || null,
+                barcode: v.barcode || null,
+                price: v.price,
+                compareAtPrice: v.compareAtPrice ?? null,
+                stockQty: v.stockQty ?? null,
+                lowStockThreshold: v.lowStockThreshold ?? null,
+                weightKg: v.weightKg ?? null,
+                isActive: v.isActive,
+                imageUrls: v.imageUrls,
+                // Form keys variants by option name; storefront uses slugs.
+                attributes: Object.fromEntries(
+                  Object.entries(v.attributes).map(([name, val]) => [slugify(name), val.trim()]),
+                ),
+              })),
+        );
+      }
+    }
+    async function saveExtrasSafe(productId: string) {
+      try {
+        await saveExtras(productId);
+      } catch (err) {
+        const { isUniqueViolation } = await import("@/lib/db/errors");
+        if (isUniqueViolation(err))
+          throw new Error("A variant SKU is already used by another product.");
+        throw err;
+      }
+    }
 
     if (isNew) {
       const created = await dbCreateProduct(payload);
@@ -205,11 +344,13 @@ export const upsertProduct = createServerFn({ method: "POST" })
           });
         }
       }
+      await saveExtrasSafe(created.id);
       await writeAuditLog({
         userId: admin.id,
         action: "create",
         resource: "products",
         resourceId: created.id,
+        newValue: auditView(await dbGetProductAdmin(created.id)),
       });
       return { success: true, id: created.id };
     }
@@ -242,11 +383,14 @@ export const upsertProduct = createServerFn({ method: "POST" })
         });
       }
     }
+    await saveExtrasSafe(data.id);
     await writeAuditLog({
       userId: admin.id,
       action: "update",
       resource: "products",
       resourceId: data.id,
+      oldValue: auditView(before),
+      newValue: auditView(await dbGetProductAdmin(data.id)),
     });
     return { success: true, id: data.id };
   });
@@ -277,9 +421,15 @@ function ProductFormPage() {
     queryFn: () => getProductFormOptions(),
     staleTime: 5 * 60_000,
   });
+  const { data: fulfilmentOpts } = useQuery({
+    queryKey: ["admin", "fulfilment-options"],
+    queryFn: () => getFulfilmentOptions(),
+    staleTime: 60_000,
+  });
 
   const form = useForm<ProductValues>({
-    resolver: zodResolver(productSchema),
+    // preprocess() widens the schema's input type; values are validated the same.
+    resolver: zodResolver(productSchema) as unknown as Resolver<ProductValues>,
     defaultValues: {
       id: "",
       name: "",
@@ -298,10 +448,36 @@ function ProductFormPage() {
       isPublished: false,
       isFeatured: false,
       weightKg: null,
-      freeShipping: false,
+      allowBackorder: false,
+      lowStockThreshold: null,
+      shippingChargeType: "standard",
+      deliveryMode: "default",
+      processingDays: null,
+      zoneRules: [],
+      returnMode: "inherit",
+      returnPolicyId: null,
+      returnCustomDays: null,
+      returnCustomNote: null,
+      warrantyType: "none",
+      warrantyDuration: null,
+      warrantyUnit: null,
+      warrantyTerms: null,
+      guaranteeType: "none",
+      guaranteeDuration: null,
+      guaranteeUnit: null,
+      guaranteeTerms: null,
+      expiryMode: "none",
+      expiryDate: null,
+      shelfLifeValue: null,
+      shelfLifeUnit: null,
+      showExpiry: true,
       tagsRaw: "",
       seoTitle: null,
       seoDescription: null,
+      seoKeywords: null,
+      sectionIds: [],
+      attributes: [],
+      variants: [],
       primaryImageUrl: null,
       galleryImageUrls: [],
     },
@@ -318,13 +494,14 @@ function ProductFormPage() {
 
   React.useEffect(() => {
     if (existingSpecs) {
-      setSpecs(existingSpecs.map(s => ({ groupName: s.groupName, label: s.label, value: s.value })));
+      setSpecs(
+        existingSpecs.map((s) => ({ groupName: s.groupName, label: s.label, value: s.value })),
+      );
     }
   }, [existingSpecs]);
 
   const specsMutation = useMutation({
-    mutationFn: (productId: string) =>
-      saveProductSpecs({ data: { productId, specs } }),
+    mutationFn: (productId: string) => saveProductSpecs({ data: { productId, specs } }),
   });
 
   const watchName = form.watch("name");
@@ -373,10 +550,84 @@ function ProductFormPage() {
         isPublished: product.isPublished,
         isFeatured: product.isFeatured,
         weightKg: product.weightKg ?? null,
-        freeShipping: product.freeShipping,
+        allowBackorder: product.allowBackorder,
+        lowStockThreshold: product.lowStockThreshold ?? null,
+        shippingChargeType: product.shippingChargeType,
+        deliveryMode: product.deliveryMode,
+        processingDays: product.processingDays ?? null,
+        zoneRules: product.zoneRules.map((r) => ({
+          zoneId: r.zoneId,
+          isAvailable: r.isAvailable,
+          minDays: r.minDays,
+          maxDays: r.maxDays,
+          charge: r.charge,
+        })),
+        returnMode: product.returnMode,
+        returnPolicyId: product.returnPolicyId ?? null,
+        returnCustomDays: product.returnCustomDays ?? null,
+        returnCustomNote: product.returnCustomNote ?? null,
+        warrantyType: product.warrantyType,
+        warrantyDuration: product.warrantyDuration ?? null,
+        warrantyUnit: product.warrantyUnit ?? null,
+        warrantyTerms: product.warrantyTerms ?? null,
+        guaranteeType: product.guaranteeType,
+        guaranteeDuration: product.guaranteeDuration ?? null,
+        guaranteeUnit: product.guaranteeUnit ?? null,
+        guaranteeTerms: product.guaranteeTerms ?? null,
+        expiryMode: product.expiryMode,
+        expiryDate: product.expiryDate ?? null,
+        shelfLifeValue: product.shelfLifeValue ?? null,
+        shelfLifeUnit: product.shelfLifeUnit ?? null,
+        showExpiry: product.showExpiry,
         tagsRaw: tags,
         seoTitle: product.seoTitle ?? null,
         seoDescription: product.seoDescription ?? null,
+        seoKeywords: product.seoKeywords ?? null,
+        sectionIds: product.sectionIds,
+        attributes: product.attributes.map((a) => ({
+          name: a.name,
+          values: a.options.map((o) => ({
+            label: o.label,
+            swatch: o.swatch ?? null,
+            imageUrls: (() => {
+              try {
+                return JSON.parse(o.imageUrls) as string[];
+              } catch {
+                return [];
+              }
+            })(),
+          })),
+        })),
+        variants: product.variants.map((v) => {
+          let bySlug: Record<string, string> = {};
+          try {
+            bySlug = JSON.parse(v.attributes) as Record<string, string>;
+          } catch {
+            bySlug = {};
+          }
+          // Re-key by attribute name for the editor.
+          const byName = Object.fromEntries(
+            product.attributes.map((a) => [a.name, bySlug[a.slug] ?? ""]),
+          );
+          return {
+            attributes: byName,
+            sku: v.sku,
+            barcode: v.barcode,
+            price: v.price,
+            compareAtPrice: v.compareAtPrice,
+            stockQty: v.stockQty,
+            lowStockThreshold: v.lowStockThreshold,
+            weightKg: v.weightKg,
+            isActive: v.isActive,
+            imageUrls: (() => {
+              try {
+                return JSON.parse(v.imageUrls) as string[];
+              } catch {
+                return [];
+              }
+            })(),
+          };
+        }),
         primaryImageUrl: primaryImg,
         galleryImageUrls: galleryImg,
       });
@@ -390,6 +641,8 @@ function ProductFormPage() {
       await specsMutation.mutateAsync(result.id).catch(() => {});
       toast.success(isNew ? "Product created." : "Product saved.");
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
+      qc.invalidateQueries({ queryKey: ["admin", "product", result.id] });
+      qc.invalidateQueries({ queryKey: ["admin", "homepage-sections"] });
       qc.invalidateQueries({ queryKey: ["admin", "product-specs", result.id] });
       if (isNew) navigate({ to: "/admin/products/$id", params: { id: result.id } });
     },
@@ -462,10 +715,24 @@ function ProductFormPage() {
 
       <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))}>
         <Tabs defaultValue="basic" className="space-y-4">
-          <TabsList className="flex-wrap gap-1">
-            {["basic", "pricing", "inventory", "specifications", "media", "seo"].map((t) => (
-              <TabsTrigger key={t} value={t} className="capitalize">
-                {t}
+          <TabsList className="h-auto flex-wrap justify-start gap-1">
+            {(
+              [
+                ["basic", "Basic"],
+                ["pricing", "Pricing"],
+                ["inventory", "Inventory"],
+                ["variants", "Variants"],
+                ["media", "Media"],
+                ["delivery", "Delivery & Shipping"],
+                ["returns", "Returns"],
+                ["warranty", "Warranty"],
+                ["expiry", "Expiry"],
+                ["specifications", "Specifications"],
+                ["seo", "SEO"],
+              ] as const
+            ).map(([t, label]) => (
+              <TabsTrigger key={t} value={t}>
+                {label}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -569,19 +836,9 @@ function ProductFormPage() {
                   className={inputCls(false)}
                 />
               </Field>
-              <div className="flex flex-col gap-1.5 pt-6">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" {...form.register("isPublished")} className="rounded" />{" "}
-                  Published
-                </label>
-              </div>
-              <div className="flex flex-col gap-1.5 pt-6">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" {...form.register("isFeatured")} className="rounded" />{" "}
-                  Featured
-                </label>
-              </div>
             </div>
+
+            <PlacementCard form={form} sections={opts?.sections ?? []} />
           </TabsContent>
 
           {/* ── Pricing ────────────────────────────────────────────── */}
@@ -648,25 +905,34 @@ function ProductFormPage() {
                   className={inputCls(false)}
                 />
               </Field>
-              <Field label="Weight (kg)">
+              <Field
+                label="Low-stock alert at"
+                error={form.formState.errors.lowStockThreshold?.message}
+              >
                 <input
                   type="number"
-                  step="0.01"
-                  {...form.register("weightKg")}
+                  min={0}
+                  {...form.register("lowStockThreshold")}
+                  placeholder="Store setting"
                   className={inputCls(false)}
                 />
               </Field>
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <input type="checkbox" {...form.register("trackInventory")} className="rounded" />{" "}
                 Track inventory
               </label>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" {...form.register("freeShipping")} className="rounded" />{" "}
-                Free shipping
+                <input type="checkbox" {...form.register("allowBackorder")} className="rounded" />{" "}
+                Allow orders when out of stock (pre-order / back-order)
               </label>
             </div>
+            {(form.watch("variants") ?? []).length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                This product has variants — stock is tracked per variant in the Variants tab.
+              </p>
+            )}
           </TabsContent>
 
           {/* ── Media ──────────────────────────────────────────────── */}
@@ -739,17 +1005,53 @@ function ProductFormPage() {
                 className={inputCls(false) + " resize-none"}
               />
             </Field>
+            <Field label="SEO keywords (comma-separated)">
+              <input
+                {...form.register("seoKeywords")}
+                placeholder="led bulb, 9w bulb, philips bulb nepal"
+                className={inputCls(false)}
+              />
+            </Field>
+          </TabsContent>
+
+          {/* ── Variants ───────────────────────────────────────── */}
+          <TabsContent value="variants" className="space-y-4">
+            <VariantsEditor form={form} />
+          </TabsContent>
+
+          {/* ── Delivery / Returns / Warranty / Expiry ─────────────── */}
+          <TabsContent value="delivery">
+            <DeliveryTab form={form} options={fulfilmentOpts} />
+          </TabsContent>
+          <TabsContent value="returns">
+            <ReturnsTab form={form} options={fulfilmentOpts} />
+          </TabsContent>
+          <TabsContent value="warranty">
+            <WarrantyTab form={form} />
+          </TabsContent>
+          <TabsContent value="expiry">
+            <ExpiryTab form={form} />
           </TabsContent>
 
           {/* ── Specifications ──────────────────────────────────── */}
           <TabsContent value="specifications" className="space-y-4">
-            <SpecificationsEditor
-              specs={specs}
-              onChange={setSpecs}
-            />
+            <SpecificationsEditor specs={specs} onChange={setSpecs} />
           </TabsContent>
         </Tabs>
       </form>
+
+      {Object.keys(form.formState.errors).length > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-4 py-3 text-sm text-destructive">
+          <AlertCircle className="size-4 shrink-0" />
+          Please fix:{" "}
+          {Object.entries(form.formState.errors)
+            .map(
+              ([k, e]) =>
+                `${FIELD_TAB[k] ?? k} — ${(e as { message?: string })?.message ?? "invalid"}`,
+            )
+            .join("; ")}
+        </div>
+      )}
 
       {/* Server error */}
       {mutation.isError && (
@@ -845,19 +1147,29 @@ function SpecificationsEditor({
         <div className="rounded-xl border-2 border-dashed border-border p-8 text-center text-muted-foreground">
           <GripVertical className="size-8 mx-auto mb-2 opacity-30" />
           <p className="text-sm">No specifications yet.</p>
-          <p className="text-xs mt-1">Click "Add Row" to add spec rows like Wattage, Color Temp, etc.</p>
+          <p className="text-xs mt-1">
+            Click "Add Row" to add spec rows like Wattage, Color Temp, etc.
+          </p>
         </div>
       ) : (
         <div className="rounded-xl border border-border overflow-hidden">
           {/* Header */}
           <div className="grid grid-cols-[180px_1fr_1fr_40px] gap-2 px-4 py-2.5 border-b border-border bg-muted/40">
             {["Group", "Label", "Value", ""].map((h) => (
-              <span key={h} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</span>
+              <span
+                key={h}
+                className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
+              >
+                {h}
+              </span>
             ))}
           </div>
           <div className="divide-y divide-border">
             {specs.map((spec, i) => (
-              <div key={i} className="grid grid-cols-[180px_1fr_1fr_40px] gap-2 px-4 py-2.5 items-center">
+              <div
+                key={i}
+                className="grid grid-cols-[180px_1fr_1fr_40px] gap-2 px-4 py-2.5 items-center"
+              >
                 {/* Group selector */}
                 <select
                   value={spec.groupName}
@@ -865,7 +1177,9 @@ function SpecificationsEditor({
                   className="rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
                 >
                   {COMMON_GROUPS.map((g) => (
-                    <option key={g} value={g}>{g}</option>
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
                   ))}
                   {!COMMON_GROUPS.includes(spec.groupName) && (
                     <option value={spec.groupName}>{spec.groupName}</option>
@@ -936,3 +1250,129 @@ function SpecificationsEditor({
     </div>
   );
 }
+
+// ─── Placement: publish / featured / homepage sections ───────────────────────
+
+const STRATEGY_HINT: Record<string, string> = {
+  "on-sale": "auto-fills with discounted products",
+  "best-selling": "auto-fills with best sellers",
+  newest: "auto-fills with newest products",
+  "top-rated": "auto-fills with highest rated",
+  category: "auto-fills from a category",
+  manual: "shows only products you pick",
+};
+
+type FormApi = ReturnType<typeof useForm<ProductValues>>;
+
+function PlacementCard({
+  form,
+  sections,
+}: {
+  form: FormApi;
+  sections: {
+    id: string;
+    heading: string;
+    strategy: string;
+    isActive: boolean;
+    limitCount: number;
+  }[];
+}) {
+  const selected = form.watch("sectionIds") ?? [];
+  const toggle = (id: string) =>
+    form.setValue(
+      "sectionIds",
+      selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id],
+      { shouldDirty: true },
+    );
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 space-y-4">
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Where to show this product</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Ticked sections show this product first, ahead of their automatic picks.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-4">
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            {...form.register("isPublished")}
+            className="size-4 accent-primary"
+          />
+          Published (visible in the store)
+        </label>
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            {...form.register("isFeatured")}
+            className="size-4 accent-primary"
+          />
+          Featured
+        </label>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {sections.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No homepage sections yet — create them in Homepage → Homepage Sections.
+          </p>
+        ) : (
+          sections.map((s) => {
+            const on = selected.includes(s.id);
+            return (
+              <label
+                key={s.id}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                  on ? "border-primary bg-primary/5" : "border-border hover:bg-accent/50",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => toggle(s.id)}
+                  className="mt-0.5 size-4 accent-primary"
+                />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    {s.heading}
+                    {!s.isActive && (
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                        Hidden
+                      </Badge>
+                    )}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Shows {s.limitCount} · {STRATEGY_HINT[s.strategy] ?? s.strategy}
+                  </span>
+                </span>
+              </label>
+            );
+          })
+        )}
+      </div>
+      {!form.watch("isPublished") && selected.length > 0 && (
+        <p className="flex items-center gap-1.5 text-xs text-warning">
+          <EyeOff className="size-3.5" /> Draft products don't appear in sections until published.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Where each field lives, for the "Please fix" summary. */
+const FIELD_TAB: Record<string, string> = {
+  zoneRules: "Delivery & Shipping",
+  processingDays: "Delivery & Shipping",
+  returnPolicyId: "Returns",
+  returnCustomDays: "Returns",
+  warrantyDuration: "Warranty",
+  guaranteeDuration: "Warranty",
+  expiryDate: "Expiry",
+  shelfLifeValue: "Expiry",
+  variants: "Variants",
+  attributes: "Variants",
+  compareAtPrice: "Pricing (MRP)",
+  price: "Pricing",
+  lowStockThreshold: "Inventory",
+};

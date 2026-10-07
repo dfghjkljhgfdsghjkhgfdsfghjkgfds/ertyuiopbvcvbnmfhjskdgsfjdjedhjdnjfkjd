@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { getFeaturedBrands } from "@/lib/brands";
-import type { Brand } from "@/lib/brands";
+import { useCatalog } from "@/providers/StoreProvider";
+import type { StorefrontBrand as Brand } from "@/lib/storefront-data";
 
 /**
  * BRANDS SECTION — LightMart Homepage
@@ -12,11 +12,14 @@ import type { Brand } from "@/lib/brands";
  */
 
 type BrandsSectionProps = {
-  brands?: Brand[];
+  brands?: Brand[] | undefined;
   className?: string;
 };
 
-export function BrandsSection({ brands = getFeaturedBrands(), className }: BrandsSectionProps) {
+export function BrandsSection({ brands: brandsProp, className }: BrandsSectionProps) {
+  // Featured brands from admin → Brands ("Show in Popular Brands on the homepage").
+  const catalog = useCatalog();
+  const brands = brandsProp ?? catalog.brands.filter((b) => b.featured);
   if (brands.length === 0) return null;
 
   // Duplicate the list to create a seamless loop
@@ -82,15 +85,21 @@ function BrandCard({ brand }: { brand: Brand }) {
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       )}
     >
-      {/* Logo */}
+      {/* Logo (falls back to the initial when no logo was uploaded) */}
+      {brand.logoUrl ? (
       <img
-        src={brand.logoUrl ?? ""}
+        src={brand.logoUrl}
         alt={`${brand.name} logo`}
         width={90}
         height={40}
         loading="lazy"
         className="h-9 w-auto max-w-[90px] object-contain transition-all duration-300"
       />
+      ) : (
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-base font-extrabold text-primary">
+          {brand.name.charAt(0)}
+        </span>
+      )}
 
       {/* Name */}
       <span className="text-[11px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors text-center leading-tight">

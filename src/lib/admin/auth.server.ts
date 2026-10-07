@@ -12,7 +12,7 @@
  * @tanstack/react-start/server out of the client bundle.
  */
 
-import { getCookie, getRequestIP, setCookie, deleteCookie } from "@tanstack/react-start/server";
+import { getRequestIP } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
@@ -46,36 +46,26 @@ import { isAdminRole, type AdminSession } from "./auth-types";
 // ─── Permission resolution ────────────────────────────────────────────────────
 
 async function resolvePermissions(userId: string, role: string): Promise<Permission[]> {
-  const roleRow = await db
-    .select({ id: adminRoles.id })
-    .from(adminRoles)
-    .where(eq(adminRoles.name, role))
-    .get();
-
-  const rolePerms: Permission[] = [];
-  if (roleRow) {
-    const rows = await db
+  // Role permissions (one joined query) and per-user overrides, in parallel.
+  const [rolePerms, grants] = await Promise.all([
+    db
       .select({ permission: adminPermissions.permission })
       .from(adminPermissions)
-      .where(eq(adminPermissions.roleId, roleRow.id));
-    for (const r of rows) rolePerms.push(r.permission as Permission);
-  }
+      .innerJoin(adminRoles, eq(adminPermissions.roleId, adminRoles.id))
+      .where(eq(adminRoles.name, role)),
+    db
+      .select({
+        permission: userPermissionGrants.permission,
+        granted: userPermissionGrants.granted,
+      })
+      .from(userPermissionGrants)
+      .where(eq(userPermissionGrants.userId, userId)),
+  ]);
 
-  const grants = await db
-    .select({
-      permission: userPermissionGrants.permission,
-      granted: userPermissionGrants.granted,
-    })
-    .from(userPermissionGrants)
-    .where(eq(userPermissionGrants.userId, userId));
-
-  const permSet = new Set<Permission>(rolePerms);
+  const permSet = new Set<Permission>(rolePerms.map((r) => r.permission as Permission));
   for (const g of grants) {
-    if (g.granted) {
-      permSet.add(g.permission as Permission);
-    } else {
-      permSet.delete(g.permission as Permission);
-    }
+    if (g.granted) permSet.add(g.permission as Permission);
+    else permSet.delete(g.permission as Permission);
   }
 
   if (role === "super_admin") {
@@ -85,23 +75,41 @@ async function resolvePermissions(userId: string, role: string): Promise<Permiss
   return Array.from(permSet);
 }
 
+// ─── Session cache ────────────────────────────────────────────────────────────
+// Every admin request needs the user + permissions. The DB is a remote pooler,
+// so cache them briefly per process; staff/role changes clear the cache.
+
+const SESSION_CACHE_MS = 30_000;
+const sessionCache = new Map<string, { at: number; session: AdminSession }>();
+
+/** Drop cached admin sessions (call after changing roles, permissions or staff). */
+export function invalidateAdminSessionCache(userId?: string): void {
+  if (userId) sessionCache.delete(userId);
+  else sessionCache.clear();
+}
+
 // ─── getAdminSessionServer ────────────────────────────────────────────────────
 
 export async function getAdminSessionServer(): Promise<AdminSession | null> {
   try {
-    const token = getCookie("lm_access");
-    if (!token) return null;
-
-    const payload = await verifyAccessToken(token);
+    // Admin cookies are separate from storefront cookies; expired access
+    // tokens are renewed from the refresh token (see session.server.ts).
+    const { readSession } = await import("@/lib/session.server");
+    const payload = await readSession("admin");
     if (!payload) return null;
-    if (!isAdminRole(payload.role)) return null;
+
+    const cached = sessionCache.get(payload.sub);
+    if (cached && Date.now() - cached.at < SESSION_CACHE_MS) return cached.session;
 
     const user = await dbGetUserById(payload.sub);
-    if (!user || !user.isActive) return null;
+    // Role is re-checked from the DB so demoted staff lose access immediately.
+    if (!user || !user.isActive || !isAdminRole(user.role)) {
+      sessionCache.delete(payload.sub);
+      return null;
+    }
 
     const permissions = await resolvePermissions(user.id, user.role);
-
-    return {
+    const session: AdminSession = {
       id: user.id,
       name: user.name,
       email: user.email,
@@ -111,6 +119,8 @@ export async function getAdminSessionServer(): Promise<AdminSession | null> {
       createdAt: user.createdAt,
       permissions,
     };
+    sessionCache.set(user.id, { at: Date.now(), session });
+    return session;
   } catch {
     return null;
   }
@@ -166,13 +176,7 @@ export function hasPermission(admin: AdminSession, permission: Permission): bool
 
 // ─── Cookie config (shared) ───────────────────────────────────────────────────
 
-const IS_PROD = process.env["NODE_ENV"] === "production";
-export const cookieBase = {
-  httpOnly: true,
-  sameSite: "strict" as const,
-  path: "/",
-  secure: IS_PROD,
-};
+export { cookieBase } from "@/lib/session.server";
 
 // ─── adminLoginImpl ───────────────────────────────────────────────────────────
 
@@ -216,19 +220,8 @@ export async function adminLoginImpl(data: {
     return { success: false, error: "Your account has been deactivated." };
   }
 
-  const accessToken = await signAccessToken({
-    sub: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-  });
-  const refreshToken = await signRefreshToken(user.id);
-  const tokenHash = await bcrypt.hash(refreshToken, 10);
-  const expiresAt = new Date(Date.now() + REFRESH_TTL * 1000).toISOString();
-  await dbStoreRefreshToken(user.id, tokenHash, expiresAt);
-
-  setCookie("lm_access", accessToken, { ...cookieBase, maxAge: ACCESS_TTL });
-  setCookie("lm_refresh", refreshToken, { ...cookieBase, maxAge: REFRESH_TTL });
+  const { startSession } = await import("@/lib/session.server");
+  await startSession("admin", user);
 
   await writeAuditLog({
     userId: user.id,
@@ -244,19 +237,10 @@ export async function adminLoginImpl(data: {
 // ─── adminLogoutImpl ──────────────────────────────────────────────────────────
 
 export async function adminLogoutImpl(): Promise<{ success: true }> {
-  const token = getCookie("lm_access");
-  if (token) {
-    const payload = await verifyAccessToken(token);
-    if (payload) {
-      await writeAuditLog({
-        userId: payload.sub,
-        action: "logout",
-        resource: "auth",
-        resourceId: payload.sub,
-      });
-    }
+  const { endSession } = await import("@/lib/session.server");
+  const userId = await endSession("admin");
+  if (userId) {
+    await writeAuditLog({ userId, action: "logout", resource: "auth", resourceId: userId });
   }
-  deleteCookie("lm_access", cookieBase);
-  deleteCookie("lm_refresh", cookieBase);
   return { success: true };
 }

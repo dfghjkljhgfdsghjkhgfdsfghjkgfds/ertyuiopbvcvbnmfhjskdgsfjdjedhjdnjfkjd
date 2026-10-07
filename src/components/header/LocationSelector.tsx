@@ -1,211 +1,140 @@
 import * as React from "react";
 import { MapPin, Loader2, Navigation, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  locationLabel,
+  onOpenLocationPicker,
+  saveDeliveryLocation,
+  useDeliveryLocation,
+} from "@/lib/delivery-location";
+import {
+  EMPTY_LOCATION,
+  LocationFields,
+  describeLocation,
+  useLocationTree,
+  type LocationValue,
+} from "@/components/location/LocationFields";
 
 /**
- * LOCATION SELECTOR — LightMart
+ * LOCATION SELECTOR — LightMart header
  * ─────────────────────────────────────────────────────────────────────────────
- * Location/Pincode selector with:
- * - Auto-detect location using browser geolocation
- * - Manual pincode/location entry
- * - Shows "Deliver to [Location]"
- * - Dropdown with location options
+ * "Deliver to …" picker. The shopper chooses Province → District (→ area);
+ * delivery estimates and charges across the site are quoted for this choice.
+ * "Use my current location" matches the browser's position to a district.
  */
 
-type LocationSelectorProps = {
-  className?: string;
-};
-
-type LocationData = {
-  pincode: string;
-  city: string;
-  state: string;
-};
-
-export function LocationSelector({ className }: LocationSelectorProps) {
+export function LocationSelector({ className }: { className?: string }) {
   const [open, setOpen] = React.useState(false);
-  const [location, setLocation] = React.useState<LocationData | null>(null);
+  const location = useDeliveryLocation();
+  const { data: tree } = useLocationTree();
+  const [draft, setDraft] = React.useState<LocationValue>(EMPTY_LOCATION);
   const [isDetecting, setIsDetecting] = React.useState(false);
-  const [manualInput, setManualInput] = React.useState("");
   const [error, setError] = React.useState("");
   const menuRef = React.useRef<HTMLDivElement>(null);
-  const [isClient, setIsClient] = React.useState(false);
 
-  // Load from localStorage only on client side (SSR-safe)
-  React.useEffect(() => {
-    setIsClient(true);
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("userLocation");
-      if (saved) {
-        try {
-          setLocation(JSON.parse(saved));
-        } catch (e) {
-          console.error("Failed to parse saved location:", e);
-        }
-      }
-    }
-  }, []);
+  // Other components (e.g. product page "Select delivery location") can open the picker.
+  React.useEffect(() => onOpenLocationPicker(() => setOpen(true)), []);
 
-  // Close on outside click
+  // Start the form from the saved location each time it opens.
   React.useEffect(() => {
     if (!open) return;
-    function onOutside(e: MouseEvent) {
-      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
-  }, [open]);
-
-  // Close on Escape
-  React.useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  // Auto-detect location using browser geolocation
-  async function detectLocation() {
-    setIsDetecting(true);
     setError("");
-
-    if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser");
-      setIsDetecting(false);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          const { latitude, longitude } = position.coords;
-
-          // Use reverse geocoding API (OpenStreetMap Nominatim - free)
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
-          );
-
-          if (!response.ok) throw new Error("Failed to get location details");
-
-          const data = await response.json();
-          const address = data.address;
-
-          const locationData: LocationData = {
-            pincode: address.postcode || "N/A",
-            city: address.city || address.town || address.village || "Unknown",
-            state: address.state || "Unknown",
-          };
-
-          setLocation(locationData);
-          if (typeof window !== "undefined") {
-            localStorage.setItem("userLocation", JSON.stringify(locationData));
+    setDraft(
+      location
+        ? {
+            provinceId: location.provinceId,
+            districtId: location.districtId,
+            areaId: location.areaId,
+            areaName: location.areaId ? "" : (location.area ?? ""),
           }
-          setIsDetecting(false);
-          setOpen(false);
-        } catch (err) {
-          setError("Failed to get location details. Please try manual entry.");
-          setIsDetecting(false);
-        }
-      },
-      (error) => {
-        let message = "Unable to retrieve your location";
-        if (error.code === error.PERMISSION_DENIED) {
-          message = "Location permission denied. Please enable it in your browser settings.";
-        } else if (error.code === error.POSITION_UNAVAILABLE) {
-          message = "Location information is unavailable.";
-        } else if (error.code === error.TIMEOUT) {
-          message = "Location request timed out.";
-        }
-        setError(message);
-        setIsDetecting(false);
-      },
+        : EMPTY_LOCATION,
     );
-  }
+  }, [open, location]);
 
-  // Validate and set manual pincode
-  async function handleManualSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  React.useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-    const input = manualInput.trim();
-    if (!input) {
-      setError("Please enter a pincode or city name");
+  function apply(v: LocationValue) {
+    if (!v.provinceId || !v.districtId) {
+      setError("Please choose your province and district.");
       return;
     }
-
-    setIsDetecting(true);
-    setError("");
-
-    try {
-      // Check if input is a pincode (6 digits)
-      const isPincode = /^\d{6}$/.test(input);
-
-      if (isPincode) {
-        // For Indian pincodes, you can use India Post API or other services
-        // For demo, we'll use a simple approach
-        const locationData: LocationData = {
-          pincode: input,
-          city: "City", // In production, fetch from API
-          state: "State", // In production, fetch from API
-        };
-
-        setLocation(locationData);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("userLocation", JSON.stringify(locationData));
-        }
-        setManualInput("");
-        setOpen(false);
-      } else {
-        // Search by city name using Nominatim
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)},India&limit=1`,
-        );
-
-        if (!response.ok) throw new Error("Failed to search location");
-
-        const data = await response.json();
-
-        if (data.length === 0) {
-          setError("Location not found. Please try a different search.");
-          setIsDetecting(false);
-          return;
-        }
-
-        const result = data[0];
-        const locationData: LocationData = {
-          pincode: "N/A",
-          city: result.display_name.split(",")[0],
-          state: "India",
-        };
-
-        setLocation(locationData);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("userLocation", JSON.stringify(locationData));
-        }
-        setManualInput("");
-        setOpen(false);
-      }
-      setIsDetecting(false);
-    } catch (err) {
-      setError("Failed to find location. Please try again.");
-      setIsDetecting(false);
-    }
+    const names = describeLocation(tree, v);
+    saveDeliveryLocation({
+      provinceId: v.provinceId,
+      province: names.province,
+      districtId: v.districtId,
+      district: names.district,
+      areaId: v.areaId,
+      area: names.area,
+    });
+    setOpen(false);
   }
 
-  // Clear location
-  function clearLocation() {
-    setLocation(null);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("userLocation");
-    }
-    setManualInput("");
+  function detectLocation() {
     setError("");
+    if (!navigator.geolocation || !tree) {
+      setError("Location detection isn't available in this browser.");
+      return;
+    }
+    setIsDetecting(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}`,
+          );
+          if (!res.ok) throw new Error("lookup failed");
+          const addr = ((await res.json()) as { address?: Record<string, string> }).address ?? {};
+          const text = Object.values(addr).join(" | ").toLowerCase();
+          // Match the longest district name present in the reverse-geocoded address.
+          const district = [...tree.districts]
+            .sort((a, b) => b.name.length - a.name.length)
+            .find((d) => text.includes(d.name.split(" (")[0]!.toLowerCase()));
+          if (!district) {
+            setError("Couldn't match your position to a district. Please choose it below.");
+            return;
+          }
+          const area = tree.areas
+            .filter((a) => a.districtId === district.id)
+            .find((a) => text.includes(a.name.split(" ")[0]!.toLowerCase()));
+          setDraft({
+            provinceId: district.provinceId,
+            districtId: district.id,
+            areaId: area?.id ?? null,
+            areaName: "",
+          });
+        } catch {
+          setError("Failed to detect your location. Please choose it below.");
+        } finally {
+          setIsDetecting(false);
+        }
+      },
+      (err) => {
+        setIsDetecting(false);
+        setError(
+          err.code === err.PERMISSION_DENIED
+            ? "Location permission denied. Please choose your location below."
+            : "Unable to retrieve your location.",
+        );
+      },
+      { timeout: 10_000 },
+    );
   }
 
   return (
     <div ref={menuRef} className={cn("relative", className)}>
-      {/* Trigger Button */}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -221,121 +150,91 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         <MapPin className="size-4 shrink-0" />
         <div className="hidden md:flex flex-col items-start leading-tight">
           <span className="text-[10px] font-normal text-muted-foreground">Deliver to</span>
-          <span className="text-xs font-semibold text-foreground truncate max-w-[100px]">
-            {location ? (location.pincode !== "N/A" ? location.pincode : location.city) : "Select"}
+          <span className="max-w-[110px] truncate text-xs font-semibold text-foreground">
+            {location ? (location.area ?? location.district) : "Select"}
           </span>
         </div>
       </button>
 
-      {/* Dropdown */}
       {open && (
         <div
           className={cn(
-            "absolute left-0 md:left-auto md:right-0 top-full z-50 mt-2",
-            "w-[calc(100vw-2rem)] md:w-80 rounded-xl border border-border bg-card",
-            "shadow-[var(--shadow-lg)] overflow-hidden",
-            "animate-in fade-in-0 zoom-in-95 duration-150",
+            "absolute left-0 top-full z-50 mt-2",
+            "w-[calc(100vw-2rem)] md:w-96 rounded-xl border border-border bg-card",
+            "shadow-[var(--shadow-lg)] overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150",
           )}
         >
-          {/* Header */}
-          <div className="border-b border-border px-4 py-3">
-            <h3 className="text-sm font-bold text-foreground">Choose your location</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Select a delivery location to see product availability
-            </p>
+          <div className="flex items-start justify-between border-b border-border px-4 py-3">
+            <div>
+              <h3 className="text-sm font-bold text-foreground">Choose your delivery location</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Delivery time and charges depend on where you are.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setOpen(false)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
           </div>
 
-          {/* Content */}
-          <div className="p-4 space-y-3">
-            {/* Current Location */}
+          <div className="space-y-3 p-4">
             {location && (
-              <div className="rounded-lg bg-accent/50 p-3 flex items-start justify-between">
-                <div className="flex items-start gap-2">
-                  <MapPin className="size-4 shrink-0 mt-0.5 text-primary" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{location.city}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {location.pincode !== "N/A" ? `Pincode: ${location.pincode}` : location.state}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={clearLocation}
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+              <p className="rounded-lg bg-accent/50 px-3 py-2 text-xs text-muted-foreground">
+                Current:{" "}
+                <span className="font-semibold text-foreground">{locationLabel(location)}</span>,{" "}
+                {location.province}
+              </p>
             )}
-
-            {/* Auto-detect Button */}
             <button
               type="button"
               onClick={detectLocation}
-              disabled={isDetecting}
-              className={cn(
-                "flex w-full items-center justify-center gap-2 rounded-lg",
-                "bg-primary text-primary-foreground py-2.5 text-sm font-semibold",
-                "hover:bg-primary-hover active:opacity-90 transition-all",
-                "disabled:opacity-60 disabled:pointer-events-none",
-              )}
+              disabled={isDetecting || !tree}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary py-2 text-sm font-semibold text-primary hover:bg-primary/5 disabled:opacity-60"
             >
               {isDetecting ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Detecting...
-                </>
+                <Loader2 className="size-4 animate-spin" />
               ) : (
-                <>
-                  <Navigation className="size-4" />
-                  Use my current location
-                </>
+                <Navigation className="size-4" />
               )}
+              {isDetecting ? "Detecting…" : "Use my current location"}
             </button>
 
-            {/* Divider */}
-            <div className="flex items-center gap-2">
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground">OR</span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
+            <LocationFields
+              value={draft}
+              onChange={setDraft}
+              areaOptional
+              className="sm:grid-cols-2"
+            />
 
-            {/* Manual Entry Form */}
-            <form onSubmit={handleManualSubmit} className="space-y-2">
-              <div>
-                <input
-                  type="text"
-                  value={manualInput}
-                  onChange={(e) => setManualInput(e.target.value)}
-                  placeholder="Enter pincode or city name"
-                  className={cn(
-                    "w-full rounded-lg border border-border bg-background px-3 py-2",
-                    "text-sm text-foreground placeholder:text-muted-foreground",
-                    "focus:outline-none focus:ring-2 focus:ring-ring",
-                  )}
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isDetecting || !manualInput.trim()}
-                className={cn(
-                  "w-full rounded-lg border border-primary py-2",
-                  "text-sm font-semibold text-primary",
-                  "hover:bg-primary/5 active:bg-primary/10 transition-colors",
-                  "disabled:opacity-50 disabled:pointer-events-none",
-                )}
-              >
-                Apply
-              </button>
-            </form>
-
-            {/* Error Message */}
             {error && (
-              <div className="rounded-lg bg-destructive/10 p-3">
-                <p className="text-xs text-destructive">{error}</p>
-              </div>
+              <p className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">{error}</p>
             )}
+
+            <div className="flex gap-2">
+              {location && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveDeliveryLocation(null);
+                    setOpen(false);
+                  }}
+                  className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => apply(draft)}
+                className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+              >
+                Save location
+              </button>
+            </div>
           </div>
         </div>
       )}

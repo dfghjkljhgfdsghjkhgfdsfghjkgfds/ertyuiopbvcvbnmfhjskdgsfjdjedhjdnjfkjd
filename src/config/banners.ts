@@ -175,7 +175,7 @@ export const promoBanners: PromoBanner[] = [
   {
     id: "promo-returns",
     label: "Easy Returns",
-    description: "Hassle-free return policy",
+    description: "Clear return terms on every product",
     icon: "refresh",
   },
   {
@@ -187,7 +187,7 @@ export const promoBanners: PromoBanner[] = [
   {
     id: "promo-warranty",
     label: "Warranty Covered",
-    description: "Manufacturer warranty included",
+    description: "Warranty terms shown on every product",
     icon: "zap",
   },
 ];

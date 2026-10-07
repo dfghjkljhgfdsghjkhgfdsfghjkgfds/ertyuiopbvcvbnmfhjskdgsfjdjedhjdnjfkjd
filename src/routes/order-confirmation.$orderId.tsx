@@ -10,9 +10,35 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getOrder } from "@/lib/orders";
+import { createServerFn } from "@tanstack/react-start";
+import type { Order } from "@/lib/orders";
+
 import { getPaymentMethod } from "@/lib/payments";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import { storeConfig, formatPrice } from "@/config/store";
+
+/**
+ * Loads the order on the server (the loader also runs in the browser after
+ * client-side navigation from checkout). Only the customer who placed the
+ * order can see it.
+ */
+const getConfirmationOrder = createServerFn({ method: "GET" })
+  .validator((orderId: string) => orderId)
+  .handler(async ({ data: orderId }): Promise<Order | null> => {
+    const { getOrder } = await import("@/lib/orders");
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    const order = await getOrder(orderId);
+    if (!order) return null;
+    const { dbGetOrder } = await import("@/lib/db/repositories/orders.repo");
+    const owner = (await dbGetOrder(orderId))?.userId ?? null;
+    if (owner) {
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload?.sub !== owner) return null;
+    }
+    return order;
+  });
 
 /**
  * ORDER CONFIRMATION PAGE — LightMart (/order-confirmation/:orderId)
@@ -32,7 +58,7 @@ import { storeConfig, formatPrice } from "@/config/store";
 
 export const Route = createFileRoute("/order-confirmation/$orderId")({
   loader: async ({ params }) => {
-    const order = await getOrder(params.orderId);
+    const order = await getConfirmationOrder({ data: params.orderId });
     if (!order) throw notFound();
     return { order };
   },
@@ -50,7 +76,8 @@ export const Route = createFileRoute("/order-confirmation/$orderId")({
 
 function OrderConfirmationPage() {
   const { order } = Route.useLoaderData();
-  const paymentMethod = getPaymentMethod(order.paymentMethodId);
+  const config = useStoreConfig();
+  const paymentMethod = getPaymentMethod(order.paymentMethodId, config);
 
   const isCOD = order.paymentMethodId === "cash_on_delivery";
   const isConfirmed = order.status === "confirmed";
@@ -127,6 +154,13 @@ function OrderConfirmationPage() {
             <>
               <NextStep num={1} text="Your order is placed and awaiting payment confirmation." />
               <NextStep num={2} text="Complete payment using your selected method." />
+              {order.paymentMethodId === "bank_transfer" &&
+                config.payments.bankTransfer.instructions.trim() && (
+                  <li className="whitespace-pre-line rounded-lg bg-muted/60 p-3 text-xs text-foreground">
+                    {config.payments.bankTransfer.instructions}
+                    {"\n"}Use your order ID <strong>{order.id}</strong> as the payment reference.
+                  </li>
+                )}
               <NextStep
                 num={3}
                 text="Once payment is confirmed, we'll begin processing your order."
@@ -153,6 +187,17 @@ function OrderConfirmationPage() {
                 </p>
                 {item.variantLabel && (
                   <p className="mt-0.5 text-xs text-muted-foreground">{item.variantLabel}</p>
+                )}
+                {item.policies && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {[
+                      item.policies.returns.returnable ? item.policies.returns.short : "No returns",
+                      item.policies.warranty.label,
+                      item.policies.guarantee.label,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
                 )}
                 {item.sku && (
                   <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
@@ -186,13 +231,24 @@ function OrderConfirmationPage() {
         <Section title="Delivery Address" icon={<MapPin className="size-4 text-primary" />}>
           <address className="not-italic text-sm text-foreground leading-relaxed">
             <p className="font-semibold">{order.shippingAddress.fullName}</p>
-            <p>{order.shippingAddress.address}</p>
-            {order.shippingAddress.apartment && <p>{order.shippingAddress.apartment}</p>}
             <p>
-              {order.shippingAddress.city}, {order.shippingAddress.state}{" "}
-              {order.shippingAddress.postalCode}
+              {order.shippingAddress.address}
+              {order.shippingAddress.ward && `, Ward ${order.shippingAddress.ward}`}
+            </p>
+            {order.shippingAddress.landmark && <p>Near {order.shippingAddress.landmark}</p>}
+            <p>
+              {[
+                order.shippingAddress.city,
+                order.shippingAddress.district,
+                order.shippingAddress.state,
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </p>
             <p>{order.shippingAddress.country}</p>
+            {order.delivery.label && (
+              <p className="mt-2 font-semibold text-success">{order.delivery.label}</p>
+            )}
             <p className="mt-2 text-muted-foreground">{order.shippingAddress.phone}</p>
             <p className="text-muted-foreground">{order.shippingAddress.email}</p>
           </address>

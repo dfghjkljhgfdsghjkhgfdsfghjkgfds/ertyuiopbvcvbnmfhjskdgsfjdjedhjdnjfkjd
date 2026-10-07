@@ -32,6 +32,13 @@ import { MediaPicker } from "@/components/admin/media/MediaPicker";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
+import { getFulfilmentOptions } from "@/lib/admin/shipping-fn";
+import {
+  CATEGORY_ICONS,
+  CategoryIcon,
+  resolveCategoryIcon,
+  type CategoryIconKey,
+} from "@/components/category/CategoryIcon";
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -58,6 +65,7 @@ const catSchema = z.object({
   description: z.string().max(500).nullable().optional(),
   seoTitle: z.string().max(80).nullable().optional(),
   seoDescription: z.string().max(200).nullable().optional(),
+  returnPolicyId: z.string().nullable().optional(),
 });
 type CatValues = z.infer<typeof catSchema>;
 
@@ -82,6 +90,7 @@ export const saveCategory = createServerFn({ method: "POST" })
         description: data.description ?? null,
         seoTitle: data.seoTitle ?? null,
         seoDescription: data.seoDescription ?? null,
+        returnPolicyId: data.returnPolicyId || null,
       });
       await writeAuditLog({
         userId: admin.id,
@@ -103,6 +112,7 @@ export const saveCategory = createServerFn({ method: "POST" })
       description: data.description ?? null,
       seoTitle: data.seoTitle ?? null,
       seoDescription: data.seoDescription ?? null,
+      returnPolicyId: data.returnPolicyId || null,
     });
     await writeAuditLog({
       userId: admin.id,
@@ -269,7 +279,13 @@ function CategoriesPage() {
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs text-muted-foreground font-mono">{cat.icon}</span>
+                    <span className="flex items-center" title={cat.icon}>
+                      {cat.icon === "image" && cat.imageUrl ? (
+                        <img src={cat.imageUrl} alt="" className="size-7 object-contain" />
+                      ) : (
+                        <CategoryIcon icon={resolveCategoryIcon(cat)} className="size-7" />
+                      )}
+                    </span>
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {cat.navOrder}
                     </span>
@@ -379,12 +395,18 @@ function CategorySheet({
   const isNew = cat === "new";
   const existing = cat !== "new" ? cat : null;
 
+  const { data: policyOpts } = useQuery({
+    queryKey: ["admin", "fulfilment-options"],
+    queryFn: () => getFulfilmentOptions(),
+    staleTime: 60_000,
+  });
+
   const form = useForm<CatValues>({
     resolver: zodResolver(catSchema),
     defaultValues: {
       slug: existing?.slug ?? "",
       label: existing?.label ?? "",
-      icon: existing?.icon ?? "lightbulb",
+      icon: existing?.icon ?? "auto",
       imageUrl: existing?.imageUrl ?? null,
       highlight: existing?.highlight ?? false,
       navOrder: existing?.navOrder ?? 50,
@@ -392,6 +414,7 @@ function CategorySheet({
       description: existing?.description ?? null,
       seoTitle: existing?.seoTitle ?? null,
       seoDescription: existing?.seoDescription ?? null,
+      returnPolicyId: existing?.returnPolicyId ?? null,
     },
   });
 
@@ -402,7 +425,7 @@ function CategorySheet({
           ? {
               slug: "",
               label: "",
-              icon: "lightbulb",
+              icon: "auto", // picks an icon from the category name until one is chosen
               imageUrl: null,
               highlight: false,
               navOrder: 50,
@@ -419,6 +442,7 @@ function CategorySheet({
               description: cat.description ?? null,
               seoTitle: cat.seoTitle ?? null,
               seoDescription: cat.seoDescription ?? null,
+              returnPolicyId: cat.returnPolicyId ?? null,
             },
       );
   }, [cat]);
@@ -458,11 +482,15 @@ function CategorySheet({
               readOnly={!isNew}
             />
           </Field>
-          <Field label="Icon key *" error={form.formState.errors.icon?.message}>
-            <input
-              {...form.register("icon")}
-              placeholder="lightbulb"
-              className={inputCls(!!form.formState.errors.icon)}
+          <Field label="Menu icon *" error={form.formState.errors.icon?.message}>
+            <IconPicker
+              value={form.watch("icon")}
+              slug={form.watch("slug")}
+              label={form.watch("label")}
+              hasImage={!!imageUrl}
+              onChange={(v) =>
+                form.setValue("icon", v, { shouldDirty: true, shouldValidate: true })
+              }
             />
           </Field>
 
@@ -497,6 +525,17 @@ function CategorySheet({
               placeholder="Optional description for this category"
               className={inputCls(false) + " resize-none"}
             />
+          </Field>
+
+          <Field label="Return policy for products in this category">
+            <select {...form.register("returnPolicyId")} className={inputCls(false)}>
+              <option value="">Store default policy</option>
+              {(policyOpts?.policies ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           </Field>
 
           {/* SEO */}
@@ -564,5 +603,64 @@ function inputCls(hasError: boolean) {
     "w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors",
     "focus:ring-2 focus:ring-ring focus:border-ring placeholder:text-muted-foreground",
     hasError ? "border-destructive" : "border-border",
+  );
+}
+
+// ─── Icon picker ──────────────────────────────────────────────────────────────
+
+function IconPicker({
+  value,
+  slug,
+  label,
+  hasImage,
+  onChange,
+}: {
+  value: string;
+  slug: string;
+  label: string;
+  hasImage: boolean;
+  onChange: (v: string) => void;
+}) {
+  const current = value === "image" ? null : resolveCategoryIcon({ icon: value, slug, label });
+  const options = (Object.keys(CATEGORY_ICONS) as CategoryIconKey[]).filter((k) => k !== "for-you");
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7">
+        {options.map((key) => (
+          <button
+            key={key}
+            type="button"
+            title={CATEGORY_ICONS[key].label}
+            onClick={() => onChange(key)}
+            className={cn(
+              "flex flex-col items-center gap-0.5 rounded-lg border p-1.5 transition-colors",
+              current === key && value !== "image"
+                ? "border-primary bg-primary/5"
+                : "border-border hover:bg-accent",
+            )}
+          >
+            <CategoryIcon icon={key} className="size-8" />
+            <span className="w-full truncate text-center text-[9px] text-muted-foreground">
+              {CATEGORY_ICONS[key].label}
+            </span>
+          </button>
+        ))}
+      </div>
+      <label
+        className={cn(
+          "flex items-center gap-2 text-xs",
+          hasImage ? "cursor-pointer" : "cursor-not-allowed opacity-50",
+        )}
+      >
+        <input
+          type="checkbox"
+          disabled={!hasImage}
+          checked={value === "image"}
+          onChange={(e) => onChange(e.target.checked ? "image" : (current ?? "box"))}
+          className="accent-primary"
+        />
+        Use the uploaded category image instead of an icon
+      </label>
+    </div>
   );
 }

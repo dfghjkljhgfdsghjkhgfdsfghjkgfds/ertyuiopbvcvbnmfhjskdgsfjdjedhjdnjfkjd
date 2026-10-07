@@ -54,14 +54,14 @@ export const listProducts = createServerFn({ method: "GET" })
     await requirePermission(admin, "products.view");
     const { db } = await import("@/lib/db/client");
     const { products, categories, brands } = await import("@/lib/db/schema/catalog");
-    const { eq, isNull, and, or, like, desc, sql } = await import("drizzle-orm");
+    const { eq, isNull, and, or, ilike, desc, sql } = await import("drizzle-orm");
 
     const conditions = [isNull(products.deletedAt)];
     if (data.search) {
       conditions.push(
         or(
-          like(products.name, `%${data.search}%`),
-          like(products.sku ?? products.id, `%${data.search}%`),
+          ilike(products.name, `%${data.search}%`),
+          ilike(products.sku ?? products.id, `%${data.search}%`),
         )!,
       );
     }
@@ -100,10 +100,10 @@ export const listProducts = createServerFn({ method: "GET" })
         .limit(data.limit)
         .offset(offset),
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(products)
         .where(where)
-        .get(),
+        .then(rows => rows[0]),
     ]);
 
     return { rows, total: countRow?.count ?? 0, page: data.page, limit: data.limit };
@@ -128,6 +128,30 @@ export const bulkProductAction = createServerFn({ method: "POST" })
     else if (action === "unfeature") await dbBulkFeatureProducts(ids, false);
     else if (action === "archive") await dbBulkArchiveProducts(ids);
     return { success: true, count: ids.length };
+  });
+
+export const getSectionOptions = createServerFn({ method: "GET" }).handler(async () => {
+  const { requireAdmin } = await import("@/lib/admin/auth.server");
+  await requireAdmin();
+  const { db } = await import("@/lib/db/client");
+  const { featuredSections } = await import("@/lib/db/schema/homepage");
+  const { isNull, asc } = await import("drizzle-orm");
+  return db
+    .select({ id: featuredSections.id, heading: featuredSections.heading })
+    .from(featuredSections)
+    .where(isNull(featuredSections.deletedAt))
+    .orderBy(asc(featuredSections.sortOrder));
+});
+
+export const addProductsToSection = createServerFn({ method: "POST" })
+  .validator(z.object({ sectionId: z.string(), ids: z.array(z.string()).min(1).max(200) }))
+  .handler(async ({ data }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "products.update");
+    const { dbAddProductsToSection } = await import("@/lib/db/repositories/catalog-write.repo");
+    await dbAddProductsToSection(data.sectionId, data.ids);
+    return { success: true };
   });
 
 // ─── Route ────────────────────────────────────────────────────────────────────
@@ -174,6 +198,21 @@ function ProductsPage() {
         },
       }),
     staleTime: 30_000,
+  });
+
+  const { data: sectionOptions } = useQuery({
+    queryKey: ["admin", "section-options"],
+    queryFn: () => getSectionOptions(),
+    staleTime: 60_000,
+  });
+  const sectionMutation = useMutation({
+    mutationFn: (v: { sectionId: string; ids: string[] }) => addProductsToSection({ data: v }),
+    onSuccess: (_, v) => {
+      const name = sectionOptions?.find((x) => x.id === v.sectionId)?.heading ?? "section";
+      toast.success(`${v.ids.length} product(s) pinned to “${name}”.`);
+      qc.invalidateQueries({ queryKey: ["admin", "homepage-sections"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Failed to update section."),
   });
 
   const bulkMutation = useMutation({
@@ -301,6 +340,24 @@ function ProductsPage() {
                 {label}
               </button>
             ))}
+            <select
+              value=""
+              disabled={sectionMutation.isPending}
+              onChange={(e) => {
+                if (e.target.value) {
+                  sectionMutation.mutate({ sectionId: e.target.value, ids: Array.from(selected) });
+                }
+              }}
+              className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs font-medium"
+              aria-label="Add selected products to a homepage section"
+            >
+              <option value="">+ Add to homepage section…</option>
+              {(sectionOptions ?? []).map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  {sec.heading}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       )}

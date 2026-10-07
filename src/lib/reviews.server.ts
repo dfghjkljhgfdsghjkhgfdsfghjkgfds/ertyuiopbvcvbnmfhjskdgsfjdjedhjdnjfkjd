@@ -1,8 +1,11 @@
 /**
  * REVIEWS SERVER FUNCTIONS — LightMart (Storefront)
  * ─────────────────────────────────────────────────────────────────────────────
- * Public-facing: fetch approved reviews & submit a new review.
- * No admin imports — admin moderation lives in src/routes/admin/reviews.tsx.
+ * Public-facing: fetch approved reviews & submit a new review (with photos).
+ * Review rules come from Settings → Reviews (sign-in required, verified buyers
+ * only, auto-approve, photos allowed / max photos).
+ * Reviews never collect an email address; the reviewer is identified by their
+ * account. Admin moderation lives in src/routes/admin/reviews.tsx.
  */
 
 import { createServerFn } from "@tanstack/react-start";
@@ -19,6 +22,7 @@ export type PublicReview = {
   isVerifiedPurchase: boolean;
   helpfulCount: number;
   createdAt: string;
+  photos: { id: string; url: string }[];
 };
 
 export type GetReviewsResult = {
@@ -40,15 +44,15 @@ export const getProductReviews = createServerFn({ method: "GET" })
   .validator(getReviewsSchema)
   .handler(async ({ data }): Promise<GetReviewsResult> => {
     const { db } = await import("@/lib/db/client");
-    const { reviews } = await import("@/lib/db/schema/reviews");
-    const { eq, and, isNull, desc, sql } = await import("drizzle-orm");
+    const { reviews, reviewImages } = await import("@/lib/db/schema/reviews");
+    const { eq, and, isNull, desc, sql, inArray, asc } = await import("drizzle-orm");
 
+    // Only moderated (approved) reviews are public.
     const where = and(
       eq(reviews.productId, data.productId),
       eq(reviews.status, "approved"),
       isNull(reviews.deletedAt),
     );
-
     const offset = (data.page - 1) * data.limit;
 
     const [rows, countResult, ratingResult] = await Promise.all([
@@ -68,54 +72,72 @@ export const getProductReviews = createServerFn({ method: "GET" })
         .orderBy(desc(reviews.createdAt))
         .limit(data.limit)
         .offset(offset),
-
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(reviews)
         .where(where),
-
       db
-        .select({
-          rating: reviews.rating,
-          count: sql<number>`count(*)`,
-        })
+        .select({ rating: reviews.rating, count: sql<number>`count(*)::int` })
         .from(reviews)
         .where(where)
         .groupBy(reviews.rating),
     ]);
 
-    const total = countResult[0]?.count ?? 0;
+    const photos =
+      rows.length > 0
+        ? await db
+            .select({ id: reviewImages.id, reviewId: reviewImages.reviewId, url: reviewImages.url })
+            .from(reviewImages)
+            .where(
+              inArray(
+                reviewImages.reviewId,
+                rows.map((r) => r.id),
+              ),
+            )
+            .orderBy(asc(reviewImages.sortOrder))
+        : [];
+    const byReview = new Map<string, { id: string; url: string }[]>();
+    for (const p of photos) {
+      const list = byReview.get(p.reviewId) ?? [];
+      list.push({ id: p.id, url: p.url });
+      byReview.set(p.reviewId, list);
+    }
 
-    // Build ratingCounts map
     const ratingCounts: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const r of ratingResult) {
       const star = r.rating as 1 | 2 | 3 | 4 | 5;
       if (star >= 1 && star <= 5) ratingCounts[star] = Number(r.count);
     }
-
-    // Weighted average
     const totalRatings = Object.values(ratingCounts).reduce((a, b) => a + b, 0);
     const weightedSum = (Object.entries(ratingCounts) as [string, number][]).reduce(
       (sum, [star, count]) => sum + Number(star) * count,
       0,
     );
-    const avgRating = totalRatings > 0 ? weightedSum / totalRatings : 0;
 
-    return { reviews: rows, total, avgRating, ratingCounts };
+    return {
+      reviews: rows.map((r) => ({ ...r, photos: byReview.get(r.id) ?? [] })),
+      total: countResult[0]?.count ?? 0,
+      avgRating: totalRatings > 0 ? weightedSum / totalRatings : 0,
+      ratingCounts,
+    };
   });
 
 // ─── submitReview ─────────────────────────────────────────────────────────────
 
 const submitReviewSchema = z.object({
-  productId: z.string().min(1),
-  reviewerName: z.string().min(2, "Name must be at least 2 characters").max(80),
-  reviewerEmail: z.string().email("Enter a valid email").max(120).optional().or(z.literal("")),
+  productId: z.string().min(1).max(160),
+  reviewerName: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
   rating: z.coerce.number().int().min(1, "Rating is required").max(5),
   title: z.string().max(120).optional().or(z.literal("")),
-  body: z.string().min(10, "Review must be at least 10 characters").max(2000),
+  body: z.string().trim().min(10, "Review must be at least 10 characters").max(2000),
+  /** Base64 image data (validated by content on the server) */
+  photos: z
+    .array(z.object({ base64: z.string().max(7_500_000, "Each photo must be under 5 MB") }))
+    .max(10)
+    .default([]),
 });
 
-export type SubmitReviewInput = z.infer<typeof submitReviewSchema>;
+export type SubmitReviewInput = z.input<typeof submitReviewSchema>;
 
 export const submitReview = createServerFn({ method: "POST" })
   .validator(submitReviewSchema)
@@ -125,82 +147,48 @@ export const submitReview = createServerFn({ method: "POST" })
     }): Promise<{ success: true; message: string } | { success: false; error: string }> => {
       try {
         const { db } = await import("@/lib/db/client");
-        const { reviews } = await import("@/lib/db/schema/reviews");
-        const { eq, and, isNull, gte } = await import("drizzle-orm");
-        const { verifyAccessToken } = await import("@/lib/auth");
-        const { getCookie } = await import("@tanstack/react-start/server");
-
-        // Verify product exists and is published
+        const { reviews, reviewImages } = await import("@/lib/db/schema/reviews");
         const { products } = await import("@/lib/db/schema/catalog");
+        const { orders, orderItems } = await import("@/lib/db/schema/commerce");
+        const { eq, and, isNull, notInArray } = await import("drizzle-orm");
+        const { getServerStoreConfig } = await import("@/lib/orders");
+        const photosLib = await import("@/lib/review-photos.server");
+
+        const config = await getServerStoreConfig();
+        const rules = config.reviews;
+
         const product = await db
           .select({ id: products.id })
           .from(products)
           .where(and(eq(products.id, data.productId), isNull(products.deletedAt)))
-          .get();
+          .then((rows) => rows[0]);
+        if (!product) return { success: false, error: "Product not found." };
 
-        if (!product) {
-          return { success: false, error: "Product not found." };
+        // Who is reviewing (identity comes from the session, never the form)
+        const { readSession } = await import("@/lib/session.server");
+        const session = await readSession("customer").catch(() => null);
+        const userId = session?.sub ?? null;
+        if (rules.requireLogin && !userId) {
+          return { success: false, error: "Please sign in to write a review." };
         }
 
-        // Detect logged-in user (optional — guests can also review)
-        let userId: string | null = null;
         let isVerifiedPurchase = false;
-
-        try {
-          const token = getCookie("lm_access");
-          if (token) {
-            const payload = await verifyAccessToken(token);
-            if (payload?.sub) {
-              userId = payload.sub;
-
-              // Check if the user has actually purchased this product
-              const { orders, orderItems } = await import("@/lib/db/schema/commerce");
-              const purchase = await db
-                .select({ id: orders.id })
-                .from(orders)
-                .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
-                .where(
-                  and(
-                    eq(orders.userId, userId),
-                    eq(orderItems.productId, data.productId),
-                  ),
-                )
-                .get();
-
-              isVerifiedPurchase = !!purchase;
-            }
-          }
-        } catch {
-          // Auth errors don't block review submission — just treat as guest
-        }
-
-        // Rate-limit: max 1 review per email per product (simple duplicate check)
-        if (data.reviewerEmail) {
-          const existing = await db
-            .select({ id: reviews.id })
-            .from(reviews)
+        if (userId) {
+          const purchase = await db
+            .select({ id: orders.id })
+            .from(orders)
+            .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
             .where(
               and(
-                eq(reviews.productId, data.productId),
-                eq(reviews.reviewerEmail, data.reviewerEmail),
-                isNull(reviews.deletedAt),
+                eq(orders.userId, userId),
+                eq(orderItems.productId, data.productId),
+                notInArray(orders.status, ["cancelled", "refunded"]),
               ),
             )
-            .get();
+            .then((rows) => rows[0]);
+          isVerifiedPurchase = !!purchase;
 
-          if (existing) {
-            return {
-              success: false,
-              error: "You have already submitted a review for this product.",
-            };
-          }
-        }
-
-        // Also block duplicate userId reviews
-        if (userId) {
-          // Only check reviews submitted in the last 30 days to allow re-review after deletion
-          const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-          const existingUser = await db
+          const existing = await db
             .select({ id: reviews.id })
             .from(reviews)
             .where(
@@ -208,42 +196,75 @@ export const submitReview = createServerFn({ method: "POST" })
                 eq(reviews.productId, data.productId),
                 eq(reviews.userId, userId),
                 isNull(reviews.deletedAt),
-                gte(reviews.createdAt, thirtyDaysAgo),
               ),
             )
-            .get();
-
-          if (existingUser) {
-            return {
-              success: false,
-              error: "You have already reviewed this product recently.",
-            };
+            .then((rows) => rows[0]);
+          if (existing) {
+            return { success: false, error: "You have already reviewed this product." };
           }
         }
+        if (rules.requirePurchase && !isVerifiedPurchase) {
+          return { success: false, error: "Only customers who bought this product can review it." };
+        }
 
-        // Generate ID
+        // Photos
+        if (data.photos.length > 0 && !rules.allowPhotos) {
+          return { success: false, error: "Photo uploads are not enabled for reviews." };
+        }
+        if (data.photos.length > rules.maxPhotos) {
+          return { success: false, error: `You can add up to ${rules.maxPhotos} photos.` };
+        }
+        const checked = photosLib.validatePhotos(data.photos);
+        if (!checked.ok) return { success: false, error: checked.error };
+
         const id = `rev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
         const now = new Date().toISOString();
+        const status = rules.autoApprove ? "approved" : "pending";
+        const stored = await photosLib.storePhotos(id, checked.photos);
 
-        await db.insert(reviews).values({
-          id,
-          productId: data.productId,
-          userId,
-          reviewerName: data.reviewerName.trim(),
-          reviewerEmail: data.reviewerEmail?.trim() || null,
-          rating: data.rating,
-          title: data.title?.trim() || null,
-          body: data.body.trim(),
-          status: "pending", // goes to admin moderation
-          isVerifiedPurchase,
-          createdAt: now,
-          updatedAt: now,
-        });
+        try {
+          await db.transaction(async (tx) => {
+            await tx.insert(reviews).values({
+              id,
+              productId: data.productId,
+              userId,
+              reviewerName: data.reviewerName,
+              rating: data.rating,
+              title: data.title?.trim() || null,
+              body: data.body,
+              status,
+              isVerifiedPurchase,
+              createdAt: now,
+              updatedAt: now,
+            });
+            if (stored.length > 0) {
+              await tx.insert(reviewImages).values(
+                stored.map((s, i) => ({
+                  id: `rimg_${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 6)}`,
+                  reviewId: id,
+                  url: s.url,
+                  storageKey: s.key,
+                  mimeType: s.mime,
+                  sizeBytes: s.size,
+                  sortOrder: i,
+                  createdAt: now,
+                })),
+              );
+            }
+          });
+        } catch (err) {
+          await photosLib.removeFiles(stored.map((s) => s.key));
+          throw err;
+        }
+
+        if (status === "approved") await photosLib.recomputeProductRating(data.productId);
 
         return {
           success: true,
           message:
-            "Thank you for your review! It will appear after moderation (usually within 24 hours).",
+            status === "approved"
+              ? "Thank you! Your review is now live."
+              : "Thank you for your review! It will appear after moderation.",
         };
       } catch (err) {
         console.error("[submitReview]", err);

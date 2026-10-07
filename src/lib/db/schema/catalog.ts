@@ -1,15 +1,25 @@
 /**
  * CATALOG SCHEMA — LightMart
  * Tables: categories, subcategories, brands, products, product_images,
- *         product_attributes, attribute_options, product_variants
+ *         product_attributes, attribute_options, product_variants,
+ *         product_specifications
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, real, index, uniqueIndex, sqliteTable } from "drizzle-orm/sqlite-core";
+import {
+  text,
+  boolean,
+  integer,
+  doublePrecision,
+  index,
+  uniqueIndex,
+  pgTable,
+} from "drizzle-orm/pg-core";
+import { returnPolicies } from "./policies";
 
 // ─── categories ───────────────────────────────────────────────────────────────
 
-export const categories = sqliteTable(
+export const categories = pgTable(
   "categories",
   {
     id: text("id").primaryKey(),
@@ -17,20 +27,24 @@ export const categories = sqliteTable(
     label: text("label").notNull(),
     icon: text("icon").notNull(), // CategoryIconKey
     imageUrl: text("image_url"),
-    highlight: integer("highlight", { mode: "boolean" }).notNull().default(false),
+    highlight: boolean("highlight").notNull().default(false),
     navOrder: integer("nav_order").notNull().default(50),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     // SEO & content fields
     description: text("description"),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
     seoKeywords: text("seo_keywords"),
+    /** Return policy for products in this category (null = store default) */
+    returnPolicyId: text("return_policy_id").references(() => returnPolicies.id, {
+      onDelete: "set null",
+    }),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -42,7 +56,7 @@ export const categories = sqliteTable(
 
 // ─── subcategories ────────────────────────────────────────────────────────────
 
-export const subcategories = sqliteTable(
+export const subcategories = pgTable(
   "subcategories",
   {
     id: text("id").primaryKey(),
@@ -53,13 +67,13 @@ export const subcategories = sqliteTable(
     label: text("label").notNull(),
     imageUrl: text("image_url"),
     navOrder: integer("nav_order").notNull().default(50),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -70,7 +84,7 @@ export const subcategories = sqliteTable(
 
 // ─── brands ───────────────────────────────────────────────────────────────────
 
-export const brands = sqliteTable(
+export const brands = pgTable(
   "brands",
   {
     id: text("id").primaryKey(), // URL-safe slug
@@ -81,19 +95,19 @@ export const brands = sqliteTable(
     description: text("description"),
     websiteUrl: text("website_url"),
     shopUrl: text("shop_url").notNull(),
-    featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+    featured: boolean("featured").notNull().default(false),
     productCount: integer("product_count"),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     // SEO fields
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -104,7 +118,7 @@ export const brands = sqliteTable(
 
 // ─── products ─────────────────────────────────────────────────────────────────
 
-export const products = sqliteTable(
+export const products = pgTable(
   "products",
   {
     id: text("id").primaryKey(), // URL-safe slug used in /product/:id
@@ -120,24 +134,70 @@ export const products = sqliteTable(
       onDelete: "set null",
     }),
     // Pricing
-    price: real("price").notNull(),
-    compareAtPrice: real("compare_at_price"),
-    discountPercent: real("discount_percent"),
+    price: doublePrecision("price").notNull(),
+    compareAtPrice: doublePrecision("compare_at_price"),
+    discountPercent: doublePrecision("discount_percent"),
     // Inventory
     stockQty: integer("stock_qty"),
-    trackInventory: integer("track_inventory", { mode: "boolean" }).notNull().default(true),
+    trackInventory: boolean("track_inventory").notNull().default(true),
+    /** Keep selling when stock reaches 0 (pre-order / back-order) */
+    allowBackorder: boolean("allow_backorder").notNull().default(false),
+    /** "Only N left" threshold for this product (null = store setting) */
+    lowStockThreshold: integer("low_stock_threshold"),
     // Social proof
-    rating: real("rating").notNull().default(0),
+    rating: doublePrecision("rating").notNull().default(0),
     ratingsCount: integer("ratings_count").notNull().default(0),
     soldCount: integer("sold_count").notNull().default(0),
     // Display
     badgeLabel: text("badge_label"),
     badgeTone: text("badge_tone", { enum: ["sale", "new", "off", "hot"] }),
-    isPublished: integer("is_published", { mode: "boolean" }).notNull().default(false),
-    isFeatured: integer("is_featured", { mode: "boolean" }).notNull().default(false),
+    isPublished: boolean("is_published").notNull().default(false),
+    isFeatured: boolean("is_featured").notNull().default(false),
     // Shipping
-    weightKg: real("weight_kg"),
-    freeShipping: integer("free_shipping", { mode: "boolean" }).notNull().default(false),
+    weightKg: doublePrecision("weight_kg"),
+    /** Mirrors shipping_charge_type = "free" (kept for older readers) */
+    freeShipping: boolean("free_shipping").notNull().default(false),
+    /** standard = zone's standard charge · custom = product_zone_rules.charge · free */
+    shippingChargeType: text("shipping_charge_type", { enum: ["standard", "custom", "free"] })
+      .notNull()
+      .default("standard"),
+    /** default = zone delivery times · custom = product_zone_rules min/max days */
+    deliveryMode: text("delivery_mode", { enum: ["default", "custom"] })
+      .notNull()
+      .default("default"),
+    /** Days to pack & dispatch (null = store setting) */
+    processingDays: integer("processing_days"),
+    // Returns: inherit (category → store default) · policy (return_policy_id) · custom
+    returnMode: text("return_mode", { enum: ["inherit", "policy", "custom"] })
+      .notNull()
+      .default("inherit"),
+    returnPolicyId: text("return_policy_id").references(() => returnPolicies.id, {
+      onDelete: "set null",
+    }),
+    returnCustomDays: integer("return_custom_days"),
+    returnCustomNote: text("return_custom_note"),
+    // Warranty (separate from returns)
+    warrantyType: text("warranty_type", { enum: ["none", "seller", "brand", "custom"] })
+      .notNull()
+      .default("none"),
+    warrantyDuration: integer("warranty_duration"),
+    warrantyUnit: text("warranty_unit", { enum: ["days", "months", "years"] }),
+    warrantyTerms: text("warranty_terms"),
+    // Guarantee
+    guaranteeType: text("guarantee_type", { enum: ["none", "available", "custom"] })
+      .notNull()
+      .default("none"),
+    guaranteeDuration: integer("guarantee_duration"),
+    guaranteeUnit: text("guarantee_unit", { enum: ["days", "months", "years"] }),
+    guaranteeTerms: text("guarantee_terms"),
+    // Expiry (consumables) — not the same as warranty
+    expiryMode: text("expiry_mode", { enum: ["none", "fixed", "shelf_life"] })
+      .notNull()
+      .default("none"),
+    expiryDate: text("expiry_date"),
+    shelfLifeValue: integer("shelf_life_value"),
+    shelfLifeUnit: text("shelf_life_unit", { enum: ["days", "months", "years"] }),
+    showExpiry: boolean("show_expiry").notNull().default(true),
     // Tags (JSON array of strings)
     tags: text("tags").notNull().default("[]"),
     // SEO
@@ -147,16 +207,14 @@ export const products = sqliteTable(
     // Timestamps
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
     uniqueIndex("idx_products_id").on(t.id),
-    // Note: SKU is NOT unique at DB level — multiple products can have null SKU.
-    // Uniqueness is enforced at application level when SKU is provided.
     index("idx_products_sku").on(t.sku),
     index("idx_products_category").on(t.categoryId),
     index("idx_products_brand").on(t.brandId),
@@ -166,12 +224,13 @@ export const products = sqliteTable(
     index("idx_products_price").on(t.price),
     index("idx_products_rating").on(t.rating),
     index("idx_products_created").on(t.createdAt),
+    index("idx_products_return_policy").on(t.returnPolicyId),
   ],
 );
 
 // ─── product_images ───────────────────────────────────────────────────────────
 
-export const productImages = sqliteTable(
+export const productImages = pgTable(
   "product_images",
   {
     id: text("id").primaryKey(),
@@ -180,11 +239,11 @@ export const productImages = sqliteTable(
       .references(() => products.id, { onDelete: "cascade" }),
     url: text("url").notNull(),
     alt: text("alt").notNull().default(""),
-    isPrimary: integer("is_primary", { mode: "boolean" }).notNull().default(false),
+    isPrimary: boolean("is_primary").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [
     index("idx_product_images_product").on(t.productId),
@@ -194,7 +253,7 @@ export const productImages = sqliteTable(
 
 // ─── product_attributes ───────────────────────────────────────────────────────
 
-export const productAttributes = sqliteTable(
+export const productAttributes = pgTable(
   "product_attributes",
   {
     id: text("id").primaryKey(),
@@ -206,10 +265,10 @@ export const productAttributes = sqliteTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [
     index("idx_attributes_product").on(t.productId),
@@ -219,7 +278,7 @@ export const productAttributes = sqliteTable(
 
 // ─── attribute_options ────────────────────────────────────────────────────────
 
-export const attributeOptions = sqliteTable(
+export const attributeOptions = pgTable(
   "attribute_options",
   {
     id: text("id").primaryKey(),
@@ -229,17 +288,19 @@ export const attributeOptions = sqliteTable(
     value: text("value").notNull(),
     label: text("label").notNull(),
     swatch: text("swatch"), // hex colour
+    /** JSON string[] — gallery shown when this value is selected (e.g. a colour) */
+    imageUrls: text("image_urls").notNull().default("[]"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [index("idx_attr_options_attribute").on(t.attributeId)],
 );
 
 // ─── product_variants ─────────────────────────────────────────────────────────
 
-export const productVariants = sqliteTable(
+export const productVariants = pgTable(
   "product_variants",
   {
     id: text("id").primaryKey(),
@@ -247,18 +308,25 @@ export const productVariants = sqliteTable(
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
     sku: text("sku"),
-    price: real("price").notNull(),
-    compareAtPrice: real("compare_at_price"),
+    price: doublePrecision("price").notNull(),
+    compareAtPrice: doublePrecision("compare_at_price"),
     stockQty: integer("stock_qty"),
+    lowStockThreshold: integer("low_stock_threshold"),
+    barcode: text("barcode"),
+    weightKg: doublePrecision("weight_kg"),
+    /** JSON string[] — images for this exact combination */
+    imageUrls: text("image_urls").notNull().default("[]"),
+    /** Disabled combinations stay on record but can't be bought */
+    isActive: boolean("is_active").notNull().default(true),
     // JSON: { [attributeSlug]: selectedValue }
     attributes: text("attributes").notNull().default("{}"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [index("idx_variants_product").on(t.productId), uniqueIndex("idx_variants_sku").on(t.sku)],
@@ -267,7 +335,7 @@ export const productVariants = sqliteTable(
 // ─── product_specifications ──────────────────────────────────────────────────
 // Key-value spec rows grouped by group_name (e.g. "Electrical", "Physical")
 
-export const productSpecifications = sqliteTable(
+export const productSpecifications = pgTable(
   "product_specifications",
   {
     id: text("id").primaryKey(),
@@ -280,10 +348,10 @@ export const productSpecifications = sqliteTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [index("idx_specs_product").on(t.productId)],
 );

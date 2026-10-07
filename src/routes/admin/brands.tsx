@@ -48,7 +48,8 @@ const brandSchema = z.object({
   tagline: z.string().max(120).nullable().optional(),
   description: z.string().max(1000).nullable().optional(),
   websiteUrl: z.string().url("Enter a valid URL").nullable().optional().or(z.literal("")),
-  shopUrl: z.string().min(1, "Shop URL required"),
+  // Blank (or the old broken "/shop?brand=") → derived from the slug on save.
+  shopUrl: z.string().max(300).optional(),
   featured: z.boolean().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.coerce.number().int().min(0).optional(),
@@ -63,6 +64,12 @@ export const saveBrand = createServerFn({ method: "POST" })
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
     await requirePermission(admin, isNew ? "brands.create" : "brands.update");
+    const shop = data.shopUrl?.trim();
+    data = {
+      ...data,
+      shopUrl: !shop || /[?&]brand=$/.test(shop) ? `/shop?brand=${data.id}` : shop,
+      websiteUrl: data.websiteUrl || null,
+    };
     const { dbCreateBrand, dbUpdateBrand } =
       await import("@/lib/db/repositories/catalog-write.repo");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
@@ -75,7 +82,7 @@ export const saveBrand = createServerFn({ method: "POST" })
         tagline: data.tagline ?? null,
         description: data.description ?? null,
         websiteUrl: data.websiteUrl ?? null,
-        shopUrl: data.shopUrl,
+        shopUrl: data.shopUrl!,
         featured: data.featured ?? false,
         isActive: data.isActive ?? true,
         sortOrder: data.sortOrder ?? 0,
@@ -97,7 +104,7 @@ export const saveBrand = createServerFn({ method: "POST" })
       tagline: data.tagline ?? null,
       description: data.description ?? null,
       websiteUrl: data.websiteUrl ?? null,
-      shopUrl: data.shopUrl,
+      shopUrl: data.shopUrl!,
       featured: data.featured ?? false,
       isActive: data.isActive ?? true,
       sortOrder: data.sortOrder ?? 0,
@@ -315,8 +322,8 @@ function BrandSheet({
       tagline: existing?.tagline ?? null,
       description: existing?.description ?? null,
       websiteUrl: existing?.websiteUrl ?? null,
-      shopUrl: existing?.shopUrl ?? "/shop?brand=",
-      featured: existing?.featured ?? false,
+      shopUrl: existing?.shopUrl ?? "",
+      featured: existing?.featured ?? true,
       isActive: existing?.isActive ?? true,
       sortOrder: existing?.sortOrder ?? 0,
     },
@@ -329,8 +336,8 @@ function BrandSheet({
         name: "",
         logoUrl: null,
         tagline: null,
-        shopUrl: "/shop?brand=",
-        featured: false,
+        shopUrl: "",
+        featured: true,
         isActive: true,
         sortOrder: 0,
       });
@@ -355,10 +362,22 @@ function BrandSheet({
       toast.success(isNew ? "Brand created." : "Brand updated.");
       onSaved();
     },
-    onError: () => toast.error("Failed to save brand."),
+    onError: (e: Error) => toast.error(e.message || "Failed to save brand."),
   });
 
   const logoUrl = form.watch("logoUrl");
+  const watchName = form.watch("name");
+  const watchId = form.watch("id");
+
+  // New brand: derive the slug from the name until the admin edits it.
+  React.useEffect(() => {
+    if (!isNew || form.formState.dirtyFields.id) return;
+    const slug = (watchName ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+    form.setValue("id", slug, { shouldValidate: !!slug });
+  }, [watchName, isNew]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Sheet open={brand !== null} onOpenChange={(v) => !v && onClose()}>
@@ -409,20 +428,34 @@ function BrandSheet({
               className={inputCls(!!form.formState.errors.websiteUrl)}
             />
           </Field>
-          <Field label="Shop URL *" error={form.formState.errors.shopUrl?.message}>
+          <Field label="Shop link" error={form.formState.errors.shopUrl?.message}>
             <input
               {...form.register("shopUrl")}
-              placeholder="/shop?brand=havells"
+              placeholder={`/shop?brand=${watchId || "brand-slug"}`}
               className={inputCls(!!form.formState.errors.shopUrl)}
             />
+            <p className="text-xs text-muted-foreground">
+              Leave blank to link to this brand's products automatically.
+            </p>
           </Field>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" {...form.register("featured")} className="rounded" /> Featured
-              on homepage
+          <div className="space-y-2 rounded-lg border border-border p-3">
+            <label className="flex items-start gap-2 text-sm cursor-pointer">
+              <input type="checkbox" {...form.register("isActive")} className="mt-0.5 size-4 accent-primary" />
+              <span>
+                <span className="font-medium">Active</span>
+                <span className="block text-xs text-muted-foreground">
+                  Shown in the shop's brand filter and on product pages.
+                </span>
+              </span>
             </label>
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" {...form.register("isActive")} className="rounded" /> Active
+            <label className="flex items-start gap-2 text-sm cursor-pointer">
+              <input type="checkbox" {...form.register("featured")} className="mt-0.5 size-4 accent-primary" />
+              <span>
+                <span className="font-medium">Show in “Popular Brands” on the homepage</span>
+                <span className="block text-xs text-muted-foreground">
+                  Only featured brands appear in the homepage brand strip.
+                </span>
+              </span>
             </label>
           </div>
 

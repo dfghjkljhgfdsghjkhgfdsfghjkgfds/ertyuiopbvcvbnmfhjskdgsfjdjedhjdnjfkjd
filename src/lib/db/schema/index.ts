@@ -12,3 +12,5 @@ export * from "./commerce";
 export * from "./promotions";
 export * from "./reviews";
 export * from "./store";
+export * from "./policies";
+export * from "./shipping";

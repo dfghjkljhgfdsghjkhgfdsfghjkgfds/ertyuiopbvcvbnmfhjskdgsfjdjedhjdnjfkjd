@@ -16,18 +16,30 @@
  *   The provider computes all order totals so components never duplicate logic:
  *     subtotal       — sum of line prices × qty (before any deductions)
  *     discountTotal  — total savings (compareAtPrice - price) across all lines
- *     shippingCost   — 0 if above freeShippingThreshold, else defaultShippingCost
  *     taxAmount      — tax on the subtotal (if pricesIncludeTax = false)
- *     orderTotal     — subtotal + shippingCost + taxAmount
+ *     orderTotal     — subtotal − discounts + taxAmount (delivery not included)
+ *
+ *   Delivery charges depend on the destination and on admin-configured zones,
+ *   so they are never computed here: components use useCartQuote()
+ *   (src/lib/use-cart-quote.ts), which asks the server.
  *
  * STOCK GUARD
  *   addItem enforces available stock — it will not add more units than
  *   the product/variant stockQty (when trackInventory is true).
  */
 
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import type { Product, ProductVariant } from "@/lib/products";
-import { storeConfig } from "@/config/store";
+import { storeConfig as defaultStoreConfig, type StoreConfig } from "@/config/store";
+import { getStorefrontProductsByIds } from "@/lib/storefront-data";
 import { getDiscountPercent } from "@/lib/products";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -43,11 +55,9 @@ export type CartTotals = {
   subtotal: number;
   /** Total savings from compare-at prices across all lines */
   discountTotal: number;
-  /** Shipping fee (0 when free shipping threshold is met or free shipping configured) */
-  shippingCost: number;
   /** Tax payable when pricesIncludeTax === false. 0 when taxes are included. */
   taxAmount: number;
-  /** Final amount payable: subtotal + shippingCost + taxAmount */
+  /** Goods total payable before delivery: subtotal − discounts + taxAmount */
   orderTotal: number;
 };
 
@@ -75,6 +85,9 @@ export type CartContext = CartTotals & {
   /** Empty the cart */
   clearCart: () => void;
 
+  /** false until the saved cart has been restored (don't show "empty" yet) */
+  hydrated: boolean;
+
   /** true when the cart drawer/sheet is visible */
   isOpen: boolean;
   openCart: () => void;
@@ -99,13 +112,16 @@ function linePrice(item: Omit<CartItem, "quantity">): number {
 
 /** Maximum addable qty for a product/variant (null = unlimited). */
 function maxStock(product: Product, variant: ProductVariant | null): number | null {
-  if (!product.trackInventory) return null;
-  const stock = variant?.stockQty ?? product.stockQty;
-  return stock;
+  if (variant && variant.isActive === false) return 0;
+  if (!product.trackInventory || product.fulfilment?.allowBackorder) return null;
+  return variant ? variant.stockQty : product.stockQty;
 }
 
 /** Compute all totals from the items array + store config. */
-function computeTotals(items: CartItem[]): CartTotals & { totalQty: number } {
+function computeTotals(
+  items: CartItem[],
+  storeConfig: Pick<StoreConfig, "tax">,
+): CartTotals & { totalQty: number } {
   let subtotal = 0; // original (pre-discount) price total
   let discountTotal = 0;
   let totalQty = 0;
@@ -136,29 +152,15 @@ function computeTotals(items: CartItem[]): CartTotals & { totalQty: number } {
   // Actual cost after discounts
   const discountedSubtotal = subtotal - discountTotal;
 
-  // Shipping (threshold check uses the discounted amount customers actually pay)
-  let shippingCost = 0;
-  const freeThreshold = storeConfig.shipping.freeShippingThreshold;
-  const defaultShip = storeConfig.shipping.defaultShippingCost;
-  if (items.length > 0) {
-    if (freeThreshold !== null && discountedSubtotal >= freeThreshold) {
-      shippingCost = 0;
-    } else if (defaultShip !== null) {
-      shippingCost = defaultShip;
-    }
-    // If both are null, shipping is shown as "TBD" — cost stays 0 for total calc
-  }
-
   // Tax (only added on top when prices do NOT include tax; applied on discounted amount)
   let taxAmount = 0;
   if (!storeConfig.tax.pricesIncludeTax && storeConfig.tax.defaultRate !== null) {
     taxAmount = Math.round(discountedSubtotal * storeConfig.tax.defaultRate);
   }
 
-  // Total = subtotal - discount + shipping + tax
-  const orderTotal = discountedSubtotal + shippingCost + taxAmount;
+  const orderTotal = discountedSubtotal + taxAmount;
 
-  return { subtotal, discountTotal, shippingCost, taxAmount, orderTotal, totalQty };
+  return { subtotal, discountTotal, taxAmount, orderTotal, totalQty };
 }
 
 // ─── Persistence helpers ──────────────────────────────────────────────────────
@@ -205,41 +207,61 @@ const CartCtx = createContext<CartContext | null>(null);
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({
+  children,
+  config = defaultStoreConfig,
+}: {
+  children: ReactNode;
+  config?: StoreConfig | undefined;
+}) {
   const [items, setItems] = useState<CartItem[]>([]);
+  // Latest items, so addItem can report its outcome synchronously.
+  const itemsRef = useRef<CartItem[]>([]);
+  itemsRef.current = items;
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   // ── Restore from localStorage on first mount ──────────────────────────────
+  // Products are re-fetched from the server so prices, stock and admin-created
+  // products are current (the static catalogue doesn't know about DB products).
   useEffect(() => {
-    // Lazy-import products to avoid circular dep at module level
-    import("@/lib/products").then(({ getProduct }) => {
-      const saved = loadCart();
-      if (saved.length === 0) {
-        setHydrated(true);
-        return;
-      }
-
-      const restored: CartItem[] = [];
-      for (const s of saved) {
-        const product = getProduct(s.productId);
-        if (!product || !product.isPublished) continue;
-
-        let variant: ProductVariant | null = null;
-        if (s.variantId) {
-          variant = product.variants.find((v) => v.id === s.variantId) ?? null;
-        }
-
-        // Re-validate stock
-        const stock = maxStock(product, variant);
-        const qty = stock !== null ? Math.min(s.quantity, stock) : s.quantity;
-        if (qty <= 0) continue;
-
-        restored.push({ product, variant, quantity: qty });
-      }
-      setItems(restored);
+    // The admin panel never shows the cart — don't fetch products for it there.
+    if (window.location.pathname.startsWith("/admin")) return;
+    const saved = loadCart();
+    if (saved.length === 0) {
       setHydrated(true);
-    });
+      return;
+    }
+
+    const ids = [...new Set(saved.map((s) => s.productId))];
+    getStorefrontProductsByIds({ data: ids })
+      .then((products) => {
+        const byId = new Map(products.map((p) => [p.id, p as Product]));
+        const restored: CartItem[] = [];
+        for (const s of saved) {
+          const product = byId.get(s.productId);
+          if (!product || !product.isPublished) continue;
+
+          let variant: ProductVariant | null = null;
+          if (s.variantId) {
+            variant = product.variants.find((v) => v.id === s.variantId) ?? null;
+            if (!variant || variant.isActive === false) continue;
+          }
+
+          // Re-validate stock
+          const stock = maxStock(product, variant);
+          const qty = stock !== null ? Math.min(s.quantity, stock) : s.quantity;
+          if (qty <= 0) continue;
+
+          restored.push({ product, variant, quantity: qty });
+        }
+        setItems(restored);
+        setHydrated(true);
+      })
+      .catch(() => {
+        // Server unreachable: leave `hydrated` false so the saved cart in
+        // localStorage isn't overwritten — it is restored on the next load.
+      });
   }, []);
 
   // ── Persist whenever items change (after hydration) ───────────────────────
@@ -261,34 +283,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       // Pre-flight: is anything available?
       if (stock !== null && stock <= 0) return "out_of_stock";
 
-      let result: "ok" | "out_of_stock" | "max_reached" = "ok";
+      const key = lineKey(product.id, variant?.id);
+      const prev = itemsRef.current;
+      const existing = prev.find((i) => lineKey(i.product.id, i.variant?.id) === key);
+      const currentQty = existing?.quantity ?? 0;
+      const clamped = stock !== null ? Math.min(currentQty + qty, stock) : currentQty + qty;
+      if (clamped <= currentQty) return "max_reached";
 
-      setItems((prev) => {
-        const key = lineKey(product.id, variant?.id);
-        const existing = prev.find((i) => lineKey(i.product.id, i.variant?.id) === key);
-        const currentQty = existing?.quantity ?? 0;
-        const desired = currentQty + qty;
-
-        if (stock !== null && currentQty >= stock) {
-          result = "max_reached";
-          return prev;
-        }
-
-        const clamped = stock !== null ? Math.min(desired, stock) : desired;
-        if (clamped <= currentQty) {
-          result = "max_reached";
-          return prev;
-        }
-
-        if (existing) {
-          return prev.map((i) =>
+      const next = existing
+        ? prev.map((i) =>
             lineKey(i.product.id, i.variant?.id) === key ? { ...i, quantity: clamped } : i,
-          );
-        }
-        return [...prev, { product, variant, quantity: clamped }];
-      });
-
-      return result;
+          )
+        : [...prev, { product, variant, quantity: clamped }];
+      itemsRef.current = next;
+      setItems(next);
+      return "ok";
     },
     [],
   );
@@ -328,7 +337,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // ── Computed totals ───────────────────────────────────────────────────────
 
-  const totals = computeTotals(items);
+  const totals = computeTotals(items, config);
 
   const value: CartContext = {
     items,
@@ -337,6 +346,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     removeItem,
     updateQty,
     clearCart,
+    hydrated,
     isOpen,
     openCart,
     closeCart,

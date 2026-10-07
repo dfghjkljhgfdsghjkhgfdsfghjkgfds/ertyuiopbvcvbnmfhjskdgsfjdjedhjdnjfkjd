@@ -16,6 +16,7 @@ const listReviewsSchema = z.object({
   page: z.coerce.number().default(1),
   limit: z.coerce.number().default(20),
   search: z.string().optional(),
+  status: z.enum(["all", "pending", "approved", "rejected"]).default("all"),
 });
 
 export const listReviews = createServerFn({ method: "GET" })
@@ -26,18 +27,20 @@ export const listReviews = createServerFn({ method: "GET" })
     await requirePermission(admin, "reviews.view");
 
     const { db } = await import("@/lib/db/client");
-    const { reviews } = await import("@/lib/db/schema/reviews");
+    const { reviews, reviewImages } = await import("@/lib/db/schema/reviews");
     const { products } = await import("@/lib/db/schema/catalog");
-    const { eq, desc, sql, or, like, and, isNull } = await import("drizzle-orm");
+    const { users } = await import("@/lib/db/schema/users");
+    const { eq, desc, sql, or, ilike, and, isNull, inArray, asc } = await import("drizzle-orm");
 
     const conditions = [isNull(reviews.deletedAt)];
+    if (data.status !== "all") conditions.push(eq(reviews.status, data.status));
     if (data.search) {
       conditions.push(
         or(
-          like(reviews.reviewerName, `%${data.search}%`),
-          like(reviews.title, `%${data.search}%`),
-          like(reviews.body, `%${data.search}%`),
-          like(products.name, `%${data.search}%`),
+          ilike(reviews.reviewerName, `%${data.search}%`),
+          ilike(reviews.title, `%${data.search}%`),
+          ilike(reviews.body, `%${data.search}%`),
+          ilike(products.name, `%${data.search}%`),
         )!,
       );
     }
@@ -54,28 +57,77 @@ export const listReviews = createServerFn({ method: "GET" })
         body: reviews.body,
         status: reviews.status,
         createdAt: reviews.createdAt,
+        isVerifiedPurchase: reviews.isVerifiedPurchase,
+        productId: reviews.productId,
         productName: products.name,
+        customerEmail: users.email,
+        // Historical reviews may still carry an email typed before it was removed.
+        legacyEmail: reviews.reviewerEmail,
       })
       .from(reviews)
-      .leftJoin(products, eq(reviews.productId, products.id));
+      .leftJoin(products, eq(reviews.productId, products.id))
+      .leftJoin(users, eq(reviews.userId, users.id));
 
     const [rows, countRow] = await Promise.all([
       query.where(where).orderBy(desc(reviews.createdAt)).limit(data.limit).offset(offset),
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(reviews)
         .leftJoin(products, eq(reviews.productId, products.id))
         .where(where)
-        .get(),
+        .then((rows) => rows[0]),
     ]);
 
-    return { rows, total: countRow?.count ?? 0, page: data.page, limit: data.limit };
+    const photos =
+      rows.length > 0
+        ? await db
+            .select({ id: reviewImages.id, reviewId: reviewImages.reviewId, url: reviewImages.url })
+            .from(reviewImages)
+            .where(
+              inArray(
+                reviewImages.reviewId,
+                rows.map((r) => r.id),
+              ),
+            )
+            .orderBy(asc(reviewImages.sortOrder))
+        : [];
+    return {
+      rows: rows.map((r) => ({ ...r, photos: photos.filter((p) => p.reviewId === r.id) })),
+      total: countRow?.count ?? 0,
+      page: data.page,
+      limit: data.limit,
+    };
   });
 
 const moderateReviewSchema = z.object({
   id: z.string(),
   action: z.enum(["approve", "reject", "delete"]),
 });
+
+/** Remove one inappropriate photo from a review (file + record). */
+export const deleteReviewPhoto = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string().min(1).max(80) }))
+  .handler(async ({ data }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "reviews.moderate");
+    const { db } = await import("@/lib/db/client");
+    const { reviewImages } = await import("@/lib/db/schema/reviews");
+    const { eq } = await import("drizzle-orm");
+    const [row] = await db.delete(reviewImages).where(eq(reviewImages.id, data.id)).returning();
+    if (!row) throw new Error("Photo not found");
+    const { removeFiles } = await import("@/lib/review-photos.server");
+    await removeFiles([row.storageKey]);
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+    await writeAuditLog({
+      userId: admin.id,
+      action: "delete",
+      resource: "review_images",
+      resourceId: data.id,
+      oldValue: { reviewId: row.reviewId, url: row.url },
+    });
+    return { success: true };
+  });
 
 export const moderateReview = createServerFn({ method: "POST" })
   .validator(moderateReviewSchema)
@@ -87,50 +139,47 @@ export const moderateReview = createServerFn({ method: "POST" })
 
     const { db } = await import("@/lib/db/client");
     const { reviews } = await import("@/lib/db/schema/reviews");
-    const { products } = await import("@/lib/db/schema/catalog");
-    const { eq, and, sql, isNull } = await import("drizzle-orm");
+    const { eq } = await import("drizzle-orm");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
 
-    const review = await db.select().from(reviews).where(eq(reviews.id, id)).get();
+    const review = await db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.id, id))
+      .then((rows) => rows[0]);
     if (!review) throw new Error("Review not found");
 
     if (action === "delete") {
       await db
         .update(reviews)
-        .set({ deletedAt: sql`(datetime('now'))` })
+        .set({ deletedAt: new Date().toISOString() })
         .where(eq(reviews.id, id));
+      // Photos of deleted reviews are removed from storage.
+      const { reviewImages } = await import("@/lib/db/schema/reviews");
+      const imgs = await db.delete(reviewImages).where(eq(reviewImages.reviewId, id)).returning();
+      const { removeFiles } = await import("@/lib/review-photos.server");
+      await removeFiles(imgs.map((i) => i.storageKey));
     } else {
       const status = action === "approve" ? "approved" : "rejected";
-      await db.update(reviews).set({ status }).where(eq(reviews.id, id));
+      await db
+        .update(reviews)
+        .set({ status, updatedAt: new Date().toISOString() })
+        .where(eq(reviews.id, id));
     }
 
     await writeAuditLog({
       userId: admin.id,
-      action: action === "delete" ? "delete" : action === "approve" ? "status_change" : "status_change",
+      action:
+        action === "delete" ? "delete" : action === "approve" ? "status_change" : "status_change",
       resource: "reviews",
       resourceId: id,
+      oldValue: { status: review.status },
       newValue: { action },
     });
 
-    // Recalculate product rating
-    const approvedReviews = await db
-      .select({ rating: reviews.rating })
-      .from(reviews)
-      .where(
-        and(
-          eq(reviews.productId, review.productId),
-          eq(reviews.status, "approved"),
-          isNull(reviews.deletedAt),
-        ),
-      );
-
-    const count = approvedReviews.length;
-    const avgRating = count > 0 ? approvedReviews.reduce((sum, r) => sum + r.rating, 0) / count : 0;
-
-    await db
-      .update(products)
-      .set({ rating: avgRating, ratingsCount: count })
-      .where(eq(products.id, review.productId));
+    // Recalculate product rating from approved reviews
+    const { recomputeProductRating } = await import("@/lib/review-photos.server");
+    await recomputeProductRating(review.productId);
 
     return { success: true };
   });
@@ -138,6 +187,7 @@ export const moderateReview = createServerFn({ method: "POST" })
 const searchSchema = z.object({
   page: z.coerce.number().default(1),
   q: z.string().optional(),
+  status: z.enum(["all", "pending", "approved", "rejected"]).optional(),
 });
 
 export const Route = createFileRoute("/admin/reviews")({
@@ -150,12 +200,16 @@ function ReviewsPage() {
   const routeSearch = Route.useSearch();
   const [page, setPage] = React.useState(routeSearch.page ?? 1);
   const [search, setSearch] = React.useState(routeSearch.q ?? "");
+  const [status, setStatus] = React.useState<"all" | "pending" | "approved" | "rejected">(
+    routeSearch.status ?? "pending",
+  );
   const qc = useQueryClient();
   const LIMIT = 20;
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin", "reviews", page, search],
-    queryFn: () => listReviews({ data: { page, limit: LIMIT, search: search || undefined } }),
+    queryKey: ["admin", "reviews", page, search, status],
+    queryFn: () =>
+      listReviews({ data: { page, limit: LIMIT, search: search || undefined, status } }),
     staleTime: 30_000,
   });
 
@@ -163,9 +217,14 @@ function ReviewsPage() {
 
   const mutation = useMutation({
     mutationFn: (args: z.infer<typeof moderateReviewSchema>) => moderateReview({ data: args }),
-    onSuccess: (_, args) => {
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "reviews"] });
     },
+    onError: (e: Error) => alert(e.message),
+  });
+  const photoMutation = useMutation({
+    mutationFn: (id: string) => deleteReviewPhoto({ data: { id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "reviews"] }),
   });
 
   const getStatusColor = (status: string) => {
@@ -197,6 +256,23 @@ function ReviewsPage() {
             className="w-full rounded-lg border border-border bg-background pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
+        {(["pending", "approved", "rejected", "all"] as const).map((st) => (
+          <button
+            key={st}
+            type="button"
+            onClick={() => {
+              setStatus(st);
+              setPage(1);
+            }}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${
+              status === st
+                ? "bg-primary text-primary-foreground"
+                : "border border-border hover:bg-accent"
+            }`}
+          >
+            {st}
+          </button>
+        ))}
       </div>
 
       {isError && <AdminErrorState onRetry={() => refetch()} />}
@@ -235,12 +311,47 @@ function ReviewsPage() {
                     {review.productName}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-foreground truncate">{review.reviewerName}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {review.customerEmail ?? review.legacyEmail ?? "Guest"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {new Date(review.createdAt).toLocaleDateString()}
+                    {review.isVerifiedPurchase && (
+                      <span className="ml-1 text-success">· Verified buyer</span>
+                    )}
+                  </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-medium">{review.title}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-1">{review.body}</p>
+                  <p className="text-xs text-muted-foreground line-clamp-3">{review.body}</p>
+                  {review.photos.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {review.photos.map((ph) => (
+                        <div key={ph.id} className="group relative">
+                          <a href={ph.url} target="_blank" rel="noreferrer">
+                            <img
+                              src={ph.url}
+                              alt=""
+                              className="size-12 rounded-md border border-border object-cover"
+                            />
+                          </a>
+                          <button
+                            type="button"
+                            title="Remove this photo"
+                            onClick={() => {
+                              if (confirm("Remove this photo from the review?"))
+                                photoMutation.mutate(ph.id);
+                            }}
+                            className="absolute -right-1 -top-1 hidden rounded-full bg-destructive p-0.5 text-white group-hover:block"
+                          >
+                            <X className="size-2.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-1">
                   <span className="text-sm font-medium">{review.rating}</span>

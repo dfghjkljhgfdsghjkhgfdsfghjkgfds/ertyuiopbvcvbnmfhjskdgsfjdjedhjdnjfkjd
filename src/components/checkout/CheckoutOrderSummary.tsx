@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag, Tag, Truck, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { CartQuote } from "@/lib/checkout";
 import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
@@ -17,29 +18,33 @@ import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
 
 type CheckoutOrderSummaryProps = {
   className?: string;
+  /** Server quote for the selected address (shipping, estimate, promo, total) */
+  quote?: CartQuote | null | undefined;
+  /** True while the quote is being recalculated for a new address */
+  updating?: boolean;
 };
 
-export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
+export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrderSummaryProps) {
   const cart = useCart();
   const config = useStoreConfig();
-  const { items, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, totalQty } = cart;
+  const { items, subtotal, totalQty } = cart;
+  const promo = quote?.promo ?? null;
+  const shippingCost = quote?.shippingCost ?? 0;
+  const taxAmount = quote?.taxAmount ?? cart.taxAmount;
+  const orderTotal = quote?.orderTotal ?? cart.orderTotal;
+  const promoSavings = promo?.isValid ? promo.discountAmount : 0;
+  const discountTotal =
+    cart.discountTotal + (promo?.isValid && !promo.freeShipping ? promoSavings : 0);
 
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
-  // Shipping line text
+  // Delivery line — only from the server quote for the chosen address.
   const shippingText = (() => {
-    if (
-      config.shipping.freeShippingThreshold !== null &&
-      subtotal >= config.shipping.freeShippingThreshold
-    ) {
-      return { text: "FREE", green: true };
-    }
-    if (shippingCost > 0) return { text: formatPrice(shippingCost, config), green: false };
-    if (config.shipping.freeShippingThreshold !== null) {
-      const rem = config.shipping.freeShippingThreshold - subtotal;
-      return { text: `Add ${formatPrice(rem, config)} for free shipping`, green: false };
-    }
-    return { text: "Calculated at checkout", green: false };
+    if (!quote || quote.shippingPending) return { text: "Choose an address", green: false };
+    if (!quote.delivery) return { text: "Not deliverable", green: false };
+    if (promo?.isValid && promo.freeShipping) return { text: "FREE (promo)", green: true };
+    if (shippingCost === 0) return { text: "FREE", green: true };
+    return { text: formatPrice(shippingCost, config), green: false };
   })();
 
   return (
@@ -128,10 +133,24 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
       <div className="border-t border-border divide-y divide-border">
         <TotalRow label="Subtotal" value={formatPrice(subtotal, config)} />
 
-        {discountTotal > 0 && (
+        {promo?.isValid && promoSavings > 0 && !promo.freeShipping && (
+          <TotalRow
+            label={`Promo (${promo.promoApplied})`}
+            value={`-${formatPrice(promoSavings, config)}`}
+            valueClass="text-success font-semibold"
+            icon={<Tag className="size-3 text-success" />}
+          />
+        )}
+        {promo && !promo.isValid && (
+          <div className="px-4 py-2">
+            <p className="text-xs text-destructive">{promo.error}</p>
+          </div>
+        )}
+
+        {cart.discountTotal > 0 && (
           <TotalRow
             label="Discount"
-            value={`-${formatPrice(discountTotal, config)}`}
+            value={`-${formatPrice(cart.discountTotal, config)}`}
             valueClass="text-success font-semibold"
             icon={<Tag className="size-3 text-success" />}
           />
@@ -146,10 +165,18 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
           )}
           icon={<Truck className="size-3 text-muted-foreground" />}
         />
+        {quote?.delivery && (
+          <div className="px-4 py-2">
+            <p className="text-xs font-semibold text-foreground">{quote.delivery.estimate.label}</p>
+            <p className="text-[10px] text-muted-foreground">
+              {quote.delivery.zoneName} · {quote.delivery.destinationLabel}
+            </p>
+          </div>
+        )}
 
         {taxAmount > 0 && (
           <TotalRow
-            label={`Tax (${Math.round((config.tax.defaultRate ?? 0) * 100)}%)`}
+            label={`${config.tax.label} (${Math.round((config.tax.defaultRate ?? 0) * 100)}%)`}
             value={formatPrice(taxAmount, config)}
           />
         )}
@@ -161,7 +188,9 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
         )}
 
         {/* Grand total */}
-        <div className="flex items-center justify-between px-4 py-3.5">
+        <div
+          className={cn("flex items-center justify-between px-4 py-3.5", updating && "opacity-60")}
+        >
           <span className="text-sm font-extrabold text-foreground">Total</span>
           <span className="text-base font-extrabold text-price tabular-nums">
             {formatPrice(orderTotal, config)}

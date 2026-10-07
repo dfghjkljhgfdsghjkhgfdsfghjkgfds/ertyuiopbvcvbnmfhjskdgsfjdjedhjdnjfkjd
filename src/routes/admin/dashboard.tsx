@@ -484,7 +484,7 @@ function DashboardPage() {
       </div>
 
       {/* ── Recent customers ──────────────────────────────────────────────── */}
-      <SectionCard title="Recent Customers" href="/admin/customers">
+      <SectionCard title="Recent Users" href="/admin/users">
         {isLoading ? (
           <TableSkeleton />
         ) : !d || d.recentCustomers.length === 0 ? (

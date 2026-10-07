@@ -10,6 +10,7 @@
  *   • Log out
  */
 
+import { AddressBook } from "@/components/account/AddressBook";
 import * as React from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
@@ -221,19 +222,21 @@ function SettingsPage() {
           <PasswordPanel onSaved={() => setActivePanel(null)} />
         </SlidePanel>
       )}
-      {(activePanel === "addresses" ||
-        activePanel === "payments" ||
+      {activePanel === "addresses" && (
+        <SlidePanel title="Delivery Addresses" onClose={() => setActivePanel(null)}>
+          <AddressBook defaultName={user.name} />
+        </SlidePanel>
+      )}
+      {(activePanel === "payments" ||
         activePanel === "notifications" ||
         activePanel === "language") && (
         <SlidePanel
           title={
-            activePanel === "addresses"
-              ? "Delivery Addresses"
-              : activePanel === "payments"
-                ? "Payment Methods"
-                : activePanel === "notifications"
-                  ? "Notifications"
-                  : "Language & Region"
+            activePanel === "payments"
+              ? "Payment Methods"
+              : activePanel === "notifications"
+                ? "Notifications"
+                : "Language & Region"
           }
           onClose={() => setActivePanel(null)}
         >

@@ -1,5 +1,7 @@
 import * as React from "react";
-import { Star, Loader2, CheckCircle2 } from "lucide-react";
+import { Star, Loader2, CheckCircle2, ImagePlus, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,7 +44,10 @@ export function ProductTabs({ product, className }: ProductTabsProps) {
   const tabs: TabKey[] = ["highlights", "specs", "description", "reviews"];
 
   return (
-    <div className={cn("rounded-xl border border-border bg-card overflow-hidden", className)}>
+    <div
+      id="product-details"
+      className={cn("rounded-xl border border-border bg-card overflow-hidden", className)}
+    >
       {/* Tab bar */}
       <div
         role="tablist"
@@ -188,15 +193,35 @@ function DescriptionPanel({ description }: { description: string }) {
 // ── Submit form schema (mirrors server-side but client-friendly messages) ──
 const reviewFormSchema = z.object({
   reviewerName: z.string().min(2, "Name must be at least 2 characters").max(80),
-  reviewerEmail: z.string().email("Enter a valid email").max(120).optional().or(z.literal("")),
   rating: z.coerce.number().int().min(1, "Please select a rating").max(5),
   title: z.string().max(120).optional().or(z.literal("")),
   body: z.string().min(10, "Review must be at least 10 characters").max(2000),
 });
 type ReviewFormValues = z.infer<typeof reviewFormSchema>;
 
+/**
+ * Shrink a photo in the browser before upload (max 1600px, JPEG/WEBP) — faster
+ * uploads and strips EXIF data such as GPS location. The server still checks
+ * the actual bytes.
+ */
+async function compressPhoto(file: File): Promise<{ base64: string; preview: string }> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Only JPG, PNG or WEBP photos");
+  if (file.size > 15 * 1024 * 1024) throw new Error("Photo is too large");
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL(file.type === "image/png" ? "image/webp" : "image/jpeg", 0.85);
+  return { base64: dataUrl.slice(dataUrl.indexOf(",") + 1), preview: dataUrl };
+}
+
 function ReviewsPanel({ product }: { product: Product }) {
   const { user } = useAuth();
+  const config = useStoreConfig();
+  const rules = config.reviews;
+  const [photos, setPhotos] = React.useState<{ base64: string; preview: string }[]>([]);
   const qc = useQueryClient();
   const [page, setPage] = React.useState(1);
   const [showForm, setShowForm] = React.useState(false);
@@ -217,10 +242,10 @@ function ReviewsPanel({ product }: { product: Product }) {
         data: {
           productId: product.id,
           reviewerName: values.reviewerName,
-          reviewerEmail: values.reviewerEmail ?? "",
           rating: values.rating,
           title: values.title ?? "",
           body: values.body,
+          photos: photos.map((p) => ({ base64: p.base64 })),
         },
       }),
     onSuccess: (result) => {
@@ -228,6 +253,7 @@ function ReviewsPanel({ product }: { product: Product }) {
         toast.success(result.message);
         setSubmitted(true);
         setShowForm(false);
+        setPhotos([]);
         qc.invalidateQueries({ queryKey: ["reviews", product.id] });
       } else {
         toast.error(result.error);
@@ -241,19 +267,15 @@ function ReviewsPanel({ product }: { product: Product }) {
     resolver: zodResolver(reviewFormSchema),
     defaultValues: {
       reviewerName: user?.name ?? "",
-      reviewerEmail: user?.email ?? "",
       rating: 0,
       title: "",
       body: "",
     },
   });
 
-  // Pre-fill name/email when user logs in
+  // Pre-fill the display name when the user logs in
   React.useEffect(() => {
-    if (user) {
-      form.setValue("reviewerName", user.name);
-      form.setValue("reviewerEmail", user.email);
-    }
+    if (user) form.setValue("reviewerName", user.name);
   }, [user, form]);
 
   // ── Rating summary values ───────────────────────────────────────────────
@@ -264,7 +286,6 @@ function ReviewsPanel({ product }: { product: Product }) {
 
   return (
     <div className="flex flex-col gap-6">
-
       {/* ── Rating summary ─────────────────────────────────────────────── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-8">
         <div className="flex flex-col items-center gap-1 min-w-[100px]">
@@ -309,8 +330,21 @@ function ReviewsPanel({ product }: { product: Product }) {
       {submitted ? (
         <div className="flex items-center gap-2 rounded-lg bg-success/10 border border-success/20 px-4 py-3 text-sm text-success font-medium">
           <CheckCircle2 className="size-4 shrink-0" />
-          Your review has been submitted and is awaiting moderation. Thank you!
+          {rules.autoApprove
+            ? "Your review has been published. Thank you!"
+            : "Your review has been submitted and is awaiting moderation. Thank you!"}
         </div>
+      ) : rules.requireLogin && !user ? (
+        <p className="text-sm text-muted-foreground">
+          <Link
+            to="/auth"
+            search={{ tab: "login", redirect: undefined }}
+            className="font-semibold text-primary hover:underline"
+          >
+            Sign in
+          </Link>{" "}
+          to write a review.
+        </p>
       ) : !showForm ? (
         <button
           type="button"
@@ -322,9 +356,18 @@ function ReviewsPanel({ product }: { product: Product }) {
       ) : (
         <ReviewForm
           form={form}
+          photos={photos}
+          setPhotos={setPhotos}
+          allowPhotos={rules.allowPhotos}
+          maxPhotos={rules.maxPhotos}
+          autoApprove={rules.autoApprove}
           isPending={mutation.isPending}
           onSubmit={form.handleSubmit((v) => mutation.mutate(v))}
-          onCancel={() => { setShowForm(false); form.reset(); }}
+          onCancel={() => {
+            setShowForm(false);
+            setPhotos([]);
+            form.reset();
+          }}
         />
       )}
 
@@ -394,7 +437,8 @@ function ReviewCard({ review }: { review: PublicReview }) {
     if (days === 1) return "Yesterday";
     if (days < 7) return `${days} days ago`;
     if (days < 30) return `${Math.floor(days / 7)} week${Math.floor(days / 7) > 1 ? "s" : ""} ago`;
-    if (days < 365) return `${Math.floor(days / 30)} month${Math.floor(days / 30) > 1 ? "s" : ""} ago`;
+    if (days < 365)
+      return `${Math.floor(days / 30)} month${Math.floor(days / 30) > 1 ? "s" : ""} ago`;
     return `${Math.floor(days / 365)} year${Math.floor(days / 365) > 1 ? "s" : ""} ago`;
   }, [review.createdAt]);
 
@@ -417,11 +461,23 @@ function ReviewCard({ review }: { review: PublicReview }) {
         </div>
       </div>
       <RatingStars rating={review.rating} showCount={false} size="xs" />
-      {review.title && (
-        <p className="text-sm font-semibold text-foreground">{review.title}</p>
-      )}
+      {review.title && <p className="text-sm font-semibold text-foreground">{review.title}</p>}
       {review.body && (
         <p className="text-sm text-muted-foreground leading-relaxed">{review.body}</p>
+      )}
+      {review.photos.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {review.photos.map((p) => (
+            <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="block">
+              <img
+                src={p.url}
+                alt="Customer photo"
+                loading="lazy"
+                className="size-20 rounded-lg border border-border bg-muted object-cover"
+              />
+            </a>
+          ))}
+        </div>
       )}
     </article>
   );
@@ -429,15 +485,57 @@ function ReviewCard({ review }: { review: PublicReview }) {
 
 // ─── ReviewForm ───────────────────────────────────────────────────────────────
 
+type ReviewPhoto = { base64: string; preview: string };
+
 type ReviewFormProps = {
   form: ReturnType<typeof useForm<ReviewFormValues>>;
+  photos: ReviewPhoto[];
+  setPhotos: React.Dispatch<React.SetStateAction<ReviewPhoto[]>>;
+  allowPhotos: boolean;
+  maxPhotos: number;
+  autoApprove: boolean;
   isPending: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onCancel: () => void;
 };
 
-function ReviewForm({ form, isPending, onSubmit, onCancel }: ReviewFormProps) {
-  const { register, formState: { errors }, watch, setValue } = form;
+function ReviewForm({
+  form,
+  photos,
+  setPhotos,
+  allowPhotos,
+  maxPhotos,
+  autoApprove,
+  isPending,
+  onSubmit,
+  onCancel,
+}: ReviewFormProps) {
+  const [processing, setProcessing] = React.useState(false);
+  async function addFiles(files: FileList | null) {
+    if (!files) return;
+    const room = maxPhotos - photos.length;
+    const picked = Array.from(files).slice(0, Math.max(0, room));
+    if (files.length > room) toast.error(`You can add up to ${maxPhotos} photos.`);
+    setProcessing(true);
+    try {
+      for (const f of picked) {
+        try {
+          const p = await compressPhoto(f);
+          setPhotos((list) => (list.length < maxPhotos ? [...list, p] : list));
+        } catch (err) {
+          toast.error(`${f.name}: ${(err as Error).message}`);
+        }
+      }
+    } finally {
+      setProcessing(false);
+    }
+  }
+  const {
+    register,
+    formState: { errors },
+    watch,
+    setValue,
+  } = form;
   const selectedRating = watch("rating");
 
   const inputCls = (hasError: boolean) =>
@@ -481,12 +579,10 @@ function ReviewForm({ form, isPending, onSubmit, onCancel }: ReviewFormProps) {
             </button>
           ))}
         </div>
-        {errors.rating && (
-          <p className="text-xs text-destructive">{errors.rating.message}</p>
-        )}
+        {errors.rating && <p className="text-xs text-destructive">{errors.rating.message}</p>}
       </div>
 
-      {/* Name & Email row */}
+      {/* Display name */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold text-foreground">
@@ -499,18 +595,6 @@ function ReviewForm({ form, isPending, onSubmit, onCancel }: ReviewFormProps) {
           />
           {errors.reviewerName && (
             <p className="text-xs text-destructive">{errors.reviewerName.message}</p>
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold text-foreground">Email (optional)</label>
-          <input
-            {...register("reviewerEmail")}
-            type="email"
-            placeholder="your@email.com"
-            className={inputCls(!!errors.reviewerEmail)}
-          />
-          {errors.reviewerEmail && (
-            <p className="text-xs text-destructive">{errors.reviewerEmail.message}</p>
           )}
         </div>
       </div>
@@ -536,13 +620,62 @@ function ReviewForm({ form, isPending, onSubmit, onCancel }: ReviewFormProps) {
           placeholder="What did you like or dislike? How was the quality?"
           className={cn(inputCls(!!errors.body), "resize-none")}
         />
-        {errors.body && (
-          <p className="text-xs text-destructive">{errors.body.message}</p>
-        )}
+        {errors.body && <p className="text-xs text-destructive">{errors.body.message}</p>}
       </div>
 
+      {/* Photos */}
+      {allowPhotos && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-foreground">
+            Photos{" "}
+            <span className="font-normal text-muted-foreground">(optional, up to {maxPhotos})</span>
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {photos.map((p, i) => (
+              <div key={i} className="relative">
+                <img
+                  src={p.preview}
+                  alt=""
+                  className="size-20 rounded-lg border border-border object-cover"
+                />
+                <button
+                  type="button"
+                  aria-label="Remove photo"
+                  onClick={() => setPhotos((list) => list.filter((_, j) => j !== i))}
+                  className="absolute -right-1.5 -top-1.5 rounded-full bg-destructive p-0.5 text-destructive-foreground"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            ))}
+            {photos.length < maxPhotos && (
+              <label className="grid size-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary">
+                {processing ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <ImagePlus className="size-5" />
+                )}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    void addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
+          </div>
+          <p className="text-[11px] text-muted-foreground">JPG, PNG or WEBP.</p>
+        </div>
+      )}
+
       <p className="text-xs text-muted-foreground">
-        Your review will be visible after moderation (usually within 24 hours).
+        {autoApprove
+          ? "Your review will be published right away."
+          : "Your review will be visible after moderation."}
       </p>
 
       <div className="flex gap-3">
@@ -555,7 +688,7 @@ function ReviewForm({ form, isPending, onSubmit, onCancel }: ReviewFormProps) {
         </button>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || processing}
           className="flex-1 rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
         >
           {isPending && <Loader2 className="size-4 animate-spin" />}

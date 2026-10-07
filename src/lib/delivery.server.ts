@@ -1,0 +1,329 @@
+/**
+ * DELIVERY ENGINE — LightMart (SERVER ONLY)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * The single source of truth for:
+ *   • which delivery zone a destination falls in
+ *   • when an order will likely arrive
+ *   • what delivery costs for a product / a whole cart
+ *
+ * Inputs are all admin-controlled: zones (Admin → Delivery Zones), product
+ * overrides (product form → Delivery & Shipping) and global rules (Settings →
+ * Shipping: processing days, cut-off hour, non-working days, holidays, cart rule).
+ *
+ * ESTIMATE
+ *   start    = today in store time (next day if past the cut-off hour)
+ *   dispatch = start + processing days   (working days only)
+ *   from/to  = dispatch + zone/product min/max transit days (working days only)
+ *
+ * ZONE MATCH
+ *   area match > district match > province match; ties → higher priority.
+ *   No match → the active fallback zone; none → not deliverable.
+ */
+
+import type { StoreConfig } from "@/config/store";
+import type { Product, ProductVariant } from "@/lib/products";
+import {
+  deliveryLabel,
+  type DeliveryEstimate,
+  type Destination,
+  type ProductDeliveryQuote,
+  type ShippingChargeType,
+} from "@/lib/fulfilment";
+import type { ResolvedLocation, ZoneWithLocations } from "@/lib/db/repositories/shipping.repo";
+import type { ProductZoneRule } from "@/lib/db/schema/index";
+
+// ─── Calendar helpers (store time zone) ───────────────────────────────────────
+
+type Ymd = { y: number; m: number; d: number };
+
+/** Today's date and hour in the store's time zone. */
+export function storeNow(
+  timezone: string,
+  now: Date = new Date(),
+): { today: string; hour: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return { today: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+}
+
+const toDate = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
+const toYmd = (d: Date) => d.toISOString().slice(0, 10);
+const addDays = (ymd: string, n: number) => toYmd(new Date(toDate(ymd).getTime() + n * 86_400_000));
+
+type Calendar = { nonWorking: Set<number>; holidays: Set<string> };
+
+function isWorkingDay(ymd: string, cal: Calendar): boolean {
+  return !cal.nonWorking.has(toDate(ymd).getUTCDay()) && !cal.holidays.has(ymd);
+}
+
+function nextWorkingDay(ymd: string, cal: Calendar): string {
+  let d = ymd;
+  for (let i = 0; i < 400 && !isWorkingDay(d, cal); i++) d = addDays(d, 1);
+  return d;
+}
+
+/** Move forward `n` working days (n = 0 → same day if it's a working day, else the next one). */
+function addWorkingDays(ymd: string, n: number, cal: Calendar): string {
+  let d = nextWorkingDay(ymd, cal);
+  for (let i = 0; i < n; i++) d = nextWorkingDay(addDays(d, 1), cal);
+  return d;
+}
+
+function calendarOf(config: StoreConfig): Calendar {
+  const nonWorking = new Set(config.shipping.nonWorkingDays.filter((n) => n >= 0 && n <= 6));
+  // Guard against a misconfiguration that would make every day non-working.
+  if (nonWorking.size >= 7) nonWorking.clear();
+  return { nonWorking, holidays: new Set(config.shipping.holidays) };
+}
+
+// ─── Zone resolution ──────────────────────────────────────────────────────────
+
+export function resolveZone(
+  zones: ZoneWithLocations[],
+  loc: Pick<ResolvedLocation, "provinceId" | "districtId" | "areaId">,
+): ZoneWithLocations | null {
+  let best: { zone: ZoneWithLocations; score: number } | null = null;
+  for (const zone of zones) {
+    if (!zone.isActive || zone.deletedAt) continue;
+    let score = 0;
+    for (const l of zone.locations) {
+      if (l.areaId && loc.areaId && l.areaId === loc.areaId) score = Math.max(score, 3);
+      else if (l.districtId && l.districtId === loc.districtId) score = Math.max(score, 2);
+      else if (l.provinceId && l.provinceId === loc.provinceId) score = Math.max(score, 1);
+    }
+    if (score === 0) continue;
+    if (
+      !best ||
+      score > best.score ||
+      (score === best.score && zone.priority > best.zone.priority)
+    ) {
+      best = { zone, score };
+    }
+  }
+  return best?.zone ?? zones.find((z) => z.isFallback && z.isActive && !z.deletedAt) ?? null;
+}
+
+// ─── Estimates ────────────────────────────────────────────────────────────────
+
+/** Delivery window for given processing + transit days, counted from now. */
+export function estimateWindow(
+  config: StoreConfig,
+  zone: { id: string; name: string },
+  processingDays: number,
+  minDays: number,
+  maxDays: number,
+  now: Date = new Date(),
+): DeliveryEstimate {
+  const cal = calendarOf(config);
+  const { today, hour } = storeNow(config.timezone, now);
+  const pastCutoff = config.shipping.cutoffHour !== null && hour >= config.shipping.cutoffHour;
+  const start = pastCutoff ? addDays(today, 1) : today;
+  const dispatch = addWorkingDays(start, Math.max(0, processingDays), cal);
+  const from = addWorkingDays(dispatch, Math.max(0, minDays), cal);
+  const to = addWorkingDays(dispatch, Math.max(minDays, maxDays), cal);
+  const span = (ymd: string) =>
+    Math.round((toDate(ymd).getTime() - toDate(today).getTime()) / 86_400_000);
+  return {
+    zoneId: zone.id,
+    zoneName: zone.name,
+    minDays: span(from),
+    maxDays: span(to),
+    estimatedFrom: from,
+    estimatedTo: to,
+    label: deliveryLabel(today, from, to, config.shipping.estimateDisplay),
+  };
+}
+
+type ProductLike = Pick<Product, "id" | "name" | "fulfilment" | "shipping"> & { price?: number };
+
+function chargeTypeOf(p: ProductLike): ShippingChargeType {
+  return p.fulfilment?.chargeType ?? (p.shipping.freeShipping ? "free" : "standard");
+}
+
+/** Per-product delivery terms in a zone (availability, days, charge). */
+export function productTerms(
+  config: StoreConfig,
+  product: ProductLike,
+  zone: ZoneWithLocations,
+  rules: ProductZoneRule[],
+):
+  | {
+      available: true;
+      processingDays: number;
+      minDays: number;
+      maxDays: number;
+      charge: number;
+      chargeType: ShippingChargeType;
+    }
+  | { available: false } {
+  const rule = rules.find((r) => r.productId === product.id && r.zoneId === zone.id);
+  if (rule && !rule.isAvailable) return { available: false };
+
+  const custom = product.fulfilment?.deliveryMode === "custom" && rule?.minDays != null;
+  const minDays = custom ? rule!.minDays! : zone.minDays;
+  const maxDays = custom ? Math.max(rule!.maxDays ?? rule!.minDays!, rule!.minDays!) : zone.maxDays;
+
+  const chargeType = chargeTypeOf(product);
+  const charge =
+    chargeType === "free"
+      ? 0
+      : chargeType === "custom"
+        ? (rule?.charge ?? zone.standardCharge)
+        : zone.standardCharge;
+
+  return {
+    available: true,
+    processingDays: product.fulfilment?.processingDays ?? config.shipping.processingDays,
+    minDays,
+    maxDays,
+    charge,
+    chargeType,
+  };
+}
+
+export function destinationLabel(loc: ResolvedLocation): string {
+  return [loc.area, loc.district].filter(Boolean).join(", ");
+}
+
+/** Quote shown on the product page for one product (and optional variant). */
+export function quoteProduct(
+  config: StoreConfig,
+  product: ProductLike,
+  variant: ProductVariant | null,
+  loc: ResolvedLocation,
+  zones: ZoneWithLocations[],
+  rules: ProductZoneRule[],
+  now: Date = new Date(),
+): ProductDeliveryQuote {
+  const label = destinationLabel(loc);
+  const zone = resolveZone(zones, loc);
+  if (!zone)
+    return {
+      available: false,
+      reason: `We don't deliver to ${label} yet.`,
+      destinationLabel: label,
+    };
+  const terms = productTerms(config, product, zone, rules);
+  if (!terms.available) {
+    return {
+      available: false,
+      reason: `This item can't be delivered to ${label}.`,
+      destinationLabel: label,
+    };
+  }
+  // One unit already over the free-delivery threshold ships free.
+  const freeShippingAbove = zone.freeShippingAbove ?? config.shipping.freeShippingThreshold;
+  const unitPrice = variant?.price ?? product.price ?? 0;
+  const charge = freeShippingAbove !== null && unitPrice >= freeShippingAbove ? 0 : terms.charge;
+  return {
+    available: true,
+    estimate: estimateWindow(config, zone, terms.processingDays, terms.minDays, terms.maxDays, now),
+    chargeType: terms.chargeType,
+    charge,
+    freeShippingAbove,
+    destinationLabel: label,
+  };
+}
+
+// ─── Cart shipping ────────────────────────────────────────────────────────────
+
+export type ShippingLine = { product: ProductLike; quantity: number; lineTotal: number };
+
+export type CartShippingResult =
+  | {
+      ok: true;
+      zone: ZoneWithLocations;
+      shippingCost: number;
+      /** Charge attributed to each input line (same order) */
+      perLine: number[];
+      freeByThreshold: boolean;
+      freeShippingAbove: number | null;
+      estimate: DeliveryEstimate;
+    }
+  | { ok: false; error: string; unavailableProductIds: string[] };
+
+/**
+ * Delivery charge + estimate for a whole cart going to one destination.
+ * The admin-selected cart rule decides how per-product charges combine.
+ */
+export function quoteCartShipping(
+  config: StoreConfig,
+  lines: ShippingLine[],
+  loc: ResolvedLocation,
+  zones: ZoneWithLocations[],
+  rules: ProductZoneRule[],
+  now: Date = new Date(),
+): CartShippingResult {
+  const label = destinationLabel(loc);
+  const zone = resolveZone(zones, loc);
+  if (!zone) {
+    return {
+      ok: false,
+      error: `We don't deliver to ${label} yet.`,
+      unavailableProductIds: lines.map((l) => l.product.id),
+    };
+  }
+
+  const terms = lines.map((l) => productTerms(config, l.product, zone, rules));
+  const blocked = lines.filter((_, i) => !terms[i]!.available).map((l) => l.product.id);
+  if (blocked.length > 0) {
+    const names = lines
+      .filter((l) => blocked.includes(l.product.id))
+      .map((l) => `"${l.product.name}"`);
+    return {
+      ok: false,
+      error: `${names.join(", ")} can't be delivered to ${label}. Remove ${names.length > 1 ? "them" : "it"} or choose another address.`,
+      unavailableProductIds: blocked,
+    };
+  }
+  const ok = terms as Extract<(typeof terms)[number], { available: true }>[];
+
+  // Combine charges according to the cart rule.
+  const perLine = lines.map(() => 0);
+  const rule = config.shipping.cartRule;
+  if (rule === "highest") {
+    let maxIdx = -1;
+    ok.forEach((t, i) => {
+      if (t.charge > 0 && (maxIdx < 0 || t.charge > ok[maxIdx]!.charge)) maxIdx = i;
+    });
+    if (maxIdx >= 0) perLine[maxIdx] = ok[maxIdx]!.charge;
+  } else {
+    ok.forEach((t, i) => {
+      perLine[i] = rule === "per_item" ? t.charge * lines[i]!.quantity : t.charge;
+    });
+  }
+
+  const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
+  const freeShippingAbove = zone.freeShippingAbove ?? config.shipping.freeShippingThreshold;
+  const freeByThreshold = freeShippingAbove !== null && subtotal >= freeShippingAbove;
+  if (freeByThreshold) perLine.fill(0);
+  const shippingCost = perLine.reduce((s, c) => s + c, 0);
+
+  // The order arrives when its slowest item does.
+  const processingDays = Math.max(...ok.map((t) => t.processingDays));
+  const minDays = Math.max(...ok.map((t) => t.minDays));
+  const maxDays = Math.max(...ok.map((t) => t.maxDays));
+  const estimate = estimateWindow(config, zone, processingDays, minDays, maxDays, now);
+
+  return { ok: true, zone, shippingCost, perLine, freeByThreshold, freeShippingAbove, estimate };
+}
+
+// ─── Loaders (DB) ─────────────────────────────────────────────────────────────
+
+/** Validate a destination and load the zone data needed to quote it. */
+export async function loadDeliveryContext(dest: Destination, productIds: string[]) {
+  const repo = await import("@/lib/db/repositories/shipping.repo");
+  const [resolved, zones, rules] = await Promise.all([
+    repo.dbResolveLocation(dest),
+    repo.dbGetActiveZones(),
+    repo.dbGetProductZoneRules(productIds),
+  ]);
+  return { resolved, zones, rules };
+}

@@ -5,12 +5,19 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { storeConfig } from "@/config/store";
 import { placeOrder } from "@/lib/checkout";
+import { useQueryClient } from "@tanstack/react-query";
 import { getSession } from "@/lib/auth-server";
-import { CheckoutForm } from "@/components/checkout/CheckoutForm";
+import { saveMyAddress } from "@/lib/delivery-fn";
+import { useCartQuote } from "@/lib/use-cart-quote";
+import { useAuth } from "@/providers/AuthProvider";
+import type { Destination } from "@/lib/fulfilment";
+import { CheckoutForm, type CheckoutSubmitMeta } from "@/components/checkout/CheckoutForm";
 import { CheckoutOrderSummary } from "@/components/checkout/CheckoutOrderSummary";
 import { PaymentSelector } from "@/components/checkout/PaymentSelector";
 import type { CheckoutFormValues } from "@/components/checkout/CheckoutForm";
 import type { PaymentMethodId } from "@/lib/payments";
+import { getAvailablePaymentMethods } from "@/lib/payments";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import type { OrderValidationError } from "@/lib/orders";
 
 const checkoutSearch = {
@@ -40,6 +47,8 @@ const checkoutSearch = {
 export const Route = createFileRoute("/checkout")({
   validateSearch: (search: Record<string, unknown>) => ({
     promo: typeof search["promo"] === "string" ? search["promo"] : undefined,
+    // Payment method picked on the cart page (validated against what's enabled)
+    pay: typeof search["pay"] === "string" ? search["pay"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -63,13 +72,37 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const { items, totalQty, clearCart } = useCart();
   const navigate = useNavigate();
-  const { promo: promoCode } = Route.useSearch();
+  const { promo: promoCode, pay } = Route.useSearch();
 
   // Form submit ref — lets "Place Order" button outside the form trigger submit
   const formRef = React.useRef<HTMLFormElement>(null);
 
   // Payment method state — default to first available method
-  const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>("cash_on_delivery");
+  const config = useStoreConfig();
+  const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>(() => {
+    const available = getAvailablePaymentMethods(config);
+    return (available.find((m) => m.id === pay) ?? available[0])?.id ?? "cash_on_delivery";
+  });
+
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  // Destination from the address form → server re-quotes delivery + totals.
+  const [destination, setDestination] = React.useState<Destination | null>(null);
+  const onDestinationChange = React.useCallback((d: Destination | null) => {
+    setDestination((prev) =>
+      prev?.districtId === d?.districtId &&
+      prev?.areaId === d?.areaId &&
+      prev?.provinceId === d?.provinceId
+        ? prev
+        : d,
+    );
+  }, []);
+  const { quote, isFetching: quoting } = useCartQuote(items, { promoCode, destination });
+  const promo = quote?.promo ?? null;
+  const blockingIssue = quote?.issues.find(
+    (i) => i.code === "NOT_DELIVERABLE" || i.code === "ADDRESS_INVALID",
+  );
 
   // Loading / error state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -80,11 +113,38 @@ function CheckoutPage() {
 
   // ── Handle validated form submission ──────────────────────────────────────
 
-  async function handleValidForm(formValues: CheckoutFormValues) {
+  async function handleValidForm(formValues: CheckoutFormValues, meta: CheckoutSubmitMeta) {
+    if (isSubmitting) return; // no double orders
     setServerErrors([]);
     setIsSubmitting(true);
 
+    const address = {
+      fullName: formValues.fullName,
+      phone: formValues.phone,
+      email: formValues.email,
+      provinceId: formValues.provinceId,
+      districtId: formValues.districtId,
+      areaId: formValues.areaId,
+      areaName: formValues.areaId ? null : formValues.areaName.trim() || null,
+      ward: formValues.ward || null,
+      address: formValues.address,
+      landmark: formValues.landmark || null,
+    };
+
     try {
+      // Editing a saved address: update it in place (not a new entry).
+      if (meta.editingAddressId && formValues.saveAddress) {
+        await saveMyAddress({
+          data: {
+            id: meta.editingAddressId,
+            address: {
+              ...address,
+              label: formValues.label || null,
+              isDefault: formValues.makeDefault,
+            },
+          },
+        }).catch(() => undefined);
+      }
       const result = await placeOrder({
         data: {
           cartItems: items.map((item) => ({
@@ -92,25 +152,21 @@ function CheckoutPage() {
             variantId: item.variant?.id ?? null,
             quantity: item.quantity,
           })),
-          shippingAddress: {
-            fullName: formValues.fullName,
-            phone: formValues.phone,
-            email: formValues.email,
-            address: formValues.address,
-            apartment: formValues.apartment ?? null,
-            city: formValues.city,
-            state: formValues.state,
-            postalCode: formValues.postalCode,
-            country: formValues.country,
-          },
+          shippingAddress: address,
+          saveAddress:
+            !meta.savedAddressId && !meta.editingAddressId && formValues.saveAddress
+              ? { label: formValues.label || null, makeDefault: formValues.makeDefault }
+              : null,
           paymentMethodId,
           shippingMethodId: "standard",
-          promoCode: promoCode ?? null,
+          // Drop a code the server already rejected so the order isn't blocked by it.
+          promoCode: promo && !promo.isValid ? null : (promoCode ?? null),
           notes: formValues.notes ?? null,
         },
       });
 
       if (result.success) {
+        void qc.invalidateQueries({ queryKey: ["my-addresses"] });
         // Clear the cart before navigating so back-button doesn't show stale cart
         clearCart();
         navigate({ to: "/order-confirmation/$orderId", params: { orderId: result.order.id } });
@@ -209,7 +265,25 @@ function CheckoutPage() {
         {/* Left column: form + payment */}
         <div className="flex flex-col gap-6">
           {/* Checkout form (address + contact) */}
-          <CheckoutForm formRef={formRef} onValidSubmit={handleValidForm} disabled={isSubmitting} />
+          <CheckoutForm
+            formRef={formRef}
+            onValidSubmit={handleValidForm}
+            onDestinationChange={onDestinationChange}
+            disabled={isSubmitting}
+            defaultContact={{
+              name: user?.name ?? "",
+              email: user?.email ?? "",
+              phone: user?.phone ?? null,
+            }}
+          />
+          {blockingIssue && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/8 px-4 py-3 text-sm text-destructive"
+            >
+              {blockingIssue.message}
+            </div>
+          )}
 
           {/* Payment method selector */}
           <section className="rounded-xl border border-border bg-card p-5">
@@ -223,17 +297,25 @@ function CheckoutPage() {
 
           {/* Place Order button — mobile only (desktop uses sidebar) */}
           <div className="lg:hidden">
-            <PlaceOrderButton isSubmitting={isSubmitting} onClick={handlePlaceOrderClick} />
+            <PlaceOrderButton
+              isSubmitting={isSubmitting}
+              disabled={!!blockingIssue}
+              onClick={handlePlaceOrderClick}
+            />
           </div>
         </div>
 
         {/* Right column: sticky order summary + Place Order */}
         <div className="flex flex-col gap-4 lg:sticky lg:top-[120px] lg:self-start">
-          <CheckoutOrderSummary />
+          <CheckoutOrderSummary quote={quote} updating={quoting} />
 
           {/* Place Order button — desktop only */}
           <div className="hidden lg:block">
-            <PlaceOrderButton isSubmitting={isSubmitting} onClick={handlePlaceOrderClick} />
+            <PlaceOrderButton
+              isSubmitting={isSubmitting}
+              disabled={!!blockingIssue}
+              onClick={handlePlaceOrderClick}
+            />
           </div>
 
           {/* Trust note */}
@@ -251,23 +333,25 @@ function CheckoutPage() {
 
 function PlaceOrderButton({
   isSubmitting,
+  disabled,
   onClick,
 }: {
   isSubmitting: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={isSubmitting}
+      disabled={isSubmitting || disabled}
       className={cn(
         "flex w-full items-center justify-center gap-2.5 rounded-xl py-4",
         "text-base font-extrabold text-primary-foreground",
         "bg-primary hover:bg-primary-hover active:scale-[0.98]",
         "transition-all duration-150 shadow-[var(--shadow-sm)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        isSubmitting && "opacity-70 pointer-events-none",
+        (isSubmitting || disabled) && "opacity-60 pointer-events-none",
       )}
     >
       {isSubmitting ? (

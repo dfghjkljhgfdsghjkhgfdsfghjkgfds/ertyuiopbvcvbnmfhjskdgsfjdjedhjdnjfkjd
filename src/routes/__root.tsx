@@ -17,7 +17,9 @@ import { Header } from "@/components/header/Header";
 import { StoreProvider } from "@/providers/StoreProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { Toaster } from "@/components/ui/sonner";
 import { storeConfig } from "@/config/store";
+import { getStorefrontBootstrap } from "@/lib/storefront-data";
 
 function NotFoundComponent() {
   return (
@@ -79,37 +81,64 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
+const FALLBACK_TITLE = "LightMart - Best Batteries, Inverters & Lights Online Store in Nepal";
+const FALLBACK_DESCRIPTION =
+  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart..";
+const FALLBACK_KEYWORDS =
+  "batteries online nepal, inverter price nepal, LED lights nepal, ceiling lights, pendant lights, wall lights, electrical accessories, power backup, solar panels";
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "LightMart - Best Batteries, Inverters & Lights Online Store in Nepal" },
-      { name: "description", content: "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart. Smarten, Havells, Philips, Brilliant brands. Free delivery across Nepal." },
-      { name: "keywords", content: "batteries online nepal, inverter price nepal, LED lights nepal, Smarten battery, ceiling lights, pendant lights, wall lights, flood lights, jhumar lights, electrical accessories, power backup, solar panels, Havells, Philips, Brilliant" },
-      { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
-      { property: "og:title", content: "LightMart - Best Batteries, Inverters & Lights Online Store" },
-      { property: "og:description", content: "Buy premium quality batteries, inverters, LED lights and electrical accessories online. Smarten, Havells, Philips, Brilliant brands. Free delivery across Nepal." },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://lightmart.com" },
-      { property: "og:site_name", content: "LightMart" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "LightMart - Best Batteries, Inverters & Lights" },
-      { name: "twitter:description", content: "Buy premium batteries, inverters, LED lights. Smarten, Havells, Philips brands." },
-      { name: "theme-color", content: "#3b82f6" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "canonical", href: "https://lightmart.com" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-      },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-    ],
-  }),
+  // Store settings + categories + brands from the DB (see getStorefrontBootstrap).
+  // Cached for a minute so client-side navigation doesn't refetch on every click.
+  // On DB failure the site still renders with the static config.
+  loader: () => getStorefrontBootstrap().catch(() => null),
+  staleTime: 60_000,
+  head: ({ loaderData }) => {
+    const config = loaderData?.config ?? storeConfig;
+    const seo = config.seo;
+    const title = seo.metaTitle || FALLBACK_TITLE;
+    const description = seo.metaDescription || FALLBACK_DESCRIPTION;
+    const siteUrl = config.siteUrl;
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title },
+        { name: "description", content: description },
+        { name: "keywords", content: seo.keywords || FALLBACK_KEYWORDS },
+        {
+          name: "robots",
+          content: seo.allowIndexing
+            ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+            : "noindex, nofollow",
+        },
+        ...(seo.googleVerification
+          ? [{ name: "google-site-verification", content: seo.googleVerification }]
+          : []),
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: siteUrl },
+        { property: "og:site_name", content: config.name },
+        ...(seo.ogImageUrl ? [{ property: "og:image", content: seo.ogImageUrl }] : []),
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "theme-color", content: "#3b82f6" },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "canonical", href: siteUrl },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+        },
+        { rel: "icon", href: "/favicon.png", type: "image/png" },
+      ],
+    };
+  },
   beforeLoad: async () => {
     // user context starts as null; AuthProvider manages state after login
     return { user: null };
@@ -136,13 +165,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const bootstrap = Route.useLoaderData();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider initialUser={null}>
-        <StoreProvider>
+        <StoreProvider
+          config={bootstrap?.config ?? storeConfig}
+          categories={bootstrap?.categories}
+          brands={bootstrap?.brands}
+        >
           {isAdminRoute ? (
             // Admin routes: no storefront chrome — AdminLayout in admin.tsx handles the shell
             <Outlet />
@@ -151,12 +185,15 @@ function RootComponent() {
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <Outlet />
-              <BottomNav />
+              {/* Product pages use their own fixed "Add to cart / Buy now" bar on mobile */}
+              {!pathname.startsWith("/product/") && <BottomNav />}
               {/* Cart drawer — mounted here so it's available on every page */}
               <CartDrawer />
             </div>
           )}
         </StoreProvider>
+        {/* Toast notifications (admin save confirmations, storefront feedback) */}
+        <Toaster position="top-center" richColors closeButton />
       </AuthProvider>
     </QueryClientProvider>
   );

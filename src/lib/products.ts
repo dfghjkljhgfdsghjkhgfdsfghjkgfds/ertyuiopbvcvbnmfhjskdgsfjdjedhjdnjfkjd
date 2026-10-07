@@ -10,6 +10,8 @@
  * call. The type contract stays the same regardless of data source.
  */
 
+import type { ProductPolicies, ShippingChargeType } from "@/lib/fulfilment";
+
 // ─── Supporting Types ─────────────────────────────────────────────────────────
 
 /** A single product image */
@@ -26,6 +28,8 @@ export type AttributeOption = {
   label: string;
   /** Optional swatch colour (hex) for colour-type attributes */
   swatch?: string;
+  /** Gallery shown when this value is selected (e.g. the Black colour's photos) */
+  images?: string[];
 };
 
 /** A product attribute with its available options e.g. { name: "Wattage", options: [...] } */
@@ -50,6 +54,11 @@ export type ProductVariant = {
   /** null = unlimited / not tracked */
   stockQty: number | null;
   sku: string | null;
+  /** Images for this exact combination (falls back to option, then product images) */
+  imageUrls?: string[];
+  /** false = combination exists but can't be bought */
+  isActive?: boolean;
+  lowStockThreshold?: number | null;
 };
 
 /** Badge shown on product cards */
@@ -140,9 +149,21 @@ export type Product = {
   isPublished: boolean;
   /** true = pinned to the top of listings */
   isFeatured: boolean;
+  /** Per-product SEO overrides set in admin (absent for static catalogue items) */
+  seo?: { title: string | null; description: string | null; keywords: string | null };
 
   // ── Shipping ──────────────────────────────────────────────────────────────
   shipping: ProductShipping;
+  /** Delivery & stock behaviour configured in admin (absent for static items) */
+  fulfilment?: {
+    chargeType: ShippingChargeType;
+    deliveryMode: "default" | "custom";
+    processingDays: number | null;
+    allowBackorder: boolean;
+    lowStockThreshold: number | null;
+  };
+  /** Resolved return / warranty / guarantee / expiry terms */
+  policies?: ProductPolicies;
 
   // ── Timestamps ────────────────────────────────────────────────────────────
   /** ISO 8601 date string */

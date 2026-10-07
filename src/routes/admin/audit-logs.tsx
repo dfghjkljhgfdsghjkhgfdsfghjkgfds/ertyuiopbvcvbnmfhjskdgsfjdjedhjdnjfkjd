@@ -41,7 +41,7 @@ export const getAuditLogs = createServerFn({ method: "GET" })
     const { db } = await import("@/lib/db/client");
     const { auditLogs } = await import("@/lib/db/schema/store");
     const { users } = await import("@/lib/db/schema/users");
-    const { desc, and, gte, lte, eq, isNull, like, sql } = await import("drizzle-orm");
+    const { desc, and, gte, lte, eq, isNull, ilike, sql } = await import("drizzle-orm");
 
     const { page, limit, action, resource, userId, from, to } = data;
     const offset = (page - 1) * limit;
@@ -78,10 +78,10 @@ export const getAuditLogs = createServerFn({ method: "GET" })
         .limit(limit)
         .offset(offset),
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(auditLogs)
         .where(where)
-        .get(),
+        .then(rows => rows[0]),
     ]);
 
     return { rows, total: countRows?.count ?? 0, page, limit };

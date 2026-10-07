@@ -4,15 +4,7 @@ import { ProductCard } from "@/components/shop/ProductCard";
 import type { FeaturedSection } from "@/config/banners";
 import type { Product } from "@/lib/products";
 import { useQuery } from "@tanstack/react-query";
-import {
-  getStorefrontFeaturedProducts,
-  getStorefrontBestSellingProducts,
-  getStorefrontNewestProducts,
-  getStorefrontOnSaleProducts,
-  getStorefrontTopRatedProducts,
-  getStorefrontProductsByCategory,
-  getStorefrontPublishedProducts,
-} from "@/lib/storefront-data";
+import { getStorefrontSectionProducts } from "@/lib/storefront-data";
 
 /**
  * PRODUCT SECTION — LightMart Homepage
@@ -37,7 +29,9 @@ import {
  *  "newest"       → sorted by createdAt desc
  *  "top-rated"    → sorted by rating desc
  *  "category"     → filtered by config.categorySlug
- *  "manual"       → filtered by config.productIds
+ *  "manual"       → only the pinned products
+ *
+ * Products an admin pins to a section (config.productIds) always come first.
  */
 
 // ─── Badge chip ───────────────────────────────────────────────────────────────
@@ -79,39 +73,18 @@ function ConfigDrivenSection({
 }) {
   const { strategy, limit = 8, categorySlug, productIds } = config;
 
+  // Pinned products first, then the strategy fills the rest (see dbGetSectionProducts).
   const { data: products = [], isLoading } = useQuery<Product[]>({
-    queryKey: ["storefront-products", strategy, categorySlug, limit, productIds],
-    queryFn: async () => {
-      switch (strategy) {
-        case "on-sale":
-          return getStorefrontOnSaleProducts({ data: limit });
-        case "best-selling":
-          return getStorefrontBestSellingProducts({ data: limit });
-        case "newest":
-          return getStorefrontNewestProducts({ data: limit });
-        case "top-rated":
-          return getStorefrontTopRatedProducts({ data: limit });
-        case "category":
-          if (categorySlug) {
-            return getStorefrontProductsByCategory({ data: { categorySlug, limit } });
-          }
-          return getStorefrontPublishedProducts({ data: undefined }).then((ps) =>
-            ps.slice(0, limit),
-          );
-        case "manual": {
-          if (!productIds?.length) return getStorefrontFeaturedProducts({ data: limit });
-          const all = await getStorefrontPublishedProducts({ data: undefined });
-          return productIds
-            .map((id) => all.find((p) => p.id === id))
-            .filter((p): p is Product => p !== undefined)
-            .slice(0, limit);
-        }
-        default:
-          return getStorefrontPublishedProducts({ data: undefined }).then((ps) =>
-            ps.slice(0, limit),
-          );
-      }
-    },
+    queryKey: ["storefront-section", config.id, strategy, categorySlug, limit, productIds],
+    queryFn: () =>
+      getStorefrontSectionProducts({
+        data: {
+          strategy,
+          productIds: productIds ?? null,
+          categorySlug: categorySlug ?? null,
+          limit,
+        },
+      }) as Promise<Product[]>,
     staleTime: 30_000,
   });
 
