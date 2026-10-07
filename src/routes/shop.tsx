@@ -151,6 +151,7 @@ function ShopPage() {
       search={search}
       result={result}
       options={options}
+      loading={isLoading}
     />
   );
 }

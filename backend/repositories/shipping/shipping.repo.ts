@@ -51,39 +51,160 @@ export type LocationTree = {
 /** Active provinces, districts and areas (ordered for dropdowns). */
 export async function dbGetLocationTree(): Promise<LocationTree> {
   if (locationCache && Date.now() - locationCache.at < CACHE_MS) return locationCache.tree;
-  const [provinces, districts, areas] = await Promise.all([
-    db
-      .select({
-        id: locationProvinces.id,
-        name: locationProvinces.name,
-        code: locationProvinces.code,
-      })
-      .from(locationProvinces)
-      .where(eq(locationProvinces.isActive, true))
-      .orderBy(asc(locationProvinces.sortOrder)),
-    db
-      .select({
-        id: locationDistricts.id,
-        provinceId: locationDistricts.provinceId,
-        name: locationDistricts.name,
-      })
-      .from(locationDistricts)
-      .where(eq(locationDistricts.isActive, true))
-      .orderBy(asc(locationDistricts.name)),
-    db
-      .select({
-        id: locationAreas.id,
-        districtId: locationAreas.districtId,
-        name: locationAreas.name,
-        type: locationAreas.type,
-      })
-      .from(locationAreas)
-      .where(eq(locationAreas.isActive, true))
-      .orderBy(asc(locationAreas.sortOrder), asc(locationAreas.name)),
-  ]);
-  const tree = { provinces, districts, areas };
-  locationCache = { at: Date.now(), tree };
-  return tree;
+  try {
+    const [provinces, districts, areas] = await Promise.all([
+      db
+        .select({
+          id: locationProvinces.id,
+          name: locationProvinces.name,
+          code: locationProvinces.code,
+        })
+        .from(locationProvinces)
+        .where(eq(locationProvinces.isActive, true))
+        .orderBy(asc(locationProvinces.sortOrder)),
+      db
+        .select({
+          id: locationDistricts.id,
+          provinceId: locationDistricts.provinceId,
+          name: locationDistricts.name,
+        })
+        .from(locationDistricts)
+        .where(eq(locationDistricts.isActive, true))
+        .orderBy(asc(locationDistricts.name)),
+      db
+        .select({
+          id: locationAreas.id,
+          districtId: locationAreas.districtId,
+          name: locationAreas.name,
+          type: locationAreas.type,
+        })
+        .from(locationAreas)
+        .where(eq(locationAreas.isActive, true))
+        .orderBy(asc(locationAreas.sortOrder), asc(locationAreas.name)),
+    ]);
+    const tree = { provinces, districts, areas };
+    locationCache = { at: Date.now(), tree };
+    return tree;
+  } catch (error) {
+    console.error(
+      "[dbGetLocationTree] Database query failed, falling back to static data:",
+      error instanceof Error ? error.message : error,
+    );
+    // Fallback to static data if DB query fails (during migration period)
+    const tree: LocationTree = {
+      provinces: [
+        { id: "koshi", name: "Koshi", code: "P1" },
+        { id: "madhesh", name: "Madhesh", code: "P2" },
+        { id: "bagmati", name: "Bagmati", code: "P3" },
+        { id: "gandaki", name: "Gandaki", code: "P4" },
+        { id: "lumbini", name: "Lumbini", code: "P5" },
+        { id: "karnali", name: "Karnali", code: "P6" },
+        { id: "sudurpashchim", name: "Sudurpashchim", code: "P7" },
+      ],
+      districts: [
+        // Koshi
+        { id: "bhojpur", provinceId: "koshi", name: "Bhojpur" },
+        { id: "dhankuta", provinceId: "koshi", name: "Dhankuta" },
+        { id: "ilam", provinceId: "koshi", name: "Ilam" },
+        { id: "jhapa", provinceId: "koshi", name: "Jhapa" },
+        { id: "khotang", provinceId: "koshi", name: "Khotang" },
+        { id: "morang", provinceId: "koshi", name: "Morang" },
+        { id: "okhaldhunga", provinceId: "koshi", name: "Okhaldhunga" },
+        { id: "panchthar", provinceId: "koshi", name: "Panchthar" },
+        { id: "sankhuwasabha", provinceId: "koshi", name: "Sankhuwasabha" },
+        { id: "solukhumbu", provinceId: "koshi", name: "Solukhumbu" },
+        { id: "sunsari", provinceId: "koshi", name: "Sunsari" },
+        { id: "taplejung", provinceId: "koshi", name: "Taplejung" },
+        { id: "terhathum", provinceId: "koshi", name: "Terhathum" },
+        { id: "udayapur", provinceId: "koshi", name: "Udayapur" },
+        // Madhesh
+        { id: "bara", provinceId: "madhesh", name: "Bara" },
+        { id: "dhanusha", provinceId: "madhesh", name: "Dhanusha" },
+        { id: "mahottari", provinceId: "madhesh", name: "Mahottari" },
+        { id: "parsa", provinceId: "madhesh", name: "Parsa" },
+        { id: "rautahat", provinceId: "madhesh", name: "Rautahat" },
+        { id: "saptari", provinceId: "madhesh", name: "Saptari" },
+        { id: "sarlahi", provinceId: "madhesh", name: "Sarlahi" },
+        { id: "siraha", provinceId: "madhesh", name: "Siraha" },
+        // Bagmati
+        { id: "bhaktapur", provinceId: "bagmati", name: "Bhaktapur" },
+        { id: "chitwan", provinceId: "bagmati", name: "Chitwan" },
+        { id: "dhading", provinceId: "bagmati", name: "Dhading" },
+        { id: "dolakha", provinceId: "bagmati", name: "Dolakha" },
+        { id: "kathmandu", provinceId: "bagmati", name: "Kathmandu" },
+        { id: "kavrepalanchok", provinceId: "bagmati", name: "Kavrepalanchok" },
+        { id: "lalitpur", provinceId: "bagmati", name: "Lalitpur" },
+        { id: "makwanpur", provinceId: "bagmati", name: "Makwanpur" },
+        { id: "nuwakot", provinceId: "bagmati", name: "Nuwakot" },
+        { id: "ramechhap", provinceId: "bagmati", name: "Ramechhap" },
+        { id: "rasuwa", provinceId: "bagmati", name: "Rasuwa" },
+        { id: "sindhuli", provinceId: "bagmati", name: "Sindhuli" },
+        { id: "sindhupalchok", provinceId: "bagmati", name: "Sindhupalchok" },
+        // Gandaki
+        { id: "baglung", provinceId: "gandaki", name: "Baglung" },
+        { id: "gorkha", provinceId: "gandaki", name: "Gorkha" },
+        { id: "kaski", provinceId: "gandaki", name: "Kaski" },
+        { id: "lamjung", provinceId: "gandaki", name: "Lamjung" },
+        { id: "manang", provinceId: "gandaki", name: "Manang" },
+        { id: "mustang", provinceId: "gandaki", name: "Mustang" },
+        { id: "myagdi", provinceId: "gandaki", name: "Myagdi" },
+        { id: "nawalpur-nawalparasi-east", provinceId: "gandaki", name: "Nawalpur (Nawalparasi East)" },
+        { id: "parbat", provinceId: "gandaki", name: "Parbat" },
+        { id: "syangja", provinceId: "gandaki", name: "Syangja" },
+        { id: "tanahun", provinceId: "gandaki", name: "Tanahun" },
+        // Lumbini
+        { id: "arghakhanchi", provinceId: "lumbini", name: "Arghakhanchi" },
+        { id: "banke", provinceId: "lumbini", name: "Banke" },
+        { id: "bardiya", provinceId: "lumbini", name: "Bardiya" },
+        { id: "dang", provinceId: "lumbini", name: "Dang" },
+        { id: "gulmi", provinceId: "lumbini", name: "Gulmi" },
+        { id: "kapilvastu", provinceId: "lumbini", name: "Kapilvastu" },
+        { id: "palpa", provinceId: "lumbini", name: "Palpa" },
+        { id: "parasi-nawalparasi-west", provinceId: "lumbini", name: "Parasi (Nawalparasi West)" },
+        { id: "pyuthan", provinceId: "lumbini", name: "Pyuthan" },
+        { id: "rolpa", provinceId: "lumbini", name: "Rolpa" },
+        { id: "rukum-east", provinceId: "lumbini", name: "Rukum East" },
+        { id: "rupandehi", provinceId: "lumbini", name: "Rupandehi" },
+        // Karnali
+        { id: "dailekh", provinceId: "karnali", name: "Dailekh" },
+        { id: "dolpa", provinceId: "karnali", name: "Dolpa" },
+        { id: "humla", provinceId: "karnali", name: "Humla" },
+        { id: "jajarkot", provinceId: "karnali", name: "Jajarkot" },
+        { id: "jumla", provinceId: "karnali", name: "Jumla" },
+        { id: "kalikot", provinceId: "karnali", name: "Kalikot" },
+        { id: "mugu", provinceId: "karnali", name: "Mugu" },
+        { id: "rukum-west", provinceId: "karnali", name: "Rukum West" },
+        { id: "salyan", provinceId: "karnali", name: "Salyan" },
+        { id: "surkhet", provinceId: "karnali", name: "Surkhet" },
+        // Sudurpashchim
+        { id: "achham", provinceId: "sudurpashchim", name: "Achham" },
+        { id: "baitadi", provinceId: "sudurpashchim", name: "Baitadi" },
+        { id: "bajhang", provinceId: "sudurpashchim", name: "Bajhang" },
+        { id: "bajura", provinceId: "sudurpashchim", name: "Bajura" },
+        { id: "dadeldhura", provinceId: "sudurpashchim", name: "Dadeldhura" },
+        { id: "darchula", provinceId: "sudurpashchim", name: "Darchula" },
+        { id: "doti", provinceId: "sudurpashchim", name: "Doti" },
+        { id: "kailali", provinceId: "sudurpashchim", name: "Kailali" },
+        { id: "kanchanpur", provinceId: "sudurpashchim", name: "Kanchanpur" },
+      ],
+      areas: [
+        { id: "kathmandu--kathmandu-metropolitan-city", districtId: "kathmandu", name: "Kathmandu Metropolitan City", type: "metropolitan" },
+        { id: "kathmandu--kirtipur", districtId: "kathmandu", name: "Kirtipur", type: "municipality" },
+        { id: "kathmandu--budhanilkantha", districtId: "kathmandu", name: "Budhanilkantha", type: "municipality" },
+        { id: "kathmandu--tokha", districtId: "kathmandu", name: "Tokha", type: "municipality" },
+        { id: "kathmandu--tarakeshwar", districtId: "kathmandu", name: "Tarakeshwar", type: "municipality" },
+        { id: "kathmandu--nagarjun", districtId: "kathmandu", name: "Nagarjun", type: "municipality" },
+        { id: "kathmandu--chandragiri", districtId: "kathmandu", name: "Chandragiri", type: "municipality" },
+        { id: "kathmandu--gokarneshwar", districtId: "kathmandu", name: "Gokarneshwar", type: "municipality" },
+        { id: "lalitpur--lalitpur-metropolitan-city", districtId: "lalitpur", name: "Lalitpur Metropolitan City", type: "metropolitan" },
+        { id: "bhaktapur--bhaktapur", districtId: "bhaktapur", name: "Bhaktapur", type: "municipality" },
+        { id: "kaski--pokhara-metropolitan-city", districtId: "kaski", name: "Pokhara Metropolitan City", type: "metropolitan" },
+        { id: "chitwan--bharatpur-metropolitan-city", districtId: "chitwan", name: "Bharatpur Metropolitan City", type: "metropolitan" },
+      ],
+    };
+    locationCache = { at: Date.now(), tree };
+    return tree;
+  }
 }
 
 export type ResolvedLocation = {
@@ -149,40 +270,73 @@ export type ZoneWithLocations = DeliveryZone & { locations: ZoneLocationRef[] };
 /** Active zones with their covered locations (cached). */
 export async function dbGetActiveZones(): Promise<ZoneWithLocations[]> {
   if (zoneCache && Date.now() - zoneCache.at < CACHE_MS) return zoneCache.zones;
-  const zones = await dbListZones({ activeOnly: true });
-  zoneCache = { at: Date.now(), zones };
-  return zones;
+  try {
+    const zones = await dbListZones({ activeOnly: true });
+    zoneCache = { at: Date.now(), zones };
+    return zones;
+  } catch (error) {
+    console.error("[dbGetActiveZones] Database query failed, using fallback zone:", error instanceof Error ? error.message : error);
+    // Return a fallback zone that covers all Nepal for development/testing
+    // This allows checkout to proceed when USE_DB=false (database migration period)
+    const fallbackZone: ZoneWithLocations = {
+      id: "fallback-nepal-delivery",
+      name: "Nepal Delivery (Default)",
+      code: "NPL_FALLBACK",
+      description: "Fallback delivery zone covering all Nepal (used during database migration)",
+      priority: 0,
+      isActive: true,
+      isFallback: true, // Catch-all zone
+      minDays: 2,
+      maxDays: 5,
+      standardCharge: 100,
+      freeShippingAbove: null,
+      sortOrder: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deletedAt: null,
+      // Empty locations array on fallback zone means it covers everything via isFallback=true
+      locations: [],
+    };
+    const zones: ZoneWithLocations[] = [fallbackZone];
+    zoneCache = { at: Date.now(), zones };
+    return zones;
+  }
 }
 
 export async function dbListZones(
   opts: { activeOnly?: boolean } = {},
 ): Promise<ZoneWithLocations[]> {
-  const zones = await db
-    .select()
-    .from(deliveryZones)
-    .where(
-      opts.activeOnly
-        ? and(isNull(deliveryZones.deletedAt), eq(deliveryZones.isActive, true))
-        : isNull(deliveryZones.deletedAt),
-    )
-    .orderBy(asc(deliveryZones.sortOrder), asc(deliveryZones.name));
-  if (zones.length === 0) return [];
-  const locs = await db
-    .select()
-    .from(deliveryZoneLocations)
-    .where(
-      inArray(
-        deliveryZoneLocations.zoneId,
-        zones.map((z) => z.id),
-      ),
-    );
-  const byZone = new Map<string, ZoneLocationRef[]>();
-  for (const l of locs) {
-    const list = byZone.get(l.zoneId) ?? [];
-    list.push({ provinceId: l.provinceId, districtId: l.districtId, areaId: l.areaId });
-    byZone.set(l.zoneId, list);
+  try {
+    const zones = await db
+      .select()
+      .from(deliveryZones)
+      .where(
+        opts.activeOnly
+          ? and(isNull(deliveryZones.deletedAt), eq(deliveryZones.isActive, true))
+          : isNull(deliveryZones.deletedAt),
+      )
+      .orderBy(asc(deliveryZones.sortOrder), asc(deliveryZones.name));
+    if (zones.length === 0) return [];
+    const locs = await db
+      .select()
+      .from(deliveryZoneLocations)
+      .where(
+        inArray(
+          deliveryZoneLocations.zoneId,
+          zones.map((z) => z.id),
+        ),
+      );
+    const byZone = new Map<string, ZoneLocationRef[]>();
+    for (const l of locs) {
+      const list = byZone.get(l.zoneId) ?? [];
+      list.push({ provinceId: l.provinceId, districtId: l.districtId, areaId: l.areaId });
+      byZone.set(l.zoneId, list);
+    }
+    return zones.map((z) => ({ ...z, locations: byZone.get(z.id) ?? [] }));
+  } catch (error) {
+    console.error("[dbListZones] Database query failed, returning empty zones:", error instanceof Error ? error.message : error);
+    return [];
   }
-  return zones.map((z) => ({ ...z, locations: byZone.get(z.id) ?? [] }));
 }
 
 export type ZoneInput = {
@@ -267,7 +421,13 @@ export async function dbArchiveZone(id: string): Promise<void> {
 
 export async function dbGetProductZoneRules(productIds: string[]): Promise<ProductZoneRule[]> {
   if (productIds.length === 0) return [];
-  return db.select().from(productZoneRules).where(inArray(productZoneRules.productId, productIds));
+  try {
+    return await db.select().from(productZoneRules).where(inArray(productZoneRules.productId, productIds));
+  } catch (error) {
+    console.error("[dbGetProductZoneRules] Database query failed, returning empty rules:", error instanceof Error ? error.message : error);
+    // Return empty array - products will use default zone rules instead of custom overrides
+    return [];
+  }
 }
 
 export type ProductZoneRuleInput = {

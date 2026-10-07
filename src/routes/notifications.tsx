@@ -1,196 +1,281 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Bell, Package, Gift, AlertCircle, CheckCircle, Clock } from "lucide-react";
+import * as React from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  Bell,
+  Check,
+  CheckCircle2,
+  Clock3,
+  Gift,
+  PackageCheck,
+  Trash2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  getCustomerNotifications,
+  type CustomerNotification,
+} from "@/lib/notifications";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
     meta: [
       { title: "Notifications - LightMart" },
-      { name: "description", content: "View all your notifications from LightMart - orders, offers, and updates." },
+      {
+        name: "description",
+        content: "View your LightMart order, offer, and stock updates.",
+      },
     ],
   }),
   component: Notifications,
 });
 
+type Notification = {
+  id: string;
+  type: "order";
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+  orderId: string;
+};
+
+const READ_KEY = "lm_read_notifications";
+const DISMISSED_KEY = "lm_dismissed_notifications";
+
+function relativeTime(value: string) {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
+  if (seconds < 60) return "now";
+  if (seconds < 3600) return Math.floor(seconds / 60) + "m";
+  if (seconds < 86400) return Math.floor(seconds / 3600) + "h";
+  return Math.floor(seconds / 86400) + "d";
+}
+
+function readIds(key: string) {
+  try {
+    return new Set<string>(JSON.parse(localStorage.getItem(key) ?? "[]"));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+const styles = {
+  order: {
+    icon: PackageCheck,
+    iconClass: "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300",
+    label: "Order",
+  },
+  offer: {
+    icon: Gift,
+    iconClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300",
+    label: "Offer",
+  },
+  alert: {
+    icon: AlertCircle,
+    iconClass: "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300",
+    label: "Stock",
+  },
+} as const;
+
 function Notifications() {
-  // Sample notifications - no complex logic as requested
-  const notifications = [
-    {
-      id: 1,
-      type: "order",
-      title: "Order Shipped",
-      message: "Your order #LM-2024-001 has been shipped and is on the way!",
-      time: "2 hours ago",
-      icon: Package,
-      color: "blue",
-      read: false
-    },
-    {
-      id: 2,
-      type: "offer",
-      title: "Special Discount",
-      message: "Get 25% off on LED lights. Limited time offer!",
-      time: "1 day ago",
-      icon: Gift,
-      color: "green",
-      read: false
-    },
-    {
-      id: 3,
-      type: "order",
-      title: "Order Delivered",
-      message: "Your order #LM-2024-002 has been successfully delivered.",
-      time: "2 days ago",
-      icon: CheckCircle,
-      color: "green",
-      read: true
-    },
-    {
-      id: 4,
-      type: "alert",
-      title: "Stock Alert",
-      message: "Philips LED Bulb 9W is back in stock!",
-      time: "3 days ago",
-      icon: AlertCircle,
-      color: "amber",
-      read: true
-    },
-    {
-      id: 5,
-      type: "order",
-      title: "Order Confirmed",
-      message: "Your order #LM-2024-003 has been confirmed and is being processed.",
-      time: "5 days ago",
-      icon: Clock,
-      color: "blue",
-      read: true
-    }
-  ];
+  const { data = [], isLoading } = useQuery<CustomerNotification[]>({
+    queryKey: ["customer-notifications"],
+    queryFn: () => getCustomerNotifications(),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+  const [items, setItems] = React.useState<Notification[]>([]);
+
+  React.useEffect(() => {
+    const read = readIds(READ_KEY);
+    const dismissed = readIds(DISMISSED_KEY);
+    setItems(
+      data
+        .filter((event) => !dismissed.has(event.id))
+        .map((event) => ({
+          id: event.id,
+          type: event.type,
+          title: event.title,
+          message: event.message,
+          time: relativeTime(event.createdAt),
+          read: read.has(event.id),
+          orderId: event.orderId,
+        })),
+    );
+  }, [data]);
+  const unread = items.filter((item) => !item.read).length;
+
+  const markAllRead = () => {
+    localStorage.setItem(READ_KEY, JSON.stringify(items.map((item) => item.id)));
+    setItems((current) => current.map((item) => ({ ...item, read: true })));
+  };
+  const markRead = (id: string) =>
+    setItems((current) =>
+      current.map((item) => {
+        if (item.id !== id) return item;
+        const read = readIds(READ_KEY);
+        read.add(id);
+        localStorage.setItem(READ_KEY, JSON.stringify([...read]));
+        return { ...item, read: true };
+      }),
+    );
+  const dismiss = (id: string) => {
+    const dismissed = readIds(DISMISSED_KEY);
+    dismissed.add(id);
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify([...dismissed]));
+    setItems((current) => current.filter((item) => item.id !== id));
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-primary/5 border-b">
-        <div className="mx-auto max-w-4xl px-4 py-12 md:px-6">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="flex items-center justify-center size-12 rounded-xl bg-primary/10 relative">
-              <Bell className="size-6 text-primary" />
-              <div className="absolute -right-1 -top-1 size-3 rounded-full bg-red-500 border-2 border-primary/5" />
+    <main className="min-h-screen bg-muted/30 pb-24 md:pb-12">
+      <section className="border-b border-border bg-card">
+        <div className="mx-auto max-w-3xl px-4 py-5 md:px-6 md:py-8">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="relative grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                <Bell className="size-5" />
+                {unread > 0 && (
+                  <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border-2 border-card bg-sale text-[9px] font-bold text-sale-foreground">
+                    {unread}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl font-extrabold tracking-tight text-foreground md:text-3xl">
+                  Notifications
+                </h1>
+                <p className="mt-0.5 text-xs text-muted-foreground md:text-sm">
+                  Orders, offers and important updates
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                Notifications
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Stay updated with your orders, offers, and alerts
-              </p>
-            </div>
+            {unread > 0 && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                className="shrink-0 rounded-full bg-primary/10 px-3 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/15"
+              >
+                Mark all read
+              </button>
+            )}
           </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="size-2 rounded-full bg-red-500" />
-              <span className="text-sm text-muted-foreground">2 unread notifications</span>
-            </div>
-            <button className="text-sm text-primary hover:text-primary/80 transition-colors">
-              Mark all as read
-            </button>
+
+          <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+            <span className={cn("size-2 rounded-full", unread ? "bg-sale" : "bg-success")} />
+            <span>{unread ? unread + " unread" : "You're all caught up"}</span>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Notifications List */}
-      <div className="mx-auto max-w-4xl px-4 py-8 md:px-6">
-        <div className="space-y-4">
-          {notifications.map((notification) => {
-            const Icon = notification.icon;
-            return (
-              <div
-                key={notification.id}
-                className={`relative rounded-lg border border-border bg-card p-6 transition-all hover:shadow-md ${
-                  !notification.read ? 'ring-2 ring-primary/20 bg-primary/5' : ''
-                }`}
-              >
-                {/* Unread indicator */}
-                {!notification.read && (
-                  <div className="absolute top-6 right-6 size-2 rounded-full bg-red-500" />
-                )}
-
-                <div className="flex items-start gap-4">
-                  {/* Icon */}
-                  <div className={`flex items-center justify-center size-10 rounded-lg bg-${notification.color}-100 dark:bg-${notification.color}-900/20`}>
-                    <Icon className={`size-5 text-${notification.color}-600 dark:text-${notification.color}-400`} />
+      <section className="mx-auto max-w-3xl px-4 py-4 md:px-6 md:py-6">
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((item) => (
+              <div key={item} className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
+            ))}
+          </div>
+        ) : items.length > 0 ? (
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            {items.map((item) => {
+              const tone = styles[item.type];
+              const Icon = tone.icon;
+              return (
+                <article
+                  key={item.id}
+                  onClick={() => markRead(item.id)}
+                  className={cn(
+                    "group relative flex gap-3 border-b border-border p-4 last:border-b-0 md:p-5",
+                    "transition-colors hover:bg-accent/40",
+                    !item.read && "bg-primary/[0.045]",
+                  )}
+                >
+                  {!item.read && (
+                    <span className="absolute left-0 top-0 h-full w-1 bg-primary" />
+                  )}
+                  <div className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone.iconClass)}>
+                    <Icon className="size-5" />
                   </div>
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h3 className={`font-semibold text-foreground ${!notification.read ? 'text-primary' : ''}`}>
-                          {notification.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {notification.message}
-                        </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            {tone.label}
+                          </span>
+                          {!item.read && <span className="size-1.5 rounded-full bg-primary" />}
+                        </div>
+                        <h2 className={cn("mt-0.5 text-sm text-foreground md:text-base", !item.read ? "font-bold" : "font-semibold")}>
+                          {item.title}
+                        </h2>
                       </div>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {notification.time}
-                      </span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground">{item.time}</span>
                     </div>
-
-                    {/* Action buttons */}
-                    <div className="flex items-center gap-3 mt-4">
-                      {notification.type === 'order' && (
-                        <button className="text-sm text-primary hover:text-primary/80 transition-colors">
-                          View Order
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground md:text-sm">
+                      {item.message}
+                    </p>
+                    <div className="mt-3 flex items-center gap-4">
+                      <Link
+                        to="/order-confirmation/$orderId"
+                        params={{ orderId: item.orderId }}
+                        onClick={(event) => event.stopPropagation()}
+                        className="text-xs font-bold text-primary hover:underline"
+                      >
+                        View order
+                      </Link>
+                      {!item.read && (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            markRead(item.id);
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                        >
+                          <Check className="size-3.5" /> Mark read
                         </button>
                       )}
-                      {notification.type === 'offer' && (
-                        <button className="text-sm text-primary hover:text-primary/80 transition-colors">
-                          Shop Now
-                        </button>
-                      )}
-                      {notification.type === 'alert' && (
-                        <button className="text-sm text-primary hover:text-primary/80 transition-colors">
-                          View Product
-                        </button>
-                      )}
-                      <button className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                        Dismiss
+                      <button
+                        type="button"
+                        aria-label={"Dismiss " + item.title}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          dismiss(item.id);
+                        }}
+                        className="ml-auto grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="size-3.5" />
                       </button>
                     </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Empty state (when no notifications) */}
-        {notifications.length === 0 && (
-          <div className="text-center py-12">
-            <div className="flex items-center justify-center size-16 rounded-full bg-muted mx-auto mb-4">
-              <Bell className="size-8 text-muted-foreground" />
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-border bg-card px-6 py-14 text-center shadow-sm">
+            <div className="mx-auto grid size-16 place-items-center rounded-full bg-success/10 text-success">
+              <CheckCircle2 className="size-8" />
             </div>
-            <h3 className="text-xl font-semibold text-foreground mb-2">
-              No notifications yet
-            </h3>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              When you have new orders, offers, or updates, they'll appear here.
+            <h2 className="mt-4 text-lg font-bold text-foreground">You're all caught up</h2>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+              New order updates and offers will appear here.
             </p>
-            <button className="bg-primary text-primary-foreground px-6 py-2 rounded-lg hover:bg-primary/90 transition-colors">
-              Start Shopping
-            </button>
+            <Link
+              to="/shop"
+              className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+            >
+              Continue shopping
+            </Link>
           </div>
         )}
 
-        {/* Load more button */}
-        {notifications.length > 0 && (
-          <div className="text-center mt-8">
-            <button className="bg-card border border-border text-foreground px-6 py-3 rounded-lg hover:bg-accent transition-colors">
-              Load More Notifications
-            </button>
+        {items.length > 0 && (
+          <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+            <Clock3 className="size-3.5" />
+            Notifications are kept for 30 days
           </div>
         )}
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

@@ -203,7 +203,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
       {/* Content column */}
       <div
         className={cn(
-          "relative z-10 flex flex-col justify-center",
+          "relative z-10 hidden md:flex md:flex-col md:justify-center",
           "px-5 py-10 md:px-10 md:py-12 lg:px-14 lg:py-16",
           slide.textColorClass,
         )}
@@ -265,7 +265,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
       </div>
 
       {/* Image column */}
-      <div className="relative overflow-hidden hidden md:block">
+      <div className="relative overflow-hidden">
         <img
           src={slide.image}
           alt={slide.imageAlt}

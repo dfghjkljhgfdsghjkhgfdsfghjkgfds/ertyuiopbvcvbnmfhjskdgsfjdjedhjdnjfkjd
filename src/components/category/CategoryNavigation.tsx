@@ -89,8 +89,8 @@ export function CategoryNavigation({ className }: { className?: string; sticky?:
             <li className="shrink-0">
               <NavItem to="/" label="For You" icon="for-you" active={forYouActive} />
             </li>
-            {categories.map((cat) => (
-              <li key={cat.id} className="shrink-0">
+            {categories.map((cat, index) => (
+              <li key={cat.id || cat.slug || `category-${index}`} className="shrink-0">
                 <CategoryItem category={cat} active={activeCat === cat.slug} />
               </li>
             ))}
@@ -133,9 +133,9 @@ function CategoryItem({ category, active }: { category: StorefrontCategory; acti
         >
           All {category.label}
         </Link>
-        {category.subcategories.map((sub) => (
+        {category.subcategories.map((sub, index) => (
           <Link
-            key={sub.id}
+            key={sub.id || sub.slug || `subcategory-${index}`}
             to="/shop"
             search={{ cat: category.slug, sub: sub.slug }}
             className="block rounded-md px-3 py-2 text-sm text-foreground/80 hover:bg-accent hover:text-foreground"

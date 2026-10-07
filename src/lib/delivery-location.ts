@@ -15,6 +15,9 @@ export type DeliveryLocation = {
   district: string;
   areaId: string | null;
   area: string | null;
+  latitude?: number;
+  longitude?: number;
+  accuracyMeters?: number;
 };
 
 const KEY = "lm_delivery_location_v2";

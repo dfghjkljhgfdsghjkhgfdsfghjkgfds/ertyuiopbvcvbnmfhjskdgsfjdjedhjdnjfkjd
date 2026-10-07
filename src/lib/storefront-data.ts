@@ -440,8 +440,45 @@ export const getStorefrontSectionProducts = createServerFn({ method: "GET" })
       const all = lib.getPublishedProducts();
       const pinned = (data.productIds ?? [])
         .map((id) => all.find((p) => p.id === id))
-        .filter((p) => p !== undefined);
-      return pinned.slice(0, limit);
+        .filter((p) => p !== undefined)
+        .slice(0, limit);
+
+      const remaining = limit - pinned.length;
+      if (remaining <= 0 || data.strategy === 'manual') return pinned;
+
+      const pinnedIds = new Set(pinned.map((p) => p.id));
+      let candidates = all.filter((p) => !pinnedIds.has(p.id));
+
+      switch (data.strategy) {
+        case 'on-sale':
+          candidates = candidates
+            .filter((p) => p.compareAtPrice !== null && p.compareAtPrice > p.price)
+            .sort((a, b) => {
+              const aDiscount = ((a.compareAtPrice! - a.price) / a.compareAtPrice!) * 100;
+              const bDiscount = ((b.compareAtPrice! - b.price) / b.compareAtPrice!) * 100;
+              return bDiscount - aDiscount;
+            });
+          break;
+        case 'best-selling':
+          candidates.sort((a, b) => b.soldCount - a.soldCount);
+          break;
+        case 'top-rated':
+          candidates.sort((a, b) => b.rating - a.rating || b.ratingsCount - a.ratingsCount);
+          break;
+        case 'category':
+          candidates = data.categorySlug
+            ? candidates.filter((p) => p.categorySlug === data.categorySlug)
+            : candidates;
+          break;
+        case 'newest':
+        default:
+          candidates.sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
+          break;
+      }
+
+      return [...pinned, ...candidates.slice(0, remaining)];
     }
     const { dbGetSectionProducts } = await import("@/lib/db/repositories/products.repo");
     return dbGetSectionProducts({ ...data, limit });

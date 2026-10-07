@@ -29,6 +29,11 @@ export function LocationSelector({ className }: { className?: string }) {
   const { data: tree } = useLocationTree();
   const [draft, setDraft] = React.useState<LocationValue>(EMPTY_LOCATION);
   const [isDetecting, setIsDetecting] = React.useState(false);
+  const [detectedCoords, setDetectedCoords] = React.useState<{
+    latitude: number;
+    longitude: number;
+    accuracyMeters: number;
+  } | null>(null);
   const [error, setError] = React.useState("");
   const menuRef = React.useRef<HTMLDivElement>(null);
 
@@ -39,6 +44,7 @@ export function LocationSelector({ className }: { className?: string }) {
   React.useEffect(() => {
     if (!open) return;
     setError("");
+    setDetectedCoords(null);
     setDraft(
       location
         ? {
@@ -78,6 +84,7 @@ export function LocationSelector({ className }: { className?: string }) {
       district: names.district,
       areaId: v.areaId,
       area: names.area,
+      ...(detectedCoords ?? {}),
     });
     setOpen(false);
   }
@@ -97,18 +104,68 @@ export function LocationSelector({ className }: { className?: string }) {
           );
           if (!res.ok) throw new Error("lookup failed");
           const addr = ((await res.json()) as { address?: Record<string, string> }).address ?? {};
-          const text = Object.values(addr).join(" | ").toLowerCase();
-          // Match the longest district name present in the reverse-geocoded address.
-          const district = [...tree.districts]
+          const normalize = (value: string) =>
+            value
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[̀-ͯ]/g, "")
+              .replace(/[^a-z0-9]+/g, " ")
+              .trim();
+          const text = normalize(Object.values(addr).join(" | "));
+          const areaNames = [
+            addr.suburb,
+            addr.neighbourhood,
+            addr.city_district,
+            addr.municipality,
+            addr.city,
+            addr.town,
+            addr.village,
+          ]
+            .filter((value): value is string => Boolean(value))
+            .map(normalize);
+          const matchedArea = [...tree.areas]
             .sort((a, b) => b.name.length - a.name.length)
-            .find((d) => text.includes(d.name.split(" (")[0]!.toLowerCase()));
+            .find((a) => {
+              const name = normalize(
+                a.name.replace(/(municipality|metropolitan|sub metropolitan|rural)/gi, ""),
+              );
+              return areaNames.some(
+                (candidate) => candidate.includes(name) || name.includes(candidate),
+              );
+            });
+          const district =
+            (matchedArea
+              ? tree.districts.find((d) => d.id === matchedArea.districtId)
+              : undefined) ??
+            [...tree.districts]
+              .sort((a, b) => b.name.length - a.name.length)
+              .find((d) => {
+                const name = normalize(d.name.split(" (")[0]!);
+                return text.includes(name) || areaNames.some((value) => value.includes(name));
+              });
+          setDetectedCoords({
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            accuracyMeters: Math.round(coords.accuracy),
+          });
           if (!district) {
-            setError("Couldn't match your position to a district. Please choose it below.");
+            setError("GPS found, but district could not be identified. Please select it below.");
             return;
           }
-          const area = tree.areas
-            .filter((a) => a.districtId === district.id)
-            .find((a) => text.includes(a.name.split(" ")[0]!.toLowerCase()));
+          const area =
+            matchedArea?.districtId === district.id
+              ? matchedArea
+              : tree.areas.find((candidate) => {
+                  if (candidate.districtId !== district.id) return false;
+                  const name = normalize(
+                    candidate.name.replace(
+                      /(municipality|metropolitan|sub metropolitan|rural)/gi,
+                      "",
+                    ),
+                  );
+                  return areaNames.some((value) => value.includes(name) || name.includes(value));
+                });
+          setError("");
           setDraft({
             provinceId: district.provinceId,
             districtId: district.id,
@@ -129,7 +186,7 @@ export function LocationSelector({ className }: { className?: string }) {
             : "Unable to retrieve your location.",
         );
       },
-      { timeout: 10_000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
     );
   }
 
@@ -209,6 +266,12 @@ export function LocationSelector({ className }: { className?: string }) {
               areaOptional
               className="sm:grid-cols-2"
             />
+
+            {detectedCoords && (
+              <p className="rounded-lg bg-success/10 px-3 py-2 text-xs text-success">
+                Precise location detected (about {detectedCoords.accuracyMeters} m accuracy).
+              </p>
+            )}
 
             {error && (
               <p className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">{error}</p>

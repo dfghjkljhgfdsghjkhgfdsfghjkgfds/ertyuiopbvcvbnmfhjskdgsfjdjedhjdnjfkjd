@@ -83,7 +83,7 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4 py-12">
+    <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4 pb-28 pt-6 md:py-12">
       <div className="w-full max-w-md">
         {/* Logo + heading */}
         <div className="mb-8 text-center">
@@ -181,7 +181,11 @@ function LoginForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
     },
   });
 
-  const serverError = !mutation.data?.success ? mutation.data?.error : null;
+  const serverError = mutation.isError
+    ? "Unable to sign in right now. Please check the server connection and try again."
+    : !mutation.data?.success
+      ? mutation.data?.error
+      : null;
 
   return (
     <form
@@ -274,7 +278,11 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
     },
   });
 
-  const serverError = !mutation.data?.success ? mutation.data?.error : null;
+  const serverError = mutation.isError
+    ? "Account could not be created. Please check the server connection and try again."
+    : !mutation.data?.success
+      ? mutation.data?.error
+      : null;
 
   return (
     <form

@@ -144,9 +144,9 @@ export function CartDrawer() {
             </Link>
           </div>
         ) : (
-          <>
+          <div className="min-h-0 flex-1 overflow-y-auto">
             {/* ── Item list ───────────────────────────────────────────── */}
-            <div className="flex-1 overflow-y-auto">
+            <div>
               <div className="flex flex-col gap-3 p-4">
                 {items.map((item) => (
                   <CartItemRow
@@ -159,10 +159,10 @@ export function CartDrawer() {
             </div>
 
             {/* ── Summary footer ──────────────────────────────────────── */}
-            <div className="shrink-0 border-t border-border bg-background p-4">
+            <div className="border-t border-border bg-background p-4 pt-0">
               <CartSummary variant="drawer" onCheckout={closeCart} />
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

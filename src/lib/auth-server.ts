@@ -10,6 +10,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { PublicUser } from "@/lib/auth-types";
 
+async function loadAuthImpl() {
+  return process.env["USE_DB"] === "true"
+    ? import("./auth-impl.server")
+    : import("./auth-local.server");
+}
+
 // ─── Schemas (client-safe — no server imports) ────────────────────────────────
 
 const registerSchema = z.object({
@@ -54,7 +60,7 @@ export const registerUser = createServerFn({ method: "POST" })
     async ({
       data,
     }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> => {
-      const { registerImpl } = await import("./auth-impl.server");
+      const { registerImpl } = await loadAuthImpl();
       return registerImpl(data);
     },
   );
@@ -67,7 +73,7 @@ export const loginUser = createServerFn({ method: "POST" })
     async ({
       data,
     }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> => {
-      const { loginImpl } = await import("./auth-impl.server");
+      const { loginImpl } = await loadAuthImpl();
       return loginImpl(data);
     },
   );
@@ -76,7 +82,7 @@ export const loginUser = createServerFn({ method: "POST" })
 
 export const logoutUser = createServerFn({ method: "POST" }).handler(
   async (): Promise<{ success: true }> => {
-    const { logoutImpl } = await import("./auth-impl.server");
+    const { logoutImpl } = await loadAuthImpl();
     return logoutImpl();
   },
 );
@@ -85,7 +91,7 @@ export const logoutUser = createServerFn({ method: "POST" }).handler(
 
 export const getSession = createServerFn({ method: "GET" }).handler(
   async (): Promise<{ user: PublicUser } | { user: null }> => {
-    const { getSessionImpl } = await import("./auth-impl.server");
+    const { getSessionImpl } = await loadAuthImpl();
     return getSessionImpl();
   },
 );
@@ -94,7 +100,7 @@ export const getSession = createServerFn({ method: "GET" }).handler(
 
 export const refreshSession = createServerFn({ method: "POST" }).handler(
   async (): Promise<{ success: true; user: PublicUser } | { success: false }> => {
-    const { refreshSessionImpl } = await import("./auth-impl.server");
+    const { refreshSessionImpl } = await loadAuthImpl();
     return refreshSessionImpl();
   },
 );
@@ -107,7 +113,7 @@ export const updateProfile = createServerFn({ method: "POST" })
     async ({
       data,
     }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> => {
-      const { updateProfileImpl } = await import("./auth-impl.server");
+      const { updateProfileImpl } = await loadAuthImpl();
       return updateProfileImpl(data);
     },
   );
@@ -117,6 +123,6 @@ export const updateProfile = createServerFn({ method: "POST" })
 export const changePassword = createServerFn({ method: "POST" })
   .validator(changePasswordSchema)
   .handler(async ({ data }): Promise<{ success: true } | { success: false; error: string }> => {
-    const { changePasswordImpl } = await import("./auth-impl.server");
+    const { changePasswordImpl } = await loadAuthImpl();
     return changePasswordImpl(data);
   });

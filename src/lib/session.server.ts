@@ -48,7 +48,6 @@ export async function startSession(
   kind: SessionKind,
   user: { id: string; email: string; name: string; role: JWTPayload["role"] },
 ): Promise<void> {
-  const { dbStoreRefreshToken } = await import("@/lib/db/repositories/users.repo");
   const accessToken = await signAccessToken({
     sub: user.id,
     email: user.email,
@@ -56,8 +55,11 @@ export async function startSession(
     role: user.role,
   });
   const refreshToken = await signRefreshToken(user.id);
-  const expiresAt = new Date(Date.now() + REFRESH_TTL * 1000).toISOString();
-  await dbStoreRefreshToken(user.id, await bcrypt.hash(refreshToken, 10), expiresAt);
+  if (process.env["USE_DB"] === "true") {
+    const { dbStoreRefreshToken } = await import("@/lib/db/repositories/users.repo");
+    const expiresAt = new Date(Date.now() + REFRESH_TTL * 1000).toISOString();
+    await dbStoreRefreshToken(user.id, await bcrypt.hash(refreshToken, 10), expiresAt);
+  }
   setCookie(NAMES[kind].access, accessToken, { ...cookieBase, maxAge: ACCESS_TTL });
   setCookie(NAMES[kind].refresh, refreshToken, { ...cookieBase, maxAge: REFRESH_TTL });
 }
@@ -91,6 +93,19 @@ export async function readSession(kind: SessionKind): Promise<JWTPayload | null>
   if (!refresh) return null;
   const userId = await verifyRefreshToken(refresh);
   if (!userId) return null;
+  if (process.env["USE_DB"] !== "true") {
+    const { getLocalUserById } = await import("@/lib/auth-local.server");
+    const user = getLocalUserById(userId);
+    if (!user || !user.isActive) return null;
+    const payload: JWTPayload = {
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    };
+    setCookie(names.access, await signAccessToken(payload), { ...cookieBase, maxAge: ACCESS_TTL });
+    return payload;
+  }
   if (!(await findRefreshRow(userId, refresh))) return null;
 
   const { dbGetUserById } = await import("@/lib/db/repositories/users.repo");
@@ -109,7 +124,7 @@ export async function endSession(kind: SessionKind): Promise<string | null> {
   let userId: string | null = null;
   if (refresh) {
     userId = await verifyRefreshToken(refresh);
-    if (userId) {
+    if (userId && process.env["USE_DB"] === "true") {
       const row = await findRefreshRow(userId, refresh);
       if (row) {
         const { dbDeleteRefreshToken } = await import("@/lib/db/repositories/users.repo");
