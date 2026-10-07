@@ -1,11 +1,16 @@
+<<<<<<< HEAD
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MapPinned, RotateCcw } from "lucide-react";
+=======
+import { createFileRoute } from "@tanstack/react-router";
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
 import { SettingsTabs } from "@/components/admin/settings/SettingsTabs";
 import { SettingsForm, type SettingsSection } from "@/components/admin/settings/SettingsForm";
 
 const SECTIONS: SettingsSection[] = [
   {
+<<<<<<< HEAD
     title: "Delivery estimates",
     description:
       "How “Likely delivered in 2–3 days” is calculated: today → + processing days → + the zone's (or product's) transit days. Non-working days and holidays are skipped.",
@@ -77,6 +82,19 @@ const SECTIONS: SettingsSection[] = [
           { value: "per_item", label: "Charge per unit (charge × quantity, added up)" },
         ],
         help: "Free-delivery products never add a charge.",
+=======
+    title: "Shipping charges",
+    description:
+      "Applied to every order at checkout. Products marked “Free shipping” are never charged.",
+    fields: [
+      {
+        key: "shipping.defaultCost",
+        label: "Standard delivery fee (Rs.)",
+        type: "number",
+        nullable: true,
+        get: (c) => c.shipping.defaultShippingCost,
+        help: "Blank = shipping is free on every order.",
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
       },
       {
         key: "shipping.freeThreshold",
@@ -84,7 +102,36 @@ const SECTIONS: SettingsSection[] = [
         type: "number",
         nullable: true,
         get: (c) => c.shipping.freeShippingThreshold,
+<<<<<<< HEAD
         help: "Blank = no store-wide threshold. A zone can set its own threshold.",
+=======
+        help: "Blank = no free-delivery threshold.",
+      },
+    ],
+  },
+  {
+    title: "Delivery promise",
+    description: "Drives the “Delivery by <date>” line on product pages.",
+    fields: [
+      {
+        key: "shipping.deliveryMinDays",
+        label: "Fastest delivery (days)",
+        type: "number",
+        get: (c) => c.shipping.deliveryMinDays,
+      },
+      {
+        key: "shipping.deliveryMaxDays",
+        label: "Slowest delivery (days)",
+        type: "number",
+        get: (c) => c.shipping.deliveryMaxDays,
+      },
+      {
+        key: "shipping.returnDays",
+        label: "Return window (days)",
+        type: "number",
+        get: (c) => c.shipping.returnDays,
+        help: "0 hides the return badge on product pages.",
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
       },
     ],
   },
@@ -95,6 +142,7 @@ export const Route = createFileRoute("/admin/settings/shipping")({
   component: function ShippingSettingsPage() {
     return (
       <div>
+<<<<<<< HEAD
         <AdminPageHeader title="Store Settings" description="Delivery times, charges and rules." />
         <SettingsTabs />
         <div className="mb-5 grid gap-3 sm:grid-cols-2">
@@ -124,6 +172,10 @@ export const Route = createFileRoute("/admin/settings/shipping")({
             </span>
           </Link>
         </div>
+=======
+        <AdminPageHeader title="Store Settings" description="Delivery fees and delivery times." />
+        <SettingsTabs />
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
         <SettingsForm sections={SECTIONS} />
       </div>
     );

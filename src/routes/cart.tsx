@@ -22,6 +22,7 @@ import { getPrimaryImage } from "@/lib/products";
 import { getAvailablePaymentMethods, type PaymentMethodId } from "@/lib/payments";
 import { usePromoCode } from "@/lib/use-promo-code";
 import { useSavedForLater, type SavedItem } from "@/lib/saved-for-later";
+<<<<<<< HEAD
 import { useCartQuote } from "@/lib/use-cart-quote";
 import {
   locationLabel,
@@ -29,6 +30,8 @@ import {
   toDestination,
   useDeliveryLocation,
 } from "@/lib/delivery-location";
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 /**
  * CART PAGE — LightMart (/cart), Flipkart-style
@@ -55,18 +58,26 @@ function CartPage() {
   const cart = useCart();
   const config = useStoreConfig();
   const saved = useSavedForLater();
+<<<<<<< HEAD
   const location = useDeliveryLocation();
   const destination = toDestination(location);
   const promo = usePromoCode(cart.items, destination);
   const { quote } = useCartQuote(cart.items, { promoCode: promo.applied, destination });
+=======
+  const promo = usePromoCode(cart.items);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   const methods = getAvailablePaymentMethods(config);
   const [pay, setPay] = React.useState<PaymentMethodId | undefined>(methods[0]?.id);
 
   const { items } = cart;
+<<<<<<< HEAD
   const total = quote?.orderTotal ?? cart.orderTotal;
   const deliveryIssue = quote?.issues.find(
     (i) => i.code === "NOT_DELIVERABLE" || i.code === "ADDRESS_INVALID",
   );
+=======
+  const total = promo.quote?.orderTotal ?? cart.orderTotal;
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   const savings = cart.discountTotal + (promo.applied ? promo.discount : 0);
 
   function saveForLater(item: CartItem) {
@@ -105,6 +116,7 @@ function CartPage() {
         )}
       </div>
 
+<<<<<<< HEAD
       {!cart.hydrated && items.length === 0 ? (
         <div className="space-y-3" aria-busy="true">
           {[0, 1].map((i) => (
@@ -112,6 +124,9 @@ function CartPage() {
           ))}
         </div>
       ) : items.length === 0 ? (
+=======
+      {items.length === 0 ? (
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
         <EmptyCart />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_380px] lg:items-start">
@@ -146,6 +161,7 @@ function CartPage() {
                 <Row
                   label="Delivery"
                   value={
+<<<<<<< HEAD
                     !destination ? (
                       <button
                         type="button"
@@ -197,6 +213,22 @@ function CartPage() {
                   </button>
                 </div>
               )}
+=======
+                    (promo.quote?.shippingCost ?? cart.shippingCost) === 0 ? (
+                      <span className="text-[#1C8D3F]">Free</span>
+                    ) : (
+                      formatPrice(promo.quote?.shippingCost ?? cart.shippingCost, config)
+                    )
+                  }
+                />
+                {(promo.quote?.taxAmount ?? cart.taxAmount) > 0 && (
+                  <Row
+                    label={`${config.tax.label} (${Math.round((config.tax.defaultRate ?? 0) * 100)}%)`}
+                    value={formatPrice(promo.quote?.taxAmount ?? cart.taxAmount, config)}
+                  />
+                )}
+              </dl>
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
               <div className="mt-3 flex items-center justify-between border-t border-dashed border-border pt-3">
                 <span className="text-base font-bold">Total Amount</span>
                 <span className="text-lg font-bold tabular-nums">{formatPrice(total, config)}</span>

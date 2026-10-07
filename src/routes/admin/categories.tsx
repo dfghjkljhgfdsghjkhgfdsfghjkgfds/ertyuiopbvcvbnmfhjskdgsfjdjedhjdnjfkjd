@@ -32,7 +32,10 @@ import { MediaPicker } from "@/components/admin/media/MediaPicker";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
+<<<<<<< HEAD
 import { getFulfilmentOptions } from "@/lib/admin/shipping-fn";
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 import {
   CATEGORY_ICONS,
   CategoryIcon,
@@ -488,9 +491,13 @@ function CategorySheet({
               slug={form.watch("slug")}
               label={form.watch("label")}
               hasImage={!!imageUrl}
+<<<<<<< HEAD
               onChange={(v) =>
                 form.setValue("icon", v, { shouldDirty: true, shouldValidate: true })
               }
+=======
+              onChange={(v) => form.setValue("icon", v, { shouldDirty: true, shouldValidate: true })}
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
             />
           </Field>
 

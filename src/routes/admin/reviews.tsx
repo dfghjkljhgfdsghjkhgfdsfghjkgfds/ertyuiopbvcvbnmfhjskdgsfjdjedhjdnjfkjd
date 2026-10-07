@@ -29,8 +29,12 @@ export const listReviews = createServerFn({ method: "GET" })
     const { db } = await import("@/lib/db/client");
     const { reviews, reviewImages } = await import("@/lib/db/schema/reviews");
     const { products } = await import("@/lib/db/schema/catalog");
+<<<<<<< HEAD
     const { users } = await import("@/lib/db/schema/users");
     const { eq, desc, sql, or, ilike, and, isNull, inArray, asc } = await import("drizzle-orm");
+=======
+    const { eq, desc, sql, or, ilike, and, isNull } = await import("drizzle-orm");
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
     const conditions = [isNull(reviews.deletedAt)];
     if (data.status !== "all") conditions.push(eq(reviews.status, data.status));
@@ -75,7 +79,11 @@ export const listReviews = createServerFn({ method: "GET" })
         .from(reviews)
         .leftJoin(products, eq(reviews.productId, products.id))
         .where(where)
+<<<<<<< HEAD
         .then((rows) => rows[0]),
+=======
+        .then(rows => rows[0]),
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     ]);
 
     const photos =
@@ -142,11 +150,15 @@ export const moderateReview = createServerFn({ method: "POST" })
     const { eq } = await import("drizzle-orm");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
 
+<<<<<<< HEAD
     const review = await db
       .select()
       .from(reviews)
       .where(eq(reviews.id, id))
       .then((rows) => rows[0]);
+=======
+    const review = await db.select().from(reviews).where(eq(reviews.id, id)).then(rows => rows[0]);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     if (!review) throw new Error("Review not found");
 
     if (action === "delete") {

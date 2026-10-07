@@ -77,7 +77,14 @@ export const getProductReviews = createServerFn({ method: "GET" })
         .from(reviews)
         .where(where),
       db
+<<<<<<< HEAD
         .select({ rating: reviews.rating, count: sql<number>`count(*)::int` })
+=======
+        .select({
+          rating: reviews.rating,
+          count: sql<number>`count(*)::int`,
+        })
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
         .from(reviews)
         .where(where)
         .groupBy(reviews.rating),
@@ -161,8 +168,12 @@ export const submitReview = createServerFn({ method: "POST" })
           .select({ id: products.id })
           .from(products)
           .where(and(eq(products.id, data.productId), isNull(products.deletedAt)))
+<<<<<<< HEAD
           .then((rows) => rows[0]);
         if (!product) return { success: false, error: "Product not found." };
+=======
+          .then(rows => rows[0]);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
         // Who is reviewing (identity comes from the session, never the form)
         const { readSession } = await import("@/lib/session.server");
@@ -173,11 +184,48 @@ export const submitReview = createServerFn({ method: "POST" })
         }
 
         let isVerifiedPurchase = false;
+<<<<<<< HEAD
         if (userId) {
           const purchase = await db
             .select({ id: orders.id })
             .from(orders)
             .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+=======
+
+        try {
+          const { readSession } = await import("@/lib/session.server");
+          const payload = await readSession("customer");
+          if (payload) {
+            if (payload?.sub) {
+              userId = payload.sub;
+
+              // Check if the user has actually purchased this product
+              const { orders, orderItems } = await import("@/lib/db/schema/commerce");
+              const purchase = await db
+                .select({ id: orders.id })
+                .from(orders)
+                .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+                .where(
+                  and(
+                    eq(orders.userId, userId),
+                    eq(orderItems.productId, data.productId),
+                  ),
+                )
+                .then(rows => rows[0]);
+
+              isVerifiedPurchase = !!purchase;
+            }
+          }
+        } catch {
+          // Auth errors don't block review submission — just treat as guest
+        }
+
+        // Rate-limit: max 1 review per email per product (simple duplicate check)
+        if (data.reviewerEmail) {
+          const existing = await db
+            .select({ id: reviews.id })
+            .from(reviews)
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
             .where(
               and(
                 eq(orders.userId, userId),
@@ -185,8 +233,12 @@ export const submitReview = createServerFn({ method: "POST" })
                 notInArray(orders.status, ["cancelled", "refunded"]),
               ),
             )
+<<<<<<< HEAD
             .then((rows) => rows[0]);
           isVerifiedPurchase = !!purchase;
+=======
+            .then(rows => rows[0]);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
           const existing = await db
             .select({ id: reviews.id })
@@ -198,9 +250,19 @@ export const submitReview = createServerFn({ method: "POST" })
                 isNull(reviews.deletedAt),
               ),
             )
+<<<<<<< HEAD
             .then((rows) => rows[0]);
           if (existing) {
             return { success: false, error: "You have already reviewed this product." };
+=======
+            .then(rows => rows[0]);
+
+          if (existingUser) {
+            return {
+              success: false,
+              error: "You have already reviewed this product recently.",
+            };
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
           }
         }
         if (rules.requirePurchase && !isVerifiedPurchase) {

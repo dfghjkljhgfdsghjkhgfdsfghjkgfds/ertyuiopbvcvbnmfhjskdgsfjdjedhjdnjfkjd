@@ -17,9 +17,12 @@
 import { storeConfig, type StoreConfig } from "@/config/store";
 import type { Product } from "@/lib/products";
 import { getPaymentMethod, type PaymentMethodId } from "@/lib/payments";
+<<<<<<< HEAD
 import type { DeliveryEstimate, Destination, ProductPolicies } from "@/lib/fulfilment";
 import type { ResolvedLocation } from "@/lib/db/repositories/shipping.repo";
 import type { OrderWithItems } from "@/lib/db/repositories/orders.repo";
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 const USE_DB = process.env["USE_DB"] === "true";
 
@@ -150,9 +153,13 @@ export type OrderValidationError = {
     | "PRODUCT_UNAVAILABLE"
     | "PRICE_CHANGED"
     | "PROMO_INVALID"
+<<<<<<< HEAD
     | "PAYMENT_UNAVAILABLE"
     | "ADDRESS_INVALID"
     | "NOT_DELIVERABLE";
+=======
+    | "PAYMENT_UNAVAILABLE";
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   message: string;
   productId?: string;
 };
@@ -186,7 +193,10 @@ export async function calculateOrderTotals(
   items: PlaceOrderInput["cartItems"],
   promoCode?: string | null,
   customer: { userId?: string | null; email?: string | null } = {},
+<<<<<<< HEAD
   destination?: Destination | null,
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 ): Promise<{
   orderItems: OrderItem[];
   subtotal: number;
@@ -312,6 +322,7 @@ export async function calculateOrderTotals(
 
   // Shipping (server-authoritative): zone + product rules for the destination.
   let shippingCost = 0;
+<<<<<<< HEAD
   let delivery: OrderDelivery | null = null;
   const shippingPending = !destination && orderItems.length > 0;
   if (destination && orderItems.length > 0) {
@@ -384,6 +395,49 @@ export async function calculateOrderTotals(
     }
   }
 
+=======
+  const freeThresh = config.shipping.freeShippingThreshold;
+  const defShip = config.shipping.defaultShippingCost;
+  const allFreeShipping =
+    orderItems.length > 0 &&
+    orderItems.every((i) => productMap.get(i.productId)?.shipping.freeShipping);
+  if (orderItems.length > 0 && !allFreeShipping) {
+    if (freeThresh !== null && subtotal >= freeThresh) {
+      shippingCost = 0;
+    } else if (defShip !== null) {
+      shippingCost = defShip;
+    }
+  }
+
+  let merchandiseDiscount = 0; // promo amount taken off the goods
+  let waivedShipping = 0; // shipping removed by a free-shipping promo
+  let promoApplied: string | undefined;
+  let promoVoucherId: string | undefined;
+  let promoFreeShipping = false;
+  let promoError: string | undefined;
+
+  if (promoCode && orderItems.length > 0) {
+    const { validatePromoCode } = await import("@/lib/promo.server");
+    const result = await validatePromoCode(
+      promoCode,
+      { userId: customer.userId ?? null, email: customer.email ?? null },
+      orderItems.map((i) => ({ productId: i.productId, lineTotal: i.lineTotal, quantity: i.quantity })),
+    );
+    if (result.isValid) {
+      promoApplied = result.promoApplied;
+      promoVoucherId = result.voucherId;
+      merchandiseDiscount = result.discountAmount;
+      if (result.freeShipping) {
+        promoFreeShipping = true;
+        waivedShipping = shippingCost;
+        shippingCost = 0;
+      }
+    } else {
+      promoError = result.error ?? "Promo code cannot be applied.";
+    }
+  }
+
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   const promoDiscount = merchandiseDiscount + waivedShipping;
   const discountedSubtotal = Math.max(0, subtotal - merchandiseDiscount);
 
@@ -402,8 +456,11 @@ export async function calculateOrderTotals(
     subtotal,
     discountTotal,
     shippingCost,
+<<<<<<< HEAD
     delivery,
     shippingPending,
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     taxAmount,
     orderTotal,
     promoDiscount,
@@ -413,9 +470,12 @@ export async function calculateOrderTotals(
     promoError,
     config,
     errors,
+<<<<<<< HEAD
     backorderProductIds: [...productMap.values()]
       .filter((p) => p.fulfilment?.allowBackorder)
       .map((p) => p.id),
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   };
 }
 
@@ -429,6 +489,7 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     };
   }
 
+<<<<<<< HEAD
   const addr = input.shippingAddress;
   const totals = await calculateOrderTotals(
     input.cartItems,
@@ -439,6 +500,28 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
   const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, config } =
     totals;
   const errors = [...totals.errors];
+=======
+  const totals = await calculateOrderTotals(input.cartItems, input.promoCode, {
+    userId: input.userId ?? null,
+    email: input.shippingAddress.email,
+  });
+  const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, config } =
+    totals;
+  const errors = [...totals.errors];
+
+  // A code the shopper applied must still be valid — never silently drop it.
+  if (input.promoCode && totals.promoError) {
+    errors.push({ code: "PROMO_INVALID", message: totals.promoError });
+  }
+
+  const payment = getPaymentMethod(input.paymentMethodId, config);
+  if (!payment?.available) {
+    errors.push({
+      code: "PAYMENT_UNAVAILABLE",
+      message: "The selected payment method is not available. Please choose another.",
+    });
+  }
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   // A code the shopper applied must still be valid — never silently drop it.
   if (input.promoCode && totals.promoError) {
@@ -474,11 +557,80 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     if (!(await claimPromoUse(voucherId))) {
       return {
         success: false,
+<<<<<<< HEAD
         errors: [
           { code: "PROMO_INVALID", message: "This promo code has reached its usage limit." },
         ],
       };
     }
+=======
+        errors: [{ code: "PROMO_INVALID", message: "This promo code has reached its usage limit." }],
+      };
+    }
+  }
+
+  const status = payment!.isOffline && input.paymentMethodId === "cash_on_delivery"
+    ? "confirmed"
+    : "payment_pending";
+
+  // Persist order to database
+  const { dbCreateOrder, OutOfStockError } = await import("@/lib/db/repositories/orders.repo");
+  let dbOrder: Awaited<ReturnType<typeof dbCreateOrder>>;
+  try {
+    dbOrder = await dbCreateOrder({
+      userId: input.userId ?? null,
+      status,
+      currencyCode: config.currencyCode,
+      subtotal,
+      shippingCost,
+      taxAmount,
+      orderTotal,
+      discountTotal,
+      paymentMethod: input.paymentMethodId,
+      shippingMethod: input.shippingMethodId,
+      notes: [input.notes, totals.promoApplied ? `Promo: ${totals.promoApplied}` : null]
+        .filter(Boolean)
+        .join("\n") || null,
+      // Flatten shipping address fields
+      fullName: input.shippingAddress.fullName,
+      phone: input.shippingAddress.phone,
+      email: input.shippingAddress.email,
+      address: input.shippingAddress.address,
+      apartment: input.shippingAddress.apartment,
+      city: input.shippingAddress.city,
+      state: input.shippingAddress.state,
+      postalCode: input.shippingAddress.postalCode,
+      country: input.shippingAddress.country,
+      items: orderItems.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
+        productName: item.productName,
+        variantLabel: item.variantLabel,
+        sku: item.sku,
+        unitPrice: item.unitPrice,
+        compareAtPrice: item.compareAtPrice,
+        quantity: item.quantity,
+        lineTotal: item.lineTotal,
+      })),
+    });
+  } catch (err) {
+    if (voucherId) {
+      const { releasePromoUse } = await import("@/lib/promo.server");
+      await releasePromoUse(voucherId);
+    }
+    if (err instanceof OutOfStockError) {
+      return {
+        success: false,
+        errors: [{ code: "OUT_OF_STOCK", message: err.message, productId: err.productId }],
+      };
+    }
+    throw err;
+  }
+
+  if (voucherId) {
+    const { recordPromoRedemption } = await import("@/lib/promo.server");
+    await recordPromoRedemption(voucherId, dbOrder.id, input.userId ?? null, totals.promoDiscount);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   }
 
   const status =

@@ -44,7 +44,11 @@ public/uploads/
 *.sln
 *.sw?
 .vercel
+<<<<<<< HEAD
 
 # Local scratch scripts (may contain secrets)
 test-homepage.mjs
 .claude/settings.local.json
+=======
+.env*
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b

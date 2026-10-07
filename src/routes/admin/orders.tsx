@@ -64,7 +64,11 @@ export const listOrders = createServerFn({ method: "GET" })
         .select({ count: sql<number>`count(*)::int` })
         .from(orders)
         .where(where)
+<<<<<<< HEAD
         .then((rows) => rows[0]),
+=======
+        .then(rows => rows[0]),
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     ]);
 
     return { rows, total: countRow?.count ?? 0, page: data.page, limit: data.limit };
@@ -105,11 +109,15 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     const admin = await requireAdmin();
     await requirePermission(
       admin,
+<<<<<<< HEAD
       status === "cancelled"
         ? "orders.cancel"
         : status === "refunded"
           ? "orders.refund"
           : "orders.update",
+=======
+      status === "cancelled" ? "orders.cancel" : status === "refunded" ? "orders.refund" : "orders.update",
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     );
 
     const { dbUpdateOrderStatus } = await import("@/lib/db/repositories/orders.repo");
@@ -135,8 +143,14 @@ export const getOrderDetail = createServerFn({ method: "GET" })
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
     await requirePermission(admin, "orders.view");
+<<<<<<< HEAD
     const { dbGetOrder, dbGetOrderStatusHistory } =
       await import("@/lib/db/repositories/orders.repo");
+=======
+    const { dbGetOrder, dbGetOrderStatusHistory } = await import(
+      "@/lib/db/repositories/orders.repo"
+    );
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     const [order, history] = await Promise.all([dbGetOrder(id), dbGetOrderStatusHistory(id)]);
     if (!order) throw new Error("Order not found");
     return { order, history };
@@ -420,7 +434,10 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                         {item.sku ? `SKU ${item.sku} · ` : ""}
                         {item.quantity} × {formatPrice(item.unitPrice, storeConfig)}
                       </p>
+<<<<<<< HEAD
                       <PolicyLine raw={item.policySnapshot} />
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
                     </div>
                     <span className="font-semibold tabular-nums">
                       {formatPrice(item.lineTotal, storeConfig)}
@@ -467,6 +484,7 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Ship to
                 </h3>
+<<<<<<< HEAD
                 <p>
                   {order.address}
                   {order.ward && `, Ward ${order.ward}`}
@@ -481,6 +499,14 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                     {order.deliveryEstimateTo ? `, by ${order.deliveryEstimateTo}` : ""})
                   </p>
                 )}
+=======
+                <p>{order.address}</p>
+                {order.apartment && <p>{order.apartment}</p>}
+                <p>
+                  {order.city}, {order.state} {order.postalCode}
+                </p>
+                <p>{order.country}</p>
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
               </div>
             </section>
 
@@ -531,6 +557,7 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
 function statusLabel(status: string): string {
   return STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? status;
 }
+<<<<<<< HEAD
 
 /** Return / warranty terms frozen on the order line at purchase time. */
 function PolicyLine({ raw }: { raw: string | null }) {
@@ -548,3 +575,5 @@ function PolicyLine({ raw }: { raw: string | null }) {
     return null;
   }
 }
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b

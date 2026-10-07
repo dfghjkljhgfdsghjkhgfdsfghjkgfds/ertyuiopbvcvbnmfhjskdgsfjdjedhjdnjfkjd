@@ -14,7 +14,11 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+<<<<<<< HEAD
 // Type-only imports: the order service (and its DB code) is lazy-loaded inside
+=======
+// Type-only import: the order service (and its DB code) is lazy-loaded inside
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 // the server handlers so none of it reaches the browser bundle.
 import type { PlaceOrderResult } from "@/lib/orders";
 import type { DeliveryEstimate } from "@/lib/fulfilment";
@@ -132,6 +136,7 @@ export const validatePromoFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       code: z.string().max(40),
+<<<<<<< HEAD
       cartItems: cartItemsSchema,
       destination: destinationSchema,
     }),
@@ -159,6 +164,65 @@ export const validatePromoFn = createServerFn({ method: "POST" })
       discountAmount: quote.promo.discountAmount,
       freeShipping: quote.promo.freeShipping,
       quote: summary,
+=======
+      cartItems: z
+        .array(
+          z.object({
+            productId: z.string().min(1),
+            variantId: z.string().nullable().optional(),
+            quantity: z.number().int().min(1).max(999),
+          }),
+        )
+        .max(100),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    let userId: string | null = null;
+    let email: string | null = null;
+    try {
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload) {
+        userId = payload?.sub ?? null;
+        email = payload?.email ?? null;
+      }
+    } catch {
+      // ignore
+    }
+    // Same code path as order placement, so the preview always matches the order.
+    const { calculateOrderTotals } = await import("@/lib/orders");
+    const totals = await calculateOrderTotals(
+      data.cartItems.map((i) => ({
+        productId: i.productId,
+        variantId: i.variantId ?? null,
+        quantity: i.quantity,
+      })),
+      data.code,
+      { userId, email },
+    );
+    const quote = {
+      shippingCost: totals.shippingCost,
+      taxAmount: totals.taxAmount,
+      orderTotal: totals.orderTotal,
+    };
+    if (!totals.promoApplied) {
+      return {
+        isValid: false as const,
+        error: totals.promoError ?? "Promo code cannot be applied.",
+        discountAmount: 0,
+        freeShipping: false,
+        quote,
+      };
+    }
+    return {
+      isValid: true as const,
+      promoApplied: totals.promoApplied,
+      discountAmount: totals.promoDiscount,
+      freeShipping: totals.promoFreeShipping,
+      quote,
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     };
   });
 
@@ -185,6 +249,7 @@ const addressSchema = z.object({
 });
 
 const placeOrderInputSchema = z.object({
+<<<<<<< HEAD
   cartItems: z
     .array(
       z.object({
@@ -201,6 +266,10 @@ const placeOrderInputSchema = z.object({
     .object({ label: z.string().trim().max(30).nullable(), makeDefault: z.boolean() })
     .nullable()
     .optional(),
+=======
+  cartItems: z.array(cartItemSchema).min(1, "Cart cannot be empty"),
+  shippingAddress: shippingAddressSchema,
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   paymentMethodId: z.enum(["cash_on_delivery", "bank_transfer", "online_payment"]),
   shippingMethodId: z.string().min(1),
   promoCode: z.string().nullable().optional(),
@@ -210,6 +279,7 @@ const placeOrderInputSchema = z.object({
 export const placeOrder = createServerFn({ method: "POST" })
   .validator(placeOrderInputSchema)
   .handler(async ({ data }): Promise<PlaceOrderResult> => {
+<<<<<<< HEAD
     // Checkout requires a signed-in customer (the route redirects guests).
     const { userId } = await currentCustomer();
     if (!userId) {
@@ -236,6 +306,23 @@ export const placeOrder = createServerFn({ method: "POST" })
       }
     }
     return result;
+=======
+    // Optionally attach authenticated userId to the order
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    let userId: string | null = null;
+    try {
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload) {
+        userId = payload?.sub ?? null;
+      }
+    } catch {
+      // unauthenticated checkout is allowed
+    }
+    const { placeOrderService } = await import("@/lib/orders");
+    return placeOrderService({ ...data, promoCode: data.promoCode ?? null, userId });
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   });
 
 // ─── Type export for the route ────────────────────────────────────────────────

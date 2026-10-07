@@ -120,7 +120,11 @@ function maxStock(product: Product, variant: ProductVariant | null): number | nu
 /** Compute all totals from the items array + store config. */
 function computeTotals(
   items: CartItem[],
+<<<<<<< HEAD
   storeConfig: Pick<StoreConfig, "tax">,
+=======
+  storeConfig: Pick<StoreConfig, "shipping" | "tax">,
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 ): CartTotals & { totalQty: number } {
   let subtotal = 0; // original (pre-discount) price total
   let discountTotal = 0;
@@ -245,7 +249,11 @@ export function CartProvider({
           let variant: ProductVariant | null = null;
           if (s.variantId) {
             variant = product.variants.find((v) => v.id === s.variantId) ?? null;
+<<<<<<< HEAD
             if (!variant || variant.isActive === false) continue;
+=======
+            if (!variant) continue;
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
           }
 
           // Re-validate stock

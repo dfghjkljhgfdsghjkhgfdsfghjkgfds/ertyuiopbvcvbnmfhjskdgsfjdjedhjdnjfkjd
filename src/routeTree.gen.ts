@@ -16,8 +16,11 @@ import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PagesRouteImport } from './routes/pages'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as SitemapRouteImport } from './routes/sitemap'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAdminUsersRouteImport } from './routes/admin/admin-users'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
@@ -85,6 +88,11 @@ const PagesRoute = PagesRouteImport.update({
   path: '/pages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -93,6 +101,16 @@ const SettingsRoute = SettingsRouteImport.update({
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapRoute = SitemapRouteImport.update({
+  id: '/sitemap',
+  path: '/sitemap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -207,9 +225,9 @@ const ProductIdRoute = ProductIdRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapXmlRoute = SitemapXmlRouteImport.update({
-  id: '/sitemap/xml',
-  path: '/sitemap/xml',
-  getParentRoute: () => rootRouteImport,
+  id: '/xml',
+  path: '/xml',
+  getParentRoute: () => SitemapRoute,
 } as any)
 const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
   id: '/products/',
@@ -230,11 +248,14 @@ const AdminSettingsPaymentsRoute = AdminSettingsPaymentsRouteImport.update({
   id: '/settings/payments',
   path: '/settings/payments',
   getParentRoute: () => AdminRoute,
+<<<<<<< HEAD
 } as any)
 const AdminSettingsReviewsRoute = AdminSettingsReviewsRouteImport.update({
   id: '/settings/reviews',
   path: '/settings/reviews',
   getParentRoute: () => AdminRoute,
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 } as any)
 const AdminSettingsSeoRoute = AdminSettingsSeoRouteImport.update({
   id: '/settings/seo',
@@ -260,8 +281,11 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
   '/pages': typeof PagesRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/sitemap': typeof SitemapRouteWithChildren
+  '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/brands': typeof AdminBrandsRoute
@@ -301,8 +325,11 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
   '/pages': typeof PagesRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/sitemap': typeof SitemapRouteWithChildren
+  '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/brands': typeof AdminBrandsRoute
@@ -344,8 +371,11 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
   '/pages': typeof PagesRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/sitemap': typeof SitemapRouteWithChildren
+  '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/brands': typeof AdminBrandsRoute
@@ -388,8 +418,11 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/notifications'
     | '/pages'
+    | '/privacy'
     | '/settings'
     | '/shop'
+    | '/sitemap'
+    | '/terms'
     | '/admin/admin-users'
     | '/admin/audit-logs'
     | '/admin/brands'
@@ -429,8 +462,11 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/notifications'
     | '/pages'
+    | '/privacy'
     | '/settings'
     | '/shop'
+    | '/sitemap'
+    | '/terms'
     | '/admin/admin-users'
     | '/admin/audit-logs'
     | '/admin/brands'
@@ -471,8 +507,11 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/notifications'
     | '/pages'
+    | '/privacy'
     | '/settings'
     | '/shop'
+    | '/sitemap'
+    | '/terms'
     | '/admin/admin-users'
     | '/admin/audit-logs'
     | '/admin/brands'
@@ -514,12 +553,14 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   NotificationsRoute: typeof NotificationsRoute
   PagesRoute: typeof PagesRoute
+  PrivacyRoute: typeof PrivacyRoute
   SettingsRoute: typeof SettingsRoute
   ShopRoute: typeof ShopRoute
+  SitemapRoute: typeof SitemapRouteWithChildren
+  TermsRoute: typeof TermsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   OrderConfirmationOrderIdRoute: typeof OrderConfirmationOrderIdRoute
   ProductIdRoute: typeof ProductIdRoute
-  SitemapXmlRoute: typeof SitemapXmlRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -573,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -585,6 +633,20 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/shop'
       preLoaderRoute: typeof ShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap': {
+      id: '/sitemap'
+      path: '/sitemap'
+      fullPath: '/sitemap'
+      preLoaderRoute: typeof SitemapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -743,10 +805,10 @@ declare module '@tanstack/react-router' {
     }
     '/sitemap/xml': {
       id: '/sitemap/xml'
-      path: '/sitemap/xml'
+      path: '/xml'
       fullPath: '/sitemap/xml'
       preLoaderRoute: typeof SitemapXmlRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof SitemapRoute
     }
     '/admin/products/': {
       id: '/admin/products/'
@@ -775,6 +837,7 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/settings/payments'
       preLoaderRoute: typeof AdminSettingsPaymentsRouteImport
       parentRoute: typeof AdminRoute
+<<<<<<< HEAD
     }
     '/admin/settings/reviews': {
       id: '/admin/settings/reviews'
@@ -782,6 +845,8 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/settings/reviews'
       preLoaderRoute: typeof AdminSettingsReviewsRouteImport
       parentRoute: typeof AdminRoute
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     }
     '/admin/settings/seo': {
       id: '/admin/settings/seo'
@@ -829,7 +894,10 @@ interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminSettingsPaymentsRoute: typeof AdminSettingsPaymentsRoute
+<<<<<<< HEAD
   AdminSettingsReviewsRoute: typeof AdminSettingsReviewsRoute
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   AdminSettingsSeoRoute: typeof AdminSettingsSeoRoute
   AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
   AdminSettingsTaxRoute: typeof AdminSettingsTaxRoute
@@ -859,7 +927,10 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminSettingsPaymentsRoute: AdminSettingsPaymentsRoute,
+<<<<<<< HEAD
   AdminSettingsReviewsRoute: AdminSettingsReviewsRoute,
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   AdminSettingsSeoRoute: AdminSettingsSeoRoute,
   AdminSettingsShippingRoute: AdminSettingsShippingRoute,
   AdminSettingsTaxRoute: AdminSettingsTaxRoute,
@@ -869,6 +940,17 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface SitemapRouteChildren {
+  SitemapXmlRoute: typeof SitemapXmlRoute
+}
+
+const SitemapRouteChildren: SitemapRouteChildren = {
+  SitemapXmlRoute: SitemapXmlRoute,
+}
+
+const SitemapRouteWithChildren =
+  SitemapRoute._addFileChildren(SitemapRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
@@ -877,12 +959,14 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   NotificationsRoute: NotificationsRoute,
   PagesRoute: PagesRoute,
+  PrivacyRoute: PrivacyRoute,
   SettingsRoute: SettingsRoute,
   ShopRoute: ShopRoute,
+  SitemapRoute: SitemapRouteWithChildren,
+  TermsRoute: TermsRoute,
   AdminLoginRoute: AdminLoginRoute,
   OrderConfirmationOrderIdRoute: OrderConfirmationOrderIdRoute,
   ProductIdRoute: ProductIdRoute,
-  SitemapXmlRoute: SitemapXmlRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

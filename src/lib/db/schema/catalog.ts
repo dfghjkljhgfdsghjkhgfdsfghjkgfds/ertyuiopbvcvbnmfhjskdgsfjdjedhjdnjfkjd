@@ -15,7 +15,10 @@ import {
   uniqueIndex,
   pgTable,
 } from "drizzle-orm/pg-core";
+<<<<<<< HEAD
 import { returnPolicies } from "./policies";
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 // ─── categories ───────────────────────────────────────────────────────────────
 
@@ -140,10 +143,13 @@ export const products = pgTable(
     // Inventory
     stockQty: integer("stock_qty"),
     trackInventory: boolean("track_inventory").notNull().default(true),
+<<<<<<< HEAD
     /** Keep selling when stock reaches 0 (pre-order / back-order) */
     allowBackorder: boolean("allow_backorder").notNull().default(false),
     /** "Only N left" threshold for this product (null = store setting) */
     lowStockThreshold: integer("low_stock_threshold"),
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     // Social proof
     rating: doublePrecision("rating").notNull().default(0),
     ratingsCount: integer("ratings_count").notNull().default(0),
@@ -155,6 +161,7 @@ export const products = pgTable(
     isFeatured: boolean("is_featured").notNull().default(false),
     // Shipping
     weightKg: doublePrecision("weight_kg"),
+<<<<<<< HEAD
     /** Mirrors shipping_charge_type = "free" (kept for older readers) */
     freeShipping: boolean("free_shipping").notNull().default(false),
     /** standard = zone's standard charge · custom = product_zone_rules.charge · free */
@@ -198,6 +205,9 @@ export const products = pgTable(
     shelfLifeValue: integer("shelf_life_value"),
     shelfLifeUnit: text("shelf_life_unit", { enum: ["days", "months", "years"] }),
     showExpiry: boolean("show_expiry").notNull().default(true),
+=======
+    freeShipping: boolean("free_shipping").notNull().default(false),
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     // Tags (JSON array of strings)
     tags: text("tags").notNull().default("[]"),
     // SEO
@@ -329,7 +339,10 @@ export const productVariants = pgTable(
       .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
-  (t) => [index("idx_variants_product").on(t.productId), uniqueIndex("idx_variants_sku").on(t.sku)],
+  (t) => [
+    index("idx_variants_product").on(t.productId),
+    uniqueIndex("idx_variants_sku").on(t.sku),
+  ],
 );
 
 // ─── product_specifications ──────────────────────────────────────────────────

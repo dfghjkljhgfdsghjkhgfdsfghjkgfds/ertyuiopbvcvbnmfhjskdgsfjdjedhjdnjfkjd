@@ -48,12 +48,15 @@ export function ProductGallery({
   const imgs = images.length > 0 ? images : [{ url: "", alt: productName, isPrimary: true }];
   const [viewer, setViewer] = React.useState<number | null>(null);
   const [slide, setSlide] = React.useState(0);
+<<<<<<< HEAD
   // A different variant's photos → start again from the first one.
   const imageKey = imgs.map((i) => i.url).join("|");
   React.useEffect(() => {
     setSlide(0);
     setViewer(null);
   }, [imageKey]);
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   const tiles = imgs.slice(0, MAX_TILES);
   const hidden = imgs.length - tiles.length;

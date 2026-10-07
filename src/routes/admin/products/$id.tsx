@@ -69,9 +69,13 @@ export const getProductForEdit = createServerFn({ method: "GET" })
         }
       })
       .map((s) => s.id);
+<<<<<<< HEAD
     const { dbGetProductZoneRules } = await import("@/lib/db/repositories/shipping.repo");
     const zoneRules = await dbGetProductZoneRules([id]);
     return { ...product, sectionIds, zoneRules };
+=======
+    return { ...product, sectionIds };
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   });
 
 export const getProductSpecs = createServerFn({ method: "GET" })
@@ -146,9 +150,77 @@ export const getProductFormOptions = createServerFn({ method: "GET" }).handler(a
       .orderBy(asc(featuredSections.sortOrder)),
   ]);
   return { categories: cats, subcategories: subs, brands: brs, sections: secs };
+<<<<<<< HEAD
 });
 
 // Schema shared with the form (client) and upsertProduct (server).
+=======
+});
+
+/** Blank number inputs arrive as "" — treat them as "not set" instead of 0. */
+const blankToNull = (v: unknown) =>
+  v === "" || v === null || v === undefined || (typeof v === "number" && Number.isNaN(v)) ? null : v;
+const optionalNumber = z.preprocess(blankToNull, z.coerce.number().min(0).nullable().optional());
+const optionalInt = z.preprocess(blankToNull, z.coerce.number().int().min(0).nullable().optional());
+
+const variantRowSchema = z.object({
+  attributes: z.record(z.string(), z.string()),
+  sku: z.string().max(80).nullable().optional(),
+  price: z.coerce.number().positive("Price required"),
+  compareAtPrice: optionalNumber,
+  stockQty: optionalInt,
+});
+
+const attributeSchema = z.object({
+  name: z.string().trim().min(1, "Name required").max(40),
+  options: z.array(z.string().trim().min(1).max(40)).min(1, "Add at least one option").max(30),
+});
+
+const productSchema = z.object({
+  id: z
+    .string()
+    .min(2)
+    .max(120)
+    .regex(/^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/, "Lowercase letters, numbers, hyphens"),
+  name: z.string().min(1, "Product name required").max(200),
+  shortDescription: z.string().max(300).optional(),
+  longDescription: z.string().max(10000).optional(),
+  brandId: z.string().nullable().optional(),
+  sku: z.string().max(80).nullable().optional(),
+  categoryId: z.string().min(1, "Category required"),
+  subcategoryId: z.string().nullable().optional(),
+  // Pricing
+  compareAtPrice: optionalNumber,
+  price: z.coerce.number({ invalid_type_error: "Price required" }).positive("Price must be above 0"),
+  // Inventory
+  stockQty: optionalInt,
+  trackInventory: z.boolean().optional(),
+  // Display
+  badgeTone: z.enum(["sale", "new", "off", "hot", ""]).optional(),
+  badgeLabel: z.string().max(30).nullable().optional(),
+  isPublished: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  // Shipping
+  weightKg: optionalNumber,
+  freeShipping: z.boolean().optional(),
+  // Tags
+  tagsRaw: z.string().optional(), // comma-separated
+  // SEO
+  seoTitle: z.string().max(80).nullable().optional(),
+  seoDescription: z.string().max(200).nullable().optional(),
+  seoKeywords: z.string().max(300).nullable().optional(),
+  // Homepage placement
+  sectionIds: z.array(z.string()).optional(),
+  // Variants (empty = simple product)
+  attributes: z.array(attributeSchema).max(3).optional(),
+  variants: z.array(variantRowSchema).max(200).optional(),
+  // Images
+  primaryImageUrl: z.string().nullable().optional(),
+  galleryImageUrls: z.array(z.string()).optional(),
+});
+
+type ProductValues = z.infer<typeof productSchema>;
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 export const upsertProduct = createServerFn({ method: "POST" })
   .validator(z.object({ isNew: z.boolean(), data: productSchema }))
@@ -201,6 +273,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
       seoTitle: data.seoTitle || null,
       seoDescription: data.seoDescription || null,
       seoKeywords: data.seoKeywords || null,
+<<<<<<< HEAD
       fulfilment: {
         shippingChargeType: data.shippingChargeType,
         deliveryMode: data.deliveryMode,
@@ -287,6 +360,24 @@ export const upsertProduct = createServerFn({ method: "POST" })
             swatch: o.swatch ?? null,
             imageUrls: o.imageUrls,
           })),
+=======
+    };
+
+    const {
+      dbSetProductSections,
+      dbUpsertProductAttributes,
+      dbUpsertProductVariants,
+    } = await import("@/lib/db/repositories/catalog-write.repo");
+    const slugify = (v: string) =>
+      v.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "option";
+    async function saveExtras(productId: string) {
+      if (data.sectionIds) await dbSetProductSections(productId, data.sectionIds);
+      if (data.attributes) {
+        const attrs = data.attributes.map((a) => ({
+          name: a.name,
+          slug: slugify(a.name),
+          options: a.options.map((o) => ({ value: o, label: o })),
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
         }));
         await dbUpsertProductAttributes(productId, attrs);
         await dbUpsertProductVariants(
@@ -295,6 +386,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
             ? []
             : (data.variants ?? []).map((v) => ({
                 sku: v.sku || null,
+<<<<<<< HEAD
                 barcode: v.barcode || null,
                 price: v.price,
                 compareAtPrice: v.compareAtPrice ?? null,
@@ -306,11 +398,20 @@ export const upsertProduct = createServerFn({ method: "POST" })
                 // Form keys variants by option name; storefront uses slugs.
                 attributes: Object.fromEntries(
                   Object.entries(v.attributes).map(([name, val]) => [slugify(name), val.trim()]),
+=======
+                price: v.price,
+                compareAtPrice: v.compareAtPrice ?? null,
+                stockQty: v.stockQty ?? null,
+                // Form keys variants by attribute name; storefront uses slugs.
+                attributes: Object.fromEntries(
+                  Object.entries(v.attributes).map(([name, val]) => [slugify(name), val]),
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
                 ),
               })),
         );
       }
     }
+<<<<<<< HEAD
     async function saveExtrasSafe(productId: string) {
       try {
         await saveExtras(productId);
@@ -321,6 +422,8 @@ export const upsertProduct = createServerFn({ method: "POST" })
         throw err;
       }
     }
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
     if (isNew) {
       const created = await dbCreateProduct(payload);
@@ -344,7 +447,11 @@ export const upsertProduct = createServerFn({ method: "POST" })
           });
         }
       }
+<<<<<<< HEAD
       await saveExtrasSafe(created.id);
+=======
+      await saveExtras(created.id);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
       await writeAuditLog({
         userId: admin.id,
         action: "create",
@@ -383,7 +490,11 @@ export const upsertProduct = createServerFn({ method: "POST" })
         });
       }
     }
+<<<<<<< HEAD
     await saveExtrasSafe(data.id);
+=======
+    await saveExtras(data.id);
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     await writeAuditLog({
       userId: admin.id,
       action: "update",
@@ -586,6 +697,7 @@ function ProductFormPage() {
         sectionIds: product.sectionIds,
         attributes: product.attributes.map((a) => ({
           name: a.name,
+<<<<<<< HEAD
           values: a.options.map((o) => ({
             label: o.label,
             swatch: o.swatch ?? null,
@@ -597,6 +709,9 @@ function ProductFormPage() {
               }
             })(),
           })),
+=======
+          options: a.options.map((o) => o.label),
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
         })),
         variants: product.variants.map((v) => {
           let bySlug: Record<string, string> = {};
@@ -612,6 +727,7 @@ function ProductFormPage() {
           return {
             attributes: byName,
             sku: v.sku,
+<<<<<<< HEAD
             barcode: v.barcode,
             price: v.price,
             compareAtPrice: v.compareAtPrice,
@@ -626,6 +742,11 @@ function ProductFormPage() {
                 return [];
               }
             })(),
+=======
+            price: v.price,
+            compareAtPrice: v.compareAtPrice,
+            stockQty: v.stockQty,
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
           };
         }),
         primaryImageUrl: primaryImg,
@@ -715,6 +836,7 @@ function ProductFormPage() {
 
       <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))}>
         <Tabs defaultValue="basic" className="space-y-4">
+<<<<<<< HEAD
           <TabsList className="h-auto flex-wrap justify-start gap-1">
             {(
               [
@@ -733,6 +855,12 @@ function ProductFormPage() {
             ).map(([t, label]) => (
               <TabsTrigger key={t} value={t}>
                 {label}
+=======
+          <TabsList className="flex-wrap gap-1">
+            {["basic", "pricing", "inventory", "variants", "specifications", "media", "seo"].map((t) => (
+              <TabsTrigger key={t} value={t} className="capitalize">
+                {t}
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
               </TabsTrigger>
             ))}
           </TabsList>
@@ -1017,6 +1145,7 @@ function ProductFormPage() {
           {/* ── Variants ───────────────────────────────────────── */}
           <TabsContent value="variants" className="space-y-4">
             <VariantsEditor form={form} />
+<<<<<<< HEAD
           </TabsContent>
 
           {/* ── Delivery / Returns / Warranty / Expiry ─────────────── */}
@@ -1031,6 +1160,8 @@ function ProductFormPage() {
           </TabsContent>
           <TabsContent value="expiry">
             <ExpiryTab form={form} />
+=======
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
           </TabsContent>
 
           {/* ── Specifications ──────────────────────────────────── */}
@@ -1045,10 +1176,14 @@ function ProductFormPage() {
           <AlertCircle className="size-4 shrink-0" />
           Please fix:{" "}
           {Object.entries(form.formState.errors)
+<<<<<<< HEAD
             .map(
               ([k, e]) =>
                 `${FIELD_TAB[k] ?? k} — ${(e as { message?: string })?.message ?? "invalid"}`,
             )
+=======
+            .map(([k, e]) => `${k} — ${(e as { message?: string })?.message ?? "invalid"}`)
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
             .join("; ")}
         </div>
       )}
@@ -1269,6 +1404,7 @@ function PlacementCard({
   sections,
 }: {
   form: FormApi;
+<<<<<<< HEAD
   sections: {
     id: string;
     heading: string;
@@ -1276,6 +1412,9 @@ function PlacementCard({
     isActive: boolean;
     limitCount: number;
   }[];
+=======
+  sections: { id: string; heading: string; strategy: string; isActive: boolean; limitCount: number }[];
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 }) {
   const selected = form.watch("sectionIds") ?? [];
   const toggle = (id: string) =>
@@ -1295,6 +1434,7 @@ function PlacementCard({
       </div>
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2 text-sm cursor-pointer">
+<<<<<<< HEAD
           <input
             type="checkbox"
             {...form.register("isPublished")}
@@ -1308,6 +1448,13 @@ function PlacementCard({
             {...form.register("isFeatured")}
             className="size-4 accent-primary"
           />
+=======
+          <input type="checkbox" {...form.register("isPublished")} className="size-4 accent-primary" />
+          Published (visible in the store)
+        </label>
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" {...form.register("isFeatured")} className="size-4 accent-primary" />
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
           Featured
         </label>
       </div>
@@ -1360,6 +1507,7 @@ function PlacementCard({
   );
 }
 
+<<<<<<< HEAD
 /** Where each field lives, for the "Please fix" summary. */
 const FIELD_TAB: Record<string, string> = {
   zoneRules: "Delivery & Shipping",
@@ -1376,3 +1524,195 @@ const FIELD_TAB: Record<string, string> = {
   price: "Pricing",
   lowStockThreshold: "Inventory",
 };
+=======
+// ─── Variants editor ──────────────────────────────────────────────────────────
+
+type VariantRow = NonNullable<ProductValues["variants"]>[number];
+
+/** Every combination of the attribute options, e.g. 9W/Warm, 9W/Cool, 12W/Warm… */
+function combinations(attrs: { name: string; options: string[] }[]): Record<string, string>[] {
+  return attrs.reduce<Record<string, string>[]>(
+    (acc, attr) => acc.flatMap((combo) => attr.options.map((o) => ({ ...combo, [attr.name]: o }))),
+    [{}],
+  );
+}
+
+const comboKey = (a: Record<string, string>) =>
+  JSON.stringify(Object.keys(a).sort().map((k) => [k, a[k]]));
+
+function VariantsEditor({ form }: { form: FormApi }) {
+  const attributes = form.watch("attributes") ?? [];
+  const variants = form.watch("variants") ?? [];
+  const basePrice = form.watch("price");
+  const baseCompare = form.watch("compareAtPrice");
+  const [drafts, setDrafts] = React.useState<string[]>(() => attributes.map((a) => a.options.join(", ")));
+  React.useEffect(() => {
+    setDrafts(attributes.map((a) => a.options.join(", ")));
+    // only when the attribute list itself is replaced (load / add / remove)
+  }, [attributes.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setAttributes = (next: { name: string; options: string[] }[]) =>
+    form.setValue("attributes", next, { shouldDirty: true });
+  const setVariants = (next: VariantRow[]) => form.setValue("variants", next, { shouldDirty: true });
+
+  function regenerate(attrs: { name: string; options: string[] }[]) {
+    const valid = attrs.filter((a) => a.name.trim() && a.options.length > 0);
+    if (valid.length === 0) {
+      setVariants([]);
+      return;
+    }
+    const existing = new Map(variants.map((v) => [comboKey(v.attributes), v]));
+    setVariants(
+      combinations(valid).map(
+        (combo) =>
+          existing.get(comboKey(combo)) ?? {
+            attributes: combo,
+            sku: null,
+            price: Number(basePrice) || 0,
+            compareAtPrice: baseCompare ?? null,
+            stockQty: null,
+          },
+      ),
+    );
+  }
+
+  function updateVariant(i: number, patch: Partial<VariantRow>) {
+    setVariants(variants.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
+  }
+
+  const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Variants</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Use this when a product comes in options (e.g. Wattage 9W / 12W, Colour Warm / Cool). Each
+          combination gets its own price, SKU and stock. Leave empty for a simple product.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        {attributes.map((attr, i) => (
+          <div key={i} className="grid grid-cols-[180px_1fr_auto] items-start gap-2">
+            <input
+              value={attr.name}
+              placeholder="Option name, e.g. Wattage"
+              onChange={(e) => {
+                const next = attributes.map((a, idx) => (idx === i ? { ...a, name: e.target.value } : a));
+                setAttributes(next);
+              }}
+              onBlur={() => regenerate(attributes)}
+              className={inputCls(false)}
+            />
+            <input
+              value={drafts[i] ?? ""}
+              placeholder="Values, comma-separated: 9W, 12W, 15W"
+              onChange={(e) => setDrafts((d) => d.map((x, idx) => (idx === i ? e.target.value : x)))}
+              onBlur={() => {
+                const options = [
+                  ...new Set((drafts[i] ?? "").split(",").map((o) => o.trim()).filter(Boolean)),
+                ];
+                const next = attributes.map((a, idx) => (idx === i ? { ...a, options } : a));
+                setAttributes(next);
+                regenerate(next);
+              }}
+              className={inputCls(false)}
+            />
+            <button
+              type="button"
+              title="Remove option"
+              onClick={() => {
+                const next = attributes.filter((_, idx) => idx !== i);
+                setAttributes(next);
+                regenerate(next);
+              }}
+              className="rounded-md p-2 hover:bg-destructive/10"
+            >
+              <Trash2 className="size-4 text-muted-foreground" />
+            </button>
+          </div>
+        ))}
+        {attributes.length < 3 && (
+          <button
+            type="button"
+            onClick={() => setAttributes([...attributes, { name: "", options: [] }])}
+            className="flex items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <Plus className="size-3.5" /> Add option (max 3)
+          </button>
+        )}
+      </div>
+
+      {variants.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 text-left font-semibold">Variant</th>
+                <th className="px-3 py-2 text-left font-semibold">SKU</th>
+                <th className="px-3 py-2 text-left font-semibold">Price *</th>
+                <th className="px-3 py-2 text-left font-semibold">MRP</th>
+                <th className="px-3 py-2 text-left font-semibold">Stock</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {variants.map((v, i) => (
+                <tr key={comboKey(v.attributes)}>
+                  <td className="whitespace-nowrap px-3 py-2 font-medium">
+                    {Object.values(v.attributes).join(" / ")}
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      value={v.sku ?? ""}
+                      onChange={(e) => updateVariant(i, { sku: e.target.value || null })}
+                      className={inputCls(false) + " min-w-28"}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={Number.isFinite(v.price) ? v.price : ""}
+                      onChange={(e) => updateVariant(i, { price: Number(e.target.value) })}
+                      className={inputCls(!(v.price > 0)) + " min-w-24"}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={v.compareAtPrice ?? ""}
+                      onChange={(e) => updateVariant(i, { compareAtPrice: numOrNull(e.target.value) })}
+                      className={inputCls(false) + " min-w-24"}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="∞"
+                      value={v.stockQty ?? ""}
+                      onChange={(e) => updateVariant(i, { stockQty: numOrNull(e.target.value) })}
+                      className={inputCls(false) + " min-w-20"}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {variants.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {variants.length} variants. Customers must pick an option before adding to cart. Blank
+          stock = unlimited.
+        </p>
+      )}
+    </div>
+  );
+}
+>>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b

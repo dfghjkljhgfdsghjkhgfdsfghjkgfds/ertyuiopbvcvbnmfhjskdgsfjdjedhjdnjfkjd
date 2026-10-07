@@ -17,6 +17,30 @@ import { getPaymentMethod } from "@/lib/payments";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { storeConfig, formatPrice } from "@/config/store";
 
+
+/**
+ * Loads the order on the server (the loader also runs in the browser after
+ * client-side navigation from checkout). Only the customer who placed the
+ * order can see it.
+ */
+const getConfirmationOrder = createServerFn({ method: "GET" })
+  .validator((orderId: string) => orderId)
+  .handler(async ({ data: orderId }): Promise<Order | null> => {
+    const { getOrder } = await import("@/lib/orders");
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    const order = await getOrder(orderId);
+    if (!order) return null;
+    const { dbGetOrder } = await import("@/lib/db/repositories/orders.repo");
+    const owner = (await dbGetOrder(orderId))?.userId ?? null;
+    if (owner) {
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload?.sub !== owner) return null;
+    }
+    return order;
+  });
+
 /**
  * Loads the order on the server (the loader also runs in the browser after
  * client-side navigation from checkout). Only the customer who placed the
