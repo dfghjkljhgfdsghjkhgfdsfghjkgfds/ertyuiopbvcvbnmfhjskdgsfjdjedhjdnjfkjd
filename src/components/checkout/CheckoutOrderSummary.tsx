@@ -1,11 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag, Tag, Truck, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-<<<<<<< HEAD
 import type { CartQuote } from "@/lib/checkout";
-=======
-import type { validatePromoFn } from "@/lib/checkout";
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
@@ -22,7 +18,6 @@ import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
 
 type CheckoutOrderSummaryProps = {
   className?: string;
-<<<<<<< HEAD
   /** Server quote for the selected address (shipping, estimate, promo, total) */
   quote?: CartQuote | null | undefined;
   /** True while the quote is being recalculated for a new address */
@@ -40,49 +35,16 @@ export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrd
   const promoSavings = promo?.isValid ? promo.discountAmount : 0;
   const discountTotal =
     cart.discountTotal + (promo?.isValid && !promo.freeShipping ? promoSavings : 0);
-=======
-  /** Result of validatePromoFn for the code carried into checkout (if any) */
-  promo?: Awaited<ReturnType<typeof validatePromoFn>> | null | undefined;
-};
-
-export function CheckoutOrderSummary({ className, promo }: CheckoutOrderSummaryProps) {
-  const cart = useCart();
-  const config = useStoreConfig();
-  const { items, subtotal, totalQty } = cart;
-  // With a valid promo, show the server's quote so the total matches what's charged.
-  const quote = promo?.isValid ? promo.quote : null;
-  const shippingCost = quote?.shippingCost ?? cart.shippingCost;
-  const taxAmount = quote?.taxAmount ?? cart.taxAmount;
-  const orderTotal = quote?.orderTotal ?? cart.orderTotal;
-  const promoSavings = promo?.isValid ? promo.discountAmount : 0;
-  const discountTotal = cart.discountTotal + (promo?.isValid && !promo.freeShipping ? promoSavings : 0);
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
   // Delivery line — only from the server quote for the chosen address.
   const shippingText = (() => {
-<<<<<<< HEAD
     if (!quote || quote.shippingPending) return { text: "Choose an address", green: false };
     if (!quote.delivery) return { text: "Not deliverable", green: false };
     if (promo?.isValid && promo.freeShipping) return { text: "FREE (promo)", green: true };
     if (shippingCost === 0) return { text: "FREE", green: true };
     return { text: formatPrice(shippingCost, config), green: false };
-=======
-    if (promo?.isValid && promo.freeShipping) return { text: "FREE (promo)", green: true };
-    if (
-      config.shipping.freeShippingThreshold !== null &&
-      subtotal - cart.discountTotal >= config.shipping.freeShippingThreshold
-    ) {
-      return { text: "FREE", green: true };
-    }
-    if (shippingCost > 0) return { text: formatPrice(shippingCost, config), green: false };
-    if (config.shipping.freeShippingThreshold !== null) {
-      const rem = config.shipping.freeShippingThreshold - subtotal;
-      return { text: `Add ${formatPrice(rem, config)} for free shipping`, green: false };
-    }
-    return { text: "Calculated at checkout", green: false };
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   })();
 
   return (

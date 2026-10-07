@@ -14,7 +14,6 @@
       "version": "7",
       "when": 1791273907929,
       "tag": "0001_promo_user_scope",
-<<<<<<< HEAD
       "breakpoints": true
     },
     {
@@ -22,8 +21,6 @@
       "version": "7",
       "when": 1791305126722,
       "tag": "0002_phase1_delivery_variants_policies",
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
       "breakpoints": true
     }
   ]

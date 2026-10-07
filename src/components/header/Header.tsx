@@ -1,10 +1,6 @@
 import * as React from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-<<<<<<< HEAD
-import { Search, X, Menu } from "lucide-react";
-=======
-import { Search, X, Menu, Bell } from "lucide-react";
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
+import { Bell, Search, X, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { HeaderLogo } from "@/components/header/HeaderLogo";

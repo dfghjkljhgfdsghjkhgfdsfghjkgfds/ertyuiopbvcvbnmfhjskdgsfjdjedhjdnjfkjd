@@ -8,10 +8,7 @@ import { sql } from "drizzle-orm";
 import { text, boolean, integer, doublePrecision, index, pgTable } from "drizzle-orm/pg-core";
 import { users } from "./users";
 import { products, productVariants } from "./catalog";
-<<<<<<< HEAD
 import { locationAreas, locationDistricts, locationProvinces } from "./shipping";
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 // ─── orders ───────────────────────────────────────────────────────────────────
 
@@ -103,15 +100,12 @@ export const orderItems = pgTable(
     compareAtPrice: doublePrecision("compare_at_price"),
     quantity: integer("quantity").notNull(),
     lineTotal: doublePrecision("line_total").notNull(),
-<<<<<<< HEAD
     /** JSON { [option name]: value } at purchase time */
     variantOptions: text("variant_options"),
     /** Delivery charge attributed to this line */
     shippingAmount: doublePrecision("shipping_amount").notNull().default(0),
     /** JSON snapshot of return / warranty / guarantee / expiry terms at purchase */
     policySnapshot: text("policy_snapshot"),
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     createdAt: text("created_at")
       .notNull()
       .default(sql`now()`),

@@ -1,7 +1,6 @@
 import * as React from "react";
 import { MapPin, Loader2, Navigation, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-<<<<<<< HEAD
 import {
   locationLabel,
   onOpenLocationPicker,
@@ -15,9 +14,6 @@ import {
   useLocationTree,
   type LocationValue,
 } from "@/components/location/LocationFields";
-=======
-import { onOpenLocationPicker, saveDeliveryLocation } from "@/lib/delivery-location";
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 /**
  * LOCATION SELECTOR — LightMart header
@@ -39,18 +35,10 @@ export function LocationSelector({ className }: { className?: string }) {
   // Other components (e.g. product page "Select delivery location") can open the picker.
   React.useEffect(() => onOpenLocationPicker(() => setOpen(true)), []);
 
-<<<<<<< HEAD
   // Start the form from the saved location each time it opens.
-=======
-  // Other components (e.g. product page "Select delivery location") can open the picker.
-  React.useEffect(() => onOpenLocationPicker(() => setOpen(true)), []);
-
-  // Close on outside click
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   React.useEffect(() => {
     if (!open) return;
     setError("");
-<<<<<<< HEAD
     setDraft(
       location
         ? {
@@ -60,57 +48,6 @@ export function LocationSelector({ className }: { className?: string }) {
             areaName: location.areaId ? "" : (location.area ?? ""),
           }
         : EMPTY_LOCATION,
-=======
-
-    if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser");
-      setIsDetecting(false);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          const { latitude, longitude } = position.coords;
-
-          // Use reverse geocoding API (OpenStreetMap Nominatim - free)
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
-          );
-
-          if (!response.ok) throw new Error("Failed to get location details");
-
-          const data = await response.json();
-          const address = data.address;
-
-          const locationData: LocationData = {
-            pincode: address.postcode || "N/A",
-            city: address.city || address.town || address.village || "Unknown",
-            state: address.state || "Unknown",
-          };
-
-          setLocation(locationData);
-          saveDeliveryLocation(locationData);
-          setIsDetecting(false);
-          setOpen(false);
-        } catch (err) {
-          setError("Failed to get location details. Please try manual entry.");
-          setIsDetecting(false);
-        }
-      },
-      (error) => {
-        let message = "Unable to retrieve your location";
-        if (error.code === error.PERMISSION_DENIED) {
-          message = "Location permission denied. Please enable it in your browser settings.";
-        } else if (error.code === error.POSITION_UNAVAILABLE) {
-          message = "Location information is unavailable.";
-        } else if (error.code === error.TIMEOUT) {
-          message = "Location request timed out.";
-        }
-        setError(message);
-        setIsDetecting(false);
-      },
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     );
   }, [open, location]);
 
@@ -133,7 +70,6 @@ export function LocationSelector({ className }: { className?: string }) {
       setError("Please choose your province and district.");
       return;
     }
-<<<<<<< HEAD
     const names = describeLocation(tree, v);
     saveDeliveryLocation({
       provinceId: v.provinceId,
@@ -147,69 +83,6 @@ export function LocationSelector({ className }: { className?: string }) {
   }
 
   function detectLocation() {
-=======
-
-    setIsDetecting(true);
-    setError("");
-
-    try {
-      // Check if input is a pincode (6 digits)
-      const isPincode = /^\d{6}$/.test(input);
-
-      if (isPincode) {
-        // For Indian pincodes, you can use India Post API or other services
-        // For demo, we'll use a simple approach
-        const locationData: LocationData = {
-          pincode: input,
-          city: "City", // In production, fetch from API
-          state: "State", // In production, fetch from API
-        };
-
-        setLocation(locationData);
-        saveDeliveryLocation(locationData);
-        setManualInput("");
-        setOpen(false);
-      } else {
-        // Search by city name using Nominatim
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)},Nepal&limit=1`,
-        );
-
-        if (!response.ok) throw new Error("Failed to search location");
-
-        const data = await response.json();
-
-        if (data.length === 0) {
-          setError("Location not found. Please try a different search.");
-          setIsDetecting(false);
-          return;
-        }
-
-        const result = data[0];
-        const locationData: LocationData = {
-          pincode: "N/A",
-          city: result.display_name.split(",")[0],
-          state: result.display_name.split(",").slice(-2, -1)[0]?.trim() || "Nepal",
-        };
-
-        setLocation(locationData);
-        saveDeliveryLocation(locationData);
-        setManualInput("");
-        setOpen(false);
-      }
-      setIsDetecting(false);
-    } catch (err) {
-      setError("Failed to find location. Please try again.");
-      setIsDetecting(false);
-    }
-  }
-
-  // Clear location
-  function clearLocation() {
-    setLocation(null);
-    saveDeliveryLocation(null);
-    setManualInput("");
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     setError("");
     if (!navigator.geolocation || !tree) {
       setError("Location detection isn't available in this browser.");

@@ -6,7 +6,7 @@
 import * as React from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { Menu, LogOut, User, ChevronDown, Bell } from "lucide-react";
+import { Menu, LogOut, User, ChevronDown, Bell, MoreVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminLogout } from "@/lib/admin/logout-fn";
 import {
@@ -25,6 +25,8 @@ type AdminTopbarProps = {
   adminEmail: string;
   adminRole: string;
   onMenuToggle: () => void;
+  onToggleCollapsed: () => void;
+  sidebarCollapsed: boolean;
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -36,7 +38,14 @@ const ROLE_LABELS: Record<string, string> = {
   customer_support: "Customer Support",
 };
 
-export function AdminTopbar({ adminName, adminEmail, adminRole, onMenuToggle }: AdminTopbarProps) {
+export function AdminTopbar({ 
+  adminName, 
+  adminEmail, 
+  adminRole, 
+  onMenuToggle, 
+  onToggleCollapsed,
+  sidebarCollapsed 
+}: AdminTopbarProps) {
   const navigate = useNavigate();
 
   const logoutMutation = useMutation({
@@ -56,10 +65,36 @@ export function AdminTopbar({ adminName, adminEmail, adminRole, onMenuToggle }: 
       {/* Hamburger — mobile only */}
       <button
         onClick={onMenuToggle}
-        className="lg:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+        className="md:hidden p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
         aria-label="Open navigation"
       >
         <Menu className="size-5" />
+      </button>
+
+      {/* Sidebar collapse toggle — desktop only */}
+      <button
+        onClick={onToggleCollapsed}
+        className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-200 border border-transparent hover:border-border/50 group"
+        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        title={`${sidebarCollapsed ? "Expand" : "Collapse"} sidebar (Ctrl+[)`}
+      >
+        <div className="flex items-center gap-1">
+          <div className={cn(
+            "w-3 h-3 border-2 border-current rounded-sm transition-all duration-200",
+            sidebarCollapsed ? "border-dashed" : "border-solid"
+          )} />
+          <div className={cn(
+            "flex flex-col gap-0.5 transition-all duration-200",
+            sidebarCollapsed ? "opacity-50" : "opacity-100"
+          )}>
+            <div className="w-1 h-0.5 bg-current rounded-full" />
+            <div className="w-1 h-0.5 bg-current rounded-full" />
+            <div className="w-1 h-0.5 bg-current rounded-full" />
+          </div>
+        </div>
+        <span className="text-xs font-medium">
+          {sidebarCollapsed ? "Expand" : "Collapse"}
+        </span>
       </button>
 
       {/* Breadcrumb */}

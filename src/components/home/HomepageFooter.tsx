@@ -36,13 +36,8 @@ type HomepageFooterProps = {
 export function HomepageFooter({ className }: HomepageFooterProps) {
   const config = useStoreConfig();
   const year = new Date().getFullYear();
-<<<<<<< HEAD
   // Show first 10 categories in the footer
   const footerCategories = useCatalog().categories.slice(0, 10);
-=======
-  // Show first 8 categories in the footer
-  const footerCategories = useCatalog().categories.slice(0, 8);
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   return (
     <footer

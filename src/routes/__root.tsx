@@ -83,11 +83,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 
 const FALLBACK_TITLE = "LightMart - Best Batteries, Inverters & Lights Online Store in Nepal";
 const FALLBACK_DESCRIPTION =
-<<<<<<< HEAD
   "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart..";
-=======
-  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart. Free delivery across Nepal.";
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 const FALLBACK_KEYWORDS =
   "batteries online nepal, inverter price nepal, LED lights nepal, ceiling lights, pendant lights, wall lights, electrical accessories, power backup, solar panels";
 

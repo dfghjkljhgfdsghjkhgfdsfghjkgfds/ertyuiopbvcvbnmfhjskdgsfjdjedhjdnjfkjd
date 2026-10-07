@@ -5,6 +5,7 @@
  */
 
 import * as React from "react";
+import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
 import type { Permission } from "@/lib/db/schema/roles";
@@ -25,27 +26,73 @@ export function AdminLayout({
   adminPermissions,
 }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(() => {
+    // Initialize from localStorage if available
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('lightmart-admin-sidebar-collapsed');
+      return saved === 'true';
+    }
+    return false;
+  });
+  
+  const closeSidebar = React.useCallback(() => setSidebarOpen(false), []);
+  const toggleCollapsed = React.useCallback(() => {
+    setSidebarCollapsed((c) => {
+      const newValue = !c;
+      // Persist to localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('lightmart-admin-sidebar-collapsed', String(newValue));
+      }
+      return newValue;
+    });
+  }, []);
+
+  // Keyboard shortcut for toggling sidebar
+  React.useEffect(() => {
+    const handleKeydown = (event: KeyboardEvent) => {
+      // Ctrl/Cmd + [ to toggle collapse
+      if ((event.ctrlKey || event.metaKey) && event.key === '[') {
+        event.preventDefault();
+        toggleCollapsed();
+      }
+      // Escape to close mobile sidebar
+      if (event.key === 'Escape' && sidebarOpen) {
+        closeSidebar();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeydown);
+    return () => window.removeEventListener('keydown', handleKeydown);
+  }, [toggleCollapsed, closeSidebar, sidebarOpen]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar */}
-      <AdminSidebar
-        permissions={adminPermissions}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
+      <div className="shrink-0">
+        <AdminSidebar 
+          permissions={adminPermissions} 
+          isOpen={sidebarOpen} 
+          isCollapsed={sidebarCollapsed}
+          onClose={closeSidebar} 
+          onToggleCollapsed={toggleCollapsed}
+        />
+      </div>
 
       {/* Main area */}
-      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AdminTopbar
           adminName={adminName}
           adminEmail={adminEmail}
           adminRole={adminRole}
           onMenuToggle={() => setSidebarOpen((o) => !o)}
+          onToggleCollapsed={toggleCollapsed}
+          sidebarCollapsed={sidebarCollapsed}
         />
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 transition-all duration-300">
+          {children}
+        </main>
       </div>
     </div>
   );

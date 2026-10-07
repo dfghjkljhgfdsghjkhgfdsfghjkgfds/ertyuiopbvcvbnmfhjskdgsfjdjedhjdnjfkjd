@@ -248,14 +248,11 @@ const AdminSettingsPaymentsRoute = AdminSettingsPaymentsRouteImport.update({
   id: '/settings/payments',
   path: '/settings/payments',
   getParentRoute: () => AdminRoute,
-<<<<<<< HEAD
 } as any)
 const AdminSettingsReviewsRoute = AdminSettingsReviewsRouteImport.update({
   id: '/settings/reviews',
   path: '/settings/reviews',
   getParentRoute: () => AdminRoute,
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 } as any)
 const AdminSettingsSeoRoute = AdminSettingsSeoRouteImport.update({
   id: '/settings/seo',
@@ -837,7 +834,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/settings/payments'
       preLoaderRoute: typeof AdminSettingsPaymentsRouteImport
       parentRoute: typeof AdminRoute
-<<<<<<< HEAD
     }
     '/admin/settings/reviews': {
       id: '/admin/settings/reviews'
@@ -845,8 +841,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/settings/reviews'
       preLoaderRoute: typeof AdminSettingsReviewsRouteImport
       parentRoute: typeof AdminRoute
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
     }
     '/admin/settings/seo': {
       id: '/admin/settings/seo'
@@ -894,10 +888,7 @@ interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminSettingsPaymentsRoute: typeof AdminSettingsPaymentsRoute
-<<<<<<< HEAD
   AdminSettingsReviewsRoute: typeof AdminSettingsReviewsRoute
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   AdminSettingsSeoRoute: typeof AdminSettingsSeoRoute
   AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
   AdminSettingsTaxRoute: typeof AdminSettingsTaxRoute
@@ -927,10 +918,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminSettingsPaymentsRoute: AdminSettingsPaymentsRoute,
-<<<<<<< HEAD
   AdminSettingsReviewsRoute: AdminSettingsReviewsRoute,
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   AdminSettingsSeoRoute: AdminSettingsSeoRoute,
   AdminSettingsShippingRoute: AdminSettingsShippingRoute,
   AdminSettingsTaxRoute: AdminSettingsTaxRoute,

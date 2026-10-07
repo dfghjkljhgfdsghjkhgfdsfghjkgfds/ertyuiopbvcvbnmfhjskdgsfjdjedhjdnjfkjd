@@ -4,13 +4,8 @@ import { ArrowLeft, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { storeConfig } from "@/config/store";
-<<<<<<< HEAD
 import { placeOrder } from "@/lib/checkout";
 import { useQueryClient } from "@tanstack/react-query";
-=======
-import { placeOrder, validatePromoFn } from "@/lib/checkout";
-import { useQuery } from "@tanstack/react-query";
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 import { getSession } from "@/lib/auth-server";
 import { saveMyAddress } from "@/lib/delivery-fn";
 import { useCartQuote } from "@/lib/use-cart-quote";
@@ -84,7 +79,6 @@ function CheckoutPage() {
 
   // Payment method state — default to first available method
   const config = useStoreConfig();
-<<<<<<< HEAD
   const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>(() => {
     const available = getAvailablePaymentMethods(config);
     return (available.find((m) => m.id === pay) ?? available[0])?.id ?? "cash_on_delivery";
@@ -109,36 +103,6 @@ function CheckoutPage() {
   const blockingIssue = quote?.issues.find(
     (i) => i.code === "NOT_DELIVERABLE" || i.code === "ADDRESS_INVALID",
   );
-=======
-  const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>(
-    () => {
-      const available = getAvailablePaymentMethods(config);
-      return (available.find((m) => m.id === pay) ?? available[0])?.id ?? "cash_on_delivery";
-    },
-  );
-
-  // Server quote for the promo carried over from the cart (recomputed on cart change)
-  const promoQuery = useQuery({
-    queryKey: [
-      "checkout-promo",
-      promoCode,
-      items.map((i) => `${i.product.id}:${i.variant?.id ?? ""}:${i.quantity}`).join("|"),
-    ],
-    queryFn: () =>
-      validatePromoFn({
-        data: {
-          code: promoCode!,
-          cartItems: items.map((i) => ({
-            productId: i.product.id,
-            variantId: i.variant?.id ?? null,
-            quantity: i.quantity,
-          })),
-        },
-      }),
-    enabled: !!promoCode && items.length > 0,
-  });
-  const promo = promoCode ? (promoQuery.data ?? null) : null;
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   // Loading / error state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -343,11 +307,7 @@ function CheckoutPage() {
 
         {/* Right column: sticky order summary + Place Order */}
         <div className="flex flex-col gap-4 lg:sticky lg:top-[120px] lg:self-start">
-<<<<<<< HEAD
           <CheckoutOrderSummary quote={quote} updating={quoting} />
-=======
-          <CheckoutOrderSummary promo={promo} />
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
           {/* Place Order button — desktop only */}
           <div className="hidden lg:block">

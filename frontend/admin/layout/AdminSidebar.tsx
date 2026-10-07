@@ -34,6 +34,7 @@ import {
   ScrollText,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   X,
   Boxes,
 } from "lucide-react";
@@ -249,108 +250,181 @@ const NAV_GROUPS: NavGroup[] = [
 type AdminSidebarProps = {
   permissions: Permission[];
   isOpen: boolean;
+  isCollapsed: boolean;
   onClose: () => void;
+  onToggleCollapsed: () => void;
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function AdminSidebar({ permissions, isOpen, onClose }: AdminSidebarProps) {
+export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onToggleCollapsed }: AdminSidebarProps) {
   const permSet = new Set(permissions);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const activeHref = findActiveHref(pathname);
 
-  return (
-    <>
-      {/* Mobile backdrop */}
-      {isOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onClose} aria-hidden />
-      )}
+  React.useEffect(() => {
+    if (!isOpen) return;
 
-      {/* Sidebar panel */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-sidebar border-r border-sidebar-border",
-          "transition-transform duration-200 ease-in-out",
-          "lg:static lg:z-auto lg:translate-x-0",
-          isOpen ? "translate-x-0" : "-translate-x-full",
-        )}
-      >
-        {/* Logo area */}
-        <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="size-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
-              <Shield className="size-4 text-primary-foreground" />
-            </div>
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isOpen, onClose]);
+
+  // Sidebar content component
+  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
+    <>
+      {/* Logo area */}
+      <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4 shrink-0 bg-sidebar">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="size-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
+            <Shield className="size-4 text-primary-foreground" />
+          </div>
+          {(!isCollapsed || isMobile) && (
             <span className="text-sm font-bold text-sidebar-foreground truncate">
               LightMart Admin
             </span>
-          </div>
+          )}
+        </div>
+        
+        {/* Desktop collapse button */}
+        {!isMobile && (
+          <button
+            onClick={onToggleCollapsed}
+            className="hidden md:flex items-center justify-center size-6 rounded text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isCollapsed ? (
+              <ChevronRight className="size-3.5" />
+            ) : (
+              <ChevronLeft className="size-3.5" />
+            )}
+          </button>
+        )}
+        
+        {/* Mobile close button */}
+        {isMobile && (
           <button
             onClick={onClose}
-            className="ml-auto lg:hidden text-sidebar-foreground/60 hover:text-sidebar-foreground p-1"
+            className="text-sidebar-foreground/60 hover:text-sidebar-foreground p-1"
             aria-label="Close sidebar"
           >
             <X className="size-4" />
           </button>
-        </div>
+        )}
+      </div>
 
-        {/* Nav scroll area */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
-          {NAV_GROUPS.map((group) => {
-            const visible = group.items.filter(
-              (item) => !item.permission || permSet.has(item.permission),
-            );
-            if (visible.length === 0) return null;
+      {/* Nav scroll area */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5 bg-sidebar">
+        {NAV_GROUPS.map((group) => {
+          const visible = group.items.filter(
+            (item) => !item.permission || permSet.has(item.permission),
+          );
+          if (visible.length === 0) return null;
 
-            return (
-              <div key={group.title} className="mb-1">
+          return (
+            <div key={group.title} className="mb-1">
+              {(!isCollapsed || isMobile) && (
                 <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/50 select-none">
                   {group.title}
                 </p>
-                {visible.map((item) => {
-                  const Icon = item.icon;
-                  // Highlight only the most specific match, so "Store Settings"
-                  // isn't also lit up on /admin/settings/shipping.
-                  const isActive = item.href === activeHref;
+              )}
+              {(isCollapsed && !isMobile && visible.length > 0) && (
+                <div className="h-px bg-sidebar-border/30 mx-2 my-2" />
+              )}
+              {visible.map((item) => {
+                const Icon = item.icon;
+                const isActive = item.href === activeHref;
 
-                  return (
-                    <Link
-                      key={item.href}
-                      to={item.href as "/admin/dashboard"}
-                      onClick={onClose}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium",
-                        "transition-colors duration-150",
-                        isActive
-                          ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                      )}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                      {item.badge && (
-                        <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </nav>
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href as "/admin/dashboard"}
+                    onClick={onClose}
+                    className={cn(
+                      "group flex items-center rounded-lg text-sm font-medium",
+                      "transition-all duration-150",
+                      (isCollapsed && !isMobile) ? "justify-center p-2.5 relative" : "gap-2.5 px-2.5 py-2",
+                      isActive
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    )}
+                    title={(isCollapsed && !isMobile) ? item.label : undefined}
+                  >
+                    <Icon className={cn(
+                      "size-4 shrink-0 transition-transform",
+                      (isCollapsed && !isMobile) && "group-hover:scale-110"
+                    )} />
+                    {(!isCollapsed || isMobile) && (
+                      <>
+                        <span className="truncate">{item.label}</span>
+                        {item.badge && (
+                          <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                            {item.badge}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {/* Tooltip for collapsed state */}
+                    {(isCollapsed && !isMobile) && (
+                      <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded shadow-lg border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50">
+                        {item.label}
+                        <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-popover" />
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
+      </nav>
 
-        {/* Bottom: back to store link */}
-        <div className="border-t border-sidebar-border p-3 shrink-0">
-          <a
-            href="/"
-            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-          >
-            <ChevronRight className="size-3.5 rotate-180" />
-            Back to Store
-          </a>
-        </div>
+      {/* Bottom: back to store link */}
+      <div className="border-t border-sidebar-border p-3 shrink-0 bg-sidebar">
+        <a
+          href="/"
+          className={cn(
+            "flex items-center rounded-lg text-xs font-medium text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors",
+            (isCollapsed && !isMobile) ? "justify-center p-2.5" : "gap-2 px-2.5 py-2"
+          )}
+          title={(isCollapsed && !isMobile) ? "Back to Store" : undefined}
+        >
+          <ChevronRight className="size-3.5 rotate-180" />
+          {(!isCollapsed || isMobile) && "Back to Store"}
+        </a>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* Mobile overlay sidebar */}
+      {isOpen && (
+        <>
+          <div 
+            className="md:hidden fixed inset-0 z-40 bg-black/50"
+            onClick={onClose}
+            aria-label="Close navigation"
+          />
+          <aside className="md:hidden fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-sidebar border-r border-sidebar-border shadow-2xl">
+            <SidebarContent isMobile={true} />
+          </aside>
+        </>
+      )}
+
+      {/* Desktop sidebar */}
+      <aside
+        className={cn(
+          "hidden md:flex shrink-0 flex-col bg-sidebar border-r border-sidebar-border h-full",
+          "transition-all duration-300 ease-in-out",
+          isCollapsed ? "w-20" : "w-64",
+        )}
+      >
+        <SidebarContent />
       </aside>
     </>
   );

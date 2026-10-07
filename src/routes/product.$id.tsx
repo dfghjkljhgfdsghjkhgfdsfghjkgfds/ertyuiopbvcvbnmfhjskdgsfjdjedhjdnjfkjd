@@ -135,7 +135,6 @@ function ProductPage() {
   const config = useStoreConfig();
   const { getBrand } = useCatalog();
   const { toggleItem, isWishlisted } = useWishlist();
-<<<<<<< HEAD
   // The buy box swaps in the selected variant's / colour's photos.
   // Tagged with the product id so photos never leak to the next product page
   // (a reset effect here would run after the buy box's and wipe its photos).
@@ -148,8 +147,6 @@ function ProductPage() {
     (images: Product["images"] | null) => setPicked({ id: product.id, images }),
     [product.id],
   );
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   // Related: same category, exclude current
   const { data: related = [] } = useQuery<Product[]>({
@@ -192,22 +189,14 @@ function ProductPage() {
       {/* ── Hero: Gallery (left, scrolls) + Buy box (right, sticky) ── */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,_11fr)_minmax(0,_9fr)] md:gap-8 lg:gap-10">
         <ProductGallery
-<<<<<<< HEAD
           images={variantImages ?? product.images}
-=======
-          images={product.images}
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
           productName={product.name}
           wishlisted={isWishlisted(product.id)}
           onToggleWishlist={() => toggleItem(product)}
           discountPercent={getDiscountPercent(product)}
         />
         <div className="px-4 md:sticky md:top-[84px] md:self-start md:px-0">
-<<<<<<< HEAD
           <ProductBuyBox key={product.id} product={product} onImagesChange={setVariantImages} />
-=======
-          <ProductBuyBox product={product} />
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
         </div>
       </div>
 

@@ -6,11 +6,8 @@ import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
 import { usePromoCode } from "@/lib/use-promo-code";
-<<<<<<< HEAD
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { openLocationPicker, toDestination, useDeliveryLocation } from "@/lib/delivery-location";
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 /**
  * CART SUMMARY — LightMart Cart
@@ -50,13 +47,9 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
 
   const [promoOpen, setPromoOpen] = React.useState(false);
   const [promoInput, setPromoInput] = React.useState("");
-<<<<<<< HEAD
   const promo = usePromoCode(items, destination);
   // Server quote: delivery for the shopper's location + promo + tax.
   const { quote } = useCartQuote(items, { promoCode: promo.applied, destination });
-=======
-  const promo = usePromoCode(items);
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   const promoApplied = promo.applied;
   const promoError = promo.error;
   const promoDiscountAmount = promo.discount;
@@ -70,13 +63,8 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
     setPromoOpen(false);
   }
 
-<<<<<<< HEAD
   const finalOrderTotal = quote?.orderTotal ?? orderTotal;
   const delivery = quote?.delivery ?? null;
-=======
-  // With a promo, use the server quote (it also re-applies tax on the reduced amount).
-  const finalOrderTotal = promo.quote?.orderTotal ?? orderTotal;
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
   // Delivery line copy — only ever from the server quote.
   const shippingLine = (() => {

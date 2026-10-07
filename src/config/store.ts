@@ -66,7 +66,6 @@ export type StoreConfig = {
      * Multi-product carts: "highest" = one charge (the highest line) ·
      * "sum" = each product line charged · "per_item" = charged per unit
      */
-<<<<<<< HEAD
     cartRule: "highest" | "sum" | "per_item";
     /** Whether Cash on Delivery is offered (shown on product pages) */
     codAvailable: boolean;
@@ -80,16 +79,6 @@ export type StoreConfig = {
     autoApprove: boolean;
     allowPhotos: boolean;
     maxPhotos: number;
-=======
-    defaultShippingCost: number | null;
-    /** Fastest / slowest delivery estimate in days — drives "Delivery by <date>" */
-    deliveryMinDays: number;
-    deliveryMaxDays: number;
-    /** Return window shown on product pages. 0 = no returns. */
-    returnDays: number;
-    /** Whether Cash on Delivery is offered (shown on product pages) */
-    codAvailable: boolean;
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   };
   /** Tax / VAT settings */
   tax: {
@@ -166,7 +155,6 @@ export const storeConfig: StoreConfig = {
     whatsapp: null, // TODO: add WhatsApp contact URL
   },
   shipping: {
-<<<<<<< HEAD
     freeShippingThreshold: null,
     processingDays: 1,
     cutoffHour: null,
@@ -182,14 +170,6 @@ export const storeConfig: StoreConfig = {
     autoApprove: false,
     allowPhotos: true,
     maxPhotos: 5,
-=======
-    freeShippingThreshold: null, // TODO: set free shipping minimum order amount
-    defaultShippingCost: null, // TODO: set default shipping fee
-    deliveryMinDays: 2,
-    deliveryMaxDays: 5,
-    returnDays: 7,
-    codAvailable: true,
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   },
   tax: {
     pricesIncludeTax: true,

@@ -16,11 +16,7 @@ const url = z
   .refine((v) => v === "" || /^(https?:\/\/|\/)/.test(v), "Must start with https:// or /")
   .nullable();
 const money = z.number().min(0).max(10_000_000).nullable();
-<<<<<<< HEAD
 const days = z.number().int().min(0).max(60);
-=======
-const days = z.number().int().min(0).max(365);
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 
 export const SETTINGS_SCHEMA = {
   // General
@@ -29,7 +25,6 @@ export const SETTINGS_SCHEMA = {
   "store.logoPath": z.string().trim().max(500),
   "store.siteUrl": z.string().trim().url("Enter a full URL like https://example.com"),
   "store.locale": z.string().trim().min(2).max(20),
-<<<<<<< HEAD
   "store.timezone": z
     .string()
     .trim()
@@ -41,8 +36,6 @@ export const SETTINGS_SCHEMA = {
         return false;
       }
     }, "Unknown time zone (use e.g. Asia/Kathmandu)"),
-=======
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   "currency.code": z.string().trim().length(3, "Use a 3-letter code like NPR"),
   "currency.symbol": z.string().trim().min(1).max(6),
   "currency.position": z.enum(["prefix", "suffix"]),
@@ -59,7 +52,6 @@ export const SETTINGS_SCHEMA = {
   "display.lowStockThreshold": z.number().int().min(0).max(1000).nullable(),
   // Shipping
   "shipping.freeThreshold": money,
-<<<<<<< HEAD
   "shipping.processingDays": days,
   "shipping.cutoffHour": z.number().int().min(0).max(23).nullable(),
   "shipping.nonWorkingDays": z
@@ -76,12 +68,6 @@ export const SETTINGS_SCHEMA = {
   "reviews.autoApprove": z.boolean(),
   "reviews.allowPhotos": z.boolean(),
   "reviews.maxPhotos": z.number().int().min(1).max(10),
-=======
-  "shipping.defaultCost": money,
-  "shipping.deliveryMinDays": days,
-  "shipping.deliveryMaxDays": days,
-  "shipping.returnDays": days,
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   // Tax
   "tax.pricesIncludeTax": z.boolean(),
   "tax.defaultRate": z.number().min(0).max(1).nullable(),
@@ -126,15 +112,5 @@ export function validateSettings(
       errors[key] = parsed.error.issues[0]?.message ?? "Invalid value";
     }
   }
-<<<<<<< HEAD
-=======
-  if (
-    typeof data["shipping.deliveryMinDays"] === "number" &&
-    typeof data["shipping.deliveryMaxDays"] === "number" &&
-    (data["shipping.deliveryMaxDays"] as number) < (data["shipping.deliveryMinDays"] as number)
-  ) {
-    errors["shipping.deliveryMaxDays"] = "Must be at least the minimum days";
-  }
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, data };
 }

@@ -1,6 +1,5 @@
 /**
  * DELIVERY LOCATION — LightMart (client)
-<<<<<<< HEAD
  * The shopper's chosen delivery destination (province → district → area),
  * shared by the header picker, product page delivery box, cart and checkout.
  * Only ids are authoritative — the server re-validates them on every quote.
@@ -19,17 +18,6 @@ export type DeliveryLocation = {
 };
 
 const KEY = "lm_delivery_location_v2";
-=======
- * The shopper's chosen delivery location, shared between the header's
- * LocationSelector and the product page's "Delivery details" box.
- */
-
-import * as React from "react";
-
-export type DeliveryLocation = { pincode: string; city: string; state: string };
-
-const KEY = "userLocation";
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 const CHANGE_EVENT = "lm:location-change";
 const OPEN_EVENT = "lm:open-location";
 
@@ -37,12 +25,8 @@ export function readDeliveryLocation(): DeliveryLocation | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(KEY);
-<<<<<<< HEAD
     const v = raw ? (JSON.parse(raw) as Partial<DeliveryLocation>) : null;
     return v && v.districtId && v.provinceId ? (v as DeliveryLocation) : null;
-=======
-    return raw ? (JSON.parse(raw) as DeliveryLocation) : null;
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
   } catch {
     return null;
   }
@@ -52,7 +36,6 @@ export function saveDeliveryLocation(loc: DeliveryLocation | null): void {
   if (typeof window === "undefined") return;
   if (loc) localStorage.setItem(KEY, JSON.stringify(loc));
   else localStorage.removeItem(KEY);
-<<<<<<< HEAD
   // The old free-text location (city search) can't be priced — drop it.
   localStorage.removeItem("userLocation");
   window.dispatchEvent(new Event(CHANGE_EVENT));
@@ -69,11 +52,6 @@ export function toDestination(loc: DeliveryLocation | null): Destination | null 
     : null;
 }
 
-=======
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
->>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
 /** Ask the header's LocationSelector to open its picker. */
 export function openLocationPicker(): void {
   if (typeof window === "undefined") return;
