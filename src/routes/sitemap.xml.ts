@@ -10,7 +10,7 @@ import { generateMainSitemap } from "@/lib/sitemap";
 export const Route = createFileRoute("/sitemap/xml")({
   loader: () => {
     const xml = generateMainSitemap();
-    
+
     return new Response(xml, {
       headers: {
         "Content-Type": "application/xml",

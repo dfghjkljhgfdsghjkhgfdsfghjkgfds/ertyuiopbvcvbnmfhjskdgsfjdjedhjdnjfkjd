@@ -397,8 +397,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         logoUrl: b.logoUrl ?? null,
         tagline: b.tagline ?? null,
         // Older rows were saved with an empty "?brand=" — always derive a working link.
-        shopUrl:
-          b.shopUrl && !/[?&]brand=$/.test(b.shopUrl) ? b.shopUrl : `/shop?brand=${b.id}`,
+        shopUrl: b.shopUrl && !/[?&]brand=$/.test(b.shopUrl) ? b.shopUrl : `/shop?brand=${b.id}`,
         featured: b.featured,
         productCount: countByBrand.get(b.id) ?? 0,
       })),
@@ -444,13 +443,13 @@ export const getStorefrontSectionProducts = createServerFn({ method: "GET" })
         .slice(0, limit);
 
       const remaining = limit - pinned.length;
-      if (remaining <= 0 || data.strategy === 'manual') return pinned;
+      if (remaining <= 0 || data.strategy === "manual") return pinned;
 
       const pinnedIds = new Set(pinned.map((p) => p.id));
       let candidates = all.filter((p) => !pinnedIds.has(p.id));
 
       switch (data.strategy) {
-        case 'on-sale':
+        case "on-sale":
           candidates = candidates
             .filter((p) => p.compareAtPrice !== null && p.compareAtPrice > p.price)
             .sort((a, b) => {
@@ -459,18 +458,18 @@ export const getStorefrontSectionProducts = createServerFn({ method: "GET" })
               return bDiscount - aDiscount;
             });
           break;
-        case 'best-selling':
+        case "best-selling":
           candidates.sort((a, b) => b.soldCount - a.soldCount);
           break;
-        case 'top-rated':
+        case "top-rated":
           candidates.sort((a, b) => b.rating - a.rating || b.ratingsCount - a.ratingsCount);
           break;
-        case 'category':
+        case "category":
           candidates = data.categorySlug
             ? candidates.filter((p) => p.categorySlug === data.categorySlug)
             : candidates;
           break;
-        case 'newest':
+        case "newest":
         default:
           candidates.sort(
             (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),

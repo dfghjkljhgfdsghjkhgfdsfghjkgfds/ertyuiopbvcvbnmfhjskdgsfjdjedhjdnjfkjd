@@ -241,23 +241,24 @@ Test files do NOT import repositories via relative paths (tests only use relativ
 
 ### Files to move (13 total):
 
-| Source | Destination |
-|--------|-------------|
-| `src/lib/db/repositories/admin-users.repo.ts` | `backend/repositories/admin-users/admin-users.repo.ts` |
-| `src/lib/db/repositories/audit.repo.ts` | `backend/repositories/audit/audit.repo.ts` |
-| `src/lib/db/repositories/brands.repo.ts` | `backend/repositories/brands/brands.repo.ts` |
-| `src/lib/db/repositories/catalog-write.repo.ts` | `backend/repositories/catalog/catalog-write.repo.ts` |
-| `src/lib/db/repositories/categories.repo.ts` | `backend/repositories/categories/categories.repo.ts` |
-| `src/lib/db/repositories/dashboard.repo.ts` | `backend/repositories/dashboard/dashboard.repo.ts` |
-| `src/lib/db/repositories/homepage.repo.ts` | `backend/repositories/homepage/homepage.repo.ts` |
-| `src/lib/db/repositories/media.repo.ts` | `backend/repositories/media/media.repo.ts` |
-| `src/lib/db/repositories/orders.repo.ts` | `backend/repositories/orders/orders.repo.ts` |
-| `src/lib/db/repositories/products.repo.ts` | `backend/repositories/products/products.repo.ts` |
-| `src/lib/db/repositories/settings.repo.ts` | `backend/repositories/settings/settings.repo.ts` |
-| `src/lib/db/repositories/shipping.repo.ts` | `backend/repositories/shipping/shipping.repo.ts` |
-| `src/lib/db/repositories/users.repo.ts` | `backend/repositories/users/users.repo.ts` |
+| Source                                          | Destination                                            |
+| ----------------------------------------------- | ------------------------------------------------------ |
+| `src/lib/db/repositories/admin-users.repo.ts`   | `backend/repositories/admin-users/admin-users.repo.ts` |
+| `src/lib/db/repositories/audit.repo.ts`         | `backend/repositories/audit/audit.repo.ts`             |
+| `src/lib/db/repositories/brands.repo.ts`        | `backend/repositories/brands/brands.repo.ts`           |
+| `src/lib/db/repositories/catalog-write.repo.ts` | `backend/repositories/catalog/catalog-write.repo.ts`   |
+| `src/lib/db/repositories/categories.repo.ts`    | `backend/repositories/categories/categories.repo.ts`   |
+| `src/lib/db/repositories/dashboard.repo.ts`     | `backend/repositories/dashboard/dashboard.repo.ts`     |
+| `src/lib/db/repositories/homepage.repo.ts`      | `backend/repositories/homepage/homepage.repo.ts`       |
+| `src/lib/db/repositories/media.repo.ts`         | `backend/repositories/media/media.repo.ts`             |
+| `src/lib/db/repositories/orders.repo.ts`        | `backend/repositories/orders/orders.repo.ts`           |
+| `src/lib/db/repositories/products.repo.ts`      | `backend/repositories/products/products.repo.ts`       |
+| `src/lib/db/repositories/settings.repo.ts`      | `backend/repositories/settings/settings.repo.ts`       |
+| `src/lib/db/repositories/shipping.repo.ts`      | `backend/repositories/shipping/shipping.repo.ts`       |
+| `src/lib/db/repositories/users.repo.ts`         | `backend/repositories/users/users.repo.ts`             |
 
 ### For each moved repo file:
+
 1. Copy full content to destination path — no import changes needed (all internal imports use `@/lib/db/...` which resolves via the existing `@/` alias)
 2. Replace source file with shim:
    ```ts
@@ -266,10 +267,13 @@ Test files do NOT import repositories via relative paths (tests only use relativ
    ```
 
 ### Barrel file to create:
+
 ```
 backend/repositories/index.ts
 ```
+
 Content:
+
 ```ts
 export * from "./admin-users/admin-users.repo";
 export * from "./audit/audit.repo";
@@ -303,22 +307,22 @@ No import paths need updating inside moved component files.
 
 ### Files to move (14 total):
 
-| Source | Destination |
-|--------|-------------|
-| `src/components/admin/layout/AdminLayout.tsx` | `frontend/admin/layout/AdminLayout.tsx` |
-| `src/components/admin/layout/AdminSidebar.tsx` | `frontend/admin/layout/AdminSidebar.tsx` |
-| `src/components/admin/layout/AdminTopbar.tsx` | `frontend/admin/layout/AdminTopbar.tsx` |
-| `src/components/admin/layout/AdminBreadcrumb.tsx` | `frontend/admin/layout/AdminBreadcrumb.tsx` |
-| `src/components/admin/shared/AdminPageHeader.tsx` | `frontend/admin/shared/AdminPageHeader.tsx` |
-| `src/components/admin/shared/AdminStates.tsx` | `frontend/admin/shared/AdminStates.tsx` |
-| `src/components/admin/shared/ConfirmDialog.tsx` | `frontend/admin/shared/ConfirmDialog.tsx` |
-| `src/components/admin/shared/StatsCard.tsx` | `frontend/admin/shared/StatsCard.tsx` |
-| `src/components/admin/media/ImageField.tsx` | `frontend/admin/media/ImageField.tsx` |
-| `src/components/admin/media/MediaPicker.tsx` | `frontend/admin/media/MediaPicker.tsx` |
+| Source                                             | Destination                                  |
+| -------------------------------------------------- | -------------------------------------------- |
+| `src/components/admin/layout/AdminLayout.tsx`      | `frontend/admin/layout/AdminLayout.tsx`      |
+| `src/components/admin/layout/AdminSidebar.tsx`     | `frontend/admin/layout/AdminSidebar.tsx`     |
+| `src/components/admin/layout/AdminTopbar.tsx`      | `frontend/admin/layout/AdminTopbar.tsx`      |
+| `src/components/admin/layout/AdminBreadcrumb.tsx`  | `frontend/admin/layout/AdminBreadcrumb.tsx`  |
+| `src/components/admin/shared/AdminPageHeader.tsx`  | `frontend/admin/shared/AdminPageHeader.tsx`  |
+| `src/components/admin/shared/AdminStates.tsx`      | `frontend/admin/shared/AdminStates.tsx`      |
+| `src/components/admin/shared/ConfirmDialog.tsx`    | `frontend/admin/shared/ConfirmDialog.tsx`    |
+| `src/components/admin/shared/StatsCard.tsx`        | `frontend/admin/shared/StatsCard.tsx`        |
+| `src/components/admin/media/ImageField.tsx`        | `frontend/admin/media/ImageField.tsx`        |
+| `src/components/admin/media/MediaPicker.tsx`       | `frontend/admin/media/MediaPicker.tsx`       |
 | `src/components/admin/products/FulfilmentTabs.tsx` | `frontend/admin/products/FulfilmentTabs.tsx` |
 | `src/components/admin/products/VariantsEditor.tsx` | `frontend/admin/products/VariantsEditor.tsx` |
-| `src/components/admin/settings/SettingsForm.tsx` | `frontend/admin/settings/SettingsForm.tsx` |
-| `src/components/admin/settings/SettingsTabs.tsx` | `frontend/admin/settings/SettingsTabs.tsx` |
+| `src/components/admin/settings/SettingsForm.tsx`   | `frontend/admin/settings/SettingsForm.tsx`   |
+| `src/components/admin/settings/SettingsTabs.tsx`   | `frontend/admin/settings/SettingsTabs.tsx`   |
 
 ### Shim content for each (replace original file):
 
@@ -326,54 +330,67 @@ No import paths need updating inside moved component files.
 // src/components/admin/layout/AdminLayout.tsx — SHIM
 export * from "@frontend/admin/layout/AdminLayout";
 ```
+
 ```ts
 // src/components/admin/layout/AdminSidebar.tsx — SHIM
 export * from "@frontend/admin/layout/AdminSidebar";
 ```
+
 ```ts
 // src/components/admin/layout/AdminTopbar.tsx — SHIM
 export * from "@frontend/admin/layout/AdminTopbar";
 ```
+
 ```ts
 // src/components/admin/layout/AdminBreadcrumb.tsx — SHIM
 export * from "@frontend/admin/layout/AdminBreadcrumb";
 ```
+
 ```ts
 // src/components/admin/shared/AdminPageHeader.tsx — SHIM
 export * from "@frontend/admin/shared/AdminPageHeader";
 ```
+
 ```ts
 // src/components/admin/shared/AdminStates.tsx — SHIM
 export * from "@frontend/admin/shared/AdminStates";
 ```
+
 ```ts
 // src/components/admin/shared/ConfirmDialog.tsx — SHIM
 export * from "@frontend/admin/shared/ConfirmDialog";
 ```
+
 ```ts
 // src/components/admin/shared/StatsCard.tsx — SHIM
 export * from "@frontend/admin/shared/StatsCard";
 ```
+
 ```ts
 // src/components/admin/media/ImageField.tsx — SHIM
 export * from "@frontend/admin/media/ImageField";
 ```
+
 ```ts
 // src/components/admin/media/MediaPicker.tsx — SHIM
 export * from "@frontend/admin/media/MediaPicker";
 ```
+
 ```ts
 // src/components/admin/products/FulfilmentTabs.tsx — SHIM
 export * from "@frontend/admin/products/FulfilmentTabs";
 ```
+
 ```ts
 // src/components/admin/products/VariantsEditor.tsx — SHIM
 export * from "@frontend/admin/products/VariantsEditor";
 ```
+
 ```ts
 // src/components/admin/settings/SettingsForm.tsx — SHIM
 export * from "@frontend/admin/settings/SettingsForm";
 ```
+
 ```ts
 // src/components/admin/settings/SettingsTabs.tsx — SHIM
 export * from "@frontend/admin/settings/SettingsTabs";
@@ -382,6 +399,7 @@ export * from "@frontend/admin/settings/SettingsTabs";
 ### Barrel files to create (5):
 
 **`frontend/admin/layout/index.ts`**:
+
 ```ts
 export * from "./AdminLayout";
 export * from "./AdminSidebar";
@@ -390,6 +408,7 @@ export * from "./AdminBreadcrumb";
 ```
 
 **`frontend/admin/shared/index.ts`**:
+
 ```ts
 export * from "./AdminPageHeader";
 export * from "./AdminStates";
@@ -399,18 +418,21 @@ export * from "./use-admin";
 ```
 
 **`frontend/admin/media/index.ts`**:
+
 ```ts
 export * from "./ImageField";
 export * from "./MediaPicker";
 ```
 
 **`frontend/admin/products/index.ts`**:
+
 ```ts
 export * from "./FulfilmentTabs";
 export * from "./VariantsEditor";
 ```
 
 **`frontend/admin/settings/index.ts`**:
+
 ```ts
 export * from "./SettingsForm";
 export * from "./SettingsTabs";
@@ -434,14 +456,16 @@ export * from "./SettingsTabs";
   ```
 
 **Constraint check**: `src/routes/__root.tsx` (frozen) imports:
-  ```ts
-  import { AuthProvider } from "@/providers/AuthProvider"
-  ```
-  The shim `export * from "@frontend/..."` will re-export the named `AuthProvider` function.
-  Since AuthProvider uses `export function AuthProvider(...)` (confirmed: named export, not default),
-  `export *` covers it. ✅ No `export { default }` needed.
 
-  The `useAuth` named export is also re-exported. ✅
+```ts
+import { AuthProvider } from "@/providers/AuthProvider";
+```
+
+The shim `export * from "@frontend/..."` will re-export the named `AuthProvider` function.
+Since AuthProvider uses `export function AuthProvider(...)` (confirmed: named export, not default),
+`export *` covers it. ✅ No `export { default }` needed.
+
+The `useAuth` named export is also re-exported. ✅
 
 ### 5b. use-mobile hook
 
@@ -487,6 +511,7 @@ Note: `AddressBook` uses `export function AddressBook(...)` (named export, confi
 ### Barrel files to create (1):
 
 **`frontend/features/addresses/components/index.ts`**:
+
 ```ts
 export * from "./AddressBook";
 ```
@@ -498,16 +523,19 @@ export * from "./AddressBook";
 Remaining barrels not yet covered in Tasks 3-5:
 
 **`frontend/app/providers/index.ts`**:
+
 ```ts
 export * from "./AuthProvider";
 ```
 
 **`frontend/shared/hooks/index.ts`**:
+
 ```ts
 export * from "./use-mobile";
 ```
 
 **`frontend/admin/shared/index.ts`** (also includes use-admin which moves in Task 5c):
+
 ```ts
 export * from "./AdminPageHeader";
 export * from "./AdminStates";
@@ -543,63 +571,63 @@ Maps each LightMart feature domain to its canonical directory in the restructure
 
 ## Frontend (UI Components)
 
-| Feature | Canonical Path | Src shim |
-|---------|---------------|----------|
-| Admin layout | `frontend/admin/layout/` | `src/components/admin/layout/` |
-| Admin shared components | `frontend/admin/shared/` | `src/components/admin/shared/` |
-| Admin media components | `frontend/admin/media/` | `src/components/admin/media/` |
-| Admin products components | `frontend/admin/products/` | `src/components/admin/products/` |
-| Admin settings components | `frontend/admin/settings/` | `src/components/admin/settings/` |
-| Auth context provider | `frontend/app/providers/` | `src/providers/` |
-| Address book | `frontend/features/addresses/components/` | `src/components/account/` |
-| Mobile hook | `frontend/shared/hooks/` | `src/hooks/` |
-| Admin permission hook | `frontend/admin/shared/use-admin.ts` | `src/lib/admin/use-admin.ts` |
+| Feature                   | Canonical Path                            | Src shim                         |
+| ------------------------- | ----------------------------------------- | -------------------------------- |
+| Admin layout              | `frontend/admin/layout/`                  | `src/components/admin/layout/`   |
+| Admin shared components   | `frontend/admin/shared/`                  | `src/components/admin/shared/`   |
+| Admin media components    | `frontend/admin/media/`                   | `src/components/admin/media/`    |
+| Admin products components | `frontend/admin/products/`                | `src/components/admin/products/` |
+| Admin settings components | `frontend/admin/settings/`                | `src/components/admin/settings/` |
+| Auth context provider     | `frontend/app/providers/`                 | `src/providers/`                 |
+| Address book              | `frontend/features/addresses/components/` | `src/components/account/`        |
+| Mobile hook               | `frontend/shared/hooks/`                  | `src/hooks/`                     |
+| Admin permission hook     | `frontend/admin/shared/use-admin.ts`      | `src/lib/admin/use-admin.ts`     |
 
 ## Backend (Repositories)
 
-| Feature | Canonical Path | Src shim |
-|---------|---------------|----------|
-| Admin users repo | `backend/repositories/admin-users/` | `src/lib/db/repositories/admin-users.repo.ts` |
-| Audit log repo | `backend/repositories/audit/` | `src/lib/db/repositories/audit.repo.ts` |
-| Brands repo | `backend/repositories/brands/` | `src/lib/db/repositories/brands.repo.ts` |
-| Catalog write repo | `backend/repositories/catalog/` | `src/lib/db/repositories/catalog-write.repo.ts` |
-| Categories repo | `backend/repositories/categories/` | `src/lib/db/repositories/categories.repo.ts` |
-| Dashboard repo | `backend/repositories/dashboard/` | `src/lib/db/repositories/dashboard.repo.ts` |
-| Homepage repo | `backend/repositories/homepage/` | `src/lib/db/repositories/homepage.repo.ts` |
-| Media repo | `backend/repositories/media/` | `src/lib/db/repositories/media.repo.ts` |
-| Orders repo | `backend/repositories/orders/` | `src/lib/db/repositories/orders.repo.ts` |
-| Products repo | `backend/repositories/products/` | `src/lib/db/repositories/products.repo.ts` |
-| Settings repo | `backend/repositories/settings/` | `src/lib/db/repositories/settings.repo.ts` |
-| Shipping repo | `backend/repositories/shipping/` | `src/lib/db/repositories/shipping.repo.ts` |
-| Users repo | `backend/repositories/users/` | `src/lib/db/repositories/users.repo.ts` |
+| Feature            | Canonical Path                      | Src shim                                        |
+| ------------------ | ----------------------------------- | ----------------------------------------------- |
+| Admin users repo   | `backend/repositories/admin-users/` | `src/lib/db/repositories/admin-users.repo.ts`   |
+| Audit log repo     | `backend/repositories/audit/`       | `src/lib/db/repositories/audit.repo.ts`         |
+| Brands repo        | `backend/repositories/brands/`      | `src/lib/db/repositories/brands.repo.ts`        |
+| Catalog write repo | `backend/repositories/catalog/`     | `src/lib/db/repositories/catalog-write.repo.ts` |
+| Categories repo    | `backend/repositories/categories/`  | `src/lib/db/repositories/categories.repo.ts`    |
+| Dashboard repo     | `backend/repositories/dashboard/`   | `src/lib/db/repositories/dashboard.repo.ts`     |
+| Homepage repo      | `backend/repositories/homepage/`    | `src/lib/db/repositories/homepage.repo.ts`      |
+| Media repo         | `backend/repositories/media/`       | `src/lib/db/repositories/media.repo.ts`         |
+| Orders repo        | `backend/repositories/orders/`      | `src/lib/db/repositories/orders.repo.ts`        |
+| Products repo      | `backend/repositories/products/`    | `src/lib/db/repositories/products.repo.ts`      |
+| Settings repo      | `backend/repositories/settings/`    | `src/lib/db/repositories/settings.repo.ts`      |
+| Shipping repo      | `backend/repositories/shipping/`    | `src/lib/db/repositories/shipping.repo.ts`      |
+| Users repo         | `backend/repositories/users/`       | `src/lib/db/repositories/users.repo.ts`         |
 
 ## Backend (Services — mirror navigation only)
 
 These files remain canonical in `src/lib/`. The `backend/services/` paths are mirrors for developer navigation.
 
-| Feature | Canonical Path |
-|---------|---------------|
-| Auth | `src/lib/auth.ts`, `src/lib/auth-server.ts`, etc. |
-| Checkout | `src/lib/checkout.ts` |
-| Payments | `src/lib/payments.ts` |
-| Orders | `src/lib/orders.ts` |
-| Products | `src/lib/products.ts` |
-| Delivery | `src/lib/delivery.server.ts`, `src/lib/delivery-location.ts` |
-| Promotions | `src/lib/promo.server.ts` |
-| Reviews | `src/lib/reviews.server.ts` |
-| Variants | `src/lib/variants.ts`, `src/lib/admin/variant-combos.ts` |
-| Saved for later | `src/lib/saved-for-later.ts` |
-| Storefront data | `src/lib/storefront-data.ts` |
-| Brands | `src/lib/brands.ts` |
-| Sitemap | `src/lib/sitemap.ts` |
+| Feature         | Canonical Path                                               |
+| --------------- | ------------------------------------------------------------ |
+| Auth            | `src/lib/auth.ts`, `src/lib/auth-server.ts`, etc.            |
+| Checkout        | `src/lib/checkout.ts`                                        |
+| Payments        | `src/lib/payments.ts`                                        |
+| Orders          | `src/lib/orders.ts`                                          |
+| Products        | `src/lib/products.ts`                                        |
+| Delivery        | `src/lib/delivery.server.ts`, `src/lib/delivery-location.ts` |
+| Promotions      | `src/lib/promo.server.ts`                                    |
+| Reviews         | `src/lib/reviews.server.ts`                                  |
+| Variants        | `src/lib/variants.ts`, `src/lib/admin/variant-combos.ts`     |
+| Saved for later | `src/lib/saved-for-later.ts`                                 |
+| Storefront data | `src/lib/storefront-data.ts`                                 |
+| Brands          | `src/lib/brands.ts`                                          |
+| Sitemap         | `src/lib/sitemap.ts`                                         |
 
 ## Shared (Types + Utilities — canonical)
 
-| Feature | Canonical Path | Src shim |
-|---------|---------------|----------|
-| cn() utility | `shared/utils/cn.ts` | `src/lib/utils.ts` |
-| Auth types | `shared/types/auth.types.ts` | `src/lib/auth-types.ts` |
-| Admin auth types | `shared/types/admin-auth.types.ts` | `src/lib/admin/auth-types.ts` |
+| Feature           | Canonical Path                          | Src shim                             |
+| ----------------- | --------------------------------------- | ------------------------------------ |
+| cn() utility      | `shared/utils/cn.ts`                    | `src/lib/utils.ts`                   |
+| Auth types        | `shared/types/auth.types.ts`            | `src/lib/auth-types.ts`              |
+| Admin auth types  | `shared/types/admin-auth.types.ts`      | `src/lib/admin/auth-types.ts`        |
 | Permission labels | `shared/constants/permission-labels.ts` | `src/lib/admin/permission-labels.ts` |
 
 ## Frozen (Never Modify)
@@ -613,17 +641,17 @@ These files remain canonical in `src/lib/`. The `backend/services/` paths are mi
 
 ## Where to Put New Code
 
-| New code type | Where to create it |
-|--------------|-------------------|
-| New admin UI component | `frontend/admin/<domain>/` |
-| New storefront feature component | `frontend/features/<feature>/components/` |
-| New React hook | `frontend/shared/hooks/` or `frontend/admin/shared/` |
-| New repository | `backend/repositories/<domain>/` |
-| New server-side service | `backend/services/<domain>/` (then add to tsconfig include is auto via `backend/**/*.ts`) |
-| New API server function | `backend/api/admin/` or `backend/api/delivery/` |
-| New shared type | `shared/types/` |
-| New shared constant | `shared/constants/` |
-| New DB schema change | `src/lib/db/schema/` (drizzle-kit requirement) |
+| New code type                    | Where to create it                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| New admin UI component           | `frontend/admin/<domain>/`                                                                |
+| New storefront feature component | `frontend/features/<feature>/components/`                                                 |
+| New React hook                   | `frontend/shared/hooks/` or `frontend/admin/shared/`                                      |
+| New repository                   | `backend/repositories/<domain>/`                                                          |
+| New server-side service          | `backend/services/<domain>/` (then add to tsconfig include is auto via `backend/**/*.ts`) |
+| New API server function          | `backend/api/admin/` or `backend/api/delivery/`                                           |
+| New shared type                  | `shared/types/`                                                                           |
+| New shared constant              | `shared/constants/`                                                                       |
+| New DB schema change             | `src/lib/db/schema/` (drizzle-kit requirement)                                            |
 ```
 
 ---
@@ -633,34 +661,45 @@ These files remain canonical in `src/lib/`. The `backend/services/` paths are mi
 Run these commands in order, fixing any errors before proceeding to the next:
 
 ### Step 1 — after TASK 2 (backend mirrors created)
+
 ```
 bunx tsc --noEmit
 ```
+
 Expected: 0 errors. The mirror files are pure re-exports; if any fail, it means an `@/lib/` import path is wrong in a mirror.
 
 ### Step 2 — after TASK 3 (repos moved, shims in place)
+
 ```
 bunx tsc --noEmit
 ```
+
 Expected: 0 errors. All consumers of `src/lib/db/repositories/*.repo.ts` still resolve via shims.
 
 ### Step 3 — after TASK 4 + TASK 5 (all frontend moves done)
+
 ```
 bunx tsc --noEmit
 ```
+
 Expected: 0 errors. All admin component consumers still resolve via shims.
 
 ### Step 4 — full build
+
 ```
 bun run build
 ```
+
 Expected: exits 0.
 
 ### Step 5 — tests
+
 ```
 bun run test
 ```
+
 Expected: all tests pass. Key test file `tests/phase1.test.ts` uses relative imports for:
+
 - `../src/lib/admin/product-schema` — stays canonical in src/
 - `../src/lib/admin/variant-combos` — stays canonical in src/ (NOT moved, only mirrored)
 - `../src/lib/delivery.server` — stays canonical in src/

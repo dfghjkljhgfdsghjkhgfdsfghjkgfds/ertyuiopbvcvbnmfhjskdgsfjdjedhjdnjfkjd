@@ -18,7 +18,11 @@ export async function dbInsertMediaFile(
   const now = new Date().toISOString();
   const id = genId();
   await db.insert(mediaFiles).values({ ...data, id, createdAt: now });
-  const row = await db.select().from(mediaFiles).where(eq(mediaFiles.id, id)).then(rows => rows[0]);
+  const row = await db
+    .select()
+    .from(mediaFiles)
+    .where(eq(mediaFiles.id, id))
+    .then((rows) => rows[0]);
   if (!row) throw new Error("Media file insert failed");
   return row;
 }
@@ -49,14 +53,18 @@ export async function dbListMediaFiles(opts: {
       .select({ count: sql<number>`count(*)::int` })
       .from(mediaFiles)
       .where(where)
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
   ]);
 
   return { rows, total: countRow?.count ?? 0 };
 }
 
 export async function dbGetMediaFile(id: string): Promise<MediaFile | null> {
-  const row = await db.select().from(mediaFiles).where(eq(mediaFiles.id, id)).then(rows => rows[0]);
+  const row = await db
+    .select()
+    .from(mediaFiles)
+    .where(eq(mediaFiles.id, id))
+    .then((rows) => rows[0]);
   return row ?? null;
 }
 

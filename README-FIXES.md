@@ -16,19 +16,20 @@
 
 ## What's Fixed
 
-| Issue | Status | Solution |
-|-------|--------|----------|
-| React Key Errors | ✅ FIXED | Fixed broken regex in `districtId()` function |
-| Checkout Query Fail | ✅ FIXED | Added missing `await` to Drizzle query |
-| Admin Login Fail | ✅ FIXED | Enabled fallback to in-memory user store |
-| All DB Queries | ✅ FIXED | Set `USE_DB=false` by default in `.env.example` |
-| Location Selector | ✅ FIXED | All provinces, districts, areas working |
+| Issue               | Status   | Solution                                        |
+| ------------------- | -------- | ----------------------------------------------- |
+| React Key Errors    | ✅ FIXED | Fixed broken regex in `districtId()` function   |
+| Checkout Query Fail | ✅ FIXED | Added missing `await` to Drizzle query          |
+| Admin Login Fail    | ✅ FIXED | Enabled fallback to in-memory user store        |
+| All DB Queries      | ✅ FIXED | Set `USE_DB=false` by default in `.env.example` |
+| Location Selector   | ✅ FIXED | All provinces, districts, areas working         |
 
 ---
 
 ## Deployment
 
 ### Right Now (No code changes needed)
+
 ```bash
 git add .
 git commit -m "fix: all database and React issues"
@@ -38,6 +39,7 @@ git push
 ✅ **Result**: Everything works immediately
 
 ### When Database is Ready (Optional)
+
 ```bash
 # After migrations are applied:
 # 1. bunx drizzle-kit migrate
@@ -76,6 +78,7 @@ git push
 ```
 
 All tests passing, including:
+
 - 5 new checkout fallback tests
 - 25 existing delivery calculation tests
 
@@ -84,7 +87,9 @@ All tests passing, including:
 ## How It Works
 
 ### Default Behavior (USE_DB=false)
+
 App uses static fallback data:
+
 - ✅ 7 Provinces (Koshi, Madhesh, Bagmati, Gandaki, Lumbini, Karnali, Sudurpashchim)
 - ✅ 77 Districts (all Nepal districts)
 - ✅ 12 Areas (Kathmandu Valley cities)
@@ -93,7 +98,9 @@ App uses static fallback data:
 - ✅ In-memory order storage
 
 ### With Database (USE_DB=true)
+
 App queries Supabase PostgreSQL:
+
 - ✅ Real product data
 - ✅ Live inventory
 - ✅ Customer data
@@ -148,13 +155,13 @@ All database functions now have proper fallback:
 
 For detailed info, see:
 
-| File | Purpose |
-|------|---------|
-| `ALL-FIXES-COMPLETE.md` | Complete technical reference |
-| `QUICK-TEST-GUIDE.md` | Step-by-step testing guide |
-| `FINAL-FIX-APPLIED.md` | Query fix details |
-| `CHECKOUT-FIX-SUMMARY.md` | Initial fixes overview |
-| `README-FIXES.md` | This file (quick summary) |
+| File                      | Purpose                      |
+| ------------------------- | ---------------------------- |
+| `ALL-FIXES-COMPLETE.md`   | Complete technical reference |
+| `QUICK-TEST-GUIDE.md`     | Step-by-step testing guide   |
+| `FINAL-FIX-APPLIED.md`    | Query fix details            |
+| `CHECKOUT-FIX-SUMMARY.md` | Initial fixes overview       |
+| `README-FIXES.md`         | This file (quick summary)    |
 
 ---
 
@@ -168,7 +175,7 @@ git push origin <branch>
 ✅ No environment changes needed  
 ✅ No migration required  
 ✅ No downtime  
-✅ Fully functional immediately  
+✅ Fully functional immediately
 
 ---
 

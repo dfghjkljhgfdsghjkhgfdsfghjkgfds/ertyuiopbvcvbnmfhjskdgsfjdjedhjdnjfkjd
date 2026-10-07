@@ -28,20 +28,20 @@ export function AdminLayout({
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(() => {
     // Initialize from localStorage if available
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('lightmart-admin-sidebar-collapsed');
-      return saved === 'true';
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("lightmart-admin-sidebar-collapsed");
+      return saved === "true";
     }
     return false;
   });
-  
+
   const closeSidebar = React.useCallback(() => setSidebarOpen(false), []);
   const toggleCollapsed = React.useCallback(() => {
     setSidebarCollapsed((c) => {
       const newValue = !c;
       // Persist to localStorage
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('lightmart-admin-sidebar-collapsed', String(newValue));
+      if (typeof window !== "undefined") {
+        localStorage.setItem("lightmart-admin-sidebar-collapsed", String(newValue));
       }
       return newValue;
     });
@@ -51,29 +51,29 @@ export function AdminLayout({
   React.useEffect(() => {
     const handleKeydown = (event: KeyboardEvent) => {
       // Ctrl/Cmd + [ to toggle collapse
-      if ((event.ctrlKey || event.metaKey) && event.key === '[') {
+      if ((event.ctrlKey || event.metaKey) && event.key === "[") {
         event.preventDefault();
         toggleCollapsed();
       }
       // Escape to close mobile sidebar
-      if (event.key === 'Escape' && sidebarOpen) {
+      if (event.key === "Escape" && sidebarOpen) {
         closeSidebar();
       }
     };
 
-    window.addEventListener('keydown', handleKeydown);
-    return () => window.removeEventListener('keydown', handleKeydown);
+    window.addEventListener("keydown", handleKeydown);
+    return () => window.removeEventListener("keydown", handleKeydown);
   }, [toggleCollapsed, closeSidebar, sidebarOpen]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar */}
       <div className="shrink-0">
-        <AdminSidebar 
-          permissions={adminPermissions} 
-          isOpen={sidebarOpen} 
+        <AdminSidebar
+          permissions={adminPermissions}
+          isOpen={sidebarOpen}
           isCollapsed={sidebarCollapsed}
-          onClose={closeSidebar} 
+          onClose={closeSidebar}
           onToggleCollapsed={toggleCollapsed}
         />
       </div>

@@ -60,7 +60,11 @@ export async function dbGetActiveFeaturedSections(): Promise<FeaturedSection[]> 
 }
 
 export async function dbGetFeaturedSectionById(id: string): Promise<FeaturedSection | null> {
-  const row = await db.select().from(featuredSections).where(eq(featuredSections.id, id)).then(rows => rows[0]);
+  const row = await db
+    .select()
+    .from(featuredSections)
+    .where(eq(featuredSections.id, id))
+    .then((rows) => rows[0]);
   return row ?? null;
 }
 

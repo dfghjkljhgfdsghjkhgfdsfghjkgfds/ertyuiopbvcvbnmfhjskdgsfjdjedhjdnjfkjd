@@ -26,7 +26,8 @@ export const Route = createFileRoute("/")({
   staleTime: 30_000,
   head: ({ matches }) => {
     // Store name / SEO defaults from admin settings (root loader).
-    const config = (matches[0]?.loaderData as StorefrontBootstrap | null | undefined)?.config ?? storeConfig;
+    const config =
+      (matches[0]?.loaderData as StorefrontBootstrap | null | undefined)?.config ?? storeConfig;
     const title = config.seo.metaTitle || `${config.name} — ${config.tagline}`;
     const description = config.seo.metaDescription || config.tagline;
     return {

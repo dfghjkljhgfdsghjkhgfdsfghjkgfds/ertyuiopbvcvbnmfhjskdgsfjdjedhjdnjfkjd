@@ -32,6 +32,6 @@ export async function dbGetBrandById(id: string): Promise<Brand | null> {
     .select()
     .from(brands)
     .where(and(eq(brands.id, id), isNull(brands.deletedAt)))
-    .then(rows => rows[0]);
+    .then((rows) => rows[0]);
   return row ?? null;
 }

@@ -76,7 +76,9 @@ export async function getSessionImpl(): Promise<{ user: PublicUser } | { user: n
 
 export async function refreshSessionImpl() {
   const session = await getSessionImpl();
-  return session.user ? { success: true as const, user: session.user } : { success: false as const };
+  return session.user
+    ? { success: true as const, user: session.user }
+    : { success: false as const };
 }
 
 export async function updateProfileImpl(data: { name: string; email: string }) {

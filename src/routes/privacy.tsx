@@ -5,7 +5,11 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: "Privacy Policy - LightMart" },
-      { name: "description", content: "Privacy Policy for LightMart - How we collect, use and protect your personal information." },
+      {
+        name: "description",
+        content:
+          "Privacy Policy for LightMart - How we collect, use and protect your personal information.",
+      },
     ],
   }),
   component: PrivacyPolicy,
@@ -24,17 +28,13 @@ function PrivacyPolicy() {
               <Shield className="size-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                Privacy Policy
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Last updated: {lastUpdated}
-              </p>
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">Privacy Policy</h1>
+              <p className="text-muted-foreground mt-1">Last updated: {lastUpdated}</p>
             </div>
           </div>
           <p className="text-lg text-muted-foreground max-w-3xl">
-            Your privacy is important to us. This policy explains how LightMart collects, 
-            uses, and protects your personal information when you use our services.
+            Your privacy is important to us. This policy explains how LightMart collects, uses, and
+            protects your personal information when you use our services.
           </p>
         </div>
       </div>
@@ -42,16 +42,13 @@ function PrivacyPolicy() {
       {/* Content */}
       <div className="mx-auto max-w-4xl px-4 py-12 md:px-6">
         <div className="prose prose-slate max-w-none">
-          
           {/* Information We Collect */}
           <section className="mb-12">
             <div className="flex items-center gap-3 mb-6">
               <Database className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground m-0">
-                Information We Collect
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground m-0">Information We Collect</h2>
             </div>
-            
+
             <div className="space-y-6">
               <div className="bg-card rounded-lg p-6 border border-border">
                 <h3 className="text-lg font-semibold mb-3 text-foreground">Personal Information</h3>
@@ -83,7 +80,7 @@ function PrivacyPolicy() {
                 How We Use Your Information
               </h2>
             </div>
-            
+
             <div className="grid gap-4 md:grid-cols-2">
               <div className="bg-card rounded-lg p-6 border border-border">
                 <h3 className="text-lg font-semibold mb-3 text-foreground">Service Delivery</h3>
@@ -127,11 +124,9 @@ function PrivacyPolicy() {
           <section className="mb-12">
             <div className="flex items-center gap-3 mb-6">
               <Lock className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground m-0">
-                How We Protect Your Data
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground m-0">How We Protect Your Data</h2>
             </div>
-            
+
             <div className="bg-gradient-to-r from-primary/5 to-blue-500/5 rounded-lg p-6 border border-primary/20">
               <div className="grid gap-6 md:grid-cols-2">
                 <div>
@@ -143,9 +138,11 @@ function PrivacyPolicy() {
                     <li>• Access controls and authentication</li>
                   </ul>
                 </div>
-                
+
                 <div>
-                  <h3 className="text-lg font-semibold mb-3 text-foreground">Organizational Measures</h3>
+                  <h3 className="text-lg font-semibold mb-3 text-foreground">
+                    Organizational Measures
+                  </h3>
                   <ul className="space-y-2 text-muted-foreground">
                     <li>• Employee training on data protection</li>
                     <li>• Limited access to personal data</li>
@@ -161,11 +158,9 @@ function PrivacyPolicy() {
           <section className="mb-12">
             <div className="flex items-center gap-3 mb-6">
               <UserCheck className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground m-0">
-                Your Rights
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground m-0">Your Rights</h2>
             </div>
-            
+
             <div className="bg-card rounded-lg p-6 border border-border">
               <p className="text-muted-foreground mb-4">
                 You have the following rights regarding your personal information:
@@ -203,26 +198,32 @@ function PrivacyPolicy() {
           <section className="mb-12">
             <div className="flex items-center gap-3 mb-6">
               <Globe className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground m-0">
-                Cookies & Tracking
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground m-0">Cookies & Tracking</h2>
             </div>
-            
+
             <div className="space-y-4">
               <p className="text-muted-foreground">
-                We use cookies and similar technologies to enhance your browsing experience, 
-                analyze website traffic, and provide personalized content.
+                We use cookies and similar technologies to enhance your browsing experience, analyze
+                website traffic, and provide personalized content.
               </p>
-              
+
               <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-4 border border-amber-200 dark:border-amber-800">
                 <h4 className="font-semibold text-amber-900 dark:text-amber-200 mb-2">
                   Cookie Types We Use:
                 </h4>
                 <ul className="text-sm text-amber-800 dark:text-amber-300 space-y-1">
-                  <li>• <strong>Essential:</strong> Required for website functionality</li>
-                  <li>• <strong>Analytics:</strong> Help us understand how you use our site</li>
-                  <li>• <strong>Marketing:</strong> Used to show relevant advertisements</li>
-                  <li>• <strong>Preferences:</strong> Remember your settings and choices</li>
+                  <li>
+                    • <strong>Essential:</strong> Required for website functionality
+                  </li>
+                  <li>
+                    • <strong>Analytics:</strong> Help us understand how you use our site
+                  </li>
+                  <li>
+                    • <strong>Marketing:</strong> Used to show relevant advertisements
+                  </li>
+                  <li>
+                    • <strong>Preferences:</strong> Remember your settings and choices
+                  </li>
                 </ul>
               </div>
             </div>
@@ -230,22 +231,26 @@ function PrivacyPolicy() {
 
           {/* Contact */}
           <section className="mb-8">
-            <h2 className="text-2xl font-bold text-foreground mb-6">
-              Contact Us About Privacy
-            </h2>
-            
+            <h2 className="text-2xl font-bold text-foreground mb-6">Contact Us About Privacy</h2>
+
             <div className="bg-primary/5 rounded-lg p-6 border border-primary/20">
               <p className="text-muted-foreground mb-4">
-                If you have questions about this privacy policy or how we handle your data, please contact us:
+                If you have questions about this privacy policy or how we handle your data, please
+                contact us:
               </p>
               <div className="space-y-2 text-sm">
-                <p><strong className="text-foreground">Email:</strong> privacy@lightmart.com</p>
-                <p><strong className="text-foreground">Phone:</strong> +977-1-234567</p>
-                <p><strong className="text-foreground">Address:</strong> Kathmandu, Nepal</p>
+                <p>
+                  <strong className="text-foreground">Email:</strong> privacy@lightmart.com
+                </p>
+                <p>
+                  <strong className="text-foreground">Phone:</strong> +977-1-234567
+                </p>
+                <p>
+                  <strong className="text-foreground">Address:</strong> Kathmandu, Nepal
+                </p>
               </div>
             </div>
           </section>
-
         </div>
       </div>
     </div>

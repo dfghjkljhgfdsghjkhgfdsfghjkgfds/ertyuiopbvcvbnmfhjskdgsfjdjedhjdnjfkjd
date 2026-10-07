@@ -42,7 +42,10 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
   return (
     <footer
       aria-label="Site footer"
-      className={cn("mt-12 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950", className)}
+      className={cn(
+        "mt-12 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950",
+        className,
+      )}
     >
       {/* ── Main content ─────────────────────────────────────────────── */}
       <div className="mx-auto max-w-7xl px-4 py-12 md:px-6">
@@ -79,10 +82,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Phone className="size-4 text-primary" />
-                <a
-                  href="tel:+9771234567"
-                  className="hover:text-foreground transition-colors"
-                >
+                <a href="tel:+9771234567" className="hover:text-foreground transition-colors">
                   +977-1-234567
                 </a>
               </div>
@@ -108,7 +108,13 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                   aria-label="Instagram"
                   className="flex items-center justify-center size-9 rounded-lg bg-gradient-to-br from-pink-500 to-purple-600 text-white hover:scale-105 transition-transform shadow-md"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    className="size-4"
+                  >
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
                     <circle cx="12" cy="12" r="4" />
                     <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" strokeWidth={0} />
@@ -124,7 +130,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                   className="flex items-center justify-center size-9 rounded-lg bg-blue-600 text-white hover:scale-105 transition-transform shadow-md"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" className="size-4">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                   </svg>
                 </a>
 
@@ -150,7 +156,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                   className="flex items-center justify-center size-9 rounded-lg bg-red-600 text-white hover:scale-105 transition-transform shadow-md"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" className="size-4">
-                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                   </svg>
                 </a>
 
@@ -163,7 +169,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                   className="flex items-center justify-center size-9 rounded-lg bg-gray-900 text-white hover:scale-105 transition-transform shadow-md"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" className="size-4">
-                    <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+                    <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
                   </svg>
                 </a>
               </div>
@@ -172,9 +178,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
 
           {/* Quick links */}
           <div>
-            <h3 className="mb-4 text-sm font-bold text-foreground">
-              Quick Links
-            </h3>
+            <h3 className="mb-4 text-sm font-bold text-foreground">Quick Links</h3>
             <ul className="space-y-3">
               {quickLinks.map((l) => (
                 <li key={l.href}>
@@ -192,9 +196,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
 
           {/* Categories */}
           <div>
-            <h3 className="mb-4 text-sm font-bold text-foreground">
-              Categories
-            </h3>
+            <h3 className="mb-4 text-sm font-bold text-foreground">Categories</h3>
             <ul className="space-y-3">
               {footerCategories.map((cat) => (
                 <li key={cat.slug}>
@@ -213,9 +215,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
 
           {/* Support & App */}
           <div>
-            <h3 className="mb-4 text-sm font-bold text-foreground">
-              Support
-            </h3>
+            <h3 className="mb-4 text-sm font-bold text-foreground">Support</h3>
             <ul className="space-y-3 mb-6">
               {supportLinks.slice(0, 4).map((l) => (
                 <li key={l.label}>
@@ -242,7 +242,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                 >
                   <div className="size-8 rounded bg-gradient-to-br from-green-500 to-blue-600 flex items-center justify-center">
                     <svg viewBox="0 0 24 24" fill="white" className="size-5">
-                      <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+                      <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z" />
                     </svg>
                   </div>
                   <div>
@@ -267,11 +267,17 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
               Lighting & electrical products for Nepal • Made with ❤️ in Kathmandu
             </p>
           </div>
-          
+
           <div className="flex gap-6 text-xs text-muted-foreground">
-            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
-            <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
-            <Link to="/sitemap" className="hover:text-foreground transition-colors">Sitemap</Link>
+            <Link to="/privacy" className="hover:text-foreground transition-colors">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-foreground transition-colors">
+              Terms
+            </Link>
+            <Link to="/sitemap" className="hover:text-foreground transition-colors">
+              Sitemap
+            </Link>
           </div>
         </div>
       </div>

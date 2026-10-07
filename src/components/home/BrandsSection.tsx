@@ -87,14 +87,14 @@ function BrandCard({ brand }: { brand: Brand }) {
     >
       {/* Logo (falls back to the initial when no logo was uploaded) */}
       {brand.logoUrl ? (
-      <img
-        src={brand.logoUrl}
-        alt={`${brand.name} logo`}
-        width={90}
-        height={40}
-        loading="lazy"
-        className="h-9 w-auto max-w-[90px] object-contain transition-all duration-300"
-      />
+        <img
+          src={brand.logoUrl}
+          alt={`${brand.name} logo`}
+          width={90}
+          height={40}
+          loading="lazy"
+          className="h-9 w-auto max-w-[90px] object-contain transition-all duration-300"
+        />
       ) : (
         <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-base font-extrabold text-primary">
           {brand.name.charAt(0)}

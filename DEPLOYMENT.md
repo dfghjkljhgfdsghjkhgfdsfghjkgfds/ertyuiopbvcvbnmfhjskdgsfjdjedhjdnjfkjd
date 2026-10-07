@@ -5,16 +5,19 @@
 ### Method 1: Vercel CLI (Recommended)
 
 1. **Install Vercel CLI**:
+
    ```bash
    npm i -g vercel
    ```
 
 2. **Login to Vercel**:
+
    ```bash
    vercel login
    ```
 
 3. **Deploy from project root**:
+
    ```bash
    cd "d:\current project\light-mart\lightmart"
    vercel
@@ -31,6 +34,7 @@
 ### Method 2: GitHub + Vercel Dashboard
 
 1. **Push to GitHub**:
+
    ```bash
    git init
    git add .
@@ -69,11 +73,13 @@ VITE_SITE_URL=https://your-project-name.vercel.app
 After deployment, update these URLs in your code:
 
 1. **Update sitemap.ts**:
+
    ```typescript
    const SITE_URL = "https://your-project-name.vercel.app";
    ```
 
 2. **Update robots.txt**:
+
    ```
    Sitemap: https://your-project-name.vercel.app/sitemap.xml
    ```
@@ -87,6 +93,7 @@ After deployment, update these URLs in your code:
 ### Performance Optimizations
 
 Your site includes:
+
 - ✅ Optimized images
 - ✅ Code splitting
 - ✅ Lazy loading
@@ -98,6 +105,7 @@ Your site includes:
 ### Analytics Setup (Optional)
 
 Add Google Analytics:
+
 1. Get GA4 Measurement ID
 2. Add to environment variables
 3. Include tracking script in root layout
@@ -124,6 +132,7 @@ Add Google Analytics:
 ## Support
 
 For deployment issues:
+
 - Vercel Docs: https://vercel.com/docs
 - TanStack Start: https://tanstack.com/start
 - Vite: https://vitejs.dev/

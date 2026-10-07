@@ -148,7 +148,11 @@ export async function dbGetLocationTree(): Promise<LocationTree> {
         { id: "manang", provinceId: "gandaki", name: "Manang" },
         { id: "mustang", provinceId: "gandaki", name: "Mustang" },
         { id: "myagdi", provinceId: "gandaki", name: "Myagdi" },
-        { id: "nawalpur-nawalparasi-east", provinceId: "gandaki", name: "Nawalpur (Nawalparasi East)" },
+        {
+          id: "nawalpur-nawalparasi-east",
+          provinceId: "gandaki",
+          name: "Nawalpur (Nawalparasi East)",
+        },
         { id: "parbat", provinceId: "gandaki", name: "Parbat" },
         { id: "syangja", provinceId: "gandaki", name: "Syangja" },
         { id: "tanahun", provinceId: "gandaki", name: "Tanahun" },
@@ -188,18 +192,73 @@ export async function dbGetLocationTree(): Promise<LocationTree> {
         { id: "kanchanpur", provinceId: "sudurpashchim", name: "Kanchanpur" },
       ],
       areas: [
-        { id: "kathmandu--kathmandu-metropolitan-city", districtId: "kathmandu", name: "Kathmandu Metropolitan City", type: "metropolitan" },
-        { id: "kathmandu--kirtipur", districtId: "kathmandu", name: "Kirtipur", type: "municipality" },
-        { id: "kathmandu--budhanilkantha", districtId: "kathmandu", name: "Budhanilkantha", type: "municipality" },
+        {
+          id: "kathmandu--kathmandu-metropolitan-city",
+          districtId: "kathmandu",
+          name: "Kathmandu Metropolitan City",
+          type: "metropolitan",
+        },
+        {
+          id: "kathmandu--kirtipur",
+          districtId: "kathmandu",
+          name: "Kirtipur",
+          type: "municipality",
+        },
+        {
+          id: "kathmandu--budhanilkantha",
+          districtId: "kathmandu",
+          name: "Budhanilkantha",
+          type: "municipality",
+        },
         { id: "kathmandu--tokha", districtId: "kathmandu", name: "Tokha", type: "municipality" },
-        { id: "kathmandu--tarakeshwar", districtId: "kathmandu", name: "Tarakeshwar", type: "municipality" },
-        { id: "kathmandu--nagarjun", districtId: "kathmandu", name: "Nagarjun", type: "municipality" },
-        { id: "kathmandu--chandragiri", districtId: "kathmandu", name: "Chandragiri", type: "municipality" },
-        { id: "kathmandu--gokarneshwar", districtId: "kathmandu", name: "Gokarneshwar", type: "municipality" },
-        { id: "lalitpur--lalitpur-metropolitan-city", districtId: "lalitpur", name: "Lalitpur Metropolitan City", type: "metropolitan" },
-        { id: "bhaktapur--bhaktapur", districtId: "bhaktapur", name: "Bhaktapur", type: "municipality" },
-        { id: "kaski--pokhara-metropolitan-city", districtId: "kaski", name: "Pokhara Metropolitan City", type: "metropolitan" },
-        { id: "chitwan--bharatpur-metropolitan-city", districtId: "chitwan", name: "Bharatpur Metropolitan City", type: "metropolitan" },
+        {
+          id: "kathmandu--tarakeshwar",
+          districtId: "kathmandu",
+          name: "Tarakeshwar",
+          type: "municipality",
+        },
+        {
+          id: "kathmandu--nagarjun",
+          districtId: "kathmandu",
+          name: "Nagarjun",
+          type: "municipality",
+        },
+        {
+          id: "kathmandu--chandragiri",
+          districtId: "kathmandu",
+          name: "Chandragiri",
+          type: "municipality",
+        },
+        {
+          id: "kathmandu--gokarneshwar",
+          districtId: "kathmandu",
+          name: "Gokarneshwar",
+          type: "municipality",
+        },
+        {
+          id: "lalitpur--lalitpur-metropolitan-city",
+          districtId: "lalitpur",
+          name: "Lalitpur Metropolitan City",
+          type: "metropolitan",
+        },
+        {
+          id: "bhaktapur--bhaktapur",
+          districtId: "bhaktapur",
+          name: "Bhaktapur",
+          type: "municipality",
+        },
+        {
+          id: "kaski--pokhara-metropolitan-city",
+          districtId: "kaski",
+          name: "Pokhara Metropolitan City",
+          type: "metropolitan",
+        },
+        {
+          id: "chitwan--bharatpur-metropolitan-city",
+          districtId: "chitwan",
+          name: "Bharatpur Metropolitan City",
+          type: "metropolitan",
+        },
       ],
     };
     locationCache = { at: Date.now(), tree };
@@ -275,7 +334,10 @@ export async function dbGetActiveZones(): Promise<ZoneWithLocations[]> {
     zoneCache = { at: Date.now(), zones };
     return zones;
   } catch (error) {
-    console.error("[dbGetActiveZones] Database query failed, using fallback zone:", error instanceof Error ? error.message : error);
+    console.error(
+      "[dbGetActiveZones] Database query failed, using fallback zone:",
+      error instanceof Error ? error.message : error,
+    );
     // Return a fallback zone that covers all Nepal for development/testing
     // This allows checkout to proceed when USE_DB=false (database migration period)
     const fallbackZone: ZoneWithLocations = {
@@ -334,7 +396,10 @@ export async function dbListZones(
     }
     return zones.map((z) => ({ ...z, locations: byZone.get(z.id) ?? [] }));
   } catch (error) {
-    console.error("[dbListZones] Database query failed, returning empty zones:", error instanceof Error ? error.message : error);
+    console.error(
+      "[dbListZones] Database query failed, returning empty zones:",
+      error instanceof Error ? error.message : error,
+    );
     return [];
   }
 }
@@ -422,9 +487,15 @@ export async function dbArchiveZone(id: string): Promise<void> {
 export async function dbGetProductZoneRules(productIds: string[]): Promise<ProductZoneRule[]> {
   if (productIds.length === 0) return [];
   try {
-    return await db.select().from(productZoneRules).where(inArray(productZoneRules.productId, productIds));
+    return await db
+      .select()
+      .from(productZoneRules)
+      .where(inArray(productZoneRules.productId, productIds));
   } catch (error) {
-    console.error("[dbGetProductZoneRules] Database query failed, returning empty rules:", error instanceof Error ? error.message : error);
+    console.error(
+      "[dbGetProductZoneRules] Database query failed, returning empty rules:",
+      error instanceof Error ? error.message : error,
+    );
     // Return empty array - products will use default zone rules instead of custom overrides
     return [];
   }

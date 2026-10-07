@@ -1,0 +1,346 @@
+╔═════════════════════════════════════════════════════════════════════════════╗
+║                                                                             ║
+║                    DATABASE SCHEMA — HOW IT WORKS                          ║
+║                                                                             ║
+╚═════════════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+QUESTION: "Schema banao sql us se pahile"
+TRANSLATION: "Create schema, make SQL from it first"
+
+ANSWER: Your app is already set up this way! ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+HOW IT WORKS NOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: Write Schema in TypeScript
+──────────────────────────────────────────────────────────────────────────────
+Location: src/lib/db/schema/users.ts
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  password_hash: text("password_hash").notNull(),
+  is_active: boolean("is_active").notNull().default(true),
+  created_at: text("created_at").notNull(),
+  updated_at: text("updated_at").notNull(),
+});
+
+
+STEP 2: Generate SQL Migrations Automatically
+──────────────────────────────────────────────────────────────────────────────
+Command: bunx drizzle-kit generate
+
+Result: Creates SQL file
+  Location: src/lib/db/migrations/0001_initial.sql
+  
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+
+STEP 3: Run SQL Against Database
+──────────────────────────────────────────────────────────────────────────────
+Command: bunx drizzle-kit migrate
+
+Result: Tables created in Supabase database
+
+
+STEP 4: Use in Application
+──────────────────────────────────────────────────────────────────────────────
+In code:
+  const user = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, "test@example.com"));
+
+
+THIS HAPPENS AUTOMATICALLY ✅
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+You write TypeScript
+    ↓
+Drizzle generates SQL
+    ↓
+SQL runs against database
+    ↓
+Tables appear in Supabase
+    ↓
+Use in application
+
+NO MANUAL SQL WRITING NEEDED! 🎉
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+COMPARISON
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+OLD WAY (Manual):
+  1. Write SQL CREATE TABLE statements
+  2. Copy/paste into database
+  3. Hope columns match your code
+  4. If you forget a column, write more SQL
+  5. Manual migration files to manage
+  Result: ❌ Error-prone, tedious
+
+NEW WAY (Drizzle - Current Setup):
+  1. Write TypeScript schema
+  2. Run: bunx drizzle-kit generate
+  3. SQL auto-generated
+  4. Run: bunx drizzle-kit migrate
+  5. Tables appear in database
+  6. Migrations managed automatically
+  Result: ✅ Automatic, type-safe, easy
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+EXAMPLE: Create a Products Table
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+OPTION A: Manual SQL (❌ Not recommended)
+─────────────────────────────────────────────
+
+CREATE TABLE products (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  price DECIMAL(10, 2) NOT NULL,
+  category_id TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL
+);
+
+Problems:
+  • Must type entire SQL by hand
+  • Easy to make typos
+  • No type checking
+  • Hard to version control changes
+
+
+OPTION B: Drizzle TypeScript (✅ Recommended - CURRENT SETUP)
+─────────────────────────────────────────────────────
+
+// src/lib/db/schema/catalog.ts
+
+export const products = pgTable("products", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  price: doublePrecision("price").notNull(),
+  categoryId: text("category_id")
+    .notNull()
+    .references(() => categories.id),
+  createdAt: text("created_at").notNull(),
+});
+
+Then:
+  1. bunx drizzle-kit generate
+     → Auto generates SQL
+  
+  2. bunx drizzle-kit migrate
+     → Tables created
+
+Benefits:
+  ✅ Type-safe (TypeScript)
+  ✅ SQL auto-generated
+  ✅ No typos possible
+  ✅ Easy to refactor
+  ✅ Migrations tracked automatically
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+YOUR CURRENT SCHEMA FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Location: src/lib/db/schema/
+
+Files:
+  ✅ users.ts           → User authentication tables
+  ✅ catalog.ts         → Products, categories, brands
+  ✅ commerce.ts        → Orders, items
+  ✅ shipping.ts        → Delivery zones, locations
+  ✅ store.ts           → Store settings
+  ✅ reviews.ts         → Product reviews
+  ✅ homepage.ts        → Banners, sections
+  ✅ promotions.ts      → Promotions
+  ✅ roles.ts           → Role definitions
+  ✅ policies.ts        → Return policies
+
+Total: 30+ tables already defined
+
+Status: Ready to generate SQL and migrate! ✅
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+HOW TO SEE THE GENERATED SQL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+METHOD 1: View Migration Files
+───────────────────────────────
+After: bunx drizzle-kit generate
+
+Check: src/lib/db/migrations/0001_initial_schema.sql
+       ↑
+       Contains all auto-generated SQL
+
+
+METHOD 2: View in Drizzle Studio
+────────────────────────────────
+Command: bunx drizzle-kit studio
+
+Opens: Browser UI showing schema + SQL
+
+
+METHOD 3: View in Supabase Dashboard
+───────────────────────────────────
+After migrations run:
+
+URL: https://app.supabase.com
+Project: uyeaiqcceituhzapprii
+Section: SQL Editor
+View: All tables you created
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3 COMMANDS TO MAKE IT WORK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Command 1: Generate SQL from TypeScript Schema
+$ bunx drizzle-kit generate
+
+Result:
+  ✓ Reads all schema files (users.ts, catalog.ts, etc.)
+  ✓ Generates SQL migration files
+  ✓ Location: src/lib/db/migrations/
+
+
+Command 2: Apply Migrations to Database
+$ bunx drizzle-kit migrate
+
+Result:
+  ✓ Connects to Supabase
+  ✓ Runs SQL migrations
+  ✓ Creates all tables in database
+  ✓ All 30+ tables created with proper structure
+
+
+Command 3: View Database
+$ bunx drizzle-kit studio
+
+Result:
+  ✓ Opens browser UI
+  ✓ Shows all tables
+  ✓ Shows all columns
+  ✓ Shows relationships
+  ✓ Shows indexes
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+WHAT HAPPENS AFTER MIGRATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After: bunx drizzle-kit migrate
+
+In Supabase:
+  ✅ 30+ tables created
+  ✅ All columns defined with correct types
+  ✅ All indexes created for performance
+  ✅ Foreign key relationships set up
+  ✅ Default values configured
+  ✅ Ready to use!
+
+In Application:
+  ✅ db.select() works
+  ✅ db.insert() works
+  ✅ db.update() works
+  ✅ db.delete() works
+  ✅ All queries type-checked
+
+At the User Level:
+  ✅ Checkout works with delivery zones
+  ✅ Products show in shop
+  ✅ Users can login/register
+  ✅ Orders can be placed
+  ✅ Inventory tracked
+  ✅ Everything works! 🎉
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+WHY DRIZZLE OVER RAW SQL?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Raw SQL:
+  ❌ Manually write CREATE TABLE statements
+  ❌ No type checking
+  ❌ Easy to have typos
+  ❌ Hard to refactor
+  ❌ Migrations scattered everywhere
+  ❌ Code and database drift apart
+
+Drizzle (Current Setup):
+  ✅ Write TypeScript schema
+  ✅ Full type safety
+  ✅ Auto-generates SQL
+  ✅ Easy to refactor
+  ✅ Migrations tracked automatically
+  ✅ Code and database always in sync
+  ✅ IDE auto-complete while writing schema
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SUMMARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Q: "Schema banao sql us se pahile baato abhi kaise kaam kara raha hai"
+
+A: Your app is already doing this! ✅
+
+   1. Schema defined in TypeScript
+      (src/lib/db/schema/*.ts)
+   
+   2. SQL generated automatically
+      (bunx drizzle-kit generate)
+   
+   3. SQL runs against database
+      (bunx drizzle-kit migrate)
+   
+   4. Everything works!
+      (Checkout, auth, etc.)
+
+No manual SQL needed. Drizzle handles everything automatically!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+NEXT STEPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+When ready to use database:
+
+$ bunx drizzle-kit generate
+$ bunx drizzle-kit migrate
+$ npx tsx src/lib/db/seed.ts
+$ Edit .env: USE_DB=true
+$ npm run dev
+
+Then:
+✅ Database live
+✅ All tables created
+✅ Data seeded
+✅ Application using live database
+
+Ready to go! 🚀
+
+╔═════════════════════════════════════════════════════════════════════════════╗
+║                          YOU'RE ALL SET! ✅                               ║
+║                                                                             ║
+║              Schema is TypeScript-first (Drizzle ORM)                      ║
+║              SQL is auto-generated                                         ║
+║              Migrations are tracked automatically                          ║
+║              Everything is type-safe and maintainable                      ║
+╚═════════════════════════════════════════════════════════════════════════════╝

@@ -138,8 +138,6 @@ export function Header() {
         {isHome && <CategoryNavigation />}
       </header>
 
-
-
       {/* ════════════════════ MOBILE SEARCH OVERLAY ════════════════════ */}
       {mobileSearchOpen && <MobileSearchOverlay onClose={() => setMobileSearchOpen(false)} />}
 

@@ -53,10 +53,7 @@ test("Kathmandu district has multiple municipality areas", () => {
   ];
 
   assert.equal(kathmandu.provinceId, "bagmati");
-  assert.equal(
-    areas.filter((a) => a.districtId === "kathmandu").length,
-    3,
-  );
+  assert.equal(areas.filter((a) => a.districtId === "kathmandu").length, 3);
   assert.ok(areas.some((a) => a.name === "Kathmandu Metropolitan City"));
 });
 
@@ -129,7 +126,6 @@ test("Fallback handles districts from all provinces", () => {
   assert.equal(byProvince.get("bagmati"), 2);
   assert.ok(byProvince.size >= 3, "Should have districts from multiple provinces");
 });
-
 
 test("Fallback zone covers all Nepal locations when database unavailable", () => {
   // This simulates the fallback zone that's returned when dbGetActiveZones() fails

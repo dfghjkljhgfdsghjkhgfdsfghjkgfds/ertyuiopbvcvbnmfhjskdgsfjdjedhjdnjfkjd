@@ -97,45 +97,45 @@ Checked all 17 moved React component files in `frontend/` — zero have `export 
 <details>
 <summary>Files verified</summary>
 
-| Path | Status | Notes |
-|------|--------|-------|
-| `src/lib/utils.ts` | Shim → `@shared/utils/cn` | ✓ |
-| `src/lib/auth-types.ts` | Shim → `@shared/types/auth.types` | ✓ |
-| `src/lib/admin/auth-types.ts` | Shim → `@shared/types/admin-auth.types` | ✓ |
-| `src/lib/admin/permission-labels.ts` | Shim → `@shared/constants/permission-labels` | ✓ |
-| `src/lib/admin/use-admin.ts` | Shim → `@frontend/admin/shared/use-admin` | ✓ |
-| `src/hooks/use-mobile.tsx` | Shim → `@frontend/shared/hooks/use-mobile` | ✓ |
-| `src/providers/AuthProvider.tsx` | Shim → `@frontend/app/providers/AuthProvider` | ✓ |
-| `src/components/admin/layout/*.tsx` (×4) | Shims → `@frontend/admin/layout/…` | ✓ |
-| `src/components/admin/shared/*.tsx` (×4) | Shims → `@frontend/admin/shared/…` | ✓ |
-| `src/components/admin/media/*.tsx` (×2) | Shims → `@frontend/admin/media/…` | ✓ |
-| `src/components/admin/products/*.tsx` (×2) | Shims → `@frontend/admin/products/…` | ✓ |
-| `src/components/admin/settings/*.tsx` (×2) | Shims → `@frontend/admin/settings/…` | ✓ |
-| `src/components/account/AddressBook.tsx` | Shim → `@frontend/features/addresses/…` | ✓ |
-| `src/lib/db/repositories/*.repo.ts` (×13) | Shims → `@backend/repositories/…` | ✓ |
-| `backend/repositories/<domain>/*.repo.ts` (×13) | Canonical implementations | ✓ |
-| `backend/repositories/index.ts` | Barrel, 13 exports | ✓ |
-| `backend/auth/*.ts` (×5) | Mirrors → `@/lib/…` | ✓ |
-| `backend/api/admin/*.ts` (×12) | Mirrors → `@/lib/admin/…` | ✓ |
-| `backend/api/delivery/delivery.fn.ts` | Mirror → `@/lib/delivery-fn` | ✓ |
-| `backend/services/**/*.ts` (×19) | Mirrors → `@/lib/…` | ✓ |
-| `backend/errors/*.ts` (×2) | Mirrors → `@/lib/error-*` | ✓ |
-| `backend/utils/sitemap.ts` | Mirror → `@/lib/sitemap` | ✓ |
-| `frontend/admin/layout/*.tsx` (×4) + `index.ts` | Canonical | ✓ |
-| `frontend/admin/shared/*.tsx` (×4) + `use-admin.ts` + `index.ts` | Canonical | ✓ |
-| `frontend/admin/media/*.tsx` (×2) + `index.ts` | Canonical | ✓ |
-| `frontend/admin/products/*.tsx` (×2) + `index.ts` | Canonical | ✓ |
-| `frontend/admin/settings/*.tsx` (×2) + `index.ts` | Canonical | ✓ |
-| `frontend/app/providers/AuthProvider.tsx` + `index.ts` | Canonical | ✓ |
-| `frontend/shared/hooks/use-mobile.tsx` + `index.ts` | Canonical | ✓ |
-| `frontend/features/addresses/components/AddressBook.tsx` + `index.ts` | Canonical | ✓ |
-| `docs/FEATURE_OWNERSHIP.md` | 88 lines | ✓ |
-| `scripts/db/seed.ts` | 548 lines | ✓ |
-| `src/styles.css` | 447 lines, untouched | ✓ |
-| `src/routes/__root.tsx` | 201 lines, untouched | ✓ |
-| `src/providers/StoreProvider.tsx` | 96 lines, untouched | ✓ |
-| `backend/services/index.ts` | **Missing** | Not in plan |
-| `backend/auth/index.ts` | **Missing** | Not in plan |
-| `backend/api/admin/index.ts` | **Missing** | Not in plan |
+| Path                                                                  | Status                                        | Notes       |
+| --------------------------------------------------------------------- | --------------------------------------------- | ----------- |
+| `src/lib/utils.ts`                                                    | Shim → `@shared/utils/cn`                     | ✓           |
+| `src/lib/auth-types.ts`                                               | Shim → `@shared/types/auth.types`             | ✓           |
+| `src/lib/admin/auth-types.ts`                                         | Shim → `@shared/types/admin-auth.types`       | ✓           |
+| `src/lib/admin/permission-labels.ts`                                  | Shim → `@shared/constants/permission-labels`  | ✓           |
+| `src/lib/admin/use-admin.ts`                                          | Shim → `@frontend/admin/shared/use-admin`     | ✓           |
+| `src/hooks/use-mobile.tsx`                                            | Shim → `@frontend/shared/hooks/use-mobile`    | ✓           |
+| `src/providers/AuthProvider.tsx`                                      | Shim → `@frontend/app/providers/AuthProvider` | ✓           |
+| `src/components/admin/layout/*.tsx` (×4)                              | Shims → `@frontend/admin/layout/…`            | ✓           |
+| `src/components/admin/shared/*.tsx` (×4)                              | Shims → `@frontend/admin/shared/…`            | ✓           |
+| `src/components/admin/media/*.tsx` (×2)                               | Shims → `@frontend/admin/media/…`             | ✓           |
+| `src/components/admin/products/*.tsx` (×2)                            | Shims → `@frontend/admin/products/…`          | ✓           |
+| `src/components/admin/settings/*.tsx` (×2)                            | Shims → `@frontend/admin/settings/…`          | ✓           |
+| `src/components/account/AddressBook.tsx`                              | Shim → `@frontend/features/addresses/…`       | ✓           |
+| `src/lib/db/repositories/*.repo.ts` (×13)                             | Shims → `@backend/repositories/…`             | ✓           |
+| `backend/repositories/<domain>/*.repo.ts` (×13)                       | Canonical implementations                     | ✓           |
+| `backend/repositories/index.ts`                                       | Barrel, 13 exports                            | ✓           |
+| `backend/auth/*.ts` (×5)                                              | Mirrors → `@/lib/…`                           | ✓           |
+| `backend/api/admin/*.ts` (×12)                                        | Mirrors → `@/lib/admin/…`                     | ✓           |
+| `backend/api/delivery/delivery.fn.ts`                                 | Mirror → `@/lib/delivery-fn`                  | ✓           |
+| `backend/services/**/*.ts` (×19)                                      | Mirrors → `@/lib/…`                           | ✓           |
+| `backend/errors/*.ts` (×2)                                            | Mirrors → `@/lib/error-*`                     | ✓           |
+| `backend/utils/sitemap.ts`                                            | Mirror → `@/lib/sitemap`                      | ✓           |
+| `frontend/admin/layout/*.tsx` (×4) + `index.ts`                       | Canonical                                     | ✓           |
+| `frontend/admin/shared/*.tsx` (×4) + `use-admin.ts` + `index.ts`      | Canonical                                     | ✓           |
+| `frontend/admin/media/*.tsx` (×2) + `index.ts`                        | Canonical                                     | ✓           |
+| `frontend/admin/products/*.tsx` (×2) + `index.ts`                     | Canonical                                     | ✓           |
+| `frontend/admin/settings/*.tsx` (×2) + `index.ts`                     | Canonical                                     | ✓           |
+| `frontend/app/providers/AuthProvider.tsx` + `index.ts`                | Canonical                                     | ✓           |
+| `frontend/shared/hooks/use-mobile.tsx` + `index.ts`                   | Canonical                                     | ✓           |
+| `frontend/features/addresses/components/AddressBook.tsx` + `index.ts` | Canonical                                     | ✓           |
+| `docs/FEATURE_OWNERSHIP.md`                                           | 88 lines                                      | ✓           |
+| `scripts/db/seed.ts`                                                  | 548 lines                                     | ✓           |
+| `src/styles.css`                                                      | 447 lines, untouched                          | ✓           |
+| `src/routes/__root.tsx`                                               | 201 lines, untouched                          | ✓           |
+| `src/providers/StoreProvider.tsx`                                     | 96 lines, untouched                           | ✓           |
+| `backend/services/index.ts`                                           | **Missing**                                   | Not in plan |
+| `backend/auth/index.ts`                                               | **Missing**                                   | Not in plan |
+| `backend/api/admin/index.ts`                                          | **Missing**                                   | Not in plan |
 
 </details>

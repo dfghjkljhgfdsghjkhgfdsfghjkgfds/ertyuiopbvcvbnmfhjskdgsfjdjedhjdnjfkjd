@@ -103,7 +103,10 @@ function Carousel({ slides }: { slides: HeroBanner[] }) {
       {/* ── Slide track ────────────────────────────────────────────── */}
       <div
         ref={trackRef}
-        className={cn("flex h-full", !reducedMotion && "transition-transform duration-500 ease-in-out")}
+        className={cn(
+          "flex h-full",
+          !reducedMotion && "transition-transform duration-500 ease-in-out",
+        )}
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >

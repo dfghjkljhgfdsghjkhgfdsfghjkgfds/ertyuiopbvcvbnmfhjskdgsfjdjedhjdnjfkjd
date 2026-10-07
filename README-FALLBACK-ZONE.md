@@ -50,6 +50,7 @@
 ## 🔧 What Was Changed
 
 ### File 1: `backend/repositories/shipping/shipping.repo.ts`
+
 **Lines**: 268-310
 **Change**: Modified `dbGetActiveZones()` to return fallback zone on error instead of empty array
 
@@ -76,7 +77,9 @@ catch (error) {
 ```
 
 ### File 2: `tests/checkout-fallback.test.ts`
+
 **Change**: Added 3 new tests for fallback zone behavior
+
 - Test: Fallback zone covers all Nepal locations
 - Test: Zone resolution works with fallback
 - Test: Checkout doesn't fail for any location
@@ -124,6 +127,7 @@ User can complete order ✅
 ### The Magic: `isFallback=true`
 
 When a zone has `isFallback: true`:
+
 - It acts as a catch-all zone
 - Matches ANY location (no specific area/district match needed)
 - Fallback occurs when no specific zone matches the location
@@ -134,15 +138,18 @@ When a zone has `isFallback: true`:
 ## 📊 Impact
 
 ### User Experience
+
 - **Before**: ❌ Checkout fails for all locations
 - **After**: ✅ Checkout works for all Nepal locations
 
 ### Developer Experience
+
 - No breaking changes
 - Existing code works unchanged
 - Easy to test and verify
 
 ### Admin Experience
+
 - Can still configure real zones when database is available
 - Real zones take precedence over fallback
 - No disruption to future features
@@ -152,6 +159,7 @@ When a zone has `isFallback: true`:
 ## 🔄 Deployment Timeline
 
 ### Phase 1: Deploy This Fix (Now)
+
 ```
 Environment: USE_DB=false
 Status: Checkout works ✅
@@ -161,6 +169,7 @@ Admin: Limited to fallback defaults
 ```
 
 ### Phase 2: Migrate Database (Later)
+
 ```
 Environment: USE_DB=true
 Status: Checkout works with full features ✅
@@ -170,6 +179,7 @@ Admin: Full control over zones and pricing
 ```
 
 ### Phase 3: Operations (Steady State)
+
 ```
 Fallback zone: Not used (real zones available)
 Database: Fully populated
@@ -182,6 +192,7 @@ Users: Get real delivery rules
 ## 📝 Testing Guide
 
 ### Quick Test (2 minutes)
+
 1. Add product to cart
 2. Go to checkout
 3. Select: Province=Bagmati, District=Kathmandu, Area=Kathmandu Metropolitan City
@@ -189,7 +200,9 @@ Users: Get real delivery rules
 5. ✅ Success!
 
 ### Full Test (10 minutes)
+
 Test all 7 provinces (see `QUICK-CHECKOUT-TEST.md` for details):
+
 - Koshi: Sunsari district
 - Madhesh: Siraha district
 - Bagmati: Kathmandu district ✅ (your case)
@@ -199,6 +212,7 @@ Test all 7 provinces (see `QUICK-CHECKOUT-TEST.md` for details):
 - Sudurpashchim: Kailali district
 
 ### Automated Test (5 seconds)
+
 ```bash
 npm test
 # Result: 33/33 tests passing ✅
@@ -245,12 +259,14 @@ A: The real zones will automatically take over. No code changes needed. The fall
 ## 📞 Support
 
 ### If Checkout Still Fails
+
 1. Check: Is `USE_DB=false` set in `.env`?
 2. Run: `npm test` (should show 33 passing)
 3. Check: Browser console for error messages
 4. Read: `FALLBACK-ZONE-FIX.md` for technical details
 
 ### If You Need More Info
+
 - Technical details: `FALLBACK-ZONE-FIX.md`
 - Testing guide: `QUICK-CHECKOUT-TEST.md`
 - Visual explanation: `FLOW-DIAGRAM.md`
@@ -261,6 +277,7 @@ A: The real zones will automatically take over. No code changes needed. The fall
 ## 📚 Architecture
 
 ### Before This Fix
+
 ```
 Checkout Flow
     ↓
@@ -274,6 +291,7 @@ Error: "We don't deliver to..." ❌
 ```
 
 ### After This Fix
+
 ```
 Checkout Flow
     ↓

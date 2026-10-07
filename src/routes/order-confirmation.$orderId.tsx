@@ -17,7 +17,6 @@ import { getPaymentMethod } from "@/lib/payments";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { storeConfig, formatPrice } from "@/config/store";
 
-
 /**
  * Loads the order on the server (the loader also runs in the browser after
  * client-side navigation from checkout). Only the customer who placed the

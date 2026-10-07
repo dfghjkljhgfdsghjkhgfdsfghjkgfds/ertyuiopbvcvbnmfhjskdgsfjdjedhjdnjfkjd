@@ -6,7 +6,10 @@ export const Route = createFileRoute("/sitemap")({
   head: () => ({
     meta: [
       { title: "Sitemap - LightMart" },
-      { name: "description", content: "Complete site navigation and page directory for LightMart website." },
+      {
+        name: "description",
+        content: "Complete site navigation and page directory for LightMart website.",
+      },
     ],
   }),
   component: Sitemap,
@@ -17,28 +20,88 @@ function Sitemap() {
 
   const siteStructure = {
     main: [
-      { label: "Home", href: "/", icon: Home, description: "LightMart homepage with featured products" },
-      { label: "Shop", href: "/shop", icon: ShoppingBag, description: "Browse all electrical products and lighting" },
-      { label: "Cart", href: "/cart", icon: ShoppingBag, description: "Your shopping cart and checkout" },
-      { label: "Authentication", href: "/auth", icon: User, description: "Sign in or create account" },
+      {
+        label: "Home",
+        href: "/",
+        icon: Home,
+        description: "LightMart homepage with featured products",
+      },
+      {
+        label: "Shop",
+        href: "/shop",
+        icon: ShoppingBag,
+        description: "Browse all electrical products and lighting",
+      },
+      {
+        label: "Cart",
+        href: "/cart",
+        icon: ShoppingBag,
+        description: "Your shopping cart and checkout",
+      },
+      {
+        label: "Authentication",
+        href: "/auth",
+        icon: User,
+        description: "Sign in or create account",
+      },
     ],
-    
+
     legal: [
-      { label: "Privacy Policy", href: "/privacy", icon: Shield, description: "How we protect your personal information" },
-      { label: "Terms of Service", href: "/terms", icon: FileText, description: "Terms and conditions of use" },
-      { label: "Sitemap", href: "/sitemap", icon: Map, description: "Complete site navigation (this page)" },
+      {
+        label: "Privacy Policy",
+        href: "/privacy",
+        icon: Shield,
+        description: "How we protect your personal information",
+      },
+      {
+        label: "Terms of Service",
+        href: "/terms",
+        icon: FileText,
+        description: "Terms and conditions of use",
+      },
+      {
+        label: "Sitemap",
+        href: "/sitemap",
+        icon: Map,
+        description: "Complete site navigation (this page)",
+      },
     ],
 
     account: [
-      { label: "Settings", href: "/settings", icon: Settings, description: "Account settings and preferences" },
-      { label: "Pages", href: "/pages", icon: FileText, description: "Additional pages and information" },
-      { label: "Notifications", href: "/notifications", icon: HelpCircle, description: "Your notifications and alerts" },
+      {
+        label: "Settings",
+        href: "/settings",
+        icon: Settings,
+        description: "Account settings and preferences",
+      },
+      {
+        label: "Pages",
+        href: "/pages",
+        icon: FileText,
+        description: "Additional pages and information",
+      },
+      {
+        label: "Notifications",
+        href: "/notifications",
+        icon: HelpCircle,
+        description: "Your notifications and alerts",
+      },
     ],
 
     admin: [
-      { label: "Admin Dashboard", href: "/admin", icon: Settings, description: "Admin panel (authorized users only)" },
-      { label: "Admin Login", href: "/admin/login", icon: User, description: "Admin authentication" },
-    ]
+      {
+        label: "Admin Dashboard",
+        href: "/admin",
+        icon: Settings,
+        description: "Admin panel (authorized users only)",
+      },
+      {
+        label: "Admin Login",
+        href: "/admin/login",
+        icon: User,
+        description: "Admin authentication",
+      },
+    ],
   };
 
   return (
@@ -51,17 +114,15 @@ function Sitemap() {
               <Map className="size-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                Sitemap
-              </h1>
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">Sitemap</h1>
               <p className="text-muted-foreground mt-1">
                 Complete site navigation and page directory
               </p>
             </div>
           </div>
           <p className="text-lg text-muted-foreground max-w-3xl">
-            Find all pages and sections of the LightMart website organized by category. 
-            Use this sitemap to quickly navigate to any part of our site.
+            Find all pages and sections of the LightMart website organized by category. Use this
+            sitemap to quickly navigate to any part of our site.
           </p>
         </div>
       </div>
@@ -69,16 +130,13 @@ function Sitemap() {
       {/* Content */}
       <div className="mx-auto max-w-6xl px-4 py-12 md:px-6">
         <div className="grid gap-12">
-          
           {/* Main Pages */}
           <section>
             <div className="flex items-center gap-3 mb-6">
               <Home className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
-                Main Pages
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground">Main Pages</h2>
             </div>
-            
+
             <div className="grid gap-4 md:grid-cols-2">
               {siteStructure.main.map((page) => {
                 const Icon = page.icon;
@@ -95,12 +153,8 @@ function Sitemap() {
                       <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
                         {page.label}
                       </h3>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {page.description}
-                      </p>
-                      <span className="text-xs text-primary mt-2 inline-block">
-                        {page.href}
-                      </span>
+                      <p className="text-sm text-muted-foreground mt-1">{page.description}</p>
+                      <span className="text-xs text-primary mt-2 inline-block">{page.href}</span>
                     </div>
                   </Link>
                 );
@@ -112,16 +166,15 @@ function Sitemap() {
           <section>
             <div className="flex items-center gap-3 mb-6">
               <ShoppingBag className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
-                Product Categories
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground">Product Categories</h2>
             </div>
-            
+
             <div className="bg-card rounded-lg border border-border p-6">
               <p className="text-muted-foreground mb-6">
-                All product categories available on LightMart. Click any category to browse products.
+                All product categories available on LightMart. Click any category to browse
+                products.
               </p>
-              
+
               <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {categories.map((category) => (
                   <Link
@@ -135,9 +188,7 @@ function Sitemap() {
                       <p className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
                         {category.label}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        /shop?cat={category.slug}
-                      </p>
+                      <p className="text-xs text-muted-foreground">/shop?cat={category.slug}</p>
                     </div>
                   </Link>
                 ))}
@@ -149,11 +200,9 @@ function Sitemap() {
           <section>
             <div className="flex items-center gap-3 mb-6">
               <User className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
-                Account & User Pages
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground">Account & User Pages</h2>
             </div>
-            
+
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {siteStructure.account.map((page) => {
                 const Icon = page.icon;
@@ -170,9 +219,7 @@ function Sitemap() {
                       <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
                         {page.label}
                       </h3>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {page.description}
-                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">{page.description}</p>
                     </div>
                   </Link>
                 );
@@ -184,11 +231,9 @@ function Sitemap() {
           <section>
             <div className="flex items-center gap-3 mb-6">
               <FileText className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
-                Legal & Information
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground">Legal & Information</h2>
             </div>
-            
+
             <div className="grid gap-4 md:grid-cols-3">
               {siteStructure.legal.map((page) => {
                 const Icon = page.icon;
@@ -205,9 +250,7 @@ function Sitemap() {
                       <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
                         {page.label}
                       </h3>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {page.description}
-                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">{page.description}</p>
                     </div>
                   </Link>
                 );
@@ -219,11 +262,9 @@ function Sitemap() {
           <section>
             <div className="flex items-center gap-3 mb-6">
               <Settings className="size-5 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">
-                Admin Section
-              </h2>
+              <h2 className="text-2xl font-bold text-foreground">Admin Section</h2>
             </div>
-            
+
             <div className="bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-border p-6">
               <div className="flex items-start gap-3 mb-4">
                 <div className="flex items-center justify-center size-8 rounded-lg bg-primary/10">
@@ -236,7 +277,7 @@ function Sitemap() {
                   </p>
                 </div>
               </div>
-              
+
               <div className="grid gap-3 md:grid-cols-2 mt-4">
                 {siteStructure.admin.map((page) => (
                   <Link
@@ -246,9 +287,7 @@ function Sitemap() {
                   >
                     <User className="size-4 text-muted-foreground" />
                     <span className="text-foreground">{page.label}</span>
-                    <span className="text-xs text-muted-foreground ml-auto">
-                      {page.href}
-                    </span>
+                    <span className="text-xs text-muted-foreground ml-auto">{page.href}</span>
                   </Link>
                 ))}
               </div>
@@ -257,10 +296,8 @@ function Sitemap() {
 
           {/* Quick Links */}
           <section>
-            <h2 className="text-2xl font-bold text-foreground mb-6">
-              Quick Actions
-            </h2>
-            
+            <h2 className="text-2xl font-bold text-foreground mb-6">Quick Actions</h2>
+
             <div className="grid gap-4 md:grid-cols-3">
               <Link
                 to="/shop"
@@ -296,7 +333,6 @@ function Sitemap() {
               </Link>
             </div>
           </section>
-
         </div>
       </div>
     </div>

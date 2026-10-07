@@ -56,7 +56,7 @@ export async function dbGetAdminUser(id: string) {
       .select()
       .from(users)
       .where(and(eq(users.id, id), isNull(users.deletedAt)))
-      .then(rows => rows[0]) ?? null
+      .then((rows) => rows[0]) ?? null
   );
 }
 

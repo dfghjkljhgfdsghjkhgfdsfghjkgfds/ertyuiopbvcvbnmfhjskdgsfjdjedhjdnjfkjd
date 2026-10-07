@@ -110,6 +110,7 @@ export * from "@shared/utils/cn";
 ```
 
 This means:
+
 - All existing code that imports from `@/lib/utils` continues to work with zero changes.
 - New code should import from `@shared/utils/cn` or `@shared/utils`.
 - The build bundles only one copy of the actual code.
@@ -118,11 +119,11 @@ This means:
 
 ## Mirror vs Canonical
 
-| Term | Meaning |
-|------|---------|
-| **Canonical** | The file that contains the actual implementation. Edit here. |
-| **Shim** | Original path, re-exports from canonical. Exists so old imports keep working. |
-| **Mirror** | New path, re-exports from canonical. Exists for developer navigation in the new structure. |
+| Term          | Meaning                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| **Canonical** | The file that contains the actual implementation. Edit here.                               |
+| **Shim**      | Original path, re-exports from canonical. Exists so old imports keep working.              |
+| **Mirror**    | New path, re-exports from canonical. Exists for developer navigation in the new structure. |
 
 In `database/`, `backend/api/`, `backend/auth/`, and `backend/services/`, most files are **mirrors** — they re-export from `src/lib/`. The actual implementations remain in `src/lib/` because frozen storefront files and tests depend on those exact paths.
 
@@ -132,19 +133,19 @@ In `shared/types/`, `shared/utils/`, `shared/constants/permission-labels.ts`, an
 
 ## Where to Put New Code
 
-| New code type | Where it lives |
-|---------------|----------------|
-| New admin UI component | `frontend/admin/<section>/` |
-| New storefront UI component | `src/components/<feature>/` (per storefront rules) |
-| New shared React hook | `frontend/shared/hooks/` |
-| New admin hook | `frontend/admin/shared/` |
-| New shared TypeScript type | `shared/types/` |
-| New shared constant | `shared/constants/` |
-| New utility function | `shared/utils/` |
-| New DB repository | `backend/repositories/<domain>/` |
-| New server function wrapper (`*-fn.ts`) | `src/lib/admin/` (must stay importable by routes) |
-| New server-only implementation (`*.server.ts`) | `src/lib/admin/` or `backend/services/<domain>/` |
-| New TanStack route | `src/routes/` (framework requirement — never elsewhere) |
+| New code type                                  | Where it lives                                          |
+| ---------------------------------------------- | ------------------------------------------------------- |
+| New admin UI component                         | `frontend/admin/<section>/`                             |
+| New storefront UI component                    | `src/components/<feature>/` (per storefront rules)      |
+| New shared React hook                          | `frontend/shared/hooks/`                                |
+| New admin hook                                 | `frontend/admin/shared/`                                |
+| New shared TypeScript type                     | `shared/types/`                                         |
+| New shared constant                            | `shared/constants/`                                     |
+| New utility function                           | `shared/utils/`                                         |
+| New DB repository                              | `backend/repositories/<domain>/`                        |
+| New server function wrapper (`*-fn.ts`)        | `src/lib/admin/` (must stay importable by routes)       |
+| New server-only implementation (`*.server.ts`) | `src/lib/admin/` or `backend/services/<domain>/`        |
+| New TanStack route                             | `src/routes/` (framework requirement — never elsewhere) |
 
 ---
 
@@ -161,12 +162,12 @@ In `shared/types/`, `shared/utils/`, `shared/constants/permission-labels.ts`, an
 
 ## TypeScript Path Aliases
 
-| Alias | Resolves to |
-|-------|------------|
-| `@/*` | `./src/*` |
+| Alias         | Resolves to    |
+| ------------- | -------------- |
+| `@/*`         | `./src/*`      |
 | `@frontend/*` | `./frontend/*` |
-| `@backend/*` | `./backend/*` |
-| `@shared/*` | `./shared/*` |
+| `@backend/*`  | `./backend/*`  |
+| `@shared/*`   | `./shared/*`   |
 | `@database/*` | `./database/*` |
 
 `vite-tsconfig-paths` (already installed via `@lovable.dev/vite-tanstack-config`) reads these aliases automatically from `tsconfig.json`.

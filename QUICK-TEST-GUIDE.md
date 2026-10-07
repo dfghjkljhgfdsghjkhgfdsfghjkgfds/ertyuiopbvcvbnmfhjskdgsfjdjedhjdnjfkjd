@@ -1,11 +1,13 @@
 # Quick Test Guide — Checkout Fixes
 
 ## What Was Broken
+
 1. React key errors in location selector
 2. Checkout crashes with database query errors
 3. District IDs corrupted (Solukhumbu → olukhumb)
 
 ## What's Fixed
+
 ✅ All issues resolved with fallback handling  
 ✅ 30 unit tests all passing  
 ✅ Checkout works even without database
@@ -15,11 +17,13 @@
 ## How to Test
 
 ### 1. **Run the Tests**
+
 ```bash
 npm test -- tests/checkout-fallback.test.ts
 ```
 
 Expected output:
+
 ```
 ✔ Fallback location tree has all 7 provinces
 ✔ Kathmandu district has multiple municipality areas
@@ -38,6 +42,7 @@ Expected output:
 **Prerequisites**: Have at least one product with stock in cart
 
 **Steps**:
+
 1. Open storefront in browser (`http://localhost:3000`)
 2. Add a product to cart
 3. Click "Checkout"
@@ -57,6 +62,7 @@ Expected output:
 ### 3. **Check Which Data Source is Used**
 
 **In browser console** (DevTools):
+
 ```javascript
 // Look for these messages (scroll up in console)
 // "[dbGetLocationTree] Database query failed..." = fallback
@@ -66,17 +72,20 @@ Expected output:
 ### 4. **Specific Feature Tests**
 
 #### A. Location Dropdowns
+
 - [ ] Province dropdown shows 7 options
 - [ ] Selecting province shows districts
 - [ ] Selecting district shows municipalities
 - [ ] Can manually enter municipality if not in list
 
-#### B. District Name Validation  
+#### B. District Name Validation
+
 - [ ] "Kathmandu" district loads correctly (not "kathmandu")
 - [ ] "Solukhumbu" is valid (not corrupted to "olukhumb")
 - [ ] All 77 districts available
 
 #### C. Checkout Flow
+
 - [ ] Add product to cart
 - [ ] Proceed to checkout
 - [ ] Select all location fields
@@ -90,11 +99,11 @@ Expected output:
 
 When database is unavailable:
 
-| Query | Fallback Behavior | Result |
-|-------|-------------------|--------|
-| getLocationTree | Static Nepal data | ✅ Location dropdowns work |
-| getActiveZones | Empty array | ✅ Uses default shipping |
-| getProductZoneRules | Empty array | ✅ Uses default pricing |
+| Query               | Fallback Behavior | Result                     |
+| ------------------- | ----------------- | -------------------------- |
+| getLocationTree     | Static Nepal data | ✅ Location dropdowns work |
+| getActiveZones      | Empty array       | ✅ Uses default shipping   |
+| getProductZoneRules | Empty array       | ✅ Uses default pricing    |
 
 **Console shows**: `[function-name] Database query failed, falling back to...`
 
@@ -120,6 +129,7 @@ When database is unavailable:
 ### Issue: District selector not loading?
 
 Check that fixed districtId function is working:
+
 ```javascript
 // Test in browser console
 const name = "Solukhumbu";
@@ -178,6 +188,7 @@ If issues occur after deployment:
 ## Questions?
 
 Check these files for context:
+
 - `CHECKOUT-FIX-SUMMARY.md` - Detailed explanation of all fixes
 - `tests/checkout-fallback.test.ts` - Test cases showing expected behavior
 - `.kiro/steering/database.md` - Database architecture rules

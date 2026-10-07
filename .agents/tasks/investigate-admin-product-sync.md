@@ -55,6 +55,7 @@ const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async
 ### The shape mismatch (the real bug)
 
 **Static `Product` type** (`src/lib/products.ts`):
+
 ```ts
 type Product = {
   id: string
@@ -69,15 +70,18 @@ type Product = {
 ```
 
 **DB `AssembledProduct` type** (`src/lib/db/repositories/products.repo.ts`):
+
 ```ts
-type AssembledProduct = Product & {  // ← Drizzle Product from schema, NOT lib/products.ts Product
-  images: ProductImage[]  // DB image rows (has sortOrder, id, etc.)
-  attributes: (ProductAttribute & { options: AttributeOption[] })[]
-  variants: ProductVariant[]
-}
+type AssembledProduct = Product & {
+  // ← Drizzle Product from schema, NOT lib/products.ts Product
+  images: ProductImage[]; // DB image rows (has sortOrder, id, etc.)
+  attributes: (ProductAttribute & { options: AttributeOption[] })[];
+  variants: ProductVariant[];
+};
 ```
 
 The DB schema `Product` (inferred from `catalog.ts`) has:
+
 - `categoryId` (not `categorySlug`)
 - `brandId` (not `brand`)
 - `badgeLabel` + `badgeTone` (flat, not nested `badge: { label, tone }`)
@@ -93,7 +97,7 @@ The DB schema `Product` (inferred from `catalog.ts`) has:
 if (search.cat && p.categorySlug !== search.cat) return false;
 // line 33
 if (search.sub && p.subCategorySlug !== search.sub) return false;
-// line 38 — looks for p.brand — UNDEFINED on DB products  
+// line 38 — looks for p.brand — UNDEFINED on DB products
 if (brands.length > 0 && !brands.includes((p.brand ?? "").toLowerCase())) return false;
 ```
 
@@ -102,6 +106,7 @@ Since `p.categorySlug` is `undefined` on DB rows, `search.cat !== undefined` fil
 ### getPrimaryImage also breaks
 
 **File:** `src/lib/products.ts` — `getPrimaryImage(product)`:
+
 ```ts
 export function getPrimaryImage(product: Product): string {
   const primary = product.images.find((img) => img.isPrimary);
@@ -122,6 +127,7 @@ The cards might still render (JavaScript doesn't throw on missing fields for dis
 ### Query staleTime
 
 **File:** `src/routes/shop.tsx` line ~88:
+
 ```ts
 staleTime: 30_000, // 30 seconds
 ```
@@ -132,11 +138,11 @@ After adding a product, the storefront won't refetch for 30 seconds. This is not
 
 ## Conclusions
 
-| # | Problem | Severity |
-|---|---------|----------|
-| 1 | **DB product rows have different field names** (`categoryId` vs `categorySlug`, `brandId` vs `brand`, flat badge/shipping vs nested) — filtering and some display logic silently breaks | **Critical** |
-| 2 | `filterProducts()` in `listing.ts` uses `categorySlug`/`brand` which don't exist on DB rows — category-filtered pages return 0 results from DB | **Critical** |
-| 3 | `staleTime: 30_000` means newly added products may not appear for up to 30 seconds | Minor |
+| #   | Problem                                                                                                                                                                                 | Severity     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | **DB product rows have different field names** (`categoryId` vs `categorySlug`, `brandId` vs `brand`, flat badge/shipping vs nested) — filtering and some display logic silently breaks | **Critical** |
+| 2   | `filterProducts()` in `listing.ts` uses `categorySlug`/`brand` which don't exist on DB rows — category-filtered pages return 0 results from DB                                          | **Critical** |
+| 3   | `staleTime: 30_000` means newly added products may not appear for up to 30 seconds                                                                                                      | Minor        |
 
 ---
 
@@ -148,15 +154,21 @@ In `src/lib/storefront-data.ts`, the server functions that return DB products sh
 
 ```ts
 // Example mapping needed in getStorefrontPublishedProducts:
-return dbRows.map(p => ({
+return dbRows.map((p) => ({
   ...p,
-  categorySlug: p.categoryId,          // map categoryId → categorySlug
-  subCategorySlug: p.subcategoryId,     // map subcategoryId → subCategorySlug
-  brand: p.brandId,                     // map brandId → brand (or do a join to get brand name)
+  categorySlug: p.categoryId, // map categoryId → categorySlug
+  subCategorySlug: p.subcategoryId, // map subcategoryId → subCategorySlug
+  brand: p.brandId, // map brandId → brand (or do a join to get brand name)
   badge: p.badgeLabel ? { label: p.badgeLabel, tone: p.badgeTone } : null,
   shipping: { weightKg: p.weightKg, freeShipping: p.freeShipping },
-  tags: (() => { try { return JSON.parse(p.tags); } catch { return []; } })(),
-  images: p.images.map(i => ({ url: i.url, alt: i.alt, isPrimary: i.isPrimary })),
+  tags: (() => {
+    try {
+      return JSON.parse(p.tags);
+    } catch {
+      return [];
+    }
+  })(),
+  images: p.images.map((i) => ({ url: i.url, alt: i.alt, isPrimary: i.isPrimary })),
 }));
 ```
 
@@ -178,14 +190,14 @@ The static `Product.brand` field holds the brand **name/id** string. The DB `pro
 
 ## Files Involved
 
-| File | Role | Issue |
-|------|------|-------|
-| `src/lib/products.ts` | Static product type + static array | Defines `Product` shape storefront components use |
-| `src/lib/storefront-data.ts` | Server functions bridging static↔DB | Returns DB rows without mapping to `Product` shape |
-| `src/routes/shop.tsx` | Shop page, `getAllStorefrontProducts` | Returns DB rows without mapping; `staleTime: 30_000` |
-| `src/lib/listing.ts` | Filter/sort/paginate logic | Uses `categorySlug`, `brand` — absent on DB rows |
-| `src/lib/db/repositories/products.repo.ts` | DB queries | Returns `AssembledProduct` (DB shape, not `Product` shape) |
-| `src/routes/admin/products/$id.tsx` | Admin product form | Writes correctly to DB — not the problem |
-| `src/lib/db/repositories/catalog-write.repo.ts` | DB write helpers | Works correctly — not the problem |
-| `.env` | Config | `USE_DB=true` is correctly set |
-| `dev.db` | SQLite database | Contains newly added products correctly |
+| File                                            | Role                                  | Issue                                                      |
+| ----------------------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
+| `src/lib/products.ts`                           | Static product type + static array    | Defines `Product` shape storefront components use          |
+| `src/lib/storefront-data.ts`                    | Server functions bridging static↔DB   | Returns DB rows without mapping to `Product` shape         |
+| `src/routes/shop.tsx`                           | Shop page, `getAllStorefrontProducts` | Returns DB rows without mapping; `staleTime: 30_000`       |
+| `src/lib/listing.ts`                            | Filter/sort/paginate logic            | Uses `categorySlug`, `brand` — absent on DB rows           |
+| `src/lib/db/repositories/products.repo.ts`      | DB queries                            | Returns `AssembledProduct` (DB shape, not `Product` shape) |
+| `src/routes/admin/products/$id.tsx`             | Admin product form                    | Writes correctly to DB — not the problem                   |
+| `src/lib/db/repositories/catalog-write.repo.ts` | DB write helpers                      | Works correctly — not the problem                          |
+| `.env`                                          | Config                                | `USE_DB=true` is correctly set                             |
+| `dev.db`                                        | SQLite database                       | Contains newly added products correctly                    |

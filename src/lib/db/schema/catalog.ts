@@ -329,10 +329,7 @@ export const productVariants = pgTable(
       .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
-  (t) => [
-    index("idx_variants_product").on(t.productId),
-    uniqueIndex("idx_variants_sku").on(t.sku),
-  ],
+  (t) => [index("idx_variants_product").on(t.productId), uniqueIndex("idx_variants_sku").on(t.sku)],
 );
 
 // ─── product_specifications ──────────────────────────────────────────────────

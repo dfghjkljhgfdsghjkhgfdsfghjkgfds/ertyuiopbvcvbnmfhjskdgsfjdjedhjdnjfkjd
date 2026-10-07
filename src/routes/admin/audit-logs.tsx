@@ -81,7 +81,7 @@ export const getAuditLogs = createServerFn({ method: "GET" })
         .select({ count: sql<number>`count(*)::int` })
         .from(auditLogs)
         .where(where)
-        .then(rows => rows[0]),
+        .then((rows) => rows[0]),
     ]);
 
     return { rows, total: countRows?.count ?? 0, page, limit };

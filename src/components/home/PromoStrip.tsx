@@ -12,10 +12,7 @@ type PromoStripProps = {
 
 export function PromoStrip({ className }: PromoStripProps) {
   return (
-    <div
-      aria-label="Special offers"
-      className={cn("flex items-center justify-center", className)}
-    >
+    <div aria-label="Special offers" className={cn("flex items-center justify-center", className)}>
       <img
         src="/offer1.gif"
         alt="Special offer banner"

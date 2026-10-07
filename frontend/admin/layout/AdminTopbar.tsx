@@ -38,13 +38,13 @@ const ROLE_LABELS: Record<string, string> = {
   customer_support: "Customer Support",
 };
 
-export function AdminTopbar({ 
-  adminName, 
-  adminEmail, 
-  adminRole, 
-  onMenuToggle, 
+export function AdminTopbar({
+  adminName,
+  adminEmail,
+  adminRole,
+  onMenuToggle,
   onToggleCollapsed,
-  sidebarCollapsed 
+  sidebarCollapsed,
 }: AdminTopbarProps) {
   const navigate = useNavigate();
 
@@ -79,22 +79,24 @@ export function AdminTopbar({
         title={`${sidebarCollapsed ? "Expand" : "Collapse"} sidebar (Ctrl+[)`}
       >
         <div className="flex items-center gap-1">
-          <div className={cn(
-            "w-3 h-3 border-2 border-current rounded-sm transition-all duration-200",
-            sidebarCollapsed ? "border-dashed" : "border-solid"
-          )} />
-          <div className={cn(
-            "flex flex-col gap-0.5 transition-all duration-200",
-            sidebarCollapsed ? "opacity-50" : "opacity-100"
-          )}>
+          <div
+            className={cn(
+              "w-3 h-3 border-2 border-current rounded-sm transition-all duration-200",
+              sidebarCollapsed ? "border-dashed" : "border-solid",
+            )}
+          />
+          <div
+            className={cn(
+              "flex flex-col gap-0.5 transition-all duration-200",
+              sidebarCollapsed ? "opacity-50" : "opacity-100",
+            )}
+          >
             <div className="w-1 h-0.5 bg-current rounded-full" />
             <div className="w-1 h-0.5 bg-current rounded-full" />
             <div className="w-1 h-0.5 bg-current rounded-full" />
           </div>
         </div>
-        <span className="text-xs font-medium">
-          {sidebarCollapsed ? "Expand" : "Collapse"}
-        </span>
+        <span className="text-xs font-medium">{sidebarCollapsed ? "Expand" : "Collapse"}</span>
       </button>
 
       {/* Breadcrumb */}

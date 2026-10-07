@@ -52,7 +52,11 @@ export function ProductBreadcrumb({ product, className }: ProductBreadcrumbProps
         const isLast = idx === crumbs.length - 1;
         return (
           <span key={idx} className="flex items-center gap-1">
-            {idx > 0 && <span className="text-muted-foreground/60" aria-hidden="true">/</span>}
+            {idx > 0 && (
+              <span className="text-muted-foreground/60" aria-hidden="true">
+                /
+              </span>
+            )}
             {isLast ? (
               <span
                 aria-current="page"

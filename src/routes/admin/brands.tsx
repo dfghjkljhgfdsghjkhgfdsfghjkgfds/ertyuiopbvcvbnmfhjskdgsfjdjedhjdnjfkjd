@@ -440,7 +440,11 @@ function BrandSheet({
           </Field>
           <div className="space-y-2 rounded-lg border border-border p-3">
             <label className="flex items-start gap-2 text-sm cursor-pointer">
-              <input type="checkbox" {...form.register("isActive")} className="mt-0.5 size-4 accent-primary" />
+              <input
+                type="checkbox"
+                {...form.register("isActive")}
+                className="mt-0.5 size-4 accent-primary"
+              />
               <span>
                 <span className="font-medium">Active</span>
                 <span className="block text-xs text-muted-foreground">
@@ -449,7 +453,11 @@ function BrandSheet({
               </span>
             </label>
             <label className="flex items-start gap-2 text-sm cursor-pointer">
-              <input type="checkbox" {...form.register("featured")} className="mt-0.5 size-4 accent-primary" />
+              <input
+                type="checkbox"
+                {...form.register("featured")}
+                className="mt-0.5 size-4 accent-primary"
+              />
               <span>
                 <span className="font-medium">Show in “Popular Brands” on the homepage</span>
                 <span className="block text-xs text-muted-foreground">

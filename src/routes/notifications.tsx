@@ -12,10 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  getCustomerNotifications,
-  type CustomerNotification,
-} from "@/lib/notifications";
+import { getCustomerNotifications, type CustomerNotification } from "@/lib/notifications";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
@@ -171,7 +168,10 @@ function Notifications() {
         {isLoading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((item) => (
-              <div key={item} className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
+              <div
+                key={item}
+                className="h-32 animate-pulse rounded-2xl border border-border bg-card"
+              />
             ))}
           </div>
         ) : items.length > 0 ? (
@@ -189,10 +189,13 @@ function Notifications() {
                     !item.read && "bg-primary/[0.045]",
                   )}
                 >
-                  {!item.read && (
-                    <span className="absolute left-0 top-0 h-full w-1 bg-primary" />
-                  )}
-                  <div className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone.iconClass)}>
+                  {!item.read && <span className="absolute left-0 top-0 h-full w-1 bg-primary" />}
+                  <div
+                    className={cn(
+                      "grid size-10 shrink-0 place-items-center rounded-xl",
+                      tone.iconClass,
+                    )}
+                  >
                     <Icon className="size-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -204,11 +207,18 @@ function Notifications() {
                           </span>
                           {!item.read && <span className="size-1.5 rounded-full bg-primary" />}
                         </div>
-                        <h2 className={cn("mt-0.5 text-sm text-foreground md:text-base", !item.read ? "font-bold" : "font-semibold")}>
+                        <h2
+                          className={cn(
+                            "mt-0.5 text-sm text-foreground md:text-base",
+                            !item.read ? "font-bold" : "font-semibold",
+                          )}
+                        >
                           {item.title}
                         </h2>
                       </div>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">{item.time}</span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                        {item.time}
+                      </span>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground md:text-sm">
                       {item.message}

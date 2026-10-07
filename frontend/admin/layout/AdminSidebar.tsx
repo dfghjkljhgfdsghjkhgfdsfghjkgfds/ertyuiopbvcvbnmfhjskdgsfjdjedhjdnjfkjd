@@ -257,7 +257,13 @@ type AdminSidebarProps = {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onToggleCollapsed }: AdminSidebarProps) {
+export function AdminSidebar({
+  permissions,
+  isOpen,
+  isCollapsed,
+  onClose,
+  onToggleCollapsed,
+}: AdminSidebarProps) {
   const permSet = new Set(permissions);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const activeHref = findActiveHref(pathname);
@@ -288,7 +294,7 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
             </span>
           )}
         </div>
-        
+
         {/* Desktop collapse button */}
         {!isMobile && (
           <button
@@ -304,7 +310,7 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
             )}
           </button>
         )}
-        
+
         {/* Mobile close button */}
         {isMobile && (
           <button
@@ -332,7 +338,7 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
                   {group.title}
                 </p>
               )}
-              {(isCollapsed && !isMobile && visible.length > 0) && (
+              {isCollapsed && !isMobile && visible.length > 0 && (
                 <div className="h-px bg-sidebar-border/30 mx-2 my-2" />
               )}
               {visible.map((item) => {
@@ -347,17 +353,21 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
                     className={cn(
                       "group flex items-center rounded-lg text-sm font-medium",
                       "transition-all duration-150",
-                      (isCollapsed && !isMobile) ? "justify-center p-2.5 relative" : "gap-2.5 px-2.5 py-2",
+                      isCollapsed && !isMobile
+                        ? "justify-center p-2.5 relative"
+                        : "gap-2.5 px-2.5 py-2",
                       isActive
                         ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                         : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                     )}
-                    title={(isCollapsed && !isMobile) ? item.label : undefined}
+                    title={isCollapsed && !isMobile ? item.label : undefined}
                   >
-                    <Icon className={cn(
-                      "size-4 shrink-0 transition-transform",
-                      (isCollapsed && !isMobile) && "group-hover:scale-110"
-                    )} />
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0 transition-transform",
+                        isCollapsed && !isMobile && "group-hover:scale-110",
+                      )}
+                    />
                     {(!isCollapsed || isMobile) && (
                       <>
                         <span className="truncate">{item.label}</span>
@@ -369,7 +379,7 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
                       </>
                     )}
                     {/* Tooltip for collapsed state */}
-                    {(isCollapsed && !isMobile) && (
+                    {isCollapsed && !isMobile && (
                       <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded shadow-lg border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50">
                         {item.label}
                         <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-popover" />
@@ -389,9 +399,9 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
           href="/"
           className={cn(
             "flex items-center rounded-lg text-xs font-medium text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors",
-            (isCollapsed && !isMobile) ? "justify-center p-2.5" : "gap-2 px-2.5 py-2"
+            isCollapsed && !isMobile ? "justify-center p-2.5" : "gap-2 px-2.5 py-2",
           )}
-          title={(isCollapsed && !isMobile) ? "Back to Store" : undefined}
+          title={isCollapsed && !isMobile ? "Back to Store" : undefined}
         >
           <ChevronRight className="size-3.5 rotate-180" />
           {(!isCollapsed || isMobile) && "Back to Store"}
@@ -405,7 +415,7 @@ export function AdminSidebar({ permissions, isOpen, isCollapsed, onClose, onTogg
       {/* Mobile overlay sidebar */}
       {isOpen && (
         <>
-          <div 
+          <div
             className="md:hidden fixed inset-0 z-40 bg-black/50"
             onClick={onClose}
             aria-label="Close navigation"

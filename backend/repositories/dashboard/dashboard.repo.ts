@@ -74,7 +74,7 @@ export async function dbGetSalesKPIs(range: DateRange) {
           )})`,
         ),
       )
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
 
     // Range sales
     db
@@ -91,7 +91,7 @@ export async function dbGetSalesKPIs(range: DateRange) {
           )})`,
         ),
       )
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
   ]);
 
   return {
@@ -122,7 +122,7 @@ export async function dbGetOrderKPIs(range: DateRange) {
         lte(orders.createdAt, range.to),
       ),
     )
-    .then(rows => rows[0]);
+    .then((rows) => rows[0]);
 
   const byStatus: Record<string, number> = {};
   let total = 0;
@@ -153,7 +153,7 @@ export async function dbGetCustomerKPIs(range: DateRange) {
       .select({ count: sql<number>`count(*)::int` })
       .from(users)
       .where(and(eq(users.role, "customer"), isNull(users.deletedAt)))
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(users)
@@ -165,7 +165,7 @@ export async function dbGetCustomerKPIs(range: DateRange) {
           lte(users.createdAt, range.to),
         ),
       )
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
   ]);
 
   return {
@@ -182,12 +182,12 @@ export async function dbGetProductKPIs(lowStockThreshold: number) {
       .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(isNull(products.deletedAt))
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(and(eq(products.isPublished, true), isNull(products.deletedAt)))
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(products)
@@ -198,7 +198,7 @@ export async function dbGetProductKPIs(lowStockThreshold: number) {
           sql`${products.stockQty} > 0 AND ${products.stockQty} <= ${lowStockThreshold}`,
         ),
       )
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(products)
@@ -209,7 +209,7 @@ export async function dbGetProductKPIs(lowStockThreshold: number) {
           sql`(${products.stockQty} IS NULL OR ${products.stockQty} <= 0)`,
         ),
       )
-      .then(rows => rows[0]),
+      .then((rows) => rows[0]),
   ]);
 
   return {
@@ -254,7 +254,7 @@ export async function dbGetPromoKPIs() {
         sql`(${vouchers.validUntil} IS NULL OR ${vouchers.validUntil} >= ${now})`,
       ),
     )
-    .then(rows => rows[0]);
+    .then((rows) => rows[0]);
   return { activePromos: rows?.count ?? 0 };
 }
 

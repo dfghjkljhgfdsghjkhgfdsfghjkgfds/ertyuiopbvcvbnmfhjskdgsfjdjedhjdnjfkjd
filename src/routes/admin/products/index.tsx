@@ -103,7 +103,7 @@ export const listProducts = createServerFn({ method: "GET" })
         .select({ count: sql<number>`count(*)::int` })
         .from(products)
         .where(where)
-        .then(rows => rows[0]),
+        .then((rows) => rows[0]),
     ]);
 
     return { rows, total: countRow?.count ?? 0, page: data.page, limit: data.limit };

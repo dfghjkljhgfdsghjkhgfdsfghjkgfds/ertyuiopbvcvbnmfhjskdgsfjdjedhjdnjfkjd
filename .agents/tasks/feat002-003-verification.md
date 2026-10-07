@@ -75,6 +75,7 @@ duration_ms ~916ms
 ### TASK 3 — Repository moves (13 canonical + 13 shims + 1 barrel)
 
 Canonical files created in `backend/repositories/`:
+
 - `admin-users/admin-users.repo.ts`
 - `audit/audit.repo.ts`
 - `brands/brands.repo.ts`
@@ -91,11 +92,13 @@ Canonical files created in `backend/repositories/`:
 - `index.ts` (barrel)
 
 Shims replacing originals in `src/lib/db/repositories/`:
+
 - All 13 `.repo.ts` files now re-export from `@backend/repositories/...`
 
 ### TASK 4 — Admin component moves (14 canonical + 14 shims + 5 barrels)
 
 Canonical files created in `frontend/admin/`:
+
 - `layout/AdminLayout.tsx`, `AdminSidebar.tsx`, `AdminTopbar.tsx`, `AdminBreadcrumb.tsx`
 - `shared/AdminPageHeader.tsx`, `AdminStates.tsx`, `ConfirmDialog.tsx`, `StatsCard.tsx`
 - `media/ImageField.tsx`, `MediaPicker.tsx`

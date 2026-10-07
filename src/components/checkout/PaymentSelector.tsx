@@ -45,9 +45,7 @@ export function PaymentSelector({
   className,
 }: PaymentSelectorProps) {
   const config = useStoreConfig();
-  const paymentMethods = getPaymentMethods(config).filter(
-    (m) => m.available || !m.isOffline,
-  );
+  const paymentMethods = getPaymentMethods(config).filter((m) => m.available || !m.isOffline);
   const bankInstructions = config.payments.bankTransfer.instructions.trim();
 
   return (

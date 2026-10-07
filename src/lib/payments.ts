@@ -53,7 +53,9 @@ export type PaymentMethod = {
 
 import { storeConfig, type StoreConfig } from "@/config/store";
 
-export function getPaymentMethods(config: Pick<StoreConfig, "payments"> = storeConfig): PaymentMethod[] {
+export function getPaymentMethods(
+  config: Pick<StoreConfig, "payments"> = storeConfig,
+): PaymentMethod[] {
   const { cod, bankTransfer } = config.payments;
   return [
     {
@@ -90,7 +92,9 @@ export function getPaymentMethods(config: Pick<StoreConfig, "payments"> = storeC
 export const paymentMethods: PaymentMethod[] = getPaymentMethods();
 
 /** Returns only the payment methods available for the given store configuration. */
-export function getAvailablePaymentMethods(config?: Pick<StoreConfig, "payments">): PaymentMethod[] {
+export function getAvailablePaymentMethods(
+  config?: Pick<StoreConfig, "payments">,
+): PaymentMethod[] {
   return getPaymentMethods(config).filter((m) => m.available);
 }
 

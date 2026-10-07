@@ -165,7 +165,12 @@ type ProductSectionProps =
 export function ProductSection(props: ProductSectionProps) {
   // Config-driven mode: fetch from server
   if (props.config) {
-    return <ConfigDrivenSection config={props.config} {...(props.className ? { className: props.className } : {})} />;
+    return (
+      <ConfigDrivenSection
+        config={props.config}
+        {...(props.className ? { className: props.className } : {})}
+      />
+    );
   }
 
   // Direct mode: render supplied list synchronously

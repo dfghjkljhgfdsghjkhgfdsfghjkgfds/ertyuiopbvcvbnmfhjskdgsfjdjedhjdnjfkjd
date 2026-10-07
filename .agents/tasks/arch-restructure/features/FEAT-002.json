@@ -25,10 +25,7 @@
     "No test files were modified",
     "bun run test still passes (relative imports to src/lib/ still resolve since shims are there)"
   ],
-  "verification": [
-    "bunx tsc --noEmit",
-    "bun run test"
-  ],
+  "verification": ["bunx tsc --noEmit", "bun run test"],
   "blocked_reason": null,
   "findings": ""
 }

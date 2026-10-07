@@ -65,11 +65,7 @@
     "No test files were modified",
     "src/routes/ structure is unchanged (TanStack Start routing unaffected)"
   ],
-  "verification": [
-    "bunx tsc --noEmit",
-    "bun run test",
-    "bun run build"
-  ],
+  "verification": ["bunx tsc --noEmit", "bun run test", "bun run build"],
   "blocked_reason": null,
   "findings": ""
 }
