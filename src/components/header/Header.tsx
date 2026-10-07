@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Search, X, Menu } from "lucide-react";
+import { Search, X, Menu, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { HeaderLogo } from "@/components/header/HeaderLogo";
@@ -86,6 +86,21 @@ export function Header() {
             >
               <Search className="size-5" />
             </button>
+
+            {/* Notification Bell - Simple Icon */}
+            <Link
+              to="/notifications"
+              aria-label="Notifications"
+              className={cn(
+                "relative grid size-10 place-items-center rounded-lg",
+                "text-muted-foreground hover:bg-accent hover:text-foreground active:scale-95",
+                "transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              )}
+            >
+              <Bell className="size-5" />
+              {/* Red dot for new notifications */}
+              <div className="absolute -right-1 -top-1 size-3 rounded-full bg-red-500 border-2 border-card" />
+            </Link>
 
             {/* Profile menu */}
             <ProfileMenu />
