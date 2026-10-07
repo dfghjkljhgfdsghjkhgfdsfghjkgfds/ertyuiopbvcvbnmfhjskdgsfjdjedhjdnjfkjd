@@ -27,7 +27,8 @@
 
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
 import type { Product, ProductVariant } from "@/lib/products";
-import { storeConfig } from "@/config/store";
+import { storeConfig as defaultStoreConfig, type StoreConfig } from "@/config/store";
+import { getStorefrontProductsByIds } from "@/lib/storefront-data";
 import { getDiscountPercent } from "@/lib/products";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -105,7 +106,10 @@ function maxStock(product: Product, variant: ProductVariant | null): number | nu
 }
 
 /** Compute all totals from the items array + store config. */
-function computeTotals(items: CartItem[]): CartTotals & { totalQty: number } {
+function computeTotals(
+  items: CartItem[],
+  storeConfig: Pick<StoreConfig, "shipping" | "tax">,
+): CartTotals & { totalQty: number } {
   let subtotal = 0; // original (pre-discount) price total
   let discountTotal = 0;
   let totalQty = 0;
@@ -205,41 +209,58 @@ const CartCtx = createContext<CartContext | null>(null);
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({
+  children,
+  config = defaultStoreConfig,
+}: {
+  children: ReactNode;
+  config?: StoreConfig | undefined;
+}) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   // ── Restore from localStorage on first mount ──────────────────────────────
+  // Products are re-fetched from the server so prices, stock and admin-created
+  // products are current (the static catalogue doesn't know about DB products).
   useEffect(() => {
-    // Lazy-import products to avoid circular dep at module level
-    import("@/lib/products").then(({ getProduct }) => {
-      const saved = loadCart();
-      if (saved.length === 0) {
-        setHydrated(true);
-        return;
-      }
-
-      const restored: CartItem[] = [];
-      for (const s of saved) {
-        const product = getProduct(s.productId);
-        if (!product || !product.isPublished) continue;
-
-        let variant: ProductVariant | null = null;
-        if (s.variantId) {
-          variant = product.variants.find((v) => v.id === s.variantId) ?? null;
-        }
-
-        // Re-validate stock
-        const stock = maxStock(product, variant);
-        const qty = stock !== null ? Math.min(s.quantity, stock) : s.quantity;
-        if (qty <= 0) continue;
-
-        restored.push({ product, variant, quantity: qty });
-      }
-      setItems(restored);
+    // The admin panel never shows the cart — don't fetch products for it there.
+    if (window.location.pathname.startsWith("/admin")) return;
+    const saved = loadCart();
+    if (saved.length === 0) {
       setHydrated(true);
-    });
+      return;
+    }
+
+    const ids = [...new Set(saved.map((s) => s.productId))];
+    getStorefrontProductsByIds({ data: ids })
+      .then((products) => {
+        const byId = new Map(products.map((p) => [p.id, p as Product]));
+        const restored: CartItem[] = [];
+        for (const s of saved) {
+          const product = byId.get(s.productId);
+          if (!product || !product.isPublished) continue;
+
+          let variant: ProductVariant | null = null;
+          if (s.variantId) {
+            variant = product.variants.find((v) => v.id === s.variantId) ?? null;
+            if (!variant) continue;
+          }
+
+          // Re-validate stock
+          const stock = maxStock(product, variant);
+          const qty = stock !== null ? Math.min(s.quantity, stock) : s.quantity;
+          if (qty <= 0) continue;
+
+          restored.push({ product, variant, quantity: qty });
+        }
+        setItems(restored);
+        setHydrated(true);
+      })
+      .catch(() => {
+        // Server unreachable: leave `hydrated` false so the saved cart in
+        // localStorage isn't overwritten — it is restored on the next load.
+      });
   }, []);
 
   // ── Persist whenever items change (after hydration) ───────────────────────
@@ -328,7 +349,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // ── Computed totals ───────────────────────────────────────────────────────
 
-  const totals = computeTotals(items);
+  const totals = computeTotals(items, config);
 
   const value: CartContext = {
     items,

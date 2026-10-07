@@ -1,16 +1,16 @@
 /**
  * HOMEPAGE SCHEMA — LightMart
  * Tables: hero_banners, promo_banners, featured_sections,
- *         featured_section_products, category_spotlights
+ *         category_spotlights
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, index, sqliteTable } from "drizzle-orm/sqlite-core";
+import { text, boolean, integer, index, pgTable } from "drizzle-orm/pg-core";
 import { categories } from "./catalog";
 
 // ─── hero_banners ─────────────────────────────────────────────────────────────
 
-export const heroBanners = sqliteTable(
+export const heroBanners = pgTable(
   "hero_banners",
   {
     id: text("id").primaryKey(),
@@ -27,15 +27,15 @@ export const heroBanners = sqliteTable(
     textColorClass: text("text_color_class").notNull().default("text-primary-foreground"),
     accentClass: text("accent_class"),
     sortOrder: integer("sort_order").notNull().default(0),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     startsAt: text("starts_at"),
     endsAt: text("ends_at"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -46,7 +46,7 @@ export const heroBanners = sqliteTable(
 
 // ─── promo_banners ────────────────────────────────────────────────────────────
 
-export const promoBanners = sqliteTable(
+export const promoBanners = pgTable(
   "promo_banners",
   {
     id: text("id").primaryKey(),
@@ -57,13 +57,13 @@ export const promoBanners = sqliteTable(
     }).notNull(),
     href: text("href"),
     sortOrder: integer("sort_order").notNull().default(0),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [index("idx_promo_banners_active").on(t.isActive, t.sortOrder)],
@@ -71,7 +71,7 @@ export const promoBanners = sqliteTable(
 
 // ─── featured_sections ────────────────────────────────────────────────────────
 
-export const featuredSections = sqliteTable(
+export const featuredSections = pgTable(
   "featured_sections",
   {
     id: text("id").primaryKey(),
@@ -88,13 +88,13 @@ export const featuredSections = sqliteTable(
     badgeLabel: text("badge_label"),
     badgeColor: text("badge_color", { enum: ["sale", "new", "hot", "off"] }),
     sortOrder: integer("sort_order").notNull().default(0),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -105,7 +105,7 @@ export const featuredSections = sqliteTable(
 
 // ─── category_spotlights ──────────────────────────────────────────────────────
 
-export const categorySpotlights = sqliteTable(
+export const categorySpotlights = pgTable(
   "category_spotlights",
   {
     id: text("id").primaryKey(),
@@ -115,13 +115,13 @@ export const categorySpotlights = sqliteTable(
     imageUrl: text("image_url"),
     productCount: integer("product_count"),
     sortOrder: integer("sort_order").notNull().default(0),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [

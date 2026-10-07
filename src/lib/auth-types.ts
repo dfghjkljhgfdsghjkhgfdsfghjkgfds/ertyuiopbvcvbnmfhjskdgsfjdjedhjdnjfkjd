@@ -6,7 +6,16 @@
  */
 
 /** Role values — must stay in sync with users DB schema enum */
-export type UserRole = "customer" | "admin" | "editor" | "viewer" | "super_admin";
+export type UserRole =
+  | "customer"
+  | "admin"
+  | "editor"
+  | "viewer"
+  | "super_admin"
+  | "catalog_manager"
+  | "order_manager"
+  | "content_manager"
+  | "customer_support";
 
 /** Full user record shape (matches DB users row, minus internal fields) */
 export type User = {

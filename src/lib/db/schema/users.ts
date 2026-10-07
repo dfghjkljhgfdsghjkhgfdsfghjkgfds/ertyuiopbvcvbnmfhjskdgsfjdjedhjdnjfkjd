@@ -4,11 +4,11 @@
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, index, uniqueIndex, sqliteTable } from "drizzle-orm/sqlite-core";
+import { text, boolean, index, uniqueIndex, pgTable } from "drizzle-orm/pg-core";
 
 // ─── users ────────────────────────────────────────────────────────────────────
 
-export const users = sqliteTable(
+export const users = pgTable(
   "users",
   {
     id: text("id").primaryKey(),
@@ -16,19 +16,29 @@ export const users = sqliteTable(
     email: text("email").notNull(),
     passwordHash: text("password_hash").notNull(),
     role: text("role", {
-      enum: ["customer", "admin", "editor", "viewer", "super_admin"],
+      enum: [
+        "customer",
+        "admin",
+        "editor",
+        "viewer",
+        "super_admin",
+        "catalog_manager",
+        "order_manager",
+        "content_manager",
+        "customer_support",
+      ],
     })
       .notNull()
       .default("customer"),
-    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    isActive: boolean("is_active").notNull().default(true),
     avatarUrl: text("avatar_url"),
     phone: text("phone"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [
@@ -40,7 +50,7 @@ export const users = sqliteTable(
 
 // ─── refresh_tokens ───────────────────────────────────────────────────────────
 
-export const refreshTokens = sqliteTable(
+export const refreshTokens = pgTable(
   "refresh_tokens",
   {
     id: text("id").primaryKey(),
@@ -52,7 +62,7 @@ export const refreshTokens = sqliteTable(
     expiresAt: text("expires_at").notNull(),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [
     uniqueIndex("idx_refresh_token_hash").on(t.tokenHash),
@@ -62,7 +72,7 @@ export const refreshTokens = sqliteTable(
 
 // ─── admin_sessions ───────────────────────────────────────────────────────────
 
-export const adminSessions = sqliteTable(
+export const adminSessions = pgTable(
   "admin_sessions",
   {
     id: text("id").primaryKey(),
@@ -73,10 +83,10 @@ export const adminSessions = sqliteTable(
     userAgent: text("user_agent"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     lastActive: text("last_active")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [index("idx_admin_sessions_user").on(t.userId)],
 );

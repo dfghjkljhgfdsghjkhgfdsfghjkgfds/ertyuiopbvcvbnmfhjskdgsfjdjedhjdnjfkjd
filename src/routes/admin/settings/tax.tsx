@@ -1,19 +1,56 @@
-﻿import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
-import { AdminEmptyState } from "@/components/admin/shared/AdminStates";
-import { Construction } from "lucide-react";
+import { SettingsTabs } from "@/components/admin/settings/SettingsTabs";
+import { SettingsForm, type SettingsSection } from "@/components/admin/settings/SettingsForm";
+
+const SECTIONS: SettingsSection[] = [
+  {
+    title: "Tax",
+    description:
+      "When prices already include tax, nothing extra is added at checkout. Otherwise the rate below is added on top of the (discounted) subtotal.",
+    fields: [
+      {
+        key: "tax.pricesIncludeTax",
+        label: "Product prices include tax",
+        type: "switch",
+        get: (c) => c.tax.pricesIncludeTax,
+        help: 'Shows "Inclusive of all taxes" on product pages.',
+        wide: true,
+      },
+      {
+        key: "tax.label",
+        label: "Tax name",
+        type: "text",
+        get: (c) => c.tax.label,
+        placeholder: "VAT",
+      },
+      {
+        key: "tax.defaultRate",
+        label: "Tax rate",
+        type: "percent",
+        nullable: true,
+        get: (c) => c.tax.defaultRate,
+        placeholder: "13",
+        help: "Blank = no tax charged.",
+      },
+      {
+        key: "tax.registrationNumber",
+        label: "PAN / VAT registration no.",
+        type: "text",
+        get: (c) => c.tax.registrationNumber,
+      },
+    ],
+  },
+];
 
 export const Route = createFileRoute("/admin/settings/tax")({
   head: () => ({ meta: [{ title: "Tax Settings — LightMart Admin" }] }),
-  component: function Page() {
+  component: function TaxSettingsPage() {
     return (
       <div>
-        <AdminPageHeader title="Tax" description="Configure tax settings." />
-        <AdminEmptyState
-          title="Coming in Step 4"
-          description="Tax configuration will be implemented in the next step."
-          icon={Construction}
-        />
+        <AdminPageHeader title="Store Settings" description="How tax is calculated at checkout." />
+        <SettingsTabs />
+        <SettingsForm sections={SECTIONS} />
       </div>
     );
   },

@@ -21,33 +21,72 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { placeOrderService } from "@/lib/orders";
+// Type-only import: the order service (and its DB code) is lazy-loaded inside
+// the server handlers so none of it reaches the browser bundle.
 import type { PlaceOrderResult } from "@/lib/orders";
 
 export const validatePromoFn = createServerFn({ method: "POST" })
-  .validator(z.object({
-    code: z.string(),
-    cartItems: z.array(z.object({
-      productId: z.string(),
-      lineTotal: z.number(),
-      quantity: z.number()
-    }))
-  }))
+  .validator(
+    z.object({
+      code: z.string().max(40),
+      cartItems: z
+        .array(
+          z.object({
+            productId: z.string().min(1),
+            variantId: z.string().nullable().optional(),
+            quantity: z.number().int().min(1).max(999),
+          }),
+        )
+        .max(100),
+    }),
+  )
   .handler(async ({ data }) => {
     const { getCookie } = await import("@tanstack/react-start/server");
     const { verifyAccessToken } = await import("@/lib/auth");
     let userId: string | null = null;
+    let email: string | null = null;
     try {
-      const token = getCookie("lm_access");
-      if (token) {
-        const payload = await verifyAccessToken(token);
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload) {
         userId = payload?.sub ?? null;
+        email = payload?.email ?? null;
       }
     } catch {
       // ignore
     }
-    const { validatePromoCode } = await import("@/lib/promo.server");
-    return validatePromoCode(data.code, userId, data.cartItems);
+    // Same code path as order placement, so the preview always matches the order.
+    const { calculateOrderTotals } = await import("@/lib/orders");
+    const totals = await calculateOrderTotals(
+      data.cartItems.map((i) => ({
+        productId: i.productId,
+        variantId: i.variantId ?? null,
+        quantity: i.quantity,
+      })),
+      data.code,
+      { userId, email },
+    );
+    const quote = {
+      shippingCost: totals.shippingCost,
+      taxAmount: totals.taxAmount,
+      orderTotal: totals.orderTotal,
+    };
+    if (!totals.promoApplied) {
+      return {
+        isValid: false as const,
+        error: totals.promoError ?? "Promo code cannot be applied.",
+        discountAmount: 0,
+        freeShipping: false,
+        quote,
+      };
+    }
+    return {
+      isValid: true as const,
+      promoApplied: totals.promoApplied,
+      discountAmount: totals.promoDiscount,
+      freeShipping: totals.promoFreeShipping,
+      quote,
+    };
   });
 
 // ─── Input schema (Zod) ───────────────────────────────────────────────────────
@@ -74,7 +113,7 @@ const cartItemSchema = z.object({
 const placeOrderInputSchema = z.object({
   cartItems: z.array(cartItemSchema).min(1, "Cart cannot be empty"),
   shippingAddress: shippingAddressSchema,
-  paymentMethodId: z.enum(["cash_on_delivery", "online_payment"]),
+  paymentMethodId: z.enum(["cash_on_delivery", "bank_transfer", "online_payment"]),
   shippingMethodId: z.string().min(1),
   promoCode: z.string().nullable().optional(),
   notes: z.string().nullable(),
@@ -90,14 +129,15 @@ export const placeOrder = createServerFn({ method: "POST" })
     const { verifyAccessToken } = await import("@/lib/auth");
     let userId: string | null = null;
     try {
-      const token = getCookie("lm_access");
-      if (token) {
-        const payload = await verifyAccessToken(token);
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload) {
         userId = payload?.sub ?? null;
       }
     } catch {
       // unauthenticated checkout is allowed
     }
+    const { placeOrderService } = await import("@/lib/orders");
     return placeOrderService({ ...data, promoCode: data.promoCode ?? null, userId });
   });
 

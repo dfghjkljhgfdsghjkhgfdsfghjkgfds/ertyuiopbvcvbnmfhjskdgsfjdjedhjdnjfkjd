@@ -23,7 +23,7 @@
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type PaymentMethodId = "cash_on_delivery" | "online_payment";
+export type PaymentMethodId = "cash_on_delivery" | "bank_transfer" | "online_payment";
 
 export type PaymentMethod = {
   id: PaymentMethodId;
@@ -47,36 +47,57 @@ export type PaymentMethod = {
 
 // ─── Payment method registry ──────────────────────────────────────────────────
 //
-// Edit this array to enable/disable methods and configure providers.
-// The checkout page reads this array dynamically — no hardcoding in UI.
+// Built from the store config so the admin "Payments" settings page controls
+// what customers see. Offline methods (COD, bank transfer) can be switched on
+// freely; "online_payment" stays unavailable until a gateway is integrated.
 
-export const paymentMethods: PaymentMethod[] = [
-  {
-    id: "cash_on_delivery",
-    label: "Cash on Delivery",
-    description: "Pay in cash when your order arrives at your door.",
-    available: true,
-    isOffline: true,
-    icon: "banknote",
-    providerUrl: null,
-  },
-  {
-    id: "online_payment",
-    label: "Online Payment",
-    description: "Pay securely via card, mobile banking, or digital wallet. (Coming soon)",
-    available: false, // Set true + implement initiate() when a provider is configured
-    isOffline: false,
-    icon: "credit-card",
-    providerUrl: null, // e.g. "https://khalti.com/api/" or Stripe publishable key
-  },
-];
+import { storeConfig, type StoreConfig } from "@/config/store";
 
-/** Returns only the payment methods available for the current store configuration. */
-export function getAvailablePaymentMethods(): PaymentMethod[] {
-  return paymentMethods.filter((m) => m.available);
+export function getPaymentMethods(config: Pick<StoreConfig, "payments"> = storeConfig): PaymentMethod[] {
+  const { cod, bankTransfer } = config.payments;
+  return [
+    {
+      id: "cash_on_delivery",
+      label: cod.label,
+      description: cod.description,
+      available: cod.enabled,
+      isOffline: true,
+      icon: "banknote",
+      providerUrl: null,
+    },
+    {
+      id: "bank_transfer",
+      label: bankTransfer.label,
+      description: bankTransfer.description,
+      available: bankTransfer.enabled,
+      isOffline: true,
+      icon: "wallet",
+      providerUrl: null,
+    },
+    {
+      id: "online_payment",
+      label: "Online Payment",
+      description: "Pay securely via card, mobile banking, or digital wallet. (Coming soon)",
+      available: false, // Set true + implement initiate() when a provider is configured
+      isOffline: false,
+      icon: "credit-card",
+      providerUrl: null,
+    },
+  ];
+}
+
+/** Static default list — prefer getPaymentMethods(config) so admin settings apply. */
+export const paymentMethods: PaymentMethod[] = getPaymentMethods();
+
+/** Returns only the payment methods available for the given store configuration. */
+export function getAvailablePaymentMethods(config?: Pick<StoreConfig, "payments">): PaymentMethod[] {
+  return getPaymentMethods(config).filter((m) => m.available);
 }
 
 /** Look up a payment method by id. */
-export function getPaymentMethod(id: PaymentMethodId): PaymentMethod | undefined {
-  return paymentMethods.find((m) => m.id === id);
+export function getPaymentMethod(
+  id: PaymentMethodId,
+  config?: Pick<StoreConfig, "payments">,
+): PaymentMethod | undefined {
+  return getPaymentMethods(config).find((m) => m.id === id);
 }

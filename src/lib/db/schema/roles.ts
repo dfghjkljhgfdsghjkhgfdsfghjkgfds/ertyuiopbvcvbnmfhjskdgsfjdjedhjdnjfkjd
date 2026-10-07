@@ -4,7 +4,7 @@
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, index, uniqueIndex, sqliteTable } from "drizzle-orm/sqlite-core";
+import { text, boolean, index, uniqueIndex, pgTable } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
 // ─── Role name type ────────────────────────────────────────────────────────────
@@ -48,6 +48,7 @@ export const ALL_PERMISSIONS = [
   "orders.refund",
   // Customers
   "customers.view",
+  "customers.update",
   // Reviews
   "reviews.view",
   "reviews.moderate",
@@ -113,6 +114,7 @@ export const ROLE_PERMISSIONS: Record<AdminRoleName, readonly Permission[]> = {
     "orders.cancel",
     "orders.refund",
     "customers.view",
+    "customers.update",
     "inventory.view",
     "inventory.update",
   ],
@@ -143,7 +145,7 @@ export const ROLE_PERMISSIONS: Record<AdminRoleName, readonly Permission[]> = {
 
 // ─── admin_roles ──────────────────────────────────────────────────────────────
 
-export const adminRoles = sqliteTable(
+export const adminRoles = pgTable(
   "admin_roles",
   {
     id: text("id").primaryKey(),
@@ -151,10 +153,10 @@ export const adminRoles = sqliteTable(
     description: text("description"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [uniqueIndex("idx_admin_roles_name").on(t.name)],
 );
@@ -162,7 +164,7 @@ export const adminRoles = sqliteTable(
 // ─── admin_permissions ────────────────────────────────────────────────────────
 // Stores the flat granular permission strings per role.
 
-export const adminPermissions = sqliteTable(
+export const adminPermissions = pgTable(
   "admin_permissions",
   {
     id: text("id").primaryKey(),
@@ -173,7 +175,7 @@ export const adminPermissions = sqliteTable(
     permission: text("permission").notNull(),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [
     index("idx_permissions_role").on(t.roleId),
@@ -184,7 +186,7 @@ export const adminPermissions = sqliteTable(
 // ─── user_permission_grants ───────────────────────────────────────────────────
 // Per-user overrides on top of their role (grant or deny individual permissions).
 
-export const userPermissionGrants = sqliteTable(
+export const userPermissionGrants = pgTable(
   "user_permission_grants",
   {
     id: text("id").primaryKey(),
@@ -193,10 +195,10 @@ export const userPermissionGrants = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     permission: text("permission").notNull(),
     /** true = explicitly granted, false = explicitly denied */
-    granted: integer("granted", { mode: "boolean" }).notNull().default(true),
+    granted: boolean("granted").notNull().default(true),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
   },
   (t) => [
     index("idx_user_grants_user").on(t.userId),

@@ -10,9 +10,36 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getOrder } from "@/lib/orders";
+import { createServerFn } from "@tanstack/react-start";
+import type { Order } from "@/lib/orders";
+
 import { getPaymentMethod } from "@/lib/payments";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import { storeConfig, formatPrice } from "@/config/store";
+
+
+/**
+ * Loads the order on the server (the loader also runs in the browser after
+ * client-side navigation from checkout). Only the customer who placed the
+ * order can see it.
+ */
+const getConfirmationOrder = createServerFn({ method: "GET" })
+  .validator((orderId: string) => orderId)
+  .handler(async ({ data: orderId }): Promise<Order | null> => {
+    const { getOrder } = await import("@/lib/orders");
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const { verifyAccessToken } = await import("@/lib/auth");
+    const order = await getOrder(orderId);
+    if (!order) return null;
+    const { dbGetOrder } = await import("@/lib/db/repositories/orders.repo");
+    const owner = (await dbGetOrder(orderId))?.userId ?? null;
+    if (owner) {
+      const { readSession } = await import("@/lib/session.server");
+      const payload = await readSession("customer");
+      if (payload?.sub !== owner) return null;
+    }
+    return order;
+  });
 
 /**
  * ORDER CONFIRMATION PAGE — LightMart (/order-confirmation/:orderId)
@@ -32,7 +59,7 @@ import { storeConfig, formatPrice } from "@/config/store";
 
 export const Route = createFileRoute("/order-confirmation/$orderId")({
   loader: async ({ params }) => {
-    const order = await getOrder(params.orderId);
+    const order = await getConfirmationOrder({ data: params.orderId });
     if (!order) throw notFound();
     return { order };
   },
@@ -50,7 +77,8 @@ export const Route = createFileRoute("/order-confirmation/$orderId")({
 
 function OrderConfirmationPage() {
   const { order } = Route.useLoaderData();
-  const paymentMethod = getPaymentMethod(order.paymentMethodId);
+  const config = useStoreConfig();
+  const paymentMethod = getPaymentMethod(order.paymentMethodId, config);
 
   const isCOD = order.paymentMethodId === "cash_on_delivery";
   const isConfirmed = order.status === "confirmed";
@@ -127,6 +155,13 @@ function OrderConfirmationPage() {
             <>
               <NextStep num={1} text="Your order is placed and awaiting payment confirmation." />
               <NextStep num={2} text="Complete payment using your selected method." />
+              {order.paymentMethodId === "bank_transfer" &&
+                config.payments.bankTransfer.instructions.trim() && (
+                  <li className="whitespace-pre-line rounded-lg bg-muted/60 p-3 text-xs text-foreground">
+                    {config.payments.bankTransfer.instructions}
+                    {"\n"}Use your order ID <strong>{order.id}</strong> as the payment reference.
+                  </li>
+                )}
               <NextStep
                 num={3}
                 text="Once payment is confirmed, we'll begin processing your order."

@@ -35,6 +35,20 @@ import {
   Boxes,
 } from "lucide-react";
 
+/** The nav href that best matches the current path (longest prefix wins). */
+function findActiveHref(pathname: string): string | null {
+  let best: string | null = null;
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      const matches =
+        pathname === item.href ||
+        (item.href !== "/admin/dashboard" && pathname.startsWith(`${item.href}/`));
+      if (matches && (!best || item.href.length > best.length)) best = item.href;
+    }
+  }
+  return best;
+}
+
 // ─── Nav item types ───────────────────────────────────────────────────────────
 
 type NavItem = {
@@ -125,8 +139,8 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "orders.view",
       },
       {
-        label: "Customers",
-        href: "/admin/customers",
+        label: "Users",
+        href: "/admin/users",
         icon: Users,
         permission: "customers.view",
       },
@@ -222,6 +236,7 @@ type AdminSidebarProps = {
 export function AdminSidebar({ permissions, isOpen, onClose }: AdminSidebarProps) {
   const permSet = new Set(permissions);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const activeHref = findActiveHref(pathname);
 
   return (
     <>
@@ -273,9 +288,9 @@ export function AdminSidebar({ permissions, isOpen, onClose }: AdminSidebarProps
                 </p>
                 {visible.map((item) => {
                   const Icon = item.icon;
-                  const isActive =
-                    pathname === item.href ||
-                    (item.href !== "/admin/dashboard" && pathname.startsWith(item.href));
+                  // Highlight only the most specific match, so "Store Settings"
+                  // isn't also lit up on /admin/settings/shipping.
+                  const isActive = item.href === activeHref;
 
                   return (
                     <Link

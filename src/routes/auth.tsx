@@ -48,6 +48,10 @@ const registerSchema = z
   .object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Enter a valid email address"),
+    phone: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || /^[+0-9][0-9\s-]{6,19}$/.test(v), "Enter a valid phone number"),
     password: z
       .string()
       .min(8, "Must be at least 8 characters")
@@ -250,12 +254,19 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { name: "", email: "", phone: "", password: "", confirmPassword: "" },
   });
 
   const mutation = useMutation({
     mutationFn: (data: RegisterValues) =>
-      registerUser({ data: { name: data.name, email: data.email, password: data.password } }),
+      registerUser({
+        data: {
+          name: data.name,
+          email: data.email,
+          phone: data.phone || undefined,
+          password: data.password,
+        },
+      }),
     onSuccess: (result) => {
       if (result.success) {
         onSuccess(result.user);
@@ -306,6 +317,21 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
           disabled={mutation.isPending}
           {...form.register("email")}
           className={inputClass(!!form.formState.errors.email, mutation.isPending)}
+        />
+      </FormField>
+
+      <FormField
+        label="Mobile number (optional)"
+        error={form.formState.errors.phone?.message}
+        disabled={mutation.isPending}
+      >
+        <input
+          type="tel"
+          autoComplete="tel"
+          placeholder="98XXXXXXXX"
+          disabled={mutation.isPending}
+          {...form.register("phone")}
+          className={inputClass(!!form.formState.errors.phone, mutation.isPending)}
         />
       </FormField>
 

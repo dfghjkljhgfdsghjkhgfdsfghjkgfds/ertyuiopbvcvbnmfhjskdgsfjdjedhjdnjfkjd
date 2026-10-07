@@ -70,14 +70,14 @@ export const getProductReviews = createServerFn({ method: "GET" })
         .offset(offset),
 
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(reviews)
         .where(where),
 
       db
         .select({
           rating: reviews.rating,
-          count: sql<number>`count(*)`,
+          count: sql<number>`count(*)::int`,
         })
         .from(reviews)
         .where(where)
@@ -136,7 +136,7 @@ export const submitReview = createServerFn({ method: "POST" })
           .select({ id: products.id })
           .from(products)
           .where(and(eq(products.id, data.productId), isNull(products.deletedAt)))
-          .get();
+          .then(rows => rows[0]);
 
         if (!product) {
           return { success: false, error: "Product not found." };
@@ -147,9 +147,9 @@ export const submitReview = createServerFn({ method: "POST" })
         let isVerifiedPurchase = false;
 
         try {
-          const token = getCookie("lm_access");
-          if (token) {
-            const payload = await verifyAccessToken(token);
+          const { readSession } = await import("@/lib/session.server");
+          const payload = await readSession("customer");
+          if (payload) {
             if (payload?.sub) {
               userId = payload.sub;
 
@@ -165,7 +165,7 @@ export const submitReview = createServerFn({ method: "POST" })
                     eq(orderItems.productId, data.productId),
                   ),
                 )
-                .get();
+                .then(rows => rows[0]);
 
               isVerifiedPurchase = !!purchase;
             }
@@ -186,7 +186,7 @@ export const submitReview = createServerFn({ method: "POST" })
                 isNull(reviews.deletedAt),
               ),
             )
-            .get();
+            .then(rows => rows[0]);
 
           if (existing) {
             return {
@@ -211,7 +211,7 @@ export const submitReview = createServerFn({ method: "POST" })
                 gte(reviews.createdAt, thirtyDaysAgo),
               ),
             )
-            .get();
+            .then(rows => rows[0]);
 
           if (existingUser) {
             return {

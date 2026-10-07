@@ -5,8 +5,7 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
-import { useMutation } from "@tanstack/react-query";
-import { validatePromoFn } from "@/lib/checkout";
+import { usePromoCode } from "@/lib/use-promo-code";
 
 /**
  * CART SUMMARY — LightMart Cart
@@ -45,56 +44,22 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
 
   const [promoOpen, setPromoOpen] = React.useState(false);
   const [promoInput, setPromoInput] = React.useState("");
-  const [promoApplied, setPromoApplied] = React.useState<string | null>(null);
-  const [promoError, setPromoError] = React.useState("");
-  const [promoDiscountAmount, setPromoDiscountAmount] = React.useState(0);
-
-  const applyPromoMutation = useMutation({
-    mutationFn: (code: string) =>
-      validatePromoFn({
-        data: {
-          code,
-          cartItems: items.map((i) => ({
-            productId: i.product.id,
-            quantity: i.quantity,
-            lineTotal: (i.variant?.price ?? i.product.price) * i.quantity,
-          })),
-        },
-      }),
-    onSuccess: (res) => {
-      if (res.isValid) {
-        setPromoApplied(res.promoApplied!);
-        setPromoDiscountAmount(res.discountAmount);
-        setPromoError("");
-      } else {
-        setPromoError(res.error || "Invalid promo code.");
-        setPromoApplied(null);
-        setPromoDiscountAmount(0);
-      }
-    },
-    onError: () => {
-      setPromoError("Failed to validate promo. Please try again.");
-    },
-  });
-
-  function handleApplyPromo() {
-    const code = promoInput.trim().toUpperCase();
-    if (!code) {
-      setPromoError("Please enter a promo code.");
-      return;
-    }
-    applyPromoMutation.mutate(code);
-  }
+  const promo = usePromoCode(items);
+  const promoApplied = promo.applied;
+  const promoError = promo.error;
+  const promoDiscountAmount = promo.discount;
+  const setPromoError = (_: string) => promo.clearError();
+  const handleApplyPromo = () => promo.apply(promoInput);
+  const applyPromoMutation = { isPending: promo.isPending };
 
   function handleRemovePromo() {
-    setPromoApplied(null);
-    setPromoDiscountAmount(0);
+    promo.remove();
     setPromoInput("");
-    setPromoError("");
     setPromoOpen(false);
   }
 
-  const finalOrderTotal = Math.max(0, orderTotal - promoDiscountAmount);
+  // With a promo, use the server quote (it also re-applies tax on the reduced amount).
+  const finalOrderTotal = promo.quote?.orderTotal ?? orderTotal;
 
   // Shipping line copy
   const shippingLine = (() => {
@@ -282,7 +247,7 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
       <div className="px-4 pb-4">
         <Link
           to="/checkout"
-          search={{ promo: promoApplied ?? undefined }}
+          search={{ promo: promoApplied ?? undefined, pay: undefined }}
           onClick={onCheckout}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-xl py-3.5",

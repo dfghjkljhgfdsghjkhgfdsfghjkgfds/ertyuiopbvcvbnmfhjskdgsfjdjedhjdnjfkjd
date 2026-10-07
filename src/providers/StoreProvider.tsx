@@ -1,24 +1,26 @@
 /**
  * STORE PROVIDER
  * ─────────────────────────────────────────────────────────────────────────────
- * Single root wrapper that makes store config, cart, and wishlist available
- * everywhere in the component tree. Mount this once in __root.tsx.
+ * Single root wrapper that makes store config, catalog meta (categories +
+ * brands), cart, and wishlist available everywhere in the component tree.
+ * Mount this once in __root.tsx.
  *
- * Usage:
- *   <StoreProvider>
- *     <App />
- *   </StoreProvider>
+ * The root route loader fetches the DB-backed values (getStorefrontBootstrap)
+ * and passes them in, so admin changes to settings, categories and brands show
+ * up on the storefront. The static config files are only the fallback.
  *
  * To access values in any child component:
  *   const config = useStoreConfig();
+ *   const { categories, getBrand } = useCatalog();
  *   const { addItem, totalQty } = useCart();
  *   const { toggleItem, isWishlisted } = useWishlist();
  */
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { storeConfig, type StoreConfig } from "@/config/store";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
+import type { StorefrontBrand, StorefrontCategory } from "@/lib/storefront-data";
 
 // ─── Store Config Context ─────────────────────────────────────────────────────
 
@@ -26,7 +28,6 @@ const StoreConfigCtx = createContext<StoreConfig>(storeConfig);
 
 /**
  * Access the store configuration from any component.
- * Returns the storeConfig object from src/config/store.ts.
  *
  * @example
  *   const { name, currencySymbol } = useStoreConfig();
@@ -35,24 +36,60 @@ export function useStoreConfig(): StoreConfig {
   return useContext(StoreConfigCtx);
 }
 
+// ─── Catalog Context ──────────────────────────────────────────────────────────
+
+type CatalogValue = {
+  categories: StorefrontCategory[];
+  brands: StorefrontBrand[];
+  getCategory: (slugOrId: string | null | undefined) => StorefrontCategory | undefined;
+  getBrand: (id: string | null | undefined) => StorefrontBrand | undefined;
+};
+
+function buildCatalog(categories: StorefrontCategory[], brands: StorefrontBrand[]): CatalogValue {
+  return {
+    categories,
+    brands,
+    getCategory: (key) =>
+      key ? categories.find((c) => c.slug === key || c.id === key) : undefined,
+    getBrand: (id) => (id ? brands.find((b) => b.id === id) : undefined),
+  };
+}
+
+const CatalogCtx = createContext<CatalogValue>(buildCatalog([], []));
+
+/** Categories (with subcategories) and brands from the database. */
+export function useCatalog(): CatalogValue {
+  return useContext(CatalogCtx);
+}
+
+const NO_CATEGORIES: StorefrontCategory[] = [];
+const NO_BRANDS: StorefrontBrand[] = [];
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 type StoreProviderProps = {
   children: ReactNode;
-  /**
-   * Optionally override the store config (useful for testing or white-labelling
-   * multiple stores from a single codebase). Defaults to the exported
-   * storeConfig from src/config/store.ts.
-   */
-  config?: StoreConfig;
+  /** Store config — defaults to the static storeConfig from src/config/store.ts. */
+  config?: StoreConfig | undefined;
+  categories?: StorefrontCategory[] | undefined;
+  brands?: StorefrontBrand[] | undefined;
 };
 
-export function StoreProvider({ children, config = storeConfig }: StoreProviderProps) {
+export function StoreProvider({
+  children,
+  config = storeConfig,
+  categories = NO_CATEGORIES,
+  brands = NO_BRANDS,
+}: StoreProviderProps) {
+  const catalog = useMemo(() => buildCatalog(categories, brands), [categories, brands]);
+
   return (
     <StoreConfigCtx.Provider value={config}>
-      <CartProvider>
-        <WishlistProvider>{children}</WishlistProvider>
-      </CartProvider>
+      <CatalogCtx.Provider value={catalog}>
+        <CartProvider config={config}>
+          <WishlistProvider>{children}</WishlistProvider>
+        </CartProvider>
+      </CatalogCtx.Provider>
     </StoreConfigCtx.Provider>
   );
 }

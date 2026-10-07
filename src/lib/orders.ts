@@ -14,9 +14,34 @@
  * product from the catalogue and recalculates the order total.
  */
 
-import { storeConfig } from "@/config/store";
-import { getProduct } from "@/lib/products";
-import type { PaymentMethodId } from "@/lib/payments";
+import { storeConfig, type StoreConfig } from "@/config/store";
+import type { Product } from "@/lib/products";
+import { getPaymentMethod, type PaymentMethodId } from "@/lib/payments";
+
+const USE_DB = process.env["USE_DB"] === "true";
+
+/** Store config as the server sees it — admin settings when USE_DB=true. */
+export async function getServerStoreConfig(): Promise<StoreConfig> {
+  if (!USE_DB) return storeConfig;
+  const { dbGetStoreConfig } = await import("@/lib/db/repositories/settings.repo");
+  return dbGetStoreConfig(storeConfig);
+}
+
+/** Authoritative product lookup — DB when USE_DB=true, else the static catalogue. */
+async function loadProducts(ids: string[]): Promise<Map<string, Product>> {
+  if (USE_DB) {
+    const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
+    const rows = await dbGetProductsByIds(ids);
+    return new Map(rows.map((p) => [p.id, p]));
+  }
+  const { getProduct } = await import("@/lib/products");
+  const map = new Map<string, Product>();
+  for (const id of ids) {
+    const p = getProduct(id);
+    if (p) map.set(id, p);
+  }
+  return map;
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,7 +99,13 @@ export type Order = {
 // ─── Validation errors ────────────────────────────────────────────────────────
 
 export type OrderValidationError = {
-  code: "EMPTY_CART" | "OUT_OF_STOCK" | "PRODUCT_UNAVAILABLE" | "PRICE_CHANGED";
+  code:
+    | "EMPTY_CART"
+    | "OUT_OF_STOCK"
+    | "PRODUCT_UNAVAILABLE"
+    | "PRICE_CHANGED"
+    | "PROMO_INVALID"
+    | "PAYMENT_UNAVAILABLE";
   message: string;
   productId?: string;
 };
@@ -107,7 +138,7 @@ export type PlaceOrderResult =
 export async function calculateOrderTotals(
   items: PlaceOrderInput["cartItems"],
   promoCode?: string | null,
-  userId?: string | null
+  customer: { userId?: string | null; email?: string | null } = {},
 ): Promise<{
   orderItems: OrderItem[];
   subtotal: number;
@@ -115,7 +146,14 @@ export async function calculateOrderTotals(
   shippingCost: number;
   taxAmount: number;
   orderTotal: number;
+  /** Amount the promo code took off (merchandise + waived shipping) */
+  promoDiscount: number;
   promoApplied?: string | undefined;
+  promoVoucherId?: string | undefined;
+  promoFreeShipping: boolean;
+  /** Set when a promo code was given but cannot be used */
+  promoError?: string | undefined;
+  config: StoreConfig;
   errors: OrderValidationError[];
 }> {
   const orderItems: OrderItem[] = [];
@@ -123,8 +161,13 @@ export async function calculateOrderTotals(
   let subtotal = 0;
   let discountTotal = 0;
 
+  const [config, productMap] = await Promise.all([
+    getServerStoreConfig(),
+    loadProducts([...new Set(items.map((i) => i.productId))]),
+  ]);
+
   for (const cartItem of items) {
-    const product = getProduct(cartItem.productId);
+    const product = productMap.get(cartItem.productId);
 
     if (!product || !product.isPublished) {
       errors.push({
@@ -160,7 +203,10 @@ export async function calculateOrderTotals(
       if (effective < cartItem.quantity) {
         errors.push({
           code: "OUT_OF_STOCK",
-          message: `"${product.name}" only has ${Math.max(0, effective)} units available.`,
+          message:
+            effective <= 0
+              ? `"${product.name}" is out of stock.`
+              : `"${product.name}" only has ${effective} units available.`,
           productId: product.id,
         });
         continue;
@@ -200,9 +246,12 @@ export async function calculateOrderTotals(
 
   // Shipping (server-authoritative)
   let shippingCost = 0;
-  const freeThresh = storeConfig.shipping.freeShippingThreshold;
-  const defShip = storeConfig.shipping.defaultShippingCost;
-  if (orderItems.length > 0) {
+  const freeThresh = config.shipping.freeShippingThreshold;
+  const defShip = config.shipping.defaultShippingCost;
+  const allFreeShipping =
+    orderItems.length > 0 &&
+    orderItems.every((i) => productMap.get(i.productId)?.shipping.freeShipping);
+  if (orderItems.length > 0 && !allFreeShipping) {
     if (freeThresh !== null && subtotal >= freeThresh) {
       shippingCost = 0;
     } else if (defShip !== null) {
@@ -210,37 +259,62 @@ export async function calculateOrderTotals(
     }
   }
 
-  let promoDiscount = 0;
+  let merchandiseDiscount = 0; // promo amount taken off the goods
+  let waivedShipping = 0; // shipping removed by a free-shipping promo
   let promoApplied: string | undefined;
+  let promoVoucherId: string | undefined;
+  let promoFreeShipping = false;
+  let promoError: string | undefined;
 
-  if (promoCode) {
+  if (promoCode && orderItems.length > 0) {
     const { validatePromoCode } = await import("@/lib/promo.server");
-    const pValidation = await validatePromoCode(
+    const result = await validatePromoCode(
       promoCode,
-      userId ?? null,
-      orderItems.map((i) => ({ productId: i.productId, lineTotal: i.lineTotal, quantity: i.quantity }))
+      { userId: customer.userId ?? null, email: customer.email ?? null },
+      orderItems.map((i) => ({ productId: i.productId, lineTotal: i.lineTotal, quantity: i.quantity })),
     );
-    if (pValidation.isValid) {
-      promoDiscount = pValidation.discountAmount;
-      promoApplied = pValidation.promoApplied;
+    if (result.isValid) {
+      promoApplied = result.promoApplied;
+      promoVoucherId = result.voucherId;
+      merchandiseDiscount = result.discountAmount;
+      if (result.freeShipping) {
+        promoFreeShipping = true;
+        waivedShipping = shippingCost;
+        shippingCost = 0;
+      }
+    } else {
+      promoError = result.error ?? "Promo code cannot be applied.";
     }
   }
 
-  // Calculate final order total using promoDiscount
-  // We apply promo on top of existing product discounts
-  const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
+  const promoDiscount = merchandiseDiscount + waivedShipping;
+  const discountedSubtotal = Math.max(0, subtotal - merchandiseDiscount);
 
   // Tax (only when not included in prices)
   let taxAmount = 0;
-  if (!storeConfig.tax.pricesIncludeTax && storeConfig.tax.defaultRate !== null) {
-    taxAmount = Math.round(discountedSubtotal * storeConfig.tax.defaultRate);
+  if (!config.tax.pricesIncludeTax && config.tax.defaultRate !== null) {
+    taxAmount = Math.round(discountedSubtotal * config.tax.defaultRate);
   }
 
   const orderTotal = discountedSubtotal + shippingCost + taxAmount;
-  // Increase total discount shown to the user by adding promo discount
-  discountTotal += promoDiscount;
+  // Shown to the customer as total savings: product markdowns + promo
+  discountTotal += merchandiseDiscount;
 
-  return { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, promoApplied, errors };
+  return {
+    orderItems,
+    subtotal,
+    discountTotal,
+    shippingCost,
+    taxAmount,
+    orderTotal,
+    promoDiscount,
+    promoApplied,
+    promoVoucherId,
+    promoFreeShipping,
+    promoError,
+    config,
+    errors,
+  };
 }
 
 // ─── Main place-order function ────────────────────────────────────────────────
@@ -253,55 +327,104 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     };
   }
 
-  const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, promoApplied, errors } =
-    await calculateOrderTotals(input.cartItems, input.promoCode, input.userId);
+  const totals = await calculateOrderTotals(input.cartItems, input.promoCode, {
+    userId: input.userId ?? null,
+    email: input.shippingAddress.email,
+  });
+  const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, config } =
+    totals;
+  const errors = [...totals.errors];
+
+  // A code the shopper applied must still be valid — never silently drop it.
+  if (input.promoCode && totals.promoError) {
+    errors.push({ code: "PROMO_INVALID", message: totals.promoError });
+  }
+
+  const payment = getPaymentMethod(input.paymentMethodId, config);
+  if (!payment?.available) {
+    errors.push({
+      code: "PAYMENT_UNAVAILABLE",
+      message: "The selected payment method is not available. Please choose another.",
+    });
+  }
 
   if (errors.length > 0) {
     return { success: false, errors };
   }
 
-  const status = input.paymentMethodId === "cash_on_delivery" ? "confirmed" : "payment_pending";
+  // Claim the promo use atomically so two shoppers can't both take the last one.
+  const voucherId = totals.promoVoucherId;
+  if (voucherId) {
+    const { claimPromoUse } = await import("@/lib/promo.server");
+    if (!(await claimPromoUse(voucherId))) {
+      return {
+        success: false,
+        errors: [{ code: "PROMO_INVALID", message: "This promo code has reached its usage limit." }],
+      };
+    }
+  }
+
+  const status = payment!.isOffline && input.paymentMethodId === "cash_on_delivery"
+    ? "confirmed"
+    : "payment_pending";
 
   // Persist order to database
-  const { dbCreateOrder } = await import("@/lib/db/repositories/orders.repo");
-  const dbOrder = await dbCreateOrder({
-    userId: input.userId ?? null,
-    status,
-    currencyCode: storeConfig.currencyCode,
-    subtotal,
-    shippingCost,
-    taxAmount,
-    orderTotal,
-    discountTotal,
-    paymentMethod: input.paymentMethodId,
-    shippingMethod: input.shippingMethodId,
-    notes: input.notes,
-    // Flatten shipping address fields
-    fullName: input.shippingAddress.fullName,
-    phone: input.shippingAddress.phone,
-    email: input.shippingAddress.email,
-    address: input.shippingAddress.address,
-    apartment: input.shippingAddress.apartment,
-    city: input.shippingAddress.city,
-    state: input.shippingAddress.state,
-    postalCode: input.shippingAddress.postalCode,
-    country: input.shippingAddress.country,
-    items: orderItems.map((item) => ({
-      productId: item.productId,
-      variantId: item.variantId,
-      productName: item.productName,
-      variantLabel: item.variantLabel,
-      sku: item.sku,
-      unitPrice: item.unitPrice,
-      compareAtPrice: item.compareAtPrice,
-      quantity: item.quantity,
-      lineTotal: item.lineTotal,
-    })),
-  });
+  const { dbCreateOrder, OutOfStockError } = await import("@/lib/db/repositories/orders.repo");
+  let dbOrder: Awaited<ReturnType<typeof dbCreateOrder>>;
+  try {
+    dbOrder = await dbCreateOrder({
+      userId: input.userId ?? null,
+      status,
+      currencyCode: config.currencyCode,
+      subtotal,
+      shippingCost,
+      taxAmount,
+      orderTotal,
+      discountTotal,
+      paymentMethod: input.paymentMethodId,
+      shippingMethod: input.shippingMethodId,
+      notes: [input.notes, totals.promoApplied ? `Promo: ${totals.promoApplied}` : null]
+        .filter(Boolean)
+        .join("\n") || null,
+      // Flatten shipping address fields
+      fullName: input.shippingAddress.fullName,
+      phone: input.shippingAddress.phone,
+      email: input.shippingAddress.email,
+      address: input.shippingAddress.address,
+      apartment: input.shippingAddress.apartment,
+      city: input.shippingAddress.city,
+      state: input.shippingAddress.state,
+      postalCode: input.shippingAddress.postalCode,
+      country: input.shippingAddress.country,
+      items: orderItems.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
+        productName: item.productName,
+        variantLabel: item.variantLabel,
+        sku: item.sku,
+        unitPrice: item.unitPrice,
+        compareAtPrice: item.compareAtPrice,
+        quantity: item.quantity,
+        lineTotal: item.lineTotal,
+      })),
+    });
+  } catch (err) {
+    if (voucherId) {
+      const { releasePromoUse } = await import("@/lib/promo.server");
+      await releasePromoUse(voucherId);
+    }
+    if (err instanceof OutOfStockError) {
+      return {
+        success: false,
+        errors: [{ code: "OUT_OF_STOCK", message: err.message, productId: err.productId }],
+      };
+    }
+    throw err;
+  }
 
-  if (promoApplied) {
+  if (voucherId) {
     const { recordPromoRedemption } = await import("@/lib/promo.server");
-    await recordPromoRedemption(promoApplied, dbOrder.id, input.userId ?? null, discountTotal);
+    await recordPromoRedemption(voucherId, dbOrder.id, input.userId ?? null, totals.promoDiscount);
   }
 
   // Reconstruct the Order shape expected by the checkout route

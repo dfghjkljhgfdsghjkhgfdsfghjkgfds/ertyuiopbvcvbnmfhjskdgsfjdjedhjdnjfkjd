@@ -40,7 +40,7 @@ export async function dbListAdminUsers(opts: { page: number; limit: number }) {
   const [rows, countRows] = await Promise.all([
     db.select().from(users).where(where).orderBy(desc(users.createdAt)).limit(limit).offset(offset),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(users)
       .where(where),
   ]);
@@ -56,7 +56,7 @@ export async function dbGetAdminUser(id: string) {
       .select()
       .from(users)
       .where(and(eq(users.id, id), isNull(users.deletedAt)))
-      .get() ?? null
+      .then(rows => rows[0]) ?? null
   );
 }
 

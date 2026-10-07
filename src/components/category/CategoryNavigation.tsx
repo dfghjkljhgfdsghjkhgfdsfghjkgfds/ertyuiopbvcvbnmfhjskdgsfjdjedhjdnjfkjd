@@ -1,488 +1,237 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  Lightbulb,
-  Lamp,
-  LampCeiling,
-  LampDesk,
-  LampWallUp,
-  LampFloor,
-  Zap,
-  Sun,
-  Battery,
-  Fan,
-  Cable,
-  Plug,
-  Shield,
-  Wrench,
-  Sparkles,
-  Tag,
-  Wifi,
-  Flashlight,
-  PartyPopper,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  X,
-  Menu,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { sortedCategories } from "@/config/categories";
-import type { CategoryIconKey, Category } from "@/config/categories";
-import { CategoryMenu } from "@/components/category/CategoryMenu";
+import { useCatalog } from "@/providers/StoreProvider";
+import type { StorefrontCategory } from "@/lib/storefront-data";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { CategoryIcon, resolveCategoryIcon, type CategoryIconKey } from "./CategoryIcon";
 
 /**
- * CATEGORY NAVIGATION — LightMart
+ * CATEGORY NAVIGATION — LightMart (Flipkart-style)
  * ─────────────────────────────────────────────────────────────────────────────
- * Horizontal category navigation bar. Sits directly below the Header.
+ * A single row directly under the search header: an illustrated icon above
+ * each category name, "For You" first. The active item gets a tinted icon tile
+ * and a blue underline. Scrolls horizontally when there are more categories
+ * than fit; desktop shows arrow buttons and a subcategory menu on hover.
  *
- * DESKTOP (≥ md)
- * ─────────────────────────────────────────────────────────────────────────────
- *   • Full-width scrollable strip of category labels.
- *   • Left / right arrow buttons appear when content overflows.
- *   • Each label opens a subcategory dropdown on hover (CategoryMenu).
- *   • Active category is highlighted with the primary colour.
- *   • "All Categories" pill on the far left links to /shop.
- *
- * MOBILE (< md)
- * ─────────────────────────────────────────────────────────────────────────────
- *   • Horizontal scroll strip with icon + label tiles.
- *   • Each tile links directly to /shop?cat=<slug> (no hover dropdown).
- *   • A "All" pill is prepended.
- *   • A "Browse All ≡" button at the right opens the full mobile menu drawer.
- *
- * MOBILE DRAWER
- * ─────────────────────────────────────────────────────────────────────────────
- *   • Full-screen slide-in drawer with all categories.
- *   • Expanding accordion per category to reveal subcategories.
- *   • Closes on Escape, backdrop tap, or after navigation.
+ * Categories come from the database (admin → Categories), in nav order.
  */
 
-// ─── Icon registry ────────────────────────────────────────────────────────────
+export function CategoryNavigation({ className }: { className?: string; sticky?: boolean }) {
+  const { categories } = useCatalog();
+  const location = useRouterState({ select: (s) => s.location });
+  const activeCat =
+    location.pathname === "/shop"
+      ? ((location.search as Record<string, unknown>)["cat"] as string | undefined)
+      : undefined;
+  const forYouActive = location.pathname === "/";
 
-/**
- * Maps CategoryIconKey → Lucide React component.
- * Add an entry here whenever a new CategoryIconKey is defined in categories.ts.
- */
-const iconRegistry: Record<CategoryIconKey, React.ElementType> = {
-  lightbulb: Lightbulb,
-  lamp: Lamp,
-  "lamp-ceiling": LampCeiling,
-  "lamp-desk": LampDesk,
-  "lamp-wall-up": LampWallUp,
-  "lamp-floor": LampFloor,
-  zap: Zap,
-  sun: Sun,
-  battery: Battery,
-  fan: Fan,
-  cable: Cable,
-  plug: Plug,
-  shield: Shield,
-  wrench: Wrench,
-  sparkles: Sparkles,
-  wifi: Wifi,
-  flashlight: Flashlight,
-  "party-popper": PartyPopper,
-  tag: Tag,
-};
-
-// ─── CategoryNavigation ───────────────────────────────────────────────────────
-
-type CategoryNavigationProps = {
-  /**
-   * When true the bar is sticky (stays below the header as user scrolls).
-   * Default: true. Pass false for embedded / non-sticky usage.
-   */
-  sticky?: boolean;
-  /** Additional className on the outer wrapper */
-  className?: string;
-};
-
-export function CategoryNavigation({ sticky = true, className }: CategoryNavigationProps) {
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const scrollRef = React.useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = React.useState(false);
-  const [canScrollRight, setCanScrollRight] = React.useState(false);
-
-  // ── Scroll shadow indicators ──────────────────────────────────────────────
-
-  function updateScrollState() {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }
-
+  // After scrolling down the page, collapse to names only (Flipkart behaviour).
+  // Two thresholds so the bar's own height change can't make it flicker.
+  const [compact, setCompact] = React.useState(false);
   React.useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    updateScrollState();
-    el.addEventListener("scroll", updateScrollState, { passive: true });
-    const ro = new ResizeObserver(updateScrollState);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", updateScrollState);
-      ro.disconnect();
-    };
+    const onScroll = () => setCompact((c) => (c ? window.scrollY > 60 : window.scrollY > 140));
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  function scrollBy(dir: "left" | "right") {
-    scrollRef.current?.scrollBy({
-      left: dir === "right" ? 240 : -240,
-      behavior: "smooth",
-    });
-  }
+  const scrollRef = React.useRef<HTMLUListElement>(null);
+  const [canLeft, setCanLeft] = React.useState(false);
+  const [canRight, setCanRight] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      setCanLeft(el.scrollLeft > 4);
+      setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [categories.length]);
+
+  // Keep the active category in view (e.g. arriving on /shop?cat=… from a link).
+  React.useEffect(() => {
+    const el = scrollRef.current?.querySelector<HTMLElement>("[data-active='true']");
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeCat]);
+
+  if (categories.length === 0) return null;
+
+  const scroll = (dir: 1 | -1) =>
+    scrollRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
 
   return (
-    <>
-      {/* ═══════════════════ NAV BAR ════════════════════ */}
-      <div
-        role="navigation"
+    <CompactCtx.Provider value={compact}>
+      <nav
         aria-label="Product categories"
-        className={cn(
-          "z-30 border-b border-border bg-card",
-          sticky && "sticky top-[73px]", // sits just below the 73px header
-          className,
-        )}
+        className={cn("border-b border-border bg-card", className)}
       >
-        {/* ── DESKTOP strip ─────────────────────────────────────────────── */}
-        <div className="relative hidden md:block">
-          {/* Left fade + scroll button */}
-          {canScrollLeft && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-card to-transparent" />
-          )}
-          {canScrollLeft && (
-            <button
-              type="button"
-              onClick={() => scrollBy("left")}
-              aria-label="Scroll categories left"
-              className={cn(
-                "absolute left-1 top-1/2 z-20 -translate-y-1/2",
-                "grid size-7 place-items-center rounded-full",
-                "border border-border bg-card text-muted-foreground",
-                "shadow-[var(--shadow-sm)] hover:bg-accent hover:text-foreground",
-                "transition-colors",
-              )}
-            >
-              <ChevronLeft className="size-3.5" />
-            </button>
-          )}
-
-          {/* Scrollable category strip */}
-          <div
+        <div className="relative mx-auto max-w-7xl">
+          {canLeft && <ScrollButton dir="left" onClick={() => scroll(-1)} />}
+          <ul
             ref={scrollRef}
             className={cn(
-              "mx-auto flex max-w-7xl items-center gap-0.5",
-              "overflow-x-auto scrollbar-hide",
-              "px-6 py-1",
+              "flex items-stretch overflow-x-auto scrollbar-hide",
+              "gap-0.5 px-1.5 md:gap-1 md:px-4",
+              // Spread items across the bar when they all fit, like Flipkart.
+              "lg:justify-between",
             )}
           >
-            {/* "All" pill */}
-            <AllPill />
-
-            {/* Category items */}
-            {sortedCategories.map((cat) => (
-              <CategoryMenu key={cat.slug} category={cat} />
+            <li className="shrink-0">
+              <NavItem to="/" label="For You" icon="for-you" active={forYouActive} />
+            </li>
+            {categories.map((cat) => (
+              <li key={cat.id} className="shrink-0">
+                <CategoryItem category={cat} active={activeCat === cat.slug} />
+              </li>
             ))}
-          </div>
-
-          {/* Right fade + scroll button */}
-          {canScrollRight && (
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-card to-transparent" />
-          )}
-          {canScrollRight && (
-            <button
-              type="button"
-              onClick={() => scrollBy("right")}
-              aria-label="Scroll categories right"
-              className={cn(
-                "absolute right-1 top-1/2 z-20 -translate-y-1/2",
-                "grid size-7 place-items-center rounded-full",
-                "border border-border bg-card text-muted-foreground",
-                "shadow-[var(--shadow-sm)] hover:bg-accent hover:text-foreground",
-                "transition-colors",
-              )}
-            >
-              <ChevronRight className="size-3.5" />
-            </button>
-          )}
+          </ul>
+          {canRight && <ScrollButton dir="right" onClick={() => scroll(1)} />}
         </div>
-
-        {/* ── MOBILE strip ──────────────────────────────────────────────── */}
-        <div className="flex items-center md:hidden">
-          {/* Horizontally scrollable icon tiles */}
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto scrollbar-hide px-3 py-2">
-            {/* All pill */}
-            <MobileAllPill />
-
-            {/* Category tiles */}
-            {sortedCategories.map((cat) => (
-              <MobileCategoryTile key={cat.slug} category={cat} />
-            ))}
-          </div>
-
-          {/* Browse All button */}
-          <div className="shrink-0 border-l border-border pl-1 pr-2">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Browse all categories"
-              className={cn(
-                "flex flex-col items-center gap-0.5 rounded-lg px-2 py-1.5",
-                "text-muted-foreground hover:bg-accent hover:text-foreground",
-                "transition-colors",
-              )}
-            >
-              <Menu className="size-4 shrink-0" />
-              <span className="text-[10px] font-semibold whitespace-nowrap">All</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══════════════════ MOBILE DRAWER ════════════════════ */}
-      {drawerOpen && <MobileDrawer onClose={() => setDrawerOpen(false)} />}
-    </>
+      </nav>
+    </CompactCtx.Provider>
   );
 }
 
-// ─── AllPill (desktop) ────────────────────────────────────────────────────────
+const CompactCtx = React.createContext(false);
 
-function AllPill() {
-  const searchString = useRouterState({ select: (s) => s.location.searchStr });
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAll = pathname === "/shop" && !searchString.includes("cat=");
+// ─── Items ────────────────────────────────────────────────────────────────────
 
-  return (
-    <Link
-      to="/shop"
-      className={cn(
-        "flex shrink-0 items-center rounded-lg px-3 py-2.5",
-        "text-sm font-semibold whitespace-nowrap transition-all duration-150",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        isAll ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
-      )}
-    >
-      All Categories
-    </Link>
-  );
-}
-
-// ─── MobileAllPill ────────────────────────────────────────────────────────────
-
-function MobileAllPill() {
-  const searchString = useRouterState({ select: (s) => s.location.searchStr });
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAll = pathname === "/shop" && !searchString.includes("cat=");
-
-  return (
-    <Link
-      to="/shop"
-      className={cn(
-        "flex shrink-0 items-center rounded-full px-3 py-1.5",
-        "text-xs font-semibold whitespace-nowrap border",
-        "transition-all duration-150",
-        isAll
-          ? "bg-primary text-primary-foreground border-primary"
-          : "bg-card text-foreground border-border hover:bg-accent",
-      )}
-    >
-      All
-    </Link>
-  );
-}
-
-// ─── MobileCategoryTile ───────────────────────────────────────────────────────
-
-function MobileCategoryTile({ category }: { category: Category }) {
-  const searchString = useRouterState({ select: (s) => s.location.searchStr });
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isActive = pathname.startsWith("/shop") && searchString.includes(`cat=${category.slug}`);
-
-  const Icon = iconRegistry[category.icon];
-
-  return (
-    <Link
+function CategoryItem({ category, active }: { category: StorefrontCategory; active: boolean }) {
+  const item = (
+    <NavItem
       to="/shop"
       search={{ cat: category.slug }}
+      label={category.label}
+      icon={resolveCategoryIcon(category)}
+      // An uploaded picture is used only when the admin picks "Use category image".
+      image={category.icon === "image" ? category.image : null}
+      active={active}
+    />
+  );
+  if (category.subcategories.length === 0) return item;
+
+  return (
+    <HoverCard openDelay={120} closeDelay={80}>
+      <HoverCardTrigger asChild>
+        <div>{item}</div>
+      </HoverCardTrigger>
+      <HoverCardContent align="start" sideOffset={0} className="hidden w-56 p-1.5 md:block">
+        <Link
+          to="/shop"
+          search={{ cat: category.slug }}
+          className="block rounded-md px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent"
+        >
+          All {category.label}
+        </Link>
+        {category.subcategories.map((sub) => (
+          <Link
+            key={sub.id}
+            to="/shop"
+            search={{ cat: category.slug, sub: sub.slug }}
+            className="block rounded-md px-3 py-2 text-sm text-foreground/80 hover:bg-accent hover:text-foreground"
+          >
+            {sub.label}
+          </Link>
+        ))}
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
+type NavItemProps = {
+  to: "/" | "/shop";
+  search?: Record<string, string>;
+  label: string;
+  icon: CategoryIconKey;
+  image?: string | null;
+  active: boolean;
+};
+
+function NavItem({ to, search, label, icon, image, active }: NavItemProps) {
+  const compact = React.useContext(CompactCtx);
+  return (
+    <Link
+      to={to}
+      search={search as never}
+      title={label}
+      data-active={active}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "flex shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-1.5",
-        "border transition-all duration-150",
-        category.highlight
-          ? isActive
-            ? "bg-off text-off-foreground border-off"
-            : "border-off/30 text-off hover:bg-off/8"
-          : isActive
-            ? "bg-primary/10 text-primary border-primary/20"
-            : "bg-card text-muted-foreground border-border hover:bg-accent hover:text-foreground",
+        "group relative flex flex-col items-center",
+        compact
+          ? "whitespace-nowrap px-3 py-2.5 md:px-3.5"
+          : "w-[72px] gap-1 pb-2.5 pt-2 md:w-[84px]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md",
       )}
     >
-      <Icon className="size-4 shrink-0" strokeWidth={1.75} />
-      <span className="text-[10px] font-semibold whitespace-nowrap leading-none">
-        {/* Shorten long labels on mobile */}
-        {category.label.length > 12
-          ? category.label.split(" ").slice(0, 2).join(" ")
-          : category.label}
+      <span
+        className={cn(
+          "grid size-11 place-items-center rounded-xl transition-colors md:size-12",
+          compact && "hidden",
+          active ? "bg-[#E8F0FE]" : "group-hover:bg-muted/70",
+        )}
+      >
+        {image ? (
+          <img src={image} alt="" className="size-8 object-contain md:size-9" loading="lazy" />
+        ) : (
+          <CategoryIcon icon={icon} className="size-8 md:size-9" />
+        )}
       </span>
+      <span
+        className={cn(
+          "leading-tight",
+          compact
+            ? "text-[13px] md:text-sm"
+            : "max-w-full truncate px-0.5 text-xs md:text-[13.5px]",
+          active ? "font-bold text-foreground" : "font-medium text-foreground/90",
+        )}
+      >
+        {label}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute bottom-0 h-[3px] rounded-full bg-[#2A55E5] transition-all",
+          active ? (compact ? "inset-x-2 opacity-100" : "w-[64px] opacity-100") : "w-0 opacity-0",
+        )}
+      />
     </Link>
   );
 }
 
-// ─── MobileDrawer ─────────────────────────────────────────────────────────────
-
-type MobileDrawerProps = {
-  onClose: () => void;
-};
-
-function MobileDrawer({ onClose }: MobileDrawerProps) {
-  const [expandedSlug, setExpandedSlug] = React.useState<string | null>(null);
-
-  // Close on Escape
-  React.useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [onClose]);
-
-  function toggleExpand(slug: string) {
-    setExpandedSlug((s) => (s === slug ? null : slug));
-  }
-
+function ScrollButton({ dir, onClick }: { dir: "left" | "right"; onClick: () => void }) {
+  const Icon = dir === "left" ? ChevronLeft : ChevronRight;
   return (
-    /* Backdrop */
-    <div
-      className={cn(
-        "fixed inset-0 z-50 md:hidden",
-        "bg-foreground/25 backdrop-blur-sm",
-        "animate-in fade-in-0 duration-150",
-      )}
-      aria-modal="true"
-      role="dialog"
-      aria-label="All categories"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      {/* Panel — slides in from left */}
+    <>
       <div
         className={cn(
-          "absolute inset-y-0 left-0 flex w-[80vw] max-w-xs flex-col",
-          "bg-card border-r border-border",
-          "shadow-[var(--shadow-lg)]",
-          "animate-in slide-in-from-left-4 duration-200",
+          "pointer-events-none absolute inset-y-0 z-10 hidden w-14 md:block",
+          dir === "left" ? "left-0 bg-gradient-to-r" : "right-0 bg-gradient-to-l",
+          "from-card to-transparent",
         )}
-        onClick={(e) => e.stopPropagation()}
+      />
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`Scroll categories ${dir}`}
+        className={cn(
+          "absolute top-1/2 z-20 hidden size-8 -translate-y-1/2 place-items-center rounded-full md:grid",
+          "border border-border bg-card text-foreground shadow-[var(--shadow-sm)] hover:bg-accent",
+          dir === "left" ? "left-1" : "right-1",
+        )}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-          <span className="text-base font-extrabold text-foreground">All Categories</span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close categories menu"
-            className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-          >
-            <X className="size-4.5" />
-          </button>
-        </div>
-
-        {/* All link */}
-        <Link
-          to="/shop"
-          onClick={onClose}
-          className={cn(
-            "flex items-center gap-3 border-b border-border px-4 py-3.5",
-            "text-sm font-semibold text-primary hover:bg-accent transition-colors",
-          )}
-        >
-          All Products
-        </Link>
-
-        {/* Scrollable category list */}
-        <div className="flex-1 overflow-y-auto">
-          {sortedCategories.map((cat) => {
-            const Icon = iconRegistry[cat.icon];
-            const isExpanded = expandedSlug === cat.slug;
-            const hasSubcategories = cat.subcategories.length > 0;
-
-            return (
-              <div key={cat.slug} className="border-b border-border last:border-0">
-                {/* Category row */}
-                <div className="flex items-center">
-                  {/* Navigate to category */}
-                  <Link
-                    to="/shop"
-                    search={{ cat: cat.slug }}
-                    onClick={onClose}
-                    className={cn(
-                      "flex flex-1 items-center gap-3 px-4 py-3.5",
-                      "text-sm font-medium transition-colors hover:bg-accent",
-                      cat.highlight ? "text-off font-semibold" : "text-foreground",
-                    )}
-                  >
-                    <Icon
-                      className={cn(
-                        "size-4.5 shrink-0",
-                        cat.highlight ? "text-off" : "text-muted-foreground",
-                      )}
-                      strokeWidth={1.75}
-                    />
-                    {cat.label}
-                  </Link>
-
-                  {/* Expand toggle — only when subcategories exist */}
-                  {hasSubcategories && (
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(cat.slug)}
-                      aria-label={isExpanded ? `Collapse ${cat.label}` : `Expand ${cat.label}`}
-                      aria-expanded={isExpanded}
-                      className="grid size-10 shrink-0 place-items-center text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-                    >
-                      <ChevronDown
-                        className={cn(
-                          "size-4 transition-transform duration-150",
-                          isExpanded && "rotate-180",
-                        )}
-                      />
-                    </button>
-                  )}
-                </div>
-
-                {/* Subcategory list */}
-                {isExpanded && hasSubcategories && (
-                  <div className="bg-secondary/50 pb-1 pt-0.5">
-                    {cat.subcategories.map((sub) => (
-                      <Link
-                        key={sub.slug}
-                        to="/shop"
-                        search={{ cat: cat.slug, sub: sub.slug }}
-                        onClick={onClose}
-                        className={cn(
-                          "flex items-center gap-3 py-2.5 pl-12 pr-4",
-                          "text-sm text-foreground hover:bg-accent transition-colors",
-                        )}
-                      >
-                        <span
-                          className="size-1 shrink-0 rounded-full bg-muted-foreground/50"
-                          aria-hidden="true"
-                        />
-                        {sub.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+        <Icon className="size-4" />
+      </button>
+    </>
   );
 }

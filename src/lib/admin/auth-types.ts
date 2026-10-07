@@ -15,10 +15,10 @@ export type AdminSession = PublicUser & {
 export const ADMIN_ROLE_VALUES: UserRole[] = [
   "super_admin",
   "admin",
-  "catalog_manager" as UserRole,
-  "order_manager" as UserRole,
-  "content_manager" as UserRole,
-  "customer_support" as UserRole,
+  "catalog_manager",
+  "order_manager",
+  "content_manager",
+  "customer_support",
 ];
 
 export const ROLE_LABELS: Record<string, string> = {

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Search, X, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
@@ -33,13 +33,14 @@ import { CategoryNavigation } from "@/components/category/CategoryNavigation";
  * │  Row 3: [All] [🔆 Ceiling] [💡 LED] [☀️ Outdoor] … [≡ All]       │
  * └──────────────────────────────────────────────────────────────────────┘
  *
- * The CategoryNavigation component is sticky and owns its own z-layer
+ * On the homepage the CategoryNavigation row sits inside this sticky header
  * (z-30) so it sits below the header bar (z-40) but above page content.
  */
 
 // ─── Main Header ─────────────────────────────────────────────────────────────
 
 export function Header() {
+  const isHome = useRouterState({ select: (st) => st.location.pathname === "/" });
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
@@ -71,13 +72,14 @@ export function Header() {
 
           {/* Right cluster */}
           <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-            {/* Mobile: search icon opens overlay */}
+            {/* Mobile: search icon opens overlay (only on very wide phones — the
+                search row below the header already covers small screens) */}
             <button
               type="button"
               onClick={() => setMobileSearchOpen(true)}
               aria-label="Open search"
               className={cn(
-                "grid size-10 md:size-10 place-items-center rounded-lg md:hidden",
+                "hidden size-10 place-items-center rounded-lg sm:grid md:hidden",
                 "text-muted-foreground hover:bg-accent hover:text-foreground active:scale-95",
                 "transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               )}
@@ -113,18 +115,15 @@ export function Header() {
         </div>
 
         {/* ── Mobile search row (always visible on mobile) ─────────────────── */}
-        <div className="border-t border-border px-3 md:px-4 pb-2.5 md:pb-3 pt-2 md:pt-2">
+        <div className="border-t border-border px-3 pb-2.5 pt-2 md:hidden">
           <HeaderSearchBar variant="compact" className="w-full md:hidden" />
         </div>
+        {/* Category bar — homepage only. Lives inside the sticky header so it
+            stays pinned while scrolling, collapsing to names only. */}
+        {isHome && <CategoryNavigation />}
       </header>
 
-      {/* ════════════════════ CATEGORY NAVIGATION ════════════════════ */}
-      {/*
-        CategoryNavigation is sticky (top-[73px]) and owns its own z-layer.
-        It renders both the desktop scrollable category strip and the
-        mobile horizontal tiles + drawer.
-      */}
-      <CategoryNavigation />
+
 
       {/* ════════════════════ MOBILE SEARCH OVERLAY ════════════════════ */}
       {mobileSearchOpen && <MobileSearchOverlay onClose={() => setMobileSearchOpen(false)} />}

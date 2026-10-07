@@ -55,6 +55,13 @@ export type StoreConfig = {
      * Set to null if not yet configured.
      */
     defaultShippingCost: number | null;
+    /** Fastest / slowest delivery estimate in days — drives "Delivery by <date>" */
+    deliveryMinDays: number;
+    deliveryMaxDays: number;
+    /** Return window shown on product pages. 0 = no returns. */
+    returnDays: number;
+    /** Whether Cash on Delivery is offered (shown on product pages) */
+    codAvailable: boolean;
   };
   /** Tax / VAT settings */
   tax: {
@@ -65,6 +72,25 @@ export type StoreConfig = {
      * Set to null if not yet configured.
      */
     defaultRate: number | null;
+    /** Label shown on invoices / cart e.g. "VAT" */
+    label: string;
+    /** Business tax registration number (PAN / VAT no.) shown on invoices */
+    registrationNumber: string | null;
+  };
+  /** Site-wide SEO defaults (per-product/category values override these) */
+  seo: {
+    metaTitle: string | null;
+    metaDescription: string | null;
+    keywords: string | null;
+    ogImageUrl: string | null;
+    /** false = ask search engines not to index the site */
+    allowIndexing: boolean;
+    googleVerification: string | null;
+  };
+  /** Checkout payment methods. Only offline methods can be switched on without a gateway. */
+  payments: {
+    cod: { enabled: boolean; label: string; description: string };
+    bankTransfer: { enabled: boolean; label: string; description: string; instructions: string };
   };
   /** Product display preferences */
   display: {
@@ -113,10 +139,37 @@ export const storeConfig: StoreConfig = {
   shipping: {
     freeShippingThreshold: null, // TODO: set free shipping minimum order amount
     defaultShippingCost: null, // TODO: set default shipping fee
+    deliveryMinDays: 2,
+    deliveryMaxDays: 5,
+    returnDays: 7,
+    codAvailable: true,
   },
   tax: {
     pricesIncludeTax: true,
     defaultRate: null, // TODO: set tax rate e.g. 0.13 for 13% VAT
+    label: "VAT",
+    registrationNumber: null,
+  },
+  seo: {
+    metaTitle: null,
+    metaDescription: null,
+    keywords: null,
+    ogImageUrl: null,
+    allowIndexing: true,
+    googleVerification: null,
+  },
+  payments: {
+    cod: {
+      enabled: true,
+      label: "Cash on Delivery",
+      description: "Pay in cash when your order arrives at your door.",
+    },
+    bankTransfer: {
+      enabled: false,
+      label: "Bank Transfer",
+      description: "Transfer the order amount to our bank account.",
+      instructions: "",
+    },
   },
   display: {
     productsPerPage: 20,

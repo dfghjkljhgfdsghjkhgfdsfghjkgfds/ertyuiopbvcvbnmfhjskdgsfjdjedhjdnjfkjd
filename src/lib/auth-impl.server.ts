@@ -33,47 +33,12 @@ import {
 } from "@/lib/db/repositories/users.repo";
 import { writeAuditLog } from "@/lib/db/repositories/audit.repo";
 
-// ─── Cookie config ────────────────────────────────────────────────────────────
-
-const IS_PROD = process.env["NODE_ENV"] === "production";
-
-const cookieBase = {
-  httpOnly: true,
-  sameSite: "strict" as const,
-  path: "/",
-  secure: IS_PROD,
-};
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Session helpers ──────────────────────────────────────────────────────────
+// Cookie handling lives in session.server.ts (customer cookies: lm_access / lm_refresh).
 
 async function issueTokens(userId: string, email: string, name: string, role: PublicUser["role"]) {
-  const accessToken = await signAccessToken({ sub: userId, email, name, role });
-  const refreshToken = await signRefreshToken(userId);
-
-  const tokenHash = await bcrypt.hash(refreshToken, 10);
-  const expiresAt = new Date(Date.now() + REFRESH_TTL * 1000).toISOString();
-  await dbStoreRefreshToken(userId, tokenHash, expiresAt);
-
-  setCookie("lm_access", accessToken, { ...cookieBase, maxAge: ACCESS_TTL });
-  setCookie("lm_refresh", refreshToken, { ...cookieBase, maxAge: REFRESH_TTL });
-
-  return { accessToken, refreshToken };
-}
-
-async function matchRefreshToken(rawToken: string, userId: string): Promise<boolean> {
-  const { db } = await import("@/lib/db/client");
-  const { refreshTokens } = await import("@/lib/db/schema/index");
-  const { eq } = await import("drizzle-orm");
-
-  const allTokens = await db.select().from(refreshTokens).where(eq(refreshTokens.userId, userId));
-
-  for (const t of allTokens) {
-    if (await bcrypt.compare(rawToken, t.tokenHash)) {
-      await dbDeleteRefreshToken(t.tokenHash);
-      return true;
-    }
-  }
-  return false;
+  const { startSession } = await import("@/lib/session.server");
+  await startSession("customer", { id: userId, email, name, role });
 }
 
 // ─── registerImpl ─────────────────────────────────────────────────────────────
@@ -81,9 +46,11 @@ async function matchRefreshToken(rawToken: string, userId: string): Promise<bool
 export async function registerImpl(data: {
   name: string;
   email: string;
+  phone?: string | undefined;
   password: string;
 }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
   const { name, email, password } = data;
+  const ip = getRequestIP({ xForwardedFor: true }) ?? null;
 
   const existing = await dbGetUserByEmail(email);
   if (existing) {
@@ -91,7 +58,8 @@ export async function registerImpl(data: {
   }
 
   const passwordHash = await hashPassword(password);
-  const user = await dbCreateUser(name, email, passwordHash, "customer");
+  let user = await dbCreateUser(name, email, passwordHash, "customer");
+  if (data.phone) user = (await dbUpdateUser(user.id, { phone: data.phone })) ?? user;
 
   await issueTokens(user.id, user.email, user.name, user.role);
 
@@ -100,7 +68,8 @@ export async function registerImpl(data: {
     action: "create",
     resource: "users",
     resourceId: user.id,
-    newValue: { id: user.id, email: user.email, role: user.role },
+    newValue: { id: user.id, email: user.email, role: user.role, signup: true },
+    ipAddress: ip,
   });
 
   return { success: true, user: toPublicUser(user) };
@@ -164,41 +133,19 @@ export async function loginImpl(data: {
 // ─── logoutImpl ───────────────────────────────────────────────────────────────
 
 export async function logoutImpl(): Promise<{ success: true }> {
-  const refreshToken = getCookie("lm_refresh");
-
-  if (refreshToken) {
-    const userId = await verifyRefreshToken(refreshToken);
-    if (userId) {
-      await matchRefreshToken(refreshToken, userId);
-    }
+  const { endSession } = await import("@/lib/session.server");
+  const userId = await endSession("customer");
+  if (userId) {
+    await writeAuditLog({ userId, action: "logout", resource: "auth", resourceId: userId });
   }
-
-  const accessToken = getCookie("lm_access");
-  if (accessToken) {
-    const payload = await verifyAccessToken(accessToken);
-    if (payload) {
-      await writeAuditLog({
-        userId: payload.sub,
-        action: "logout",
-        resource: "auth",
-        resourceId: payload.sub,
-      });
-    }
-  }
-
-  deleteCookie("lm_access", cookieBase);
-  deleteCookie("lm_refresh", cookieBase);
-
   return { success: true };
 }
 
 // ─── getSessionImpl ───────────────────────────────────────────────────────────
 
 export async function getSessionImpl(): Promise<{ user: PublicUser } | { user: null }> {
-  const accessToken = getCookie("lm_access");
-  if (!accessToken) return { user: null };
-
-  const payload = await verifyAccessToken(accessToken);
+  const { readSession } = await import("@/lib/session.server");
+  const payload = await readSession("customer");
   if (!payload) return { user: null };
 
   const user = await dbGetUserById(payload.sub);
@@ -207,26 +154,19 @@ export async function getSessionImpl(): Promise<{ user: PublicUser } | { user: n
   return { user: toPublicUser(user) };
 }
 
+/** Signed-in customer's id (refresh-aware) — for server functions like checkout. */
+export async function getCustomerIdImpl(): Promise<string | null> {
+  const session = await getSessionImpl();
+  return session.user?.id ?? null;
+}
+
 // ─── refreshSessionImpl ───────────────────────────────────────────────────────
 
 export async function refreshSessionImpl(): Promise<
   { success: true; user: PublicUser } | { success: false }
 > {
-  const refreshToken = getCookie("lm_refresh");
-  if (!refreshToken) return { success: false };
-
-  const userId = await verifyRefreshToken(refreshToken);
-  if (!userId) return { success: false };
-
-  const matched = await matchRefreshToken(refreshToken, userId);
-  if (!matched) return { success: false };
-
-  const user = await dbGetUserById(userId);
-  if (!user || !user.isActive) return { success: false };
-
-  await issueTokens(user.id, user.email, user.name, user.role);
-
-  return { success: true, user: toPublicUser(user) };
+  const session = await getSessionImpl();
+  return session.user ? { success: true, user: session.user } : { success: false };
 }
 
 // ─── updateProfileImpl ────────────────────────────────────────────────────────
@@ -235,11 +175,9 @@ export async function updateProfileImpl(data: {
   name: string;
   email: string;
 }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
-  const accessToken = getCookie("lm_access");
-  if (!accessToken) return { success: false, error: "Not authenticated." };
-
-  const payload = await verifyAccessToken(accessToken);
-  if (!payload) return { success: false, error: "Session expired." };
+  const { readSession } = await import("@/lib/session.server");
+  const payload = await readSession("customer");
+  if (!payload) return { success: false, error: "Please sign in again." };
 
   const user = await dbGetUserById(payload.sub);
   if (!user) return { success: false, error: "User not found." };
@@ -273,11 +211,9 @@ export async function changePasswordImpl(data: {
   currentPassword: string;
   newPassword: string;
 }): Promise<{ success: true } | { success: false; error: string }> {
-  const accessToken = getCookie("lm_access");
-  if (!accessToken) return { success: false, error: "Not authenticated." };
-
-  const payload = await verifyAccessToken(accessToken);
-  if (!payload) return { success: false, error: "Session expired." };
+  const { readSession } = await import("@/lib/session.server");
+  const payload = await readSession("customer");
+  if (!payload) return { success: false, error: "Please sign in again." };
 
   const user = await dbGetUserById(payload.sub);
   if (!user) return { success: false, error: "User not found." };

@@ -13,6 +13,7 @@ import {
   AdminTableSkeleton,
 } from "@/components/admin/shared/AdminStates";
 import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 
 const listOrdersSchema = z.object({
@@ -27,21 +28,20 @@ export const listOrders = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
-    // Reusing products.view for now, or assume admin can view
-    await requirePermission(admin, "products.view");
+    await requirePermission(admin, "orders.view");
 
     const { db } = await import("@/lib/db/client");
     const { orders } = await import("@/lib/db/schema/commerce");
-    const { eq, or, like, desc, sql, and } = await import("drizzle-orm");
+    const { eq, or, ilike, desc, sql, and } = await import("drizzle-orm");
 
     const conditions = [];
     if (data.search) {
       conditions.push(
         or(
-          like(orders.id, `%${data.search}%`),
-          like(orders.fullName, `%${data.search}%`),
-          like(orders.email, `%${data.search}%`),
-          like(orders.phone, `%${data.search}%`),
+          ilike(orders.id, `%${data.search}%`),
+          ilike(orders.fullName, `%${data.search}%`),
+          ilike(orders.email, `%${data.search}%`),
+          ilike(orders.phone, `%${data.search}%`),
         )!,
       );
     }
@@ -61,54 +61,82 @@ export const listOrders = createServerFn({ method: "GET" })
         .limit(data.limit)
         .offset(offset),
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(orders)
         .where(where)
-        .get(),
+        .then(rows => rows[0]),
     ]);
 
     return { rows, total: countRow?.count ?? 0, page: data.page, limit: data.limit };
   });
 
+const ORDER_STATUSES = [
+  "pending",
+  "payment_pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "refunded",
+] as const;
+
+const STATUS_LABELS: Record<(typeof ORDER_STATUSES)[number], string> = {
+  pending: "Pending",
+  payment_pending: "Awaiting payment",
+  confirmed: "Confirmed",
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+};
+
 const updateOrderStatusSchema = z.object({
   id: z.string(),
-  status: z.enum([
-    "pending",
-    "confirmed",
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-    "refunded",
-  ]),
+  status: z.enum(ORDER_STATUSES),
+  note: z.string().max(500).optional(),
 });
 
 export const updateOrderStatus = createServerFn({ method: "POST" })
   .validator(updateOrderStatusSchema)
-  .handler(async ({ data: { id, status } }) => {
+  .handler(async ({ data: { id, status, note } }) => {
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
-    await requirePermission(admin, "products.update");
+    await requirePermission(
+      admin,
+      status === "cancelled" ? "orders.cancel" : status === "refunded" ? "orders.refund" : "orders.update",
+    );
 
-    const { db } = await import("@/lib/db/client");
-    const { orders } = await import("@/lib/db/schema/commerce");
-    const { eq } = await import("drizzle-orm");
+    const { dbUpdateOrderStatus } = await import("@/lib/db/repositories/orders.repo");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
 
-    await db
-      .update(orders)
-      .set({ status, updatedAt: new Date().toISOString() })
-      .where(eq(orders.id, id));
+    // Records status history and restocks items on cancel/refund.
+    await dbUpdateOrderStatus(id, status, admin.id, note);
 
     await writeAuditLog({
       userId: admin.id,
-      action: "update",
+      action: "status_change",
       resource: "orders",
       resourceId: id,
-      newValue: { status },
+      newValue: { status, note },
     });
 
     return { success: true };
+  });
+
+export const getOrderDetail = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data: { id } }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "orders.view");
+    const { dbGetOrder, dbGetOrderStatusHistory } = await import(
+      "@/lib/db/repositories/orders.repo"
+    );
+    const [order, history] = await Promise.all([dbGetOrder(id), dbGetOrderStatusHistory(id)]);
+    if (!order) throw new Error("Order not found");
+    return { order, history };
   });
 
 const searchSchema = z.object({
@@ -128,6 +156,7 @@ function OrdersPage() {
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [page, setPage] = React.useState(routeSearch.page ?? 1);
+  const [viewId, setViewId] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState(routeSearch.q ?? "");
   const LIMIT = 20;
 
@@ -137,8 +166,9 @@ function OrdersPage() {
     onSuccess: () => {
       toast.success("Order status updated.");
       qc.invalidateQueries({ queryKey: ["admin", "orders"] });
+      qc.invalidateQueries({ queryKey: ["admin", "order-detail"] });
     },
-    onError: () => toast.error("Failed to update status."),
+    onError: (e: Error) => toast.error(e.message || "Failed to update status."),
   });
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -193,27 +223,21 @@ function OrdersPage() {
           />
         </div>
 
-        {[
-          "all",
-          "pending",
-          "confirmed",
-          "processing",
-          "shipped",
-          "delivered",
-          "cancelled",
-          "refunded",
-        ].map((s) => (
+        {(["all", ...ORDER_STATUSES] as const).map((s) => (
           <button
             key={s}
-            onClick={() => navigate({ search: { ...routeSearch, status: s, page: 1 } })}
+            onClick={() => {
+              setPage(1);
+              navigate({ search: { ...routeSearch, status: s, page: 1 } });
+            }}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors capitalize",
+              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
               (routeSearch.status ?? "all") === s
                 ? "bg-primary text-primary-foreground"
                 : "border border-border text-muted-foreground hover:bg-accent",
             )}
           >
-            {s}
+            {s === "all" ? "All" : STATUS_LABELS[s]}
           </button>
         ))}
       </div>
@@ -266,7 +290,17 @@ function OrdersPage() {
                     value={order.status}
                     onChange={(e) => {
                       if (e.target.value !== order.status) {
-                        mutation.mutate({ id: order.id, status: e.target.value as any });
+                        const next = e.target.value as (typeof ORDER_STATUSES)[number];
+                        if (
+                          (next === "cancelled" || next === "refunded") &&
+                          !window.confirm(
+                            `Mark order ${order.id} as ${STATUS_LABELS[next]}? Its items will be returned to stock.`,
+                          )
+                        ) {
+                          e.target.value = order.status;
+                          return;
+                        }
+                        mutation.mutate({ id: order.id, status: next });
                       }
                     }}
                     disabled={mutation.isPending}
@@ -275,25 +309,25 @@ function OrdersPage() {
                       getStatusColor(order.status),
                     )}
                   >
-                    {[
-                      "pending",
-                      "confirmed",
-                      "processing",
-                      "shipped",
-                      "delivered",
-                      "cancelled",
-                      "refunded",
-                    ].map((s) => (
+                    {ORDER_STATUSES.map((s) => (
                       <option key={s} value={s}>
-                        {s}
+                        {STATUS_LABELS[s]}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-price tabular-nums">
                     {formatPrice(order.orderTotal, storeConfig)}
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setViewId(order.id)}
+                    className="rounded-lg border border-border p-1.5 hover:bg-accent transition-colors"
+                    title="View order"
+                  >
+                    <Eye className="size-3.5 text-muted-foreground" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -325,6 +359,163 @@ function OrdersPage() {
           </div>
         </div>
       )}
+      <OrderDetailSheet orderId={viewId} onClose={() => setViewId(null)} />
     </div>
   );
+}
+
+// ─── Order detail sheet ───────────────────────────────────────────────────────
+
+function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClose: () => void }) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["admin", "order-detail", orderId],
+    queryFn: () => getOrderDetail({ data: { id: orderId! } }),
+    enabled: !!orderId,
+  });
+  const order = data?.order;
+
+  return (
+    <Sheet open={orderId !== null} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
+        <SheetHeader className="mb-4">
+          <SheetTitle>Order {orderId}</SheetTitle>
+        </SheetHeader>
+
+        {isLoading || !order ? (
+          isError ? (
+            <p className="text-sm text-destructive">Could not load this order.</p>
+          ) : (
+            <AdminTableSkeleton rows={6} cols={2} />
+          )
+        ) : (
+          <div className="space-y-5 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">{STATUS_LABELS[order.status]}</Badge>
+              <span className="text-muted-foreground">
+                Placed {new Date(order.createdAt).toLocaleString()}
+              </span>
+            </div>
+
+            <section className="rounded-xl border border-border">
+              <h3 className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Items
+              </h3>
+              <div className="divide-y divide-border">
+                {order.items.map((item) => (
+                  <div key={item.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                    <div className="min-w-0">
+                      <Link
+                        to="/product/$id"
+                        params={{ id: item.productId }}
+                        target="_blank"
+                        className="font-medium text-foreground hover:underline"
+                      >
+                        {item.productName}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        {item.variantLabel ? `${item.variantLabel} · ` : ""}
+                        {item.sku ? `SKU ${item.sku} · ` : ""}
+                        {item.quantity} × {formatPrice(item.unitPrice, storeConfig)}
+                      </p>
+                    </div>
+                    <span className="font-semibold tabular-nums">
+                      {formatPrice(item.lineTotal, storeConfig)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <dl className="space-y-1 border-t border-border px-4 py-3 text-xs">
+                {(
+                  [
+                    ["Subtotal", order.subtotal],
+                    ["Discounts", -order.discountTotal],
+                    ["Shipping", order.shippingCost],
+                    ["Tax", order.taxAmount],
+                  ] as const
+                ).map(([label, value]) =>
+                  value === 0 ? null : (
+                    <div key={label} className="flex justify-between">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="tabular-nums">
+                        {value < 0 ? "-" : ""}
+                        {formatPrice(Math.abs(value), storeConfig)}
+                      </dd>
+                    </div>
+                  ),
+                )}
+                <div className="flex justify-between pt-1 text-sm font-bold">
+                  <dt>Total</dt>
+                  <dd className="tabular-nums">{formatPrice(order.orderTotal, storeConfig)}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-border p-4">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Customer
+                </h3>
+                <p className="font-medium">{order.fullName}</p>
+                <p className="text-muted-foreground">{order.email}</p>
+                <p className="text-muted-foreground">{order.phone}</p>
+              </div>
+              <div className="rounded-xl border border-border p-4">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Ship to
+                </h3>
+                <p>{order.address}</p>
+                {order.apartment && <p>{order.apartment}</p>}
+                <p>
+                  {order.city}, {order.state} {order.postalCode}
+                </p>
+                <p>{order.country}</p>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-border p-4">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Payment & notes
+              </h3>
+              <p>
+                Payment:{" "}
+                <span className="font-medium capitalize">
+                  {order.paymentMethod.replace(/_/g, " ")}
+                </span>
+              </p>
+              {order.notes && (
+                <p className="mt-1 whitespace-pre-line text-muted-foreground">{order.notes}</p>
+              )}
+            </section>
+
+            <section className="rounded-xl border border-border p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Status history
+              </h3>
+              <ol className="space-y-2">
+                {data.history.map((h) => (
+                  <li key={h.id} className="flex items-start gap-2">
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+                    <div>
+                      <p>
+                        {h.oldStatus ? `${statusLabel(h.oldStatus)} → ` : ""}
+                        <span className="font-medium">{statusLabel(h.newStatus)}</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(h.createdAt).toLocaleString()}
+                        {h.note ? ` · ${h.note}` : ""}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function statusLabel(status: string): string {
+  return STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? status;
 }

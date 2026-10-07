@@ -4,7 +4,7 @@
  * Settings are stored as key/value JSON rows in store_settings.
  */
 
-import { eq, like } from "drizzle-orm";
+import { eq, like, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { storeSettings } from "@/lib/db/schema/index";
 import type { StoreConfig } from "@/config/store";
@@ -12,7 +12,7 @@ import type { StoreConfig } from "@/config/store";
 // ─── Raw get/set ──────────────────────────────────────────────────────────────
 
 export async function dbGetSetting(key: string): Promise<unknown | null> {
-  const row = await db.select().from(storeSettings).where(eq(storeSettings.key, key)).get();
+  const row = await db.select().from(storeSettings).where(eq(storeSettings.key, key)).then(rows => rows[0]);
   if (!row) return null;
   try {
     return JSON.parse(row.value) as unknown;
@@ -83,12 +83,29 @@ export async function dbGetAllSettings(): Promise<Record<string, unknown>> {
 // Builds a StoreConfig object from DB settings, falling back to the static
 // storeConfig for any missing keys. Used when USE_DB=true.
 
+/**
+ * Older seeds wrote some settings under different keys. Each canonical key lists
+ * the legacy keys it may be read from, so existing data keeps working.
+ */
+const LEGACY_KEYS: Record<string, string[]> = {
+  "currency.code": ["store.currency"],
+  "currency.symbol": ["store.currencySymbol"],
+  "contact.email": ["store.email"],
+  "contact.phone": ["store.phone"],
+  "contact.address": ["store.address"],
+  "tax.defaultRate": ["tax.rate"],
+  "tax.pricesIncludeTax": ["tax.included"],
+};
+
 export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConfig> {
   const all = await dbGetAllSettings();
 
   function get<T>(key: string, fb: T): T {
-    const v = all[key];
-    return v !== undefined && v !== null ? (v as T) : fb;
+    for (const k of [key, ...(LEGACY_KEYS[key] ?? [])]) {
+      const v = all[k];
+      if (v !== undefined && v !== null && v !== "") return v as T;
+    }
+    return fb;
   }
 
   return {
@@ -115,10 +132,16 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
     shipping: {
       freeShippingThreshold: get("shipping.freeThreshold", fallback.shipping.freeShippingThreshold),
       defaultShippingCost: get("shipping.defaultCost", fallback.shipping.defaultShippingCost),
+      deliveryMinDays: get("shipping.deliveryMinDays", fallback.shipping.deliveryMinDays),
+      deliveryMaxDays: get("shipping.deliveryMaxDays", fallback.shipping.deliveryMaxDays),
+      returnDays: get("shipping.returnDays", fallback.shipping.returnDays),
+      codAvailable: get("payments.cod.enabled", fallback.shipping.codAvailable),
     },
     tax: {
       pricesIncludeTax: get("tax.pricesIncludeTax", fallback.tax.pricesIncludeTax),
       defaultRate: get("tax.defaultRate", fallback.tax.defaultRate),
+      label: get("tax.label", fallback.tax.label),
+      registrationNumber: get("tax.registrationNumber", fallback.tax.registrationNumber),
     },
     display: {
       productsPerPage: get("display.productsPerPage", fallback.display.productsPerPage),
@@ -128,5 +151,51 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       ),
       lowStockThreshold: get("display.lowStockThreshold", fallback.display.lowStockThreshold),
     },
+    seo: {
+      metaTitle: get("seo.metaTitle", fallback.seo.metaTitle),
+      metaDescription: get("seo.metaDescription", fallback.seo.metaDescription),
+      keywords: get("seo.keywords", fallback.seo.keywords),
+      ogImageUrl: get("seo.ogImageUrl", fallback.seo.ogImageUrl),
+      allowIndexing: get("seo.allowIndexing", fallback.seo.allowIndexing),
+      googleVerification: get("seo.googleVerification", fallback.seo.googleVerification),
+    },
+    payments: {
+      cod: {
+        enabled: get("payments.cod.enabled", fallback.payments.cod.enabled),
+        label: get("payments.cod.label", fallback.payments.cod.label),
+        description: get("payments.cod.description", fallback.payments.cod.description),
+      },
+      bankTransfer: {
+        enabled: get("payments.bankTransfer.enabled", fallback.payments.bankTransfer.enabled),
+        label: get("payments.bankTransfer.label", fallback.payments.bankTransfer.label),
+        description: get(
+          "payments.bankTransfer.description",
+          fallback.payments.bankTransfer.description,
+        ),
+        instructions: get(
+          "payments.bankTransfer.instructions",
+          fallback.payments.bankTransfer.instructions,
+        ),
+      },
+    },
   };
+}
+
+/**
+ * Upsert many settings at once. `null` values are stored as JSON null, which
+ * dbGetStoreConfig treats as "not set" and falls back to the static default.
+ */
+export async function dbSaveSettings(
+  values: Record<string, unknown>,
+  updatedBy: string | null,
+): Promise<void> {
+  const entries = Object.entries(values).filter(([, v]) => v !== undefined);
+  for (const [key, value] of entries) {
+    await dbSetSetting(key, value, updatedBy);
+  }
+  // Retire legacy duplicates so the canonical key is the single source of truth.
+  const legacy = entries.flatMap(([key]) => LEGACY_KEYS[key] ?? []);
+  if (legacy.length > 0) {
+    await db.delete(storeSettings).where(inArray(storeSettings.key, legacy));
+  }
 }

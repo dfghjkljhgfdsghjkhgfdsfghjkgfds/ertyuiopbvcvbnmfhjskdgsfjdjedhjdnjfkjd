@@ -28,16 +28,16 @@ export const listReviews = createServerFn({ method: "GET" })
     const { db } = await import("@/lib/db/client");
     const { reviews } = await import("@/lib/db/schema/reviews");
     const { products } = await import("@/lib/db/schema/catalog");
-    const { eq, desc, sql, or, like, and, isNull } = await import("drizzle-orm");
+    const { eq, desc, sql, or, ilike, and, isNull } = await import("drizzle-orm");
 
     const conditions = [isNull(reviews.deletedAt)];
     if (data.search) {
       conditions.push(
         or(
-          like(reviews.reviewerName, `%${data.search}%`),
-          like(reviews.title, `%${data.search}%`),
-          like(reviews.body, `%${data.search}%`),
-          like(products.name, `%${data.search}%`),
+          ilike(reviews.reviewerName, `%${data.search}%`),
+          ilike(reviews.title, `%${data.search}%`),
+          ilike(reviews.body, `%${data.search}%`),
+          ilike(products.name, `%${data.search}%`),
         )!,
       );
     }
@@ -62,11 +62,11 @@ export const listReviews = createServerFn({ method: "GET" })
     const [rows, countRow] = await Promise.all([
       query.where(where).orderBy(desc(reviews.createdAt)).limit(data.limit).offset(offset),
       db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)::int` })
         .from(reviews)
         .leftJoin(products, eq(reviews.productId, products.id))
         .where(where)
-        .get(),
+        .then(rows => rows[0]),
     ]);
 
     return { rows, total: countRow?.count ?? 0, page: data.page, limit: data.limit };
@@ -91,17 +91,20 @@ export const moderateReview = createServerFn({ method: "POST" })
     const { eq, and, sql, isNull } = await import("drizzle-orm");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
 
-    const review = await db.select().from(reviews).where(eq(reviews.id, id)).get();
+    const review = await db.select().from(reviews).where(eq(reviews.id, id)).then(rows => rows[0]);
     if (!review) throw new Error("Review not found");
 
     if (action === "delete") {
       await db
         .update(reviews)
-        .set({ deletedAt: sql`(datetime('now'))` })
+        .set({ deletedAt: new Date().toISOString() })
         .where(eq(reviews.id, id));
     } else {
       const status = action === "approve" ? "approved" : "rejected";
-      await db.update(reviews).set({ status }).where(eq(reviews.id, id));
+      await db
+        .update(reviews)
+        .set({ status, updatedAt: new Date().toISOString() })
+        .where(eq(reviews.id, id));
     }
 
     await writeAuditLog({

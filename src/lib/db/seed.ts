@@ -18,9 +18,9 @@
  *   8. Seeds payment method config defaults
  */
 
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
 
 import * as schema from "./schema/index";
 import {
@@ -65,11 +65,23 @@ const now = new Date().toISOString();
 
 // ─── Client setup ─────────────────────────────────────────────────────────────
 
-const url = process.env["DATABASE_URL"] ?? "file:./dev.db";
-const authToken = process.env["DATABASE_AUTH_TOKEN"];
+// Use explicit params if set (avoids URL-encoding issues with special char passwords)
+const queryClient = process.env["DATABASE_HOST"]
+  ? postgres({
+      host: process.env["DATABASE_HOST"],
+      port: Number(process.env["DATABASE_PORT"] ?? 5432),
+      database: process.env["DATABASE_NAME"] ?? "postgres",
+      username: process.env["DATABASE_USER"] ?? "postgres",
+      password: process.env["DATABASE_PASSWORD"] ?? "",
+      prepare: false,
+      ssl: "require",
+    })
+  : postgres(process.env["DATABASE_URL"] ?? "", {
+      prepare: false,
+      ssl: process.env["NODE_ENV"] === "production" ? "require" : "prefer",
+    });
 
-const client = createClient({ url, ...(authToken ? { authToken } : {}) });
-const db = drizzle(client, { schema });
+const db = drizzle(queryClient, { schema });
 
 // ─── 1. Roles & Permissions ───────────────────────────────────────────────────
 

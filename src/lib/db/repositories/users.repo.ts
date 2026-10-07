@@ -29,7 +29,7 @@ export async function dbGetUserById(id: string) {
     .select()
     .from(users)
     .where(and(eq(users.id, id), isNull(users.deletedAt)))
-    .get();
+    .then(rows => rows[0]);
   return row ?? null;
 }
 
@@ -38,7 +38,7 @@ export async function dbGetUserByEmail(email: string) {
     .select()
     .from(users)
     .where(and(eq(users.email, email.toLowerCase()), isNull(users.deletedAt)))
-    .get();
+    .then(rows => rows[0]);
   return row ?? null;
 }
 
@@ -115,7 +115,7 @@ export async function dbGetRefreshTokenByHash(tokenHash: string) {
     .select()
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, tokenHash))
-    .get();
+    .then(rows => rows[0]);
   return row ?? null;
 }
 

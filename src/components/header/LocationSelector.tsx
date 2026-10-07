@@ -1,6 +1,7 @@
 import * as React from "react";
 import { MapPin, Loader2, Navigation, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { onOpenLocationPicker, saveDeliveryLocation } from "@/lib/delivery-location";
 
 /**
  * LOCATION SELECTOR — LightMart
@@ -45,6 +46,9 @@ export function LocationSelector({ className }: LocationSelectorProps) {
       }
     }
   }, []);
+
+  // Other components (e.g. product page "Select delivery location") can open the picker.
+  React.useEffect(() => onOpenLocationPicker(() => setOpen(true)), []);
 
   // Close on outside click
   React.useEffect(() => {
@@ -99,9 +103,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
           };
 
           setLocation(locationData);
-          if (typeof window !== "undefined") {
-            localStorage.setItem("userLocation", JSON.stringify(locationData));
-          }
+          saveDeliveryLocation(locationData);
           setIsDetecting(false);
           setOpen(false);
         } catch (err) {
@@ -151,15 +153,13 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         };
 
         setLocation(locationData);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("userLocation", JSON.stringify(locationData));
-        }
+        saveDeliveryLocation(locationData);
         setManualInput("");
         setOpen(false);
       } else {
         // Search by city name using Nominatim
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)},India&limit=1`,
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)},Nepal&limit=1`,
         );
 
         if (!response.ok) throw new Error("Failed to search location");
@@ -176,13 +176,11 @@ export function LocationSelector({ className }: LocationSelectorProps) {
         const locationData: LocationData = {
           pincode: "N/A",
           city: result.display_name.split(",")[0],
-          state: "India",
+          state: result.display_name.split(",").slice(-2, -1)[0]?.trim() || "Nepal",
         };
 
         setLocation(locationData);
-        if (typeof window !== "undefined") {
-          localStorage.setItem("userLocation", JSON.stringify(locationData));
-        }
+        saveDeliveryLocation(locationData);
         setManualInput("");
         setOpen(false);
       }
@@ -196,9 +194,7 @@ export function LocationSelector({ className }: LocationSelectorProps) {
   // Clear location
   function clearLocation() {
     setLocation(null);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("userLocation");
-    }
+    saveDeliveryLocation(null);
     setManualInput("");
     setError("");
   }

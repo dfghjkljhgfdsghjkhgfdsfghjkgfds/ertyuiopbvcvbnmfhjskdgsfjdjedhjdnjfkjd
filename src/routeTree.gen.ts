@@ -33,13 +33,14 @@ import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
 import { Route as AdminPromoCodesRouteImport } from './routes/admin/promo-codes'
 import { Route as AdminReviewsRouteImport } from './routes/admin/reviews'
 import { Route as AdminRolesRouteImport } from './routes/admin/roles'
-import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as OrderConfirmationOrderIdRouteImport } from './routes/order-confirmation.$orderId'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
 import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
 import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id'
+import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
 import { Route as AdminSettingsPaymentsRouteImport } from './routes/admin/settings/payments'
 import { Route as AdminSettingsSeoRouteImport } from './routes/admin/settings/seo'
 import { Route as AdminSettingsShippingRouteImport } from './routes/admin/settings/shipping'
@@ -165,9 +166,9 @@ const AdminRolesRoute = AdminRolesRouteImport.update({
   path: '/roles',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminSettingsRoute = AdminSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -201,25 +202,30 @@ const AdminProductsIdRoute = AdminProductsIdRouteImport.update({
   path: '/products/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsPaymentsRoute = AdminSettingsPaymentsRouteImport.update({
-  id: '/payments',
-  path: '/payments',
-  getParentRoute: () => AdminSettingsRoute,
+  id: '/settings/payments',
+  path: '/settings/payments',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsSeoRoute = AdminSettingsSeoRouteImport.update({
-  id: '/seo',
-  path: '/seo',
-  getParentRoute: () => AdminSettingsRoute,
+  id: '/settings/seo',
+  path: '/settings/seo',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsShippingRoute = AdminSettingsShippingRouteImport.update({
-  id: '/shipping',
-  path: '/shipping',
-  getParentRoute: () => AdminSettingsRoute,
+  id: '/settings/shipping',
+  path: '/settings/shipping',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsTaxRoute = AdminSettingsTaxRouteImport.update({
-  id: '/tax',
-  path: '/tax',
-  getParentRoute: () => AdminSettingsRoute,
+  id: '/settings/tax',
+  path: '/settings/tax',
+  getParentRoute: () => AdminRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -246,7 +252,7 @@ export interface FileRoutesByFullPath {
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/roles': typeof AdminRolesRoute
-  '/admin/settings': typeof AdminSettingsRouteWithChildren
+  '/admin/users': typeof AdminUsersRoute
   '/admin/login': typeof AdminLoginRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
   '/product/$id': typeof ProductIdRoute
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -282,7 +289,7 @@ export interface FileRoutesByTo {
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/roles': typeof AdminRolesRoute
-  '/admin/settings': typeof AdminSettingsRouteWithChildren
+  '/admin/users': typeof AdminUsersRoute
   '/admin/login': typeof AdminLoginRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
   '/product/$id': typeof ProductIdRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByTo {
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
   '/admin/products': typeof AdminProductsIndexRoute
+  '/admin/settings': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -320,7 +328,7 @@ export interface FileRoutesById {
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/roles': typeof AdminRolesRoute
-  '/admin/settings': typeof AdminSettingsRouteWithChildren
+  '/admin/users': typeof AdminUsersRoute
   '/admin_/login': typeof AdminLoginRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
   '/product/$id': typeof ProductIdRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -359,7 +368,7 @@ export interface FileRouteTypes {
     | '/admin/promo-codes'
     | '/admin/reviews'
     | '/admin/roles'
-    | '/admin/settings'
+    | '/admin/users'
     | '/admin/login'
     | '/order-confirmation/$orderId'
     | '/product/$id'
@@ -371,6 +380,7 @@ export interface FileRouteTypes {
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
     | '/admin/products/'
+    | '/admin/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -395,7 +405,7 @@ export interface FileRouteTypes {
     | '/admin/promo-codes'
     | '/admin/reviews'
     | '/admin/roles'
-    | '/admin/settings'
+    | '/admin/users'
     | '/admin/login'
     | '/order-confirmation/$orderId'
     | '/product/$id'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
     | '/admin/products'
+    | '/admin/settings'
   id:
     | '__root__'
     | '/'
@@ -432,7 +443,7 @@ export interface FileRouteTypes {
     | '/admin/promo-codes'
     | '/admin/reviews'
     | '/admin/roles'
-    | '/admin/settings'
+    | '/admin/users'
     | '/admin_/login'
     | '/order-confirmation/$orderId'
     | '/product/$id'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
     | '/admin/products/'
+    | '/admin/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -632,11 +644,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRolesRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/settings': {
-      id: '/admin/settings'
-      path: '/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AdminSettingsRouteImport
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin_/login': {
@@ -681,54 +693,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductsIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings/': {
+      id: '/admin/settings/'
+      path: '/settings'
+      fullPath: '/admin/settings/'
+      preLoaderRoute: typeof AdminSettingsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/settings/payments': {
       id: '/admin/settings/payments'
-      path: '/payments'
+      path: '/settings/payments'
       fullPath: '/admin/settings/payments'
       preLoaderRoute: typeof AdminSettingsPaymentsRouteImport
-      parentRoute: typeof AdminSettingsRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/settings/seo': {
       id: '/admin/settings/seo'
-      path: '/seo'
+      path: '/settings/seo'
       fullPath: '/admin/settings/seo'
       preLoaderRoute: typeof AdminSettingsSeoRouteImport
-      parentRoute: typeof AdminSettingsRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/settings/shipping': {
       id: '/admin/settings/shipping'
-      path: '/shipping'
+      path: '/settings/shipping'
       fullPath: '/admin/settings/shipping'
       preLoaderRoute: typeof AdminSettingsShippingRouteImport
-      parentRoute: typeof AdminSettingsRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/settings/tax': {
       id: '/admin/settings/tax'
-      path: '/tax'
+      path: '/settings/tax'
       fullPath: '/admin/settings/tax'
       preLoaderRoute: typeof AdminSettingsTaxRouteImport
-      parentRoute: typeof AdminSettingsRoute
+      parentRoute: typeof AdminRoute
     }
   }
 }
-
-interface AdminSettingsRouteChildren {
-  AdminSettingsPaymentsRoute: typeof AdminSettingsPaymentsRoute
-  AdminSettingsSeoRoute: typeof AdminSettingsSeoRoute
-  AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
-  AdminSettingsTaxRoute: typeof AdminSettingsTaxRoute
-}
-
-const AdminSettingsRouteChildren: AdminSettingsRouteChildren = {
-  AdminSettingsPaymentsRoute: AdminSettingsPaymentsRoute,
-  AdminSettingsSeoRoute: AdminSettingsSeoRoute,
-  AdminSettingsShippingRoute: AdminSettingsShippingRoute,
-  AdminSettingsTaxRoute: AdminSettingsTaxRoute,
-}
-
-const AdminSettingsRouteWithChildren = AdminSettingsRoute._addFileChildren(
-  AdminSettingsRouteChildren,
-)
 
 interface AdminRouteChildren {
   AdminAdminUsersRoute: typeof AdminAdminUsersRoute
@@ -745,10 +746,15 @@ interface AdminRouteChildren {
   AdminPromoCodesRoute: typeof AdminPromoCodesRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
   AdminRolesRoute: typeof AdminRolesRoute
-  AdminSettingsRoute: typeof AdminSettingsRouteWithChildren
+  AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
+  AdminSettingsPaymentsRoute: typeof AdminSettingsPaymentsRoute
+  AdminSettingsSeoRoute: typeof AdminSettingsSeoRoute
+  AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
+  AdminSettingsTaxRoute: typeof AdminSettingsTaxRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
+  AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -766,10 +772,15 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPromoCodesRoute: AdminPromoCodesRoute,
   AdminReviewsRoute: AdminReviewsRoute,
   AdminRolesRoute: AdminRolesRoute,
-  AdminSettingsRoute: AdminSettingsRouteWithChildren,
+  AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
+  AdminSettingsPaymentsRoute: AdminSettingsPaymentsRoute,
+  AdminSettingsSeoRoute: AdminSettingsSeoRoute,
+  AdminSettingsShippingRoute: AdminSettingsShippingRoute,
+  AdminSettingsTaxRoute: AdminSettingsTaxRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
+  AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)

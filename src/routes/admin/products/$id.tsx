@@ -8,7 +8,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Save, Eye, EyeOff, ChevronLeft, AlertCircle, X, Plus, GripVertical, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,25 @@ export const getProductForEdit = createServerFn({ method: "GET" })
     await requirePermission(admin, "products.view");
     if (id === "new") return null;
     const { dbGetProductAdmin } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProductAdmin(id);
+    const product = await dbGetProductAdmin(id);
+    if (!product) return null;
+    const { db } = await import("@/lib/db/client");
+    const { featuredSections } = await import("@/lib/db/schema/homepage");
+    const { isNull } = await import("drizzle-orm");
+    const sections = await db
+      .select({ id: featuredSections.id, productIds: featuredSections.productIds })
+      .from(featuredSections)
+      .where(isNull(featuredSections.deletedAt));
+    const sectionIds = sections
+      .filter((s) => {
+        try {
+          return (JSON.parse(s.productIds ?? "[]") as string[]).includes(id);
+        } catch {
+          return false;
+        }
+      })
+      .map((s) => s.id);
+    return { ...product, sectionIds };
   });
 
 
@@ -68,8 +86,9 @@ export const getProductFormOptions = createServerFn({ method: "GET" }).handler(a
   await requireAdmin();
   const { db } = await import("@/lib/db/client");
   const { categories, subcategories, brands } = await import("@/lib/db/schema/catalog");
-  const { isNull, asc, eq } = await import("drizzle-orm");
-  const [cats, subs, brs] = await Promise.all([
+  const { featuredSections } = await import("@/lib/db/schema/homepage");
+  const { isNull, asc } = await import("drizzle-orm");
+  const [cats, subs, brs, secs] = await Promise.all([
     db
       .select({ id: categories.id, label: categories.label })
       .from(categories)
@@ -88,8 +107,38 @@ export const getProductFormOptions = createServerFn({ method: "GET" }).handler(a
       .from(brands)
       .where(isNull(brands.deletedAt))
       .orderBy(asc(brands.name)),
+    db
+      .select({
+        id: featuredSections.id,
+        heading: featuredSections.heading,
+        strategy: featuredSections.strategy,
+        isActive: featuredSections.isActive,
+        limitCount: featuredSections.limitCount,
+      })
+      .from(featuredSections)
+      .where(isNull(featuredSections.deletedAt))
+      .orderBy(asc(featuredSections.sortOrder)),
   ]);
-  return { categories: cats, subcategories: subs, brands: brs };
+  return { categories: cats, subcategories: subs, brands: brs, sections: secs };
+});
+
+/** Blank number inputs arrive as "" — treat them as "not set" instead of 0. */
+const blankToNull = (v: unknown) =>
+  v === "" || v === null || v === undefined || (typeof v === "number" && Number.isNaN(v)) ? null : v;
+const optionalNumber = z.preprocess(blankToNull, z.coerce.number().min(0).nullable().optional());
+const optionalInt = z.preprocess(blankToNull, z.coerce.number().int().min(0).nullable().optional());
+
+const variantRowSchema = z.object({
+  attributes: z.record(z.string(), z.string()),
+  sku: z.string().max(80).nullable().optional(),
+  price: z.coerce.number().positive("Price required"),
+  compareAtPrice: optionalNumber,
+  stockQty: optionalInt,
+});
+
+const attributeSchema = z.object({
+  name: z.string().trim().min(1, "Name required").max(40),
+  options: z.array(z.string().trim().min(1).max(40)).min(1, "Add at least one option").max(30),
 });
 
 const productSchema = z.object({
@@ -106,10 +155,10 @@ const productSchema = z.object({
   categoryId: z.string().min(1, "Category required"),
   subcategoryId: z.string().nullable().optional(),
   // Pricing
-  compareAtPrice: z.coerce.number().min(0).nullable().optional(),
-  price: z.coerce.number().min(0, "Price required"),
+  compareAtPrice: optionalNumber,
+  price: z.coerce.number({ invalid_type_error: "Price required" }).positive("Price must be above 0"),
   // Inventory
-  stockQty: z.coerce.number().int().min(0).nullable().optional(),
+  stockQty: optionalInt,
   trackInventory: z.boolean().optional(),
   // Display
   badgeTone: z.enum(["sale", "new", "off", "hot", ""]).optional(),
@@ -117,13 +166,19 @@ const productSchema = z.object({
   isPublished: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   // Shipping
-  weightKg: z.coerce.number().min(0).nullable().optional(),
+  weightKg: optionalNumber,
   freeShipping: z.boolean().optional(),
   // Tags
   tagsRaw: z.string().optional(), // comma-separated
   // SEO
   seoTitle: z.string().max(80).nullable().optional(),
   seoDescription: z.string().max(200).nullable().optional(),
+  seoKeywords: z.string().max(300).nullable().optional(),
+  // Homepage placement
+  sectionIds: z.array(z.string()).optional(),
+  // Variants (empty = simple product)
+  attributes: z.array(attributeSchema).max(3).optional(),
+  variants: z.array(variantRowSchema).max(200).optional(),
   // Images
   primaryImageUrl: z.string().nullable().optional(),
   galleryImageUrls: z.array(z.string()).optional(),
@@ -179,9 +234,44 @@ export const upsertProduct = createServerFn({ method: "POST" })
       weightKg: data.weightKg ?? null,
       freeShipping: data.freeShipping ?? false,
       tags,
-      seoTitle: data.seoTitle ?? null,
-      seoDescription: data.seoDescription ?? null,
+      seoTitle: data.seoTitle || null,
+      seoDescription: data.seoDescription || null,
+      seoKeywords: data.seoKeywords || null,
     };
+
+    const {
+      dbSetProductSections,
+      dbUpsertProductAttributes,
+      dbUpsertProductVariants,
+    } = await import("@/lib/db/repositories/catalog-write.repo");
+    const slugify = (v: string) =>
+      v.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "option";
+    async function saveExtras(productId: string) {
+      if (data.sectionIds) await dbSetProductSections(productId, data.sectionIds);
+      if (data.attributes) {
+        const attrs = data.attributes.map((a) => ({
+          name: a.name,
+          slug: slugify(a.name),
+          options: a.options.map((o) => ({ value: o, label: o })),
+        }));
+        await dbUpsertProductAttributes(productId, attrs);
+        await dbUpsertProductVariants(
+          productId,
+          attrs.length === 0
+            ? []
+            : (data.variants ?? []).map((v) => ({
+                sku: v.sku || null,
+                price: v.price,
+                compareAtPrice: v.compareAtPrice ?? null,
+                stockQty: v.stockQty ?? null,
+                // Form keys variants by attribute name; storefront uses slugs.
+                attributes: Object.fromEntries(
+                  Object.entries(v.attributes).map(([name, val]) => [slugify(name), val]),
+                ),
+              })),
+        );
+      }
+    }
 
     if (isNew) {
       const created = await dbCreateProduct(payload);
@@ -205,6 +295,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
           });
         }
       }
+      await saveExtras(created.id);
       await writeAuditLog({
         userId: admin.id,
         action: "create",
@@ -242,6 +333,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
         });
       }
     }
+    await saveExtras(data.id);
     await writeAuditLog({
       userId: admin.id,
       action: "update",
@@ -279,7 +371,8 @@ function ProductFormPage() {
   });
 
   const form = useForm<ProductValues>({
-    resolver: zodResolver(productSchema),
+    // preprocess() widens the schema's input type; values are validated the same.
+    resolver: zodResolver(productSchema) as unknown as Resolver<ProductValues>,
     defaultValues: {
       id: "",
       name: "",
@@ -302,6 +395,10 @@ function ProductFormPage() {
       tagsRaw: "",
       seoTitle: null,
       seoDescription: null,
+      seoKeywords: null,
+      sectionIds: [],
+      attributes: [],
+      variants: [],
       primaryImageUrl: null,
       galleryImageUrls: [],
     },
@@ -377,6 +474,31 @@ function ProductFormPage() {
         tagsRaw: tags,
         seoTitle: product.seoTitle ?? null,
         seoDescription: product.seoDescription ?? null,
+        seoKeywords: product.seoKeywords ?? null,
+        sectionIds: product.sectionIds,
+        attributes: product.attributes.map((a) => ({
+          name: a.name,
+          options: a.options.map((o) => o.label),
+        })),
+        variants: product.variants.map((v) => {
+          let bySlug: Record<string, string> = {};
+          try {
+            bySlug = JSON.parse(v.attributes) as Record<string, string>;
+          } catch {
+            bySlug = {};
+          }
+          // Re-key by attribute name for the editor.
+          const byName = Object.fromEntries(
+            product.attributes.map((a) => [a.name, bySlug[a.slug] ?? ""]),
+          );
+          return {
+            attributes: byName,
+            sku: v.sku,
+            price: v.price,
+            compareAtPrice: v.compareAtPrice,
+            stockQty: v.stockQty,
+          };
+        }),
         primaryImageUrl: primaryImg,
         galleryImageUrls: galleryImg,
       });
@@ -390,6 +512,8 @@ function ProductFormPage() {
       await specsMutation.mutateAsync(result.id).catch(() => {});
       toast.success(isNew ? "Product created." : "Product saved.");
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
+      qc.invalidateQueries({ queryKey: ["admin", "product", result.id] });
+      qc.invalidateQueries({ queryKey: ["admin", "homepage-sections"] });
       qc.invalidateQueries({ queryKey: ["admin", "product-specs", result.id] });
       if (isNew) navigate({ to: "/admin/products/$id", params: { id: result.id } });
     },
@@ -463,7 +587,7 @@ function ProductFormPage() {
       <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))}>
         <Tabs defaultValue="basic" className="space-y-4">
           <TabsList className="flex-wrap gap-1">
-            {["basic", "pricing", "inventory", "specifications", "media", "seo"].map((t) => (
+            {["basic", "pricing", "inventory", "variants", "specifications", "media", "seo"].map((t) => (
               <TabsTrigger key={t} value={t} className="capitalize">
                 {t}
               </TabsTrigger>
@@ -569,19 +693,9 @@ function ProductFormPage() {
                   className={inputCls(false)}
                 />
               </Field>
-              <div className="flex flex-col gap-1.5 pt-6">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" {...form.register("isPublished")} className="rounded" />{" "}
-                  Published
-                </label>
-              </div>
-              <div className="flex flex-col gap-1.5 pt-6">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" {...form.register("isFeatured")} className="rounded" />{" "}
-                  Featured
-                </label>
-              </div>
             </div>
+
+            <PlacementCard form={form} sections={opts?.sections ?? []} />
           </TabsContent>
 
           {/* ── Pricing ────────────────────────────────────────────── */}
@@ -739,6 +853,18 @@ function ProductFormPage() {
                 className={inputCls(false) + " resize-none"}
               />
             </Field>
+            <Field label="SEO keywords (comma-separated)">
+              <input
+                {...form.register("seoKeywords")}
+                placeholder="led bulb, 9w bulb, philips bulb nepal"
+                className={inputCls(false)}
+              />
+            </Field>
+          </TabsContent>
+
+          {/* ── Variants ───────────────────────────────────────── */}
+          <TabsContent value="variants" className="space-y-4">
+            <VariantsEditor form={form} />
           </TabsContent>
 
           {/* ── Specifications ──────────────────────────────────── */}
@@ -750,6 +876,16 @@ function ProductFormPage() {
           </TabsContent>
         </Tabs>
       </form>
+
+      {Object.keys(form.formState.errors).length > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-4 py-3 text-sm text-destructive">
+          <AlertCircle className="size-4 shrink-0" />
+          Please fix:{" "}
+          {Object.entries(form.formState.errors)
+            .map(([k, e]) => `${k} — ${(e as { message?: string })?.message ?? "invalid"}`)
+            .join("; ")}
+        </div>
+      )}
 
       {/* Server error */}
       {mutation.isError && (
@@ -932,6 +1068,292 @@ function SpecificationsEditor({
               ))}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Placement: publish / featured / homepage sections ───────────────────────
+
+const STRATEGY_HINT: Record<string, string> = {
+  "on-sale": "auto-fills with discounted products",
+  "best-selling": "auto-fills with best sellers",
+  newest: "auto-fills with newest products",
+  "top-rated": "auto-fills with highest rated",
+  category: "auto-fills from a category",
+  manual: "shows only products you pick",
+};
+
+type FormApi = ReturnType<typeof useForm<ProductValues>>;
+
+function PlacementCard({
+  form,
+  sections,
+}: {
+  form: FormApi;
+  sections: { id: string; heading: string; strategy: string; isActive: boolean; limitCount: number }[];
+}) {
+  const selected = form.watch("sectionIds") ?? [];
+  const toggle = (id: string) =>
+    form.setValue(
+      "sectionIds",
+      selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id],
+      { shouldDirty: true },
+    );
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 space-y-4">
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Where to show this product</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Ticked sections show this product first, ahead of their automatic picks.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-4">
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" {...form.register("isPublished")} className="size-4 accent-primary" />
+          Published (visible in the store)
+        </label>
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" {...form.register("isFeatured")} className="size-4 accent-primary" />
+          Featured
+        </label>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {sections.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No homepage sections yet — create them in Homepage → Homepage Sections.
+          </p>
+        ) : (
+          sections.map((s) => {
+            const on = selected.includes(s.id);
+            return (
+              <label
+                key={s.id}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                  on ? "border-primary bg-primary/5" : "border-border hover:bg-accent/50",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => toggle(s.id)}
+                  className="mt-0.5 size-4 accent-primary"
+                />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    {s.heading}
+                    {!s.isActive && (
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                        Hidden
+                      </Badge>
+                    )}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Shows {s.limitCount} · {STRATEGY_HINT[s.strategy] ?? s.strategy}
+                  </span>
+                </span>
+              </label>
+            );
+          })
+        )}
+      </div>
+      {!form.watch("isPublished") && selected.length > 0 && (
+        <p className="flex items-center gap-1.5 text-xs text-warning">
+          <EyeOff className="size-3.5" /> Draft products don't appear in sections until published.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Variants editor ──────────────────────────────────────────────────────────
+
+type VariantRow = NonNullable<ProductValues["variants"]>[number];
+
+/** Every combination of the attribute options, e.g. 9W/Warm, 9W/Cool, 12W/Warm… */
+function combinations(attrs: { name: string; options: string[] }[]): Record<string, string>[] {
+  return attrs.reduce<Record<string, string>[]>(
+    (acc, attr) => acc.flatMap((combo) => attr.options.map((o) => ({ ...combo, [attr.name]: o }))),
+    [{}],
+  );
+}
+
+const comboKey = (a: Record<string, string>) =>
+  JSON.stringify(Object.keys(a).sort().map((k) => [k, a[k]]));
+
+function VariantsEditor({ form }: { form: FormApi }) {
+  const attributes = form.watch("attributes") ?? [];
+  const variants = form.watch("variants") ?? [];
+  const basePrice = form.watch("price");
+  const baseCompare = form.watch("compareAtPrice");
+  const [drafts, setDrafts] = React.useState<string[]>(() => attributes.map((a) => a.options.join(", ")));
+  React.useEffect(() => {
+    setDrafts(attributes.map((a) => a.options.join(", ")));
+    // only when the attribute list itself is replaced (load / add / remove)
+  }, [attributes.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setAttributes = (next: { name: string; options: string[] }[]) =>
+    form.setValue("attributes", next, { shouldDirty: true });
+  const setVariants = (next: VariantRow[]) => form.setValue("variants", next, { shouldDirty: true });
+
+  function regenerate(attrs: { name: string; options: string[] }[]) {
+    const valid = attrs.filter((a) => a.name.trim() && a.options.length > 0);
+    if (valid.length === 0) {
+      setVariants([]);
+      return;
+    }
+    const existing = new Map(variants.map((v) => [comboKey(v.attributes), v]));
+    setVariants(
+      combinations(valid).map(
+        (combo) =>
+          existing.get(comboKey(combo)) ?? {
+            attributes: combo,
+            sku: null,
+            price: Number(basePrice) || 0,
+            compareAtPrice: baseCompare ?? null,
+            stockQty: null,
+          },
+      ),
+    );
+  }
+
+  function updateVariant(i: number, patch: Partial<VariantRow>) {
+    setVariants(variants.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
+  }
+
+  const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Variants</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Use this when a product comes in options (e.g. Wattage 9W / 12W, Colour Warm / Cool). Each
+          combination gets its own price, SKU and stock. Leave empty for a simple product.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        {attributes.map((attr, i) => (
+          <div key={i} className="grid grid-cols-[180px_1fr_auto] items-start gap-2">
+            <input
+              value={attr.name}
+              placeholder="Option name, e.g. Wattage"
+              onChange={(e) => {
+                const next = attributes.map((a, idx) => (idx === i ? { ...a, name: e.target.value } : a));
+                setAttributes(next);
+              }}
+              onBlur={() => regenerate(attributes)}
+              className={inputCls(false)}
+            />
+            <input
+              value={drafts[i] ?? ""}
+              placeholder="Values, comma-separated: 9W, 12W, 15W"
+              onChange={(e) => setDrafts((d) => d.map((x, idx) => (idx === i ? e.target.value : x)))}
+              onBlur={() => {
+                const options = [
+                  ...new Set((drafts[i] ?? "").split(",").map((o) => o.trim()).filter(Boolean)),
+                ];
+                const next = attributes.map((a, idx) => (idx === i ? { ...a, options } : a));
+                setAttributes(next);
+                regenerate(next);
+              }}
+              className={inputCls(false)}
+            />
+            <button
+              type="button"
+              title="Remove option"
+              onClick={() => {
+                const next = attributes.filter((_, idx) => idx !== i);
+                setAttributes(next);
+                regenerate(next);
+              }}
+              className="rounded-md p-2 hover:bg-destructive/10"
+            >
+              <Trash2 className="size-4 text-muted-foreground" />
+            </button>
+          </div>
+        ))}
+        {attributes.length < 3 && (
+          <button
+            type="button"
+            onClick={() => setAttributes([...attributes, { name: "", options: [] }])}
+            className="flex items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <Plus className="size-3.5" /> Add option (max 3)
+          </button>
+        )}
+      </div>
+
+      {variants.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 text-left font-semibold">Variant</th>
+                <th className="px-3 py-2 text-left font-semibold">SKU</th>
+                <th className="px-3 py-2 text-left font-semibold">Price *</th>
+                <th className="px-3 py-2 text-left font-semibold">MRP</th>
+                <th className="px-3 py-2 text-left font-semibold">Stock</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {variants.map((v, i) => (
+                <tr key={comboKey(v.attributes)}>
+                  <td className="whitespace-nowrap px-3 py-2 font-medium">
+                    {Object.values(v.attributes).join(" / ")}
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      value={v.sku ?? ""}
+                      onChange={(e) => updateVariant(i, { sku: e.target.value || null })}
+                      className={inputCls(false) + " min-w-28"}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={Number.isFinite(v.price) ? v.price : ""}
+                      onChange={(e) => updateVariant(i, { price: Number(e.target.value) })}
+                      className={inputCls(!(v.price > 0)) + " min-w-24"}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={v.compareAtPrice ?? ""}
+                      onChange={(e) => updateVariant(i, { compareAtPrice: numOrNull(e.target.value) })}
+                      className={inputCls(false) + " min-w-24"}
+                    />
+                  </td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="∞"
+                      value={v.stockQty ?? ""}
+                      onChange={(e) => updateVariant(i, { stockQty: numOrNull(e.target.value) })}
+                      className={inputCls(false) + " min-w-20"}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {variants.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {variants.length} variants. Customers must pick an option before adding to cart. Blank
+          stock = unlimited.
+        </p>
       )}
     </div>
   );

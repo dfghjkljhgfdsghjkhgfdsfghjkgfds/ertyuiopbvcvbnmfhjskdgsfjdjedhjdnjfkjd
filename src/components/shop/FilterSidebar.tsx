@@ -2,8 +2,7 @@ import * as React from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, X, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { brands } from "@/lib/brands";
-import { sortedCategories, getCategoryBySlug } from "@/config/categories";
+import { useCatalog } from "@/providers/StoreProvider";
 import type { FilterOptions } from "@/lib/listing";
 import type { ListingSearch, SortKey } from "@/lib/listingSchema";
 import {
@@ -43,6 +42,7 @@ type FilterSidebarProps = {
 
 export function FilterSidebar({ search, options, totalCount, className }: FilterSidebarProps) {
   const navigate = useNavigate();
+  const { categories: sortedCategories, brands, getCategory: getCategoryBySlug } = useCatalog();
   const activeCount = countActiveFilters(search);
 
   function update(patch: Partial<ListingSearch>) {

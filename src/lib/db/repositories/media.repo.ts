@@ -3,7 +3,7 @@
  * DB queries for the media_files table.
  */
 
-import { eq, isNull, and, desc, like, sql } from "drizzle-orm";
+import { eq, isNull, and, desc, ilike, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { mediaFiles } from "@/lib/db/schema/store";
 import type { MediaFile, NewMediaFile } from "@/lib/db/schema/store";
@@ -18,7 +18,7 @@ export async function dbInsertMediaFile(
   const now = new Date().toISOString();
   const id = genId();
   await db.insert(mediaFiles).values({ ...data, id, createdAt: now });
-  const row = await db.select().from(mediaFiles).where(eq(mediaFiles.id, id)).get();
+  const row = await db.select().from(mediaFiles).where(eq(mediaFiles.id, id)).then(rows => rows[0]);
   if (!row) throw new Error("Media file insert failed");
   return row;
 }
@@ -33,8 +33,8 @@ export async function dbListMediaFiles(opts: {
   const offset = (page - 1) * limit;
 
   const conditions = [isNull(mediaFiles.deletedAt)];
-  if (search) conditions.push(like(mediaFiles.originalName, `%${search}%`));
-  if (mimeType) conditions.push(like(mediaFiles.mimeType, `${mimeType}%`));
+  if (search) conditions.push(ilike(mediaFiles.originalName, `%${search}%`));
+  if (mimeType) conditions.push(ilike(mediaFiles.mimeType, `${mimeType}%`));
   const where = and(...conditions);
 
   const [rows, countRow] = await Promise.all([
@@ -46,17 +46,17 @@ export async function dbListMediaFiles(opts: {
       .limit(limit)
       .offset(offset),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(mediaFiles)
       .where(where)
-      .get(),
+      .then(rows => rows[0]),
   ]);
 
   return { rows, total: countRow?.count ?? 0 };
 }
 
 export async function dbGetMediaFile(id: string): Promise<MediaFile | null> {
-  const row = await db.select().from(mediaFiles).where(eq(mediaFiles.id, id)).get();
+  const row = await db.select().from(mediaFiles).where(eq(mediaFiles.id, id)).then(rows => rows[0]);
   return row ?? null;
 }
 

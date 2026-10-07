@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useStoreConfig } from "@/providers/StoreProvider";
-import { sortedCategories } from "@/config/categories";
+import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
 
 /**
  * HOMEPAGE FOOTER — LightMart
@@ -46,7 +45,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
   const config = useStoreConfig();
   const year = new Date().getFullYear();
   // Show first 10 categories in the footer
-  const footerCategories = sortedCategories.slice(0, 10);
+  const footerCategories = useCatalog().categories.slice(0, 10);
 
   return (
     <footer

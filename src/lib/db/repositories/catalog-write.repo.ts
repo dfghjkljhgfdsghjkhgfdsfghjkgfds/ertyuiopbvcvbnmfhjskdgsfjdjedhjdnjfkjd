@@ -7,6 +7,7 @@
 
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
+import { isUniqueViolation } from "@/lib/db/errors";
 import {
   categories,
   subcategories,
@@ -81,7 +82,7 @@ export async function dbCreateCategory(input: CategoryInput): Promise<Category> 
     updatedAt: now,
   };
   await db.insert(categories).values(data);
-  const created = await db.select().from(categories).where(eq(categories.id, id)).get();
+  const created = await db.select().from(categories).where(eq(categories.id, id)).then(rows => rows[0]);
   if (!created) throw new Error("Failed to create category");
   return created;
 }
@@ -95,7 +96,7 @@ export async function dbUpdateCategory(
     .update(categories)
     .set({ ...input, updatedAt: now })
     .where(eq(categories.id, id));
-  const row = await db.select().from(categories).where(eq(categories.id, id)).get();
+  const row = await db.select().from(categories).where(eq(categories.id, id)).then(rows => rows[0]);
   return row ?? null;
 }
 
@@ -141,7 +142,7 @@ export async function dbCreateSubcategory(input: SubcategoryInput) {
     updatedAt: now,
   };
   await db.insert(subcategories).values(data).onConflictDoNothing();
-  return db.select().from(subcategories).where(eq(subcategories.id, id)).get() ?? null;
+  return db.select().from(subcategories).where(eq(subcategories.id, id)).then(rows => rows[0]) ?? null;
 }
 
 export async function dbUpdateSubcategory(
@@ -202,8 +203,18 @@ export async function dbCreateBrand(input: BrandInput): Promise<Brand> {
     createdAt: now,
     updatedAt: now,
   };
-  await db.insert(brands).values(data);
-  const row = await db.select().from(brands).where(eq(brands.id, input.id)).get();
+  const existing = await db.select().from(brands).where(eq(brands.id, input.id)).then((r) => r[0]);
+  if (existing && !existing.deletedAt) {
+    throw new Error(`A brand with the slug "${input.id}" already exists.`);
+  }
+  if (existing) {
+    // Re-use the slug of an archived brand by reviving the row with the new data.
+    const { id: _id, createdAt: _c, ...rest } = data;
+    await db.update(brands).set({ ...rest, deletedAt: null }).where(eq(brands.id, input.id));
+  } else {
+    await db.insert(brands).values(data);
+  }
+  const row = await db.select().from(brands).where(eq(brands.id, input.id)).then(rows => rows[0]);
   if (!row) throw new Error("Failed to create brand");
   return row;
 }
@@ -217,7 +228,7 @@ export async function dbUpdateBrand(
     .update(brands)
     .set({ ...input, updatedAt: now })
     .where(eq(brands.id, id));
-  const brandRow = await db.select().from(brands).where(eq(brands.id, id)).get();
+  const brandRow = await db.select().from(brands).where(eq(brands.id, id)).then(rows => rows[0]);
   return brandRow ?? null;
 }
 
@@ -294,14 +305,14 @@ export async function dbCreateProduct(input: ProductInput): Promise<Product> {
   try {
     await db.insert(products).values(data);
   } catch (err: any) {
-    if (err.message && err.message.includes("UNIQUE constraint failed: products.id")) {
+    if (isUniqueViolation(err)) {
       throw new Error(
         `A product with the slug (ID) "${input.id}" already exists. Please use a unique slug.`,
       );
     }
     throw err;
   }
-  const row = await db.select().from(products).where(eq(products.id, input.id)).get();
+  const row = await db.select().from(products).where(eq(products.id, input.id)).then(rows => rows[0]);
   if (!row) throw new Error("Failed to create product");
   return row;
 }
@@ -316,7 +327,7 @@ export async function dbUpdateProduct(
     patch["tags"] = JSON.stringify(input.tags);
   }
   await db.update(products).set(patch).where(eq(products.id, id));
-  const prodRow = await db.select().from(products).where(eq(products.id, id)).get();
+  const prodRow = await db.select().from(products).where(eq(products.id, id)).then(rows => rows[0]);
   return prodRow ?? null;
 }
 
@@ -465,29 +476,59 @@ export async function dbUpsertProductVariants(
   }>,
 ): Promise<void> {
   const now = nowIso();
-  await db.transaction(async (tx) => {
-    // Soft-delete existing variants
-    await tx
-      .update(productVariants)
-      .set({ deletedAt: now, updatedAt: now })
-      .where(and(eq(productVariants.productId, productId), isNull(productVariants.deletedAt)));
+  // Canonical key so {"a":"1","b":"2"} and {"b":"2","a":"1"} match.
+  const keyOf = (attrs: Record<string, string>) =>
+    JSON.stringify(Object.keys(attrs).sort().map((k) => [k, attrs[k]]));
 
-    // Insert new
+  await db.transaction(async (tx) => {
+    const existing = await tx
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, productId));
+    const byKey = new Map(
+      existing.map((v) => {
+        let attrs: Record<string, string> = {};
+        try {
+          attrs = JSON.parse(v.attributes) as Record<string, string>;
+        } catch {
+          // keep empty
+        }
+        return [keyOf(attrs), v] as const;
+      }),
+    );
+
+    // Update matching variants in place (keeps their ids stable for carts and
+    // order history), insert new combinations, archive the rest.
+    const kept = new Set<string>();
     for (let i = 0; i < variants.length; i++) {
       const v = variants[i]!;
-      const data: NewProductVariant = {
-        id: v.id ?? genId("var"),
-        productId,
-        sku: v.sku ?? null,
+      const match = byKey.get(keyOf(v.attributes));
+      const fields = {
+        sku: v.sku || null,
         price: v.price,
         compareAtPrice: v.compareAtPrice ?? null,
         stockQty: v.stockQty ?? null,
         attributes: JSON.stringify(v.attributes),
         sortOrder: i,
-        createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       };
-      await tx.insert(productVariants).values(data);
+      if (match) {
+        kept.add(match.id);
+        await tx.update(productVariants).set(fields).where(eq(productVariants.id, match.id));
+      } else {
+        const data: NewProductVariant = { ...fields, id: genId("var"), productId, createdAt: now };
+        await tx.insert(productVariants).values(data);
+      }
+    }
+    for (const v of existing) {
+      if (!kept.has(v.id) && !v.deletedAt) {
+        // Free the SKU (unique index) so it can be reused by a new variant.
+        await tx
+          .update(productVariants)
+          .set({ deletedAt: now, updatedAt: now, sku: null })
+          .where(eq(productVariants.id, v.id));
+      }
     }
   });
 }
@@ -627,6 +668,60 @@ export async function dbUpdateFeaturedSection(
     .update(featuredSections)
     .set({ ...patch, updatedAt: now })
     .where(eq(featuredSections.id, id));
+}
+
+/**
+ * Pin / unpin a product on homepage sections. Pinned products show first in a
+ * section (before its automatic strategy fills the rest).
+ */
+export async function dbSetProductSections(productId: string, sectionIds: string[]): Promise<void> {
+  const { featuredSections } = await import("@/lib/db/schema/homepage");
+  const want = new Set(sectionIds);
+  const now = nowIso();
+  await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ id: featuredSections.id, productIds: featuredSections.productIds })
+      .from(featuredSections)
+      .where(isNull(featuredSections.deletedAt));
+    for (const row of rows) {
+      let ids: string[] = [];
+      try {
+        ids = row.productIds ? (JSON.parse(row.productIds) as string[]) : [];
+      } catch {
+        ids = [];
+      }
+      const has = ids.includes(productId);
+      if (want.has(row.id) && !has) ids = [...ids, productId];
+      else if (!want.has(row.id) && has) ids = ids.filter((id) => id !== productId);
+      else continue;
+      await tx
+        .update(featuredSections)
+        .set({ productIds: JSON.stringify(ids), updatedAt: now })
+        .where(eq(featuredSections.id, row.id));
+    }
+  });
+}
+
+/** Add many products to one section (bulk action), keeping existing pins first. */
+export async function dbAddProductsToSection(sectionId: string, productIds: string[]): Promise<void> {
+  const { featuredSections } = await import("@/lib/db/schema/homepage");
+  const row = await db
+    .select({ productIds: featuredSections.productIds })
+    .from(featuredSections)
+    .where(eq(featuredSections.id, sectionId))
+    .then((r) => r[0]);
+  if (!row) throw new Error("Section not found");
+  let ids: string[] = [];
+  try {
+    ids = row.productIds ? (JSON.parse(row.productIds) as string[]) : [];
+  } catch {
+    ids = [];
+  }
+  const merged = [...ids, ...productIds.filter((id) => !ids.includes(id))];
+  await db
+    .update(featuredSections)
+    .set({ productIds: JSON.stringify(merged), updatedAt: nowIso() })
+    .where(eq(featuredSections.id, sectionId));
 }
 
 // ─── Product specifications ───────────────────────────────────────────────────

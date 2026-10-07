@@ -39,6 +39,17 @@ function genId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Thrown inside the order transaction when stock ran out after validation. */
+export class OutOfStockError extends Error {
+  constructor(
+    public readonly productId: string,
+    productName: string,
+  ) {
+    super(`"${productName}" just went out of stock. Please review your cart.`);
+    this.name = "OutOfStockError";
+  }
+}
+
 // ─── Order CRUD ───────────────────────────────────────────────────────────────
 
 export async function dbCreateOrder(
@@ -66,27 +77,49 @@ export async function dbCreateOrder(
       } as NewOrderItem);
     }
 
-    // 3. Decrement inventory in the same transaction
+    // 3. Decrement inventory in the same transaction. The WHERE guard stops two
+    //    concurrent orders from overselling the last units; untracked stock (NULL)
+    //    always passes.
     for (const item of order.items) {
+      let beforeQty: number | null = null;
       if (item.variantId) {
-        // Variant stock
-        await tx
+        const rows = await tx
           .update(productVariants)
           .set({
-            stockQty: sql`CASE WHEN stock_qty IS NOT NULL THEN stock_qty - ${item.quantity} ELSE NULL END`,
+            stockQty: sql`CASE WHEN ${productVariants.stockQty} IS NOT NULL THEN ${productVariants.stockQty} - ${item.quantity} ELSE NULL END`,
             updatedAt: now,
           })
-          .where(eq(productVariants.id, item.variantId));
-      } else {
-        // Product-level stock
+          .where(
+            and(
+              eq(productVariants.id, item.variantId),
+              sql`(${productVariants.stockQty} IS NULL OR ${productVariants.stockQty} >= ${item.quantity})`,
+            ),
+          )
+          .returning({ stockQty: productVariants.stockQty });
+        if (rows.length === 0) throw new OutOfStockError(item.productId, item.productName);
+        beforeQty = rows[0]!.stockQty === null ? null : rows[0]!.stockQty + item.quantity;
         await tx
           .update(products)
+          .set({ soldCount: sql`${products.soldCount} + ${item.quantity}`, updatedAt: now })
+          .where(eq(products.id, item.productId));
+      } else {
+        const rows = await tx
+          .update(products)
           .set({
-            stockQty: sql`CASE WHEN stock_qty IS NOT NULL THEN stock_qty - ${item.quantity} ELSE NULL END`,
-            soldCount: sql`sold_count + ${item.quantity}`,
+            stockQty: sql`CASE WHEN ${products.stockQty} IS NOT NULL AND ${products.trackInventory} THEN ${products.stockQty} - ${item.quantity} ELSE ${products.stockQty} END`,
+            soldCount: sql`${products.soldCount} + ${item.quantity}`,
             updatedAt: now,
           })
-          .where(eq(products.id, item.productId));
+          .where(
+            and(
+              eq(products.id, item.productId),
+              sql`(${products.stockQty} IS NULL OR NOT ${products.trackInventory} OR ${products.stockQty} >= ${item.quantity})`,
+            ),
+          )
+          .returning({ stockQty: products.stockQty, track: products.trackInventory });
+        if (rows.length === 0) throw new OutOfStockError(item.productId, item.productName);
+        const r = rows[0]!;
+        beforeQty = r.stockQty === null || !r.track ? null : r.stockQty + item.quantity;
       }
 
       // 4. Write inventory log
@@ -97,6 +130,8 @@ export async function dbCreateOrder(
         changeQty: -item.quantity,
         reason: "sale",
         reference: orderId,
+        beforeQty,
+        afterQty: beforeQty === null ? null : beforeQty - item.quantity,
         createdAt: now,
       };
       await tx.insert(inventoryLogs).values(logEntry);
@@ -124,7 +159,7 @@ export async function dbGetOrder(id: string): Promise<OrderWithItems | null> {
     .select()
     .from(orders)
     .where(and(eq(orders.id, id), isNull(orders.deletedAt)))
-    .get();
+    .then(rows => rows[0]);
   if (!order) return null;
 
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id));
@@ -155,7 +190,7 @@ export async function dbListOrders(opts: {
       .limit(limit)
       .offset(offset),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(orders)
       .where(where),
   ]);
@@ -170,6 +205,13 @@ export async function dbListOrders(opts: {
   return { rows: withItems, total: countRows[0]?.count ?? 0 };
 }
 
+const RESTOCKING_STATUSES = new Set<Order["status"]>(["cancelled", "refunded"]);
+
+/**
+ * Change an order's status and record history. Moving an order into
+ * cancelled/refunded puts its items back in stock (once); moving it back out
+ * takes them again, so stock always matches the order's live state.
+ */
 export async function dbUpdateOrderStatus(
   orderId: string,
   newStatus: Order["status"],
@@ -182,14 +224,74 @@ export async function dbUpdateOrderStatus(
     .select({ status: orders.status })
     .from(orders)
     .where(eq(orders.id, orderId))
-    .get();
-  const oldStatus = current?.status ?? null;
+    .then(rows => rows[0]);
+  if (!current) throw new Error(`Order ${orderId} not found`);
+  const oldStatus = current.status;
+  if (oldStatus === newStatus) return;
+
+  const wasRestocked = RESTOCKING_STATUSES.has(oldStatus);
+  const willRestock = RESTOCKING_STATUSES.has(newStatus);
+  const stockDirection = !wasRestocked && willRestock ? 1 : wasRestocked && !willRestock ? -1 : 0;
 
   await db.transaction(async (tx) => {
     await tx
       .update(orders)
       .set({ status: newStatus, updatedAt: now })
       .where(eq(orders.id, orderId));
+
+    if (stockDirection !== 0) {
+      const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+      for (const item of items) {
+        const delta = stockDirection * item.quantity;
+        let before: number | null = null;
+        if (item.variantId) {
+          const rows = await tx
+            .update(productVariants)
+            .set({
+              stockQty: sql`CASE WHEN ${productVariants.stockQty} IS NOT NULL THEN ${productVariants.stockQty} + ${delta} ELSE NULL END`,
+              updatedAt: now,
+            })
+            .where(eq(productVariants.id, item.variantId))
+            .returning({ stockQty: productVariants.stockQty });
+          before = rows[0]?.stockQty == null ? null : rows[0].stockQty - delta;
+        } else {
+          const rows = await tx
+            .update(products)
+            .set({
+              stockQty: sql`CASE WHEN ${products.stockQty} IS NOT NULL AND ${products.trackInventory} THEN ${products.stockQty} + ${delta} ELSE ${products.stockQty} END`,
+              updatedAt: now,
+            })
+            .where(eq(products.id, item.productId))
+            .returning({ stockQty: products.stockQty, track: products.trackInventory });
+          const r = rows[0];
+          before = !r || r.stockQty == null || !r.track ? null : r.stockQty - delta;
+        }
+        await tx
+          .update(products)
+          .set({ soldCount: sql`GREATEST(${products.soldCount} - ${delta}, 0)` })
+          .where(eq(products.id, item.productId));
+        // Product may have been deleted since the order — log only if it exists.
+        const exists = await tx
+          .select({ id: products.id })
+          .from(products)
+          .where(eq(products.id, item.productId))
+          .then((r) => r.length > 0);
+        if (exists) {
+          await tx.insert(inventoryLogs).values({
+            id: genId("inv"),
+            productId: item.productId,
+            variantId: item.variantId ?? null,
+            changeQty: delta,
+            reason: delta > 0 ? (newStatus === "refunded" ? "return" : "cancelled") : "sale",
+            reference: orderId,
+            beforeQty: before,
+            afterQty: before === null ? null : before + delta,
+            changedBy,
+            createdAt: now,
+          });
+        }
+      }
+    }
 
     await tx.insert(orderStatusHistory).values({
       id: genId("osh"),

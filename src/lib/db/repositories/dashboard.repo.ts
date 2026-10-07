@@ -74,7 +74,7 @@ export async function dbGetSalesKPIs(range: DateRange) {
           )})`,
         ),
       )
-      .get(),
+      .then(rows => rows[0]),
 
     // Range sales
     db
@@ -91,7 +91,7 @@ export async function dbGetSalesKPIs(range: DateRange) {
           )})`,
         ),
       )
-      .get(),
+      .then(rows => rows[0]),
   ]);
 
   return {
@@ -106,14 +106,14 @@ export async function dbGetOrderKPIs(range: DateRange) {
   const statusCounts = await db
     .select({
       status: orders.status,
-      count: sql<number>`count(*)`,
+      count: sql<number>`count(*)::int`,
     })
     .from(orders)
     .where(and(isNull(orders.deletedAt)))
     .groupBy(orders.status);
 
   const rangeTotal = await db
-    .select({ count: sql<number>`count(*)` })
+    .select({ count: sql<number>`count(*)::int` })
     .from(orders)
     .where(
       and(
@@ -122,7 +122,7 @@ export async function dbGetOrderKPIs(range: DateRange) {
         lte(orders.createdAt, range.to),
       ),
     )
-    .get();
+    .then(rows => rows[0]);
 
   const byStatus: Record<string, number> = {};
   let total = 0;
@@ -150,12 +150,12 @@ export async function dbGetOrderKPIs(range: DateRange) {
 export async function dbGetCustomerKPIs(range: DateRange) {
   const [totalRow, newRow] = await Promise.all([
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(users)
       .where(and(eq(users.role, "customer"), isNull(users.deletedAt)))
-      .get(),
+      .then(rows => rows[0]),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(users)
       .where(
         and(
@@ -165,7 +165,7 @@ export async function dbGetCustomerKPIs(range: DateRange) {
           lte(users.createdAt, range.to),
         ),
       )
-      .get(),
+      .then(rows => rows[0]),
   ]);
 
   return {
@@ -179,17 +179,17 @@ export async function dbGetCustomerKPIs(range: DateRange) {
 export async function dbGetProductKPIs(lowStockThreshold: number) {
   const [totalRow, publishedRow, lowStockRow, outOfStockRow] = await Promise.all([
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(isNull(products.deletedAt))
-      .get(),
+      .then(rows => rows[0]),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(and(eq(products.isPublished, true), isNull(products.deletedAt)))
-      .get(),
+      .then(rows => rows[0]),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(
         and(
@@ -198,9 +198,9 @@ export async function dbGetProductKPIs(lowStockThreshold: number) {
           sql`${products.stockQty} > 0 AND ${products.stockQty} <= ${lowStockThreshold}`,
         ),
       )
-      .get(),
+      .then(rows => rows[0]),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(
         and(
@@ -209,7 +209,7 @@ export async function dbGetProductKPIs(lowStockThreshold: number) {
           sql`(${products.stockQty} IS NULL OR ${products.stockQty} <= 0)`,
         ),
       )
-      .get(),
+      .then(rows => rows[0]),
   ]);
 
   return {
@@ -224,7 +224,7 @@ export async function dbGetProductKPIs(lowStockThreshold: number) {
 
 export async function dbGetReviewKPIs() {
   const rows = await db
-    .select({ status: reviews.status, count: sql<number>`count(*)` })
+    .select({ status: reviews.status, count: sql<number>`count(*)::int` })
     .from(reviews)
     .where(isNull(reviews.deletedAt))
     .groupBy(reviews.status);
@@ -245,7 +245,7 @@ export async function dbGetReviewKPIs() {
 export async function dbGetPromoKPIs() {
   const now = new Date().toISOString();
   const rows = await db
-    .select({ count: sql<number>`count(*)` })
+    .select({ count: sql<number>`count(*)::int` })
     .from(vouchers)
     .where(
       and(
@@ -254,7 +254,7 @@ export async function dbGetPromoKPIs() {
         sql`(${vouchers.validUntil} IS NULL OR ${vouchers.validUntil} >= ${now})`,
       ),
     )
-    .get();
+    .then(rows => rows[0]);
   return { activePromos: rows?.count ?? 0 };
 }
 
@@ -266,17 +266,17 @@ export async function dbGetSalesOverTime(
 ): Promise<{ date: string; sales: number; orders: number }[]> {
   const COMPLETED = ["confirmed", "processing", "shipped", "delivered"];
 
-  // SQLite date grouping
+  // PostgreSQL date grouping using to_char
   const dateFmt =
     groupBy === "day"
-      ? sql`strftime('%Y-%m-%d', ${orders.createdAt})`
-      : sql`strftime('%Y-%m', ${orders.createdAt})`;
+      ? sql`to_char(${orders.createdAt}::timestamptz, 'YYYY-MM-DD')`
+      : sql`to_char(${orders.createdAt}::timestamptz, 'YYYY-MM')`;
 
   const rows = await db
     .select({
       date: dateFmt,
       sales: sql<number>`COALESCE(SUM(${orders.orderTotal}), 0)`,
-      count: sql<number>`count(*)`,
+      count: sql<number>`count(*)::int`,
     })
     .from(orders)
     .where(
@@ -304,7 +304,7 @@ export async function dbGetSalesOverTime(
 
 export async function dbGetOrderStatusDistribution() {
   const rows = await db
-    .select({ status: orders.status, count: sql<number>`count(*)` })
+    .select({ status: orders.status, count: sql<number>`count(*)::int` })
     .from(orders)
     .where(isNull(orders.deletedAt))
     .groupBy(orders.status);
@@ -318,7 +318,7 @@ export async function dbGetTopSellingProducts(limit = 5) {
     .select({
       productId: orderItems.productId,
       productName: orderItems.productName,
-      totalQty: sql<number>`SUM(${orderItems.quantity})`,
+      totalQty: sql<number>`SUM(${orderItems.quantity})::int`,
       totalRevenue: sql<number>`SUM(${orderItems.lineTotal})`,
     })
     .from(orderItems)

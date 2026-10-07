@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag, Tag, Truck, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { validatePromoFn } from "@/lib/checkout";
 import { useCart } from "@/lib/cart";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
@@ -17,20 +18,30 @@ import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
 
 type CheckoutOrderSummaryProps = {
   className?: string;
+  /** Result of validatePromoFn for the code carried into checkout (if any) */
+  promo?: Awaited<ReturnType<typeof validatePromoFn>> | null | undefined;
 };
 
-export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
+export function CheckoutOrderSummary({ className, promo }: CheckoutOrderSummaryProps) {
   const cart = useCart();
   const config = useStoreConfig();
-  const { items, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, totalQty } = cart;
+  const { items, subtotal, totalQty } = cart;
+  // With a valid promo, show the server's quote so the total matches what's charged.
+  const quote = promo?.isValid ? promo.quote : null;
+  const shippingCost = quote?.shippingCost ?? cart.shippingCost;
+  const taxAmount = quote?.taxAmount ?? cart.taxAmount;
+  const orderTotal = quote?.orderTotal ?? cart.orderTotal;
+  const promoSavings = promo?.isValid ? promo.discountAmount : 0;
+  const discountTotal = cart.discountTotal + (promo?.isValid && !promo.freeShipping ? promoSavings : 0);
 
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
   // Shipping line text
   const shippingText = (() => {
+    if (promo?.isValid && promo.freeShipping) return { text: "FREE (promo)", green: true };
     if (
       config.shipping.freeShippingThreshold !== null &&
-      subtotal >= config.shipping.freeShippingThreshold
+      subtotal - cart.discountTotal >= config.shipping.freeShippingThreshold
     ) {
       return { text: "FREE", green: true };
     }
@@ -128,10 +139,24 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
       <div className="border-t border-border divide-y divide-border">
         <TotalRow label="Subtotal" value={formatPrice(subtotal, config)} />
 
-        {discountTotal > 0 && (
+        {promo?.isValid && promoSavings > 0 && !promo.freeShipping && (
+          <TotalRow
+            label={`Promo (${promo.promoApplied})`}
+            value={`-${formatPrice(promoSavings, config)}`}
+            valueClass="text-success font-semibold"
+            icon={<Tag className="size-3 text-success" />}
+          />
+        )}
+        {promo && !promo.isValid && (
+          <div className="px-4 py-2">
+            <p className="text-xs text-destructive">{promo.error}</p>
+          </div>
+        )}
+
+        {cart.discountTotal > 0 && (
           <TotalRow
             label="Discount"
-            value={`-${formatPrice(discountTotal, config)}`}
+            value={`-${formatPrice(cart.discountTotal, config)}`}
             valueClass="text-success font-semibold"
             icon={<Tag className="size-3 text-success" />}
           />
@@ -149,7 +174,7 @@ export function CheckoutOrderSummary({ className }: CheckoutOrderSummaryProps) {
 
         {taxAmount > 0 && (
           <TotalRow
-            label={`Tax (${Math.round((config.tax.defaultRate ?? 0) * 100)}%)`}
+            label={`${config.tax.label} (${Math.round((config.tax.defaultRate ?? 0) * 100)}%)`}
             value={formatPrice(taxAmount, config)}
           />
         )}

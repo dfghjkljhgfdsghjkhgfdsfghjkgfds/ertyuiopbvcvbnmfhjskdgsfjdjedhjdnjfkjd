@@ -44,3 +44,4 @@ public/uploads/
 *.sln
 *.sw?
 .vercel
+.env*

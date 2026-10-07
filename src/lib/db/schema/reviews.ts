@@ -4,13 +4,13 @@
  */
 
 import { sql } from "drizzle-orm";
-import { text, integer, index, sqliteTable } from "drizzle-orm/sqlite-core";
+import { text, boolean, integer, index, pgTable } from "drizzle-orm/pg-core";
 import { products } from "./catalog";
 import { users } from "./users";
 
 // ─── reviews ──────────────────────────────────────────────────────────────────
 
-export const reviews = sqliteTable(
+export const reviews = pgTable(
   "reviews",
   {
     id: text("id").primaryKey(),
@@ -28,17 +28,15 @@ export const reviews = sqliteTable(
     })
       .notNull()
       .default("pending"),
-    isVerifiedPurchase: integer("is_verified_purchase", { mode: "boolean" })
-      .notNull()
-      .default(false),
+    isVerifiedPurchase: boolean("is_verified_purchase").notNull().default(false),
     helpfulCount: integer("helpful_count").notNull().default(0),
     adminNote: text("admin_note"),
     createdAt: text("created_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     updatedAt: text("updated_at")
       .notNull()
-      .default(sql`(datetime('now'))`),
+      .default(sql`now()`),
     deletedAt: text("deleted_at"),
   },
   (t) => [

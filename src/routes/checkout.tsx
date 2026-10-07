@@ -4,13 +4,16 @@ import { ArrowLeft, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { storeConfig } from "@/config/store";
-import { placeOrder } from "@/lib/checkout";
+import { placeOrder, validatePromoFn } from "@/lib/checkout";
+import { useQuery } from "@tanstack/react-query";
 import { getSession } from "@/lib/auth-server";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { CheckoutOrderSummary } from "@/components/checkout/CheckoutOrderSummary";
 import { PaymentSelector } from "@/components/checkout/PaymentSelector";
 import type { CheckoutFormValues } from "@/components/checkout/CheckoutForm";
 import type { PaymentMethodId } from "@/lib/payments";
+import { getAvailablePaymentMethods } from "@/lib/payments";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import type { OrderValidationError } from "@/lib/orders";
 
 const checkoutSearch = {
@@ -40,6 +43,8 @@ const checkoutSearch = {
 export const Route = createFileRoute("/checkout")({
   validateSearch: (search: Record<string, unknown>) => ({
     promo: typeof search["promo"] === "string" ? search["promo"] : undefined,
+    // Payment method picked on the cart page (validated against what's enabled)
+    pay: typeof search["pay"] === "string" ? search["pay"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -63,13 +68,41 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const { items, totalQty, clearCart } = useCart();
   const navigate = useNavigate();
-  const { promo: promoCode } = Route.useSearch();
+  const { promo: promoCode, pay } = Route.useSearch();
 
   // Form submit ref — lets "Place Order" button outside the form trigger submit
   const formRef = React.useRef<HTMLFormElement>(null);
 
   // Payment method state — default to first available method
-  const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>("cash_on_delivery");
+  const config = useStoreConfig();
+  const [paymentMethodId, setPaymentMethodId] = React.useState<PaymentMethodId>(
+    () => {
+      const available = getAvailablePaymentMethods(config);
+      return (available.find((m) => m.id === pay) ?? available[0])?.id ?? "cash_on_delivery";
+    },
+  );
+
+  // Server quote for the promo carried over from the cart (recomputed on cart change)
+  const promoQuery = useQuery({
+    queryKey: [
+      "checkout-promo",
+      promoCode,
+      items.map((i) => `${i.product.id}:${i.variant?.id ?? ""}:${i.quantity}`).join("|"),
+    ],
+    queryFn: () =>
+      validatePromoFn({
+        data: {
+          code: promoCode!,
+          cartItems: items.map((i) => ({
+            productId: i.product.id,
+            variantId: i.variant?.id ?? null,
+            quantity: i.quantity,
+          })),
+        },
+      }),
+    enabled: !!promoCode && items.length > 0,
+  });
+  const promo = promoCode ? (promoQuery.data ?? null) : null;
 
   // Loading / error state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -105,7 +138,8 @@ function CheckoutPage() {
           },
           paymentMethodId,
           shippingMethodId: "standard",
-          promoCode: promoCode ?? null,
+          // Drop a code the server already rejected so the order isn't blocked by it.
+          promoCode: promo && !promo.isValid ? null : (promoCode ?? null),
           notes: formValues.notes ?? null,
         },
       });
@@ -229,7 +263,7 @@ function CheckoutPage() {
 
         {/* Right column: sticky order summary + Place Order */}
         <div className="flex flex-col gap-4 lg:sticky lg:top-[120px] lg:self-start">
-          <CheckoutOrderSummary />
+          <CheckoutOrderSummary promo={promo} />
 
           {/* Place Order button — desktop only */}
           <div className="hidden lg:block">

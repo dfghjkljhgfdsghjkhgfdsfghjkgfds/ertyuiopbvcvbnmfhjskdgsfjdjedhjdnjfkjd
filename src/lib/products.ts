@@ -140,6 +140,8 @@ export type Product = {
   isPublished: boolean;
   /** true = pinned to the top of listings */
   isFeatured: boolean;
+  /** Per-product SEO overrides set in admin (absent for static catalogue items) */
+  seo?: { title: string | null; description: string | null; keywords: string | null };
 
   // ── Shipping ──────────────────────────────────────────────────────────────
   shipping: ProductShipping;

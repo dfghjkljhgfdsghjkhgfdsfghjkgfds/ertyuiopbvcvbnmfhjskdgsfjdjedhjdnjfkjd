@@ -42,7 +42,7 @@ export function ProductTabs({ product, className }: ProductTabsProps) {
   const tabs: TabKey[] = ["highlights", "specs", "description", "reviews"];
 
   return (
-    <div className={cn("rounded-xl border border-border bg-card overflow-hidden", className)}>
+    <div id="product-details" className={cn("rounded-xl border border-border bg-card overflow-hidden", className)}>
       {/* Tab bar */}
       <div
         role="tablist"

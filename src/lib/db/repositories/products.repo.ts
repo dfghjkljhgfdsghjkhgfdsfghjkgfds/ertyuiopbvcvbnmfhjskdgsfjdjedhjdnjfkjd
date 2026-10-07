@@ -7,7 +7,7 @@
  * so all storefront components work identically regardless of data source.
  */
 
-import { eq, isNull, and, desc, asc, gt, sql } from "drizzle-orm";
+import { eq, isNull, and, desc, asc, gt, sql, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   products,
@@ -103,6 +103,11 @@ function normalizeProduct(p: DBAssembled): Product {
         : null,
     isPublished: p.isPublished,
     isFeatured: p.isFeatured,
+    seo: {
+      title: p.seoTitle ?? null,
+      description: p.seoDescription ?? null,
+      keywords: p.seoKeywords ?? null,
+    },
     shipping: {
       weightKg: p.weightKg ?? null,
       freeShipping: p.freeShipping,
@@ -347,7 +352,7 @@ export async function dbGetProduct(id: string): Promise<Product | null> {
     .select()
     .from(products)
     .where(and(eq(products.id, id), isNull(products.deletedAt)))
-    .get();
+    .then(rows => rows[0]);
   if (!row) return null;
   const assembled = await assembleProducts([row]);
   return assembled[0] ?? null;
@@ -359,7 +364,7 @@ export async function dbGetProductAdmin(id: string): Promise<AssembledProduct | 
     .select()
     .from(products)
     .where(and(eq(products.id, id), isNull(products.deletedAt)))
-    .get();
+    .then(rows => rows[0]);
   if (!row) return null;
   const assembled = await assembleProductsRaw([row]);
   return assembled[0] ?? null;
@@ -383,7 +388,7 @@ export async function dbGetProductsByCategory(categorySlugOrId: string): Promise
     .select({ id: categories.id })
     .from(categories)
     .where(eq(categories.slug, categorySlugOrId))
-    .get();
+    .then(rows => rows[0]);
 
   const categoryId = catRow?.id ?? categorySlugOrId;
 
@@ -450,6 +455,73 @@ export async function dbGetTopRatedProducts(limit?: number): Promise<Product[]> 
   return assembleProducts(rows);
 }
 
+/** Published products by id, returned in the order the ids were given. */
+export async function dbGetProductsByIds(ids: string[]): Promise<Product[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(products)
+    .where(and(publishedFilter, inArray(products.id, ids)));
+  const assembled = await assembleProducts(rows);
+  const byId = new Map(assembled.map((p) => [p.id, p]));
+  return ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined);
+}
+
+/**
+ * Products for a homepage section: pinned ids first (in admin order), then the
+ * section strategy fills any remaining slots. "manual" sections show pins only.
+ */
+export async function dbGetSectionProducts(opts: {
+  strategy: string;
+  productIds: string[] | null;
+  categorySlug: string | null;
+  limit: number;
+}): Promise<Product[]> {
+  const { strategy, limit } = opts;
+  const pinnedIds = (opts.productIds ?? []).slice(0, limit);
+  const pinned = await dbGetProductsByIds(pinnedIds);
+  const remaining = limit - pinned.length;
+  if (remaining <= 0 || strategy === "manual") return pinned;
+
+  const conds = [publishedFilter];
+  if (pinned.length > 0) conds.push(notInArray(products.id, pinned.map((p) => p.id)));
+
+  let order = [desc(products.createdAt)];
+  switch (strategy) {
+    case "on-sale":
+      conds.push(gt(products.compareAtPrice, products.price));
+      order = [desc(sql`(${products.compareAtPrice} - ${products.price}) / ${products.compareAtPrice}`)];
+      break;
+    case "best-selling":
+      order = [desc(products.soldCount), desc(products.createdAt)];
+      break;
+    case "top-rated":
+      order = [desc(products.rating), desc(products.ratingsCount)];
+      break;
+    case "category": {
+      if (opts.categorySlug) {
+        const cat = await db
+          .select({ id: categories.id })
+          .from(categories)
+          .where(sql`${categories.slug} = ${opts.categorySlug} OR ${categories.id} = ${opts.categorySlug}`)
+          .then((r) => r[0]);
+        conds.push(eq(products.categoryId, cat?.id ?? opts.categorySlug));
+      }
+      break;
+    }
+    default: // "newest"
+      break;
+  }
+
+  const rows = await db
+    .select()
+    .from(products)
+    .where(and(...conds))
+    .orderBy(...order)
+    .limit(remaining);
+  return [...pinned, ...(await assembleProducts(rows))];
+}
+
 /** All unique brand ids present in published products. */
 export async function dbGetProductBrands(): Promise<string[]> {
   const rows = await db
@@ -482,7 +554,7 @@ export async function dbListProducts(opts: {
       .limit(limit)
       .offset(offset),
     db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .where(where),
   ]);

@@ -35,7 +35,7 @@ ${urls.map((url) => `  <url>
 
 // Main sitemap with static pages
 export function generateMainSitemap(): string {
-  const currentDate = new Date().toISOString().split("T")[0];
+  const currentDate: string = new Date().toISOString().split("T")[0]!;
 
   const urls: SitemapUrl[] = [
     {
@@ -69,13 +69,13 @@ export function generateMainSitemap(): string {
 
 // Products sitemap
 export function generateProductsSitemap(): string {
-  const currentDate = new Date().toISOString().split("T")[0];
+  const currentDate: string = new Date().toISOString().split("T")[0]!;
 
   const urls: SitemapUrl[] = products
     .filter((p) => p.isPublished)
     .map((product) => ({
       loc: `${SITE_URL}/product/${product.id}`,
-      lastmod: product.updatedAt.split("T")[0],
+      lastmod: product.updatedAt.split("T")[0] ?? currentDate,
       changefreq: "weekly" as const,
       priority: product.isFeatured ? 0.9 : 0.8,
     }));
@@ -85,7 +85,7 @@ export function generateProductsSitemap(): string {
 
 // Categories sitemap
 export function generateCategoriesSitemap(): string {
-  const currentDate = new Date().toISOString().split("T")[0];
+  const currentDate: string = new Date().toISOString().split("T")[0]!;
 
   const urls: SitemapUrl[] = categories.map((category) => ({
     loc: `${SITE_URL}/shop?cat=${category.slug}`,
@@ -99,7 +99,7 @@ export function generateCategoriesSitemap(): string {
 
 // Sitemap index (links to all sitemaps)
 export function generateSitemapIndex(): string {
-  const currentDate = new Date().toISOString().split("T")[0];
+  const currentDate: string = new Date().toISOString().split("T")[0]!;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

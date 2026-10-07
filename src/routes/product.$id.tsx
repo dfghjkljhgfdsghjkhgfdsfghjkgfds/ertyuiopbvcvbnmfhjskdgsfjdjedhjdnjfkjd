@@ -1,10 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getCategoryBySlug } from "@/config/categories";
-import { getBrandById } from "@/lib/brands";
+import { useCatalog } from "@/providers/StoreProvider";
+import { getStorefrontPublishedProducts, type StorefrontBootstrap } from "@/lib/storefront-data";
 import { storeConfig } from "@/config/store";
-import { ProductImageGallery } from "@/components/product/ProductImageGallery";
-import { ProductInfoPanel } from "@/components/product/ProductInfoPanel";
+import { ProductGallery } from "@/components/product/ProductGallery";
+import { ProductBuyBox } from "@/components/product/ProductBuyBox";
+import { useWishlist } from "@/lib/wishlist";
+import { getDiscountPercent } from "@/lib/products";
 import { ProductTabs } from "@/components/product/ProductTabs";
 import { ProductBreadcrumb } from "@/components/product/ProductBreadcrumb";
 import { ProductCard } from "@/components/shop/ProductCard";
@@ -86,7 +88,7 @@ export const Route = createFileRoute("/product/$id")({
     return { product };
   },
 
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
     if (!loaderData) {
       return {
         meta: [
@@ -96,17 +98,22 @@ export const Route = createFileRoute("/product/$id")({
       };
     }
     const { product } = loaderData;
-    const brand = product.brand ? getBrandById(product.brand) : null;
-    const cat = getCategoryBySlug(product.categorySlug);
-    const title = `${product.name}${brand ? ` — ${brand.name}` : ""} | ${storeConfig.name}`;
+    const boot = matches[0]?.loaderData as StorefrontBootstrap | null | undefined;
+    const brand = product.brand ? boot?.brands.find((b) => b.id === product.brand) : null;
+    const cat = boot?.categories.find((c) => c.slug === product.categorySlug);
+    const storeName = boot?.config.name ?? storeConfig.name;
+    const title =
+      product.seo?.title || `${product.name}${brand ? ` — ${brand.name}` : ""} | ${storeName}`;
     const description =
+      product.seo?.description ||
       product.shortDescription ||
-      `Buy ${product.name} at ${storeConfig.name}. ${cat ? `Browse more ${cat.label}.` : ""}`;
+      `Buy ${product.name} at ${storeName}. ${cat ? `Browse more ${cat.label}.` : ""}`;
 
     return {
       meta: [
         { title },
         { name: "description", content: description },
+        ...(product.seo?.keywords ? [{ name: "keywords", content: product.seo.keywords }] : []),
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "product" },
@@ -123,6 +130,8 @@ export const Route = createFileRoute("/product/$id")({
 function ProductPage() {
   const { product } = Route.useLoaderData();
   const config = useStoreConfig();
+  const { getBrand } = useCatalog();
+  const { toggleItem, isWishlisted } = useWishlist();
 
   // Related: same category, exclude current
   const { data: related = [] } = useQuery<Product[]>({
@@ -149,8 +158,8 @@ function ProductPage() {
         if (byBrand.length > 0) return byBrand;
       }
       // Fallback: show other published products
-      const { getPublishedProducts } = await import("@/lib/products");
-      return getPublishedProducts()
+      const all = await getStorefrontPublishedProducts({ data: undefined });
+      return all
         .filter((p) => p.id !== product.id && p.categorySlug !== product.categorySlug)
         .slice(0, 4);
     },
@@ -158,29 +167,32 @@ function ProductPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 md:px-6">
+    <div className="mx-auto max-w-7xl pb-24 md:px-6 md:pb-16">
       {/* ── Breadcrumb ─────────────────────────────────────────────── */}
-      <ProductBreadcrumb product={product} className="py-3" />
+      <ProductBreadcrumb product={product} className="px-4 py-3 md:px-0" />
 
-      {/* ── Hero: Gallery + Info ───────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,_5fr)_minmax(0,_6fr)] md:gap-8 lg:grid-cols-[minmax(0,_5fr)_minmax(0,_5fr)]">
-        {/* Left: Image gallery — sticky on desktop */}
-        <div className="md:sticky md:top-[120px] md:self-start">
-          <ProductImageGallery images={product.images} productName={product.name} />
-        </div>
-
-        {/* Right: Info panel */}
-        <div>
-          <ProductInfoPanel product={product} />
+      {/* ── Hero: Gallery (left, scrolls) + Buy box (right, sticky) ── */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,_11fr)_minmax(0,_9fr)] md:gap-8 lg:gap-10">
+        <ProductGallery
+          images={product.images}
+          productName={product.name}
+          wishlisted={isWishlisted(product.id)}
+          onToggleWishlist={() => toggleItem(product)}
+          discountPercent={getDiscountPercent(product)}
+        />
+        <div className="px-4 md:sticky md:top-[84px] md:self-start md:px-0">
+          <ProductBuyBox product={product} />
         </div>
       </div>
 
-      {/* ── Product Tabs ───────────────────────────────────────────── */}
-      <ProductTabs product={product} className="mt-8" />
+      {/* ── Product Tabs (target of "All details") ─────────────────── */}
+      <div className="px-4 md:px-0">
+        <ProductTabs product={product} className="mt-8 scroll-mt-24" />
+      </div>
 
       {/* ── Related Products ───────────────────────────────────────── */}
       {related.length > 0 && (
-        <section aria-label="Related products" className="mt-10">
+        <section aria-label="Related products" className="mt-10 px-4 md:px-0">
           <SectionHeading
             title="You May Also Like"
             subtitle="More from this category"
@@ -199,12 +211,12 @@ function ProductPage() {
 
       {/* ── Similar Products ───────────────────────────────────────── */}
       {similar.length > 0 && (
-        <section aria-label="Similar products" className="mt-10">
+        <section aria-label="Similar products" className="mt-10 px-4 md:px-0">
           <SectionHeading
             title="Similar Products"
             subtitle={
               product.brand
-                ? `More from ${getBrandById(product.brand)?.name ?? "this brand"}`
+                ? `More from ${getBrand(product.brand)?.name ?? "this brand"}`
                 : "You might also want"
             }
             viewAllHref="/shop"

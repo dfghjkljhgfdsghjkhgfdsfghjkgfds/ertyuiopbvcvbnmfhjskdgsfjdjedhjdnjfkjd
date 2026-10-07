@@ -4,107 +4,71 @@ import { PromoStrip } from "@/components/home/PromoStrip";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { HomepageFooter } from "@/components/home/HomepageFooter";
-import { featuredSections } from "@/config/banners";
+import { getStorefrontFeaturedSections, type StorefrontBootstrap } from "@/lib/storefront-data";
+import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
 
 /**
  * HOMEPAGE — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
- * Section order (matches specification):
- *   1.  Header              ← rendered by __root.tsx (outside this route)
- *   2.  Category navigation ← rendered by __root.tsx via CategoryNavigation
- *   3.  Hero banner carousel
- *   4.  Promo strip         (trust badges)
- *   5.  Deals of the Day    (featuredSections[0] — strategy: on-sale)
- *   6.  Best Sellers        (featuredSections[1] — strategy: best-selling)
- *   7.  Popular Brands
- *   8.  New Arrivals        (featuredSections[2] — strategy: newest)
- *   9.  Top Rated           (featuredSections[3] — strategy: top-rated)
- *   10. Ceiling Lights      (featuredSections[4] — strategy: category)
- *   11. Footer
- *
- * Every section is data-driven — add/remove/reorder by editing config files,
- * not by changing this file or the component implementations.
+ * Section order:
+ *   1.  Header + category bar ← rendered by __root.tsx
+ *   2.  Hero banner carousel   (admin → Hero Banners)
+ *   3.  Promo strip            (trust badges)
+ *   4.  Product sections       (admin → Homepage Sections, by sort order —
+ *                               e.g. Deals of the Day, Best Sellers, …)
+ *       Popular Brands is slotted in after the second product section.
+ *   5.  Footer
  */
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: `${storeConfig.name} — ${storeConfig.tagline}` },
-      { name: "description", content: storeConfig.tagline },
-      { property: "og:title", content: `${storeConfig.name} — ${storeConfig.tagline}` },
-      { property: "og:description", content: storeConfig.tagline },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  loader: () => getStorefrontFeaturedSections().catch(() => []),
+  staleTime: 30_000,
+  head: ({ matches }) => {
+    // Store name / SEO defaults from admin settings (root loader).
+    const config = (matches[0]?.loaderData as StorefrontBootstrap | null | undefined)?.config ?? storeConfig;
+    const title = config.seo.metaTitle || `${config.name} — ${config.tagline}`;
+    const description = config.seo.metaDescription || config.tagline;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+      ],
+    };
+  },
   component: Index,
 });
 
-// ─── Section spacing constant ─────────────────────────────────────────────────
 // All sections use the same vertical gap so changing it once updates the whole page.
 const SECTION_GAP = "mt-8";
+const BRANDS_AFTER = 2;
 
 function Index() {
-  // Pull named sections from the config array by id for explicit ordering.
-  // Falling back to array position is safe too, but named lookup is more
-  // resilient to reordering in banners.ts.
-  const dealsSection = featuredSections.find((s) => s.id === "deals-of-the-day");
-  const bestSellersSection = featuredSections.find((s) => s.id === "best-sellers");
-  const newArrivalsSection = featuredSections.find((s) => s.id === "new-arrivals");
-  const topRatedSection = featuredSections.find((s) => s.id === "top-rated");
-  const ceilingSection = featuredSections.find((s) => s.id === "ceiling-lights-picks");
+  const sections = (Route.useLoaderData() ?? []) as FeaturedSection[];
 
   return (
     <>
-      {/* ── Page content wrapper ─────────────────────────────────────────── */}
       <div className="mx-auto max-w-7xl px-4 pb-12 md:px-6">
-        {/* 3. Hero carousel */}
         <section aria-label="Hero promotions" className="mt-4 md:mt-6">
           <HeroCarousel />
         </section>
 
-        {/* 4. Promo / trust strip */}
         <PromoStrip className={SECTION_GAP} />
 
-        {/* 5. Deals of the Day */}
-        {dealsSection && (
-          <ProductSection
-            config={dealsSection}
-            className={SECTION_GAP}
-          />
-        )}
-
-        {/* 7. Best Sellers */}
-        {bestSellersSection && (
-          <ProductSection config={bestSellersSection} className={SECTION_GAP} />
-        )}
-
-        {/* 7. Popular Brands */}
-        <BrandsSection className={SECTION_GAP} />
-
-        {/* 8. New Arrivals */}
-        {newArrivalsSection && (
-          <ProductSection config={newArrivalsSection} className={SECTION_GAP} />
-        )}
-
-        {/* 9. Top Rated */}
-        {topRatedSection && (
-          <ProductSection
-            config={topRatedSection}
-            className={SECTION_GAP}
-          />
-        )}
-
-        {/* 10. Category spotlight — Ceiling Lights */}
-        {ceilingSection && (
-          <ProductSection
-            config={ceilingSection}
-            className={SECTION_GAP}
-          />
-        )}
+        {sections.map((section, i) => (
+          <div key={section.id}>
+            <ProductSection config={section} className={SECTION_GAP} />
+            {i === Math.min(BRANDS_AFTER, sections.length) - 1 && (
+              <BrandsSection className={SECTION_GAP} />
+            )}
+          </div>
+        ))}
+        {sections.length === 0 && <BrandsSection className={SECTION_GAP} />}
       </div>
 
-      {/* 11. Footer — full width, outside the max-w container */}
       <HomepageFooter />
     </>
   );

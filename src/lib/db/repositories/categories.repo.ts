@@ -52,7 +52,7 @@ export async function dbGetActiveCategories(): Promise<Category[]> {
 
 /** Look up a single category by slug. */
 export async function dbGetCategoryBySlug(slug: string): Promise<CategoryWithSubs | null> {
-  const cat = await db.select().from(categories).where(eq(categories.slug, slug)).get();
+  const cat = await db.select().from(categories).where(eq(categories.slug, slug)).then(rows => rows[0]);
 
   if (!cat) return null;
 
@@ -67,7 +67,7 @@ export async function dbGetCategoryBySlug(slug: string): Promise<CategoryWithSub
 
 /** Look up a single category by its DB id. */
 export async function dbGetCategoryById(id: string): Promise<CategoryWithSubs | null> {
-  const cat = await db.select().from(categories).where(eq(categories.id, id)).get();
+  const cat = await db.select().from(categories).where(eq(categories.id, id)).then(rows => rows[0]);
 
   if (!cat) return null;
 

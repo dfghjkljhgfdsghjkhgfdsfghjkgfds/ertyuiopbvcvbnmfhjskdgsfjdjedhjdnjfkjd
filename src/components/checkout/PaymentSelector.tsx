@@ -1,7 +1,8 @@
 import { Banknote, CreditCard, Smartphone, Wallet, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getAvailablePaymentMethods } from "@/lib/payments";
+import { getPaymentMethods } from "@/lib/payments";
 import type { PaymentMethodId } from "@/lib/payments";
+import { useStoreConfig } from "@/providers/StoreProvider";
 
 /**
  * PAYMENT SELECTOR — LightMart Checkout
@@ -34,8 +35,8 @@ type PaymentSelectorProps = {
   className?: string;
 };
 
-// Show all methods — available ones are selectable, unavailable show "Coming soon"
-import { paymentMethods } from "@/lib/payments";
+// Enabled offline methods are selectable; online payment is listed as "Coming soon".
+// Offline methods switched off in admin settings are hidden entirely.
 
 export function PaymentSelector({
   selected,
@@ -43,6 +44,12 @@ export function PaymentSelector({
   disabled = false,
   className,
 }: PaymentSelectorProps) {
+  const config = useStoreConfig();
+  const paymentMethods = getPaymentMethods(config).filter(
+    (m) => m.available || !m.isOffline,
+  );
+  const bankInstructions = config.payments.bankTransfer.instructions.trim();
+
   return (
     <div
       role="radiogroup"
@@ -103,6 +110,11 @@ export function PaymentSelector({
               <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                 {method.description}
               </p>
+              {method.id === "bank_transfer" && isSelected && bankInstructions && (
+                <p className="mt-2 whitespace-pre-line rounded-lg bg-muted/60 p-2.5 text-xs text-foreground">
+                  {bankInstructions}
+                </p>
+              )}
             </div>
           </label>
         );

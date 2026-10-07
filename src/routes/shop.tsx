@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ProductListingLayout } from "@/components/shop/ProductListingLayout";
 import { filterProducts, sortProducts, paginateProducts, deriveFilterOptions } from "@/lib/listing";
 import { listingSearchSchema, PRODUCTS_PER_PAGE } from "@/lib/listingSchema";
-import { getCategoryBySlug } from "@/config/categories";
-import { getBrandById } from "@/lib/brands";
+import { useCatalog } from "@/providers/StoreProvider";
+import type { StorefrontBootstrap } from "@/lib/storefront-data";
 import { storeConfig } from "@/config/store";
 import type { Product } from "@/lib/products";
 
@@ -47,27 +47,32 @@ export const Route = createFileRoute("/shop")({
   validateSearch: listingSearchSchema,
 
   // Derive SEO head from search params
-  head: ({ match }) => {
+  head: ({ match, matches }) => {
     const search = match.search;
+    // Categories / brands come from the root loader (DB-backed).
+    const boot = matches[0]?.loaderData as StorefrontBootstrap | null | undefined;
+    const getCategoryBySlug = (slug: string) => boot?.categories.find((c) => c.slug === slug);
+    const getBrandById = (id: string) => boot?.brands.find((b) => b.id === id);
+    const storeName = boot?.config.name ?? storeConfig.name;
 
-    let title = `Shop — ${storeConfig.name}`;
-    let description = `Browse all ${storeConfig.name} lighting & electrical products.`;
+    let title = `Shop — ${storeName}`;
+    let description = `Browse all ${storeName} lighting & electrical products.`;
 
     if (search.cat) {
       const cat = getCategoryBySlug(search.cat);
       if (cat) {
-        title = `${cat.label} — ${storeConfig.name}`;
-        description = `Shop ${cat.label} at ${storeConfig.name}. Browse ${cat.subcategories.length > 0 ? cat.subcategories.map((s) => s.label).join(", ") : "our full range"}.`;
+        title = `${cat.label} — ${storeName}`;
+        description = `Shop ${cat.label} at ${storeName}. Browse ${cat.subcategories.length > 0 ? cat.subcategories.map((s) => s.label).join(", ") : "our full range"}.`;
       }
     } else if (search.brand) {
       const brand = getBrandById(search.brand);
       if (brand) {
-        title = `${brand.name} — ${storeConfig.name}`;
-        description = brand.tagline ?? `Browse ${brand.name} products at ${storeConfig.name}.`;
+        title = `${brand.name} — ${storeName}`;
+        description = brand.tagline ?? `Browse ${brand.name} products at ${storeName}.`;
       }
     } else if (search.q) {
-      title = `Search: "${search.q}" — ${storeConfig.name}`;
-      description = `Search results for "${search.q}" at ${storeConfig.name}.`;
+      title = `Search: "${search.q}" — ${storeName}`;
+      description = `Search results for "${search.q}" at ${storeName}.`;
     }
 
     return {
@@ -85,6 +90,7 @@ export const Route = createFileRoute("/shop")({
 
 function ShopPage() {
   const search = Route.useSearch();
+  const { getCategory: getCategoryBySlug, getBrand: getBrandById } = useCatalog();
 
   // Fetch products from DB (or static fallback) via server function
   const { data: allProducts = [], isLoading } = useQuery<Product[]>({
@@ -123,7 +129,9 @@ function ShopPage() {
       title = cat.label;
       subtitle = search.sub
         ? cat.subcategories.find((s) => s.slug === search.sub)?.label
-        : `${cat.subcategories.length} subcategories`;
+        : cat.subcategories.length > 0
+          ? `${cat.subcategories.length} subcategories`
+          : (cat.description ?? undefined);
     }
   } else if (search.brand) {
     const brand = getBrandById(search.brand);

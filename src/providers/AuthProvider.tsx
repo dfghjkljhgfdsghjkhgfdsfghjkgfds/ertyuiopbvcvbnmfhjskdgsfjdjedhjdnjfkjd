@@ -8,7 +8,8 @@
  *   const { user, setUser, logout } = useAuth();
  */
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
+import { getSession, logoutUser } from "@/lib/auth-server";
 import type { PublicUser } from "@/lib/auth-types";
 
 type AuthContextValue = {
@@ -35,12 +36,28 @@ type AuthProviderProps = {
 export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const [user, setUserState] = useState<PublicUser | null>(initialUser);
 
+  // Restore the signed-in customer after a page load (the session lives in an
+  // httpOnly cookie, so only the server can tell us who it is).
+  useEffect(() => {
+    // Admin pages use their own (separate) admin session.
+    if (initialUser || window.location.pathname.startsWith("/admin")) return;
+    getSession()
+      .then((res) => {
+        if (res.user) setUserState((current) => current ?? res.user);
+      })
+      .catch(() => {
+        // stay signed-out in the UI
+      });
+  }, [initialUser]);
+
   const setUser = useCallback((u: PublicUser | null) => {
     setUserState(u);
   }, []);
 
   const logout = useCallback(() => {
     setUserState(null);
+    // Always end the server session too (idempotent if already signed out).
+    logoutUser().catch(() => {});
   }, []);
 
   return <AuthCtx.Provider value={{ user, setUser, logout }}>{children}</AuthCtx.Provider>;
