@@ -1,0 +1,157 @@
+================================================================================
+                    ✅ QUICK SETUP CHECKLIST
+================================================================================
+
+ADMIN CREDENTIALS (READY TO USE):
+├─ Email: admin@lightmart.local
+├─ Password: admin@123
+└─ Hash: $2b$12$/DRm9d27L/1Wsbl64ep8wOxyBIuBK5IfHWhgqHjGt6Hfc37jAElsK ✓
+
+================================================================================
+SETUP STEPS (Follow in Order)
+================================================================================
+
+[ ] 1. CREATE SUPABASE PROJECT
+       └─ Go to: https://supabase.com/dashboard
+       └─ Click: "New Project"
+       └─ Name: lightmart
+       └─ Password: (strong password)
+       └─ Region: ap-southeast-1
+       └─ Wait: 2-3 minutes
+
+[ ] 2. GET SUPABASE CREDENTIALS
+       └─ Supabase Dashboard → Settings → Database
+       └─ Copy: PostgreSQL connection string
+       └─ Contains: postgres:PASSWORD@HOST:5432/postgres
+
+[ ] 3. UPDATE .env FILE
+       └─ File: d:\New folder (3)\mart\lightmart\.env
+       └─ Add: DATABASE_URL=postgresql://postgres:PASSWORD@HOST:5432/postgres?sslmode=require
+       └─ Add: USE_DB=true
+
+[ ] 4. RUN MIGRATIONS
+       └─ Command: npm run db:migrate
+       └─ Wait for: ✓ All migrations applied
+
+[ ] 5. SEED DATABASE
+       └─ Command: npm run db:seed
+       └─ Wait for: ✅ Seed complete
+
+[ ] 6. CREATE ADMIN USER (via Supabase SQL Editor)
+       └─ Dashboard → SQL Editor → New Query
+       └─ Copy file: CREATE-ADMIN-USER.sql
+       └─ Click: Run
+       └─ Result: Query executed successfully
+
+[ ] 7. VERIFY ADMIN USER
+       └─ SQL: SELECT id, email, role FROM users WHERE email = 'admin@lightmart.local';
+       └─ Result: Should see admin user listed
+
+[ ] 8. START DEV SERVER
+       └─ Command: npm run dev
+       └─ Wait for: ✓ Server running
+
+[ ] 9. TEST LOGIN
+       └─ URL: http://localhost:3000/admin
+       └─ Email: admin@lightmart.local
+       └─ Password: admin@123
+       └─ Result: Admin dashboard visible ✅
+
+[ ] 10. TEST STOREFRONT
+        └─ URL: http://localhost:3000
+        └─ Result: Products visible, add to cart works ✅
+
+================================================================================
+IF STUCK - TROUBLESHOOTING
+================================================================================
+
+Connection Error on Step 4:
+└─ Check: DATABASE_URL in .env is correct
+└─ Check: Supabase project status (running?)
+└─ Check: Firewall allows port 5432
+└─ Try: Copy connection string again from Supabase
+
+Migration Fails:
+└─ Stop: Any running dev server
+└─ Check: DATABASE_URL format is correct
+└─ Verify: No special characters in password need escaping
+
+Admin Login Fails:
+└─ Check: Admin user created in SQL Editor
+└─ Run: SELECT * FROM users; in Supabase SQL Editor
+└─ Verify: Email and password match
+
+================================================================================
+KEY FILES CREATED
+================================================================================
+
+✓ SETUP-COMPLETE.md ........... Full step-by-step guide
+✓ CREATE-ADMIN-USER.sql ...... Ready-to-use SQL (hash included!)
+✓ ADMIN-CREDENTIALS.txt ...... Quick reference
+✓ SUPABASE-ADMIN-SETUP.md .... Detailed documentation
+✓ QUICK-SETUP-CHECKLIST.txt .. This file
+
+================================================================================
+USEFUL COMMANDS
+================================================================================
+
+Generate password hash (if you want to change password):
+  node -e "require('bcryptjs').hash('YOUR_PASSWORD', 12, (err, hash) => console.log(hash))"
+
+Run migrations:
+  npm run db:migrate
+
+Seed database:
+  npm run db:seed
+
+Build project:
+  npm run build
+
+Start dev server:
+  npm run dev
+
+Run tests:
+  npm test
+
+================================================================================
+ADMIN LOGIN
+================================================================================
+
+URL: http://localhost:3000/admin
+Email: admin@lightmart.local
+Password: admin@123
+
+After login, can do:
+✓ Add products
+✓ Manage categories
+✓ Create orders
+✓ View customers
+✓ Configure settings
+✓ Create other admin users
+
+================================================================================
+SECURITY REMINDERS
+================================================================================
+
+⚠️  NEVER commit .env file to git (passwords in plaintext!)
+⚠️  Change admin password after first login
+⚠️  Use strong passwords in production
+⚠️  Create separate admin accounts for team members
+✓  All passwords are bcrypt hashed (not stored plaintext)
+✓  Admin role has full access to everything
+
+================================================================================
+ESTIMATED TIME: 10-15 MINUTES
+================================================================================
+
+This is a guided setup. Follow steps 1-10 in order and you'll have:
+✓ Supabase database running
+✓ Migrations applied
+✓ All products and categories loaded
+✓ Admin user created
+✓ Admin panel accessible
+✓ Storefront working
+
+Ready? Start with Step 1! 🚀
+
+================================================================================

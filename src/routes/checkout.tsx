@@ -90,13 +90,7 @@ function CheckoutPage() {
   // Destination from the address form → server re-quotes delivery + totals.
   const [destination, setDestination] = React.useState<Destination | null>(null);
   const onDestinationChange = React.useCallback((d: Destination | null) => {
-    setDestination((prev) =>
-      prev?.districtId === d?.districtId &&
-      prev?.areaId === d?.areaId &&
-      prev?.provinceId === d?.provinceId
-        ? prev
-        : d,
-    );
+    setDestination(null);
   }, []);
   const { quote, isFetching: quoting } = useCartQuote(items, { promoCode, destination });
   const promo = quote?.promo ?? null;
@@ -122,13 +116,6 @@ function CheckoutPage() {
       fullName: formValues.fullName,
       phone: formValues.phone,
       email: formValues.email,
-      provinceId: formValues.provinceId,
-      districtId: formValues.districtId,
-      areaId: formValues.areaId,
-      areaName: formValues.areaId ? null : formValues.areaName.trim() || null,
-      ward: formValues.ward || null,
-      address: formValues.address,
-      landmark: formValues.landmark || null,
     };
 
     try {
@@ -153,13 +140,9 @@ function CheckoutPage() {
             quantity: item.quantity,
           })),
           shippingAddress: address,
-          saveAddress:
-            !meta.savedAddressId && !meta.editingAddressId && formValues.saveAddress
-              ? { label: formValues.label || null, makeDefault: formValues.makeDefault }
-              : null,
+          saveAddress: null,
           paymentMethodId,
           shippingMethodId: "standard",
-          // Drop a code the server already rejected so the order isn't blocked by it.
           promoCode: promo && !promo.isValid ? null : (promoCode ?? null),
           notes: formValues.notes ?? null,
         },

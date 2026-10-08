@@ -2,15 +2,8 @@
 -- CREATE FIRST ADMIN USER FOR LIGHTMART
 -- ============================================================================
 --
--- IMPORTANT STEPS:
--- 1. First, generate bcrypt hash of your password using:
---    node -e "require('bcryptjs').hash('YOUR_PASSWORD', 12, (err, hash) => console.log(hash))"
---
--- 2. Copy the entire hash output (starts with $2b$12$)
---
--- 3. Replace 'PASTE_BCRYPT_HASH_HERE' in the SQL below with your hash
---
--- 4. Run this query in Supabase SQL Editor
+-- READY TO USE - Hash already generated for password: admin@123
+-- Just copy-paste this entire query into Supabase SQL Editor and click RUN
 --
 -- ============================================================================
 
@@ -26,7 +19,7 @@ INSERT INTO users (
 VALUES (
   'usr_' || to_char(now(), 'YYYYMMDDHH24MISS') || '_admin01',
   'admin@lightmart.local',
-  '$2b$12$PASTE_BCRYPT_HASH_HERE_REPLACE_WITH_YOUR_HASH',
+  '$2b$12$/DRm9d27L/1Wsbl64ep8wOxyBIuBK5IfHWhgqHjGt6Hfc37jAElsK',
   'super_admin',
   now(),
   now()

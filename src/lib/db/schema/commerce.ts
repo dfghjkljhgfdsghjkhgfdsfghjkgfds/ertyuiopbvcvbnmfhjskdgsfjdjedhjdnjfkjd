@@ -24,6 +24,7 @@ export const orders = pgTable(
         "confirmed",
         "processing",
         "shipped",
+        "out_for_delivery",
         "delivered",
         "cancelled",
         "refunded",

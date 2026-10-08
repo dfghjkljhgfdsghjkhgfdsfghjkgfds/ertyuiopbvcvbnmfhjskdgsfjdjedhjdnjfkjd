@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { User, Settings, Heart, Bell, LogOut, ChevronDown, Loader2 } from "lucide-react";
+import { User, Settings, Heart, Bell, LogOut, ChevronDown, Loader2, Package } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
@@ -137,6 +137,13 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
               <div className="my-1 h-px bg-border" />
 
               <MenuLink
+                to="/orders"
+                icon={Package}
+                label="My Orders"
+                onClick={() => setOpen(false)}
+              />
+
+              <MenuLink
                 to="/pages"
                 icon={Heart}
                 label="My Wishlist"
@@ -211,6 +218,12 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
               </div>
 
               <div className="my-1 h-px bg-border" />
+              <MenuLink
+                to="/orders"
+                icon={Package}
+                label="My Orders"
+                onClick={() => setOpen(false)}
+              />
               <MenuLink
                 to="/pages"
                 icon={Heart}

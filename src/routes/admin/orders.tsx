@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { Search, Package, Eye, ChevronRight } from "lucide-react";
+import { Search, Package, Eye, Clock3, Truck, PackageCheck, CircleDollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
@@ -76,6 +76,7 @@ const ORDER_STATUSES = [
   "confirmed",
   "processing",
   "shipped",
+  "out_for_delivery",
   "delivered",
   "cancelled",
   "refunded",
@@ -87,6 +88,7 @@ const STATUS_LABELS: Record<(typeof ORDER_STATUSES)[number], string> = {
   confirmed: "Confirmed",
   processing: "Processing",
   shipped: "Shipped",
+  out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   cancelled: "Cancelled",
   refunded: "Refunded",
@@ -198,6 +200,7 @@ function OrdersPage() {
       case "refunded":
         return "bg-destructive/10 text-destructive border-destructive/20";
       case "shipped":
+      case "out_for_delivery":
         return "bg-info/10 text-info border-info/20";
       case "processing":
       case "confirmed":
@@ -210,6 +213,38 @@ function OrdersPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader title="Orders" description={`${data?.total ?? 0} orders`} />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <OrderStat
+          icon={Clock3}
+          label="Needs attention"
+          value={
+            data?.rows.filter((o) => ["pending", "payment_pending", "confirmed"].includes(o.status))
+              .length ?? 0
+          }
+          tone="warning"
+        />
+        <OrderStat
+          icon={PackageCheck}
+          label="Being prepared"
+          value={data?.rows.filter((o) => o.status === "processing").length ?? 0}
+          tone="primary"
+        />
+        <OrderStat
+          icon={Truck}
+          label="On the way"
+          value={
+            data?.rows.filter((o) => ["shipped", "out_for_delivery"].includes(o.status)).length ?? 0
+          }
+          tone="info"
+        />
+        <OrderStat
+          icon={CircleDollarSign}
+          label="Delivered"
+          value={data?.rows.filter((o) => o.status === "delivered").length ?? 0}
+          tone="success"
+        />
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-48 max-w-xs">
@@ -247,8 +282,8 @@ function OrdersPage() {
 
       {isError && <AdminErrorState onRetry={() => refetch()} />}
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-[1fr_1.5fr_1fr_1fr_120px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
+      <div className="rounded-xl border border-border bg-card overflow-x-auto">
+        <div className="grid min-w-[820px] grid-cols-[1fr_1.5fr_1fr_1.2fr_120px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
           {["Order", "Customer", "Date", "Status", "Total"].map((h) => (
             <span
               key={h}
@@ -274,7 +309,7 @@ function OrdersPage() {
             {data.rows.map((order) => (
               <div
                 key={order.id}
-                className="grid grid-cols-[1fr_1.5fr_1fr_1fr_120px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors"
+                className="grid min-w-[820px] grid-cols-[1fr_1.5fr_1fr_1.2fr_120px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors"
               >
                 <div>
                   <p className="text-sm font-medium text-foreground">{order.id}</p>
@@ -547,4 +582,34 @@ function PolicyLine({ raw }: { raw: string | null }) {
   } catch {
     return null;
   }
+}
+
+function OrderStat({
+  icon: Icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: number;
+  tone: "warning" | "primary" | "info" | "success";
+}) {
+  const tones = {
+    warning: "bg-warning/10 text-warning",
+    primary: "bg-primary/10 text-primary",
+    info: "bg-info/10 text-info",
+    success: "bg-success/10 text-success",
+  };
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div className={cn("grid size-10 place-items-center rounded-xl", tones[tone])}>
+        <Icon className="size-5" />
+      </div>
+      <div>
+        <p className="text-2xl font-bold leading-none text-foreground">{value}</p>
+        <p className="mt-1 text-xs font-medium text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
 }

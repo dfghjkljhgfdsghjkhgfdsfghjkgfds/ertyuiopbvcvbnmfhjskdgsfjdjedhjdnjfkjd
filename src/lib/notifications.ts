@@ -28,7 +28,11 @@ const statusCopy: Record<string, { title: string; message: (orderId: string) => 
   },
   shipped: {
     title: "Order shipped",
-    message: (id) => "Your order #" + id + " is on its way.",
+    message: (id) => "Your order #" + id + " has left our warehouse.",
+  },
+  out_for_delivery: {
+    title: "Out for delivery",
+    message: (id) => "Your order #" + id + " is with the delivery rider and arriving soon.",
   },
   delivered: {
     title: "Order delivered",

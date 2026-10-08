@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PagesRouteImport } from './routes/pages'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -81,6 +82,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PagesRoute = PagesRouteImport.update({
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
+  '/orders': typeof OrdersRoute
   '/pages': typeof PagesRoute
   '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
@@ -321,6 +328,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
+  '/orders': typeof OrdersRoute
   '/pages': typeof PagesRoute
   '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
+  '/orders': typeof OrdersRoute
   '/pages': typeof PagesRoute
   '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
@@ -414,6 +423,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/notifications'
+    | '/orders'
     | '/pages'
     | '/privacy'
     | '/settings'
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/notifications'
+    | '/orders'
     | '/pages'
     | '/privacy'
     | '/settings'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/notifications'
+    | '/orders'
     | '/pages'
     | '/privacy'
     | '/settings'
@@ -549,6 +561,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   NotificationsRoute: typeof NotificationsRoute
+  OrdersRoute: typeof OrdersRoute
   PagesRoute: typeof PagesRoute
   PrivacyRoute: typeof PrivacyRoute
   SettingsRoute: typeof SettingsRoute
@@ -602,6 +615,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pages': {
@@ -946,6 +966,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   NotificationsRoute: NotificationsRoute,
+  OrdersRoute: OrdersRoute,
   PagesRoute: PagesRoute,
   PrivacyRoute: PrivacyRoute,
   SettingsRoute: SettingsRoute,
