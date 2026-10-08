@@ -191,15 +191,18 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
       });
       if (!check.ok) {
         toast.error(check.error);
+        setAdding(null);
         return;
       }
       const result = addItem(product, variant, 1);
       if (result === "out_of_stock") {
         toast.error("This item is out of stock.");
+        setAdding(null);
         return;
       }
       if (result === "max_reached" && mode === "cart") {
         toast.info("You already have the maximum available quantity in your cart.");
+        setAdding(null);
         return;
       }
       if (mode === "buy") {
@@ -210,7 +213,8 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
           action: { label: "View cart", onClick: () => openCart() },
         });
       }
-    } catch {
+    } catch (err) {
+      console.error("[ProductBuyBox] Add to cart error:", err);
       toast.error("Couldn't add to cart. Please try again.");
     } finally {
       setAdding(null);

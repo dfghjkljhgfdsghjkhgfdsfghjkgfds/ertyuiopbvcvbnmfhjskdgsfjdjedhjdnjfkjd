@@ -113,7 +113,12 @@ function linePrice(item: Omit<CartItem, "quantity">): number {
 /** Maximum addable qty for a product/variant (null = unlimited). */
 function maxStock(product: Product, variant: ProductVariant | null): number | null {
   if (variant && variant.isActive === false) return 0;
-  if (!product.trackInventory || product.fulfilment?.allowBackorder) return null;
+  
+  // Get safe values with defaults
+  const trackInventory = product.trackInventory ?? true;
+  const allowBackorder = product.fulfilment?.allowBackorder ?? false;
+  
+  if (!trackInventory || allowBackorder) return null;
   return variant ? variant.stockQty : product.stockQty;
 }
 

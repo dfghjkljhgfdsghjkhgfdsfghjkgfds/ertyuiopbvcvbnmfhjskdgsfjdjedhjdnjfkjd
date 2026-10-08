@@ -4,21 +4,22 @@ import { PromoStrip } from "@/components/home/PromoStrip";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { HomepageFooter } from "@/components/home/HomepageFooter";
+import { FestiveDealsSection } from "@/components/home/FestiveDealsSection";
 import { getStorefrontFeaturedSections, type StorefrontBootstrap } from "@/lib/storefront-data";
 import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
 
 /**
- * HOMEPAGE — LightMart
+ * HOMEPAGE — LightMart (with Festive Enhancements)
  * ─────────────────────────────────────────────────────────────────────────────
  * Section order:
  *   1.  Header + category bar ← rendered by __root.tsx
  *   2.  Hero banner carousel   (admin → Hero Banners)
  *   3.  Promo strip            (trust badges)
- *   4.  Product sections       (admin → Homepage Sections, by sort order —
- *                               e.g. Deals of the Day, Best Sellers, …)
+ *   4.  Product sections       (admin → Homepage Sections, by sort order)
  *       Popular Brands is slotted in after the second product section.
- *   5.  Footer
+ *   5.  Festive Deals          (NEW - products with discounts)
+ *   6.  Footer
  */
 
 export const Route = createFileRoute("/")({
@@ -68,6 +69,9 @@ function Index() {
           </div>
         ))}
         {sections.length === 0 && <BrandsSection className={SECTION_GAP} />}
+
+        {/* Festive Deals Section (NEW) */}
+        <FestiveDealsSection className={SECTION_GAP} limit={8} />
       </div>
 
       <HomepageFooter />

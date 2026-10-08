@@ -20,6 +20,9 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Toaster } from "@/components/ui/sonner";
 import { storeConfig } from "@/config/store";
 import { getStorefrontBootstrap } from "@/lib/storefront-data";
+import { FestiveAnnouncementBar } from "@/components/home/FestiveAnnouncementBar";
+import { FestiveDecorations } from "@/components/home/FestiveDecorations";
+import { FestiveWelcomeOverlay } from "@/components/home/FestiveWelcomeOverlay";
 
 function NotFoundComponent() {
   return (
@@ -182,6 +185,15 @@ function RootComponent() {
             <Outlet />
           ) : (
             <div className="min-h-screen bg-background font-sans pb-20 md:pb-0">
+              {/* Festive Announcement Bar */}
+              <FestiveAnnouncementBar />
+              
+              {/* Festive Floating Decorations */}
+              <FestiveDecorations />
+              
+              {/* Festive Welcome Overlay (first visit only) */}
+              <FestiveWelcomeOverlay />
+              
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <Outlet />

@@ -250,6 +250,8 @@ export const getProductDeliveryQuote = createServerFn({ method: "POST" })
 /**
  * Server-side check before adding to the cart: product published, variant
  * exists & active, enough stock for the requested total quantity.
+ *
+ * Uses fallback to static data when USE_DB is not enabled.
  */
 export const checkCartLine = createServerFn({ method: "POST" })
   .validator(
@@ -265,26 +267,58 @@ export const checkCartLine = createServerFn({ method: "POST" })
     }): Promise<
       { ok: true; maxQty: number | null } | { ok: false; error: string; maxQty?: number }
     > => {
-      const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
-      const product = (await dbGetProductsByIds([data.productId]))[0];
-      if (!product || !product.isPublished)
-        return { ok: false, error: "This product is no longer available." };
-      const hasVariants = product.variants.some((v) => v.isActive !== false);
-      const variant = data.variantId ? product.variants.find((v) => v.id === data.variantId) : null;
-      if (hasVariants && !variant)
-        return { ok: false, error: "Please select the product options." };
-      if (variant && variant.isActive === false) {
-        return { ok: false, error: "This option is currently unavailable." };
+      try {
+        const USE_DB = process.env["USE_DB"] === "true";
+        let product;
+        
+        if (USE_DB) {
+          const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
+          product = (await dbGetProductsByIds([data.productId]))[0];
+        } else {
+          // Fallback to static data
+          const { getProduct } = await import("@/lib/products");
+          product = getProduct(data.productId);
+        }
+        
+        if (!product || !product.isPublished)
+          return { ok: false, error: "This product is no longer available." };
+        
+        // Safely handle variants array
+        const variants = product.variants ?? [];
+        const hasVariants = variants.some((v) => v.isActive !== false);
+        const variant = data.variantId ? variants.find((v) => v.id === data.variantId) : null;
+        
+        if (hasVariants && !variant)
+          return { ok: false, error: "Please select the product options." };
+        
+        if (variant && variant.isActive === false) {
+          return { ok: false, error: "This option is currently unavailable." };
+        }
+        
+        // Check inventory tracking and backorder settings
+        const trackInventory = product.trackInventory ?? true;
+        const allowBackorder = product.fulfilment?.allowBackorder ?? false;
+        
+        if (!trackInventory || allowBackorder)
+          return { ok: true, maxQty: null };
+        
+        const stock = variant ? variant.stockQty : product.stockQty;
+        
+        if (stock === null) return { ok: true, maxQty: null };
+        if (stock <= 0) return { ok: false, error: "This item is out of stock.", maxQty: 0 };
+        if (data.quantity > stock) {
+          return { ok: false, error: `Only ${stock} left in stock.`, maxQty: stock };
+        }
+        
+        return { ok: true, maxQty: stock };
+      } catch (err) {
+        // Log the error for debugging but return user-friendly message
+        console.error("[checkCartLine] Error:", err);
+        return {
+          ok: false,
+          error: "Unable to verify this item. Please try again.",
+        };
       }
-      if (!product.trackInventory || product.fulfilment?.allowBackorder)
-        return { ok: true, maxQty: null };
-      const stock = variant ? variant.stockQty : product.stockQty;
-      if (stock === null) return { ok: true, maxQty: null };
-      if (stock <= 0) return { ok: false, error: "This item is out of stock.", maxQty: 0 };
-      if (data.quantity > stock) {
-        return { ok: false, error: `Only ${stock} left in stock.`, maxQty: stock };
-      }
-      return { ok: true, maxQty: stock };
     },
   );
 
