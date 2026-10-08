@@ -22,6 +22,13 @@
       "when": 1791305126722,
       "tag": "0002_phase1_delivery_variants_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791439287236,
+      "tag": "0003_furry_fixer",
+      "breakpoints": true
     }
   ]
 }

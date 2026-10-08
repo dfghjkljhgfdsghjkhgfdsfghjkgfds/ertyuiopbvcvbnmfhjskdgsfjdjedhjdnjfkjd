@@ -1,45 +1,63 @@
 /**
  * FESTIVE DEALS SECTION — LightMart
- * ─────────────────────────────────────────────────────────────────────────────
  * Showcase best deals during festivals
- * Displays products with actual discounts from the product catalog
+ * Displays products from database-managed festival deals
  */
 
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { Product } from "@/lib/products";
-import { getPublishedProducts, getDiscountPercent } from "@/lib/products";
+import { getPublishedProducts } from "@/lib/products";
+import { getFestivalDeals, parseFestivalProducts } from "@/lib/festival-deals-fn";
+import type { FestivalDeal } from "@/lib/db/schema/homepage";
 import { FestiveProductCard } from "@/components/shop/FestiveProductCard";
 import { getCurrentFestival, getFestiveTheme } from "@/lib/festive";
 import { cn } from "@/lib/utils";
 
 type FestiveDealsProps = {
-  heading?: string;
-  limit?: number;
   className?: string;
 };
 
-export function FestiveDealsSection({
-  heading,
-  limit = 8,
-  className,
-}: FestiveDealsProps) {
+export function FestiveDealsSection({ className }: FestiveDealsProps) {
   const festival = getCurrentFestival();
   const theme = getFestiveTheme(festival);
 
+  // Fetch all products
   const { data: allProducts = [] } = useQuery<Product[]>({
     queryKey: ["products", "published"],
     queryFn: () => getPublishedProducts() as Promise<Product[]>,
     staleTime: 60_000,
   });
 
-  // Filter products with discounts
-  const dealsProducts = allProducts
-    .filter((p) => getDiscountPercent(p) > 0)
-    .slice(0, limit);
+  // Fetch festival deals from database
+  const { data: festivalDealsData = [] } = useQuery<FestivalDeal[]>({
+    queryKey: ["festival-deals", festival],
+    queryFn: async () => {
+      try {
+        return await getFestivalDeals({
+          festivalType: festival as "dashain" | "chhath" | "general",
+        });
+      } catch (error) {
+        console.error("Failed to fetch festival deals:", error);
+        return [];
+      }
+    },
+    staleTime: 120_000, // 2 minutes
+  });
 
-  if (dealsProducts.length === 0) return null;
+  // Get first active deal (or show first one)
+  const activeDeal = festivalDealsData[0];
+
+  if (!activeDeal || !allProducts.length) return null;
+
+  // Get products for this deal
+  const dealProductIds = parseFestivalProducts(activeDeal.productIds);
+  const dealProducts = allProducts
+    .filter((p) => dealProductIds.includes(p.id))
+    .slice(0, activeDeal.limitCount || 8);
+
+  if (dealProducts.length === 0) return null;
 
   return (
     <section className={cn("w-full", className)}>
@@ -47,14 +65,9 @@ export function FestiveDealsSection({
       <div className="flex items-center justify-between mb-8">
         <div>
           <h2 className={cn("text-3xl font-bold flex items-center gap-2", theme.text)}>
-            {festival === "dashain" ? "🎊" : "🌅"}{" "}
-            {heading || "Festival Deals"}
+            {activeDeal.emoji} {activeDeal.heading}
           </h2>
-          <p className="mt-2 text-muted-foreground">
-            {festival === "dashain"
-              ? "Celebrate Dashain with amazing discounts"
-              : "Celebrate Chhath with special offers"}
-          </p>
+          <p className="mt-2 text-muted-foreground">{activeDeal.description}</p>
         </div>
         <Link
           to="/shop?sort=newest"
@@ -70,7 +83,7 @@ export function FestiveDealsSection({
 
       {/* Products Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-        {dealsProducts.map((product) => (
+        {dealProducts.map((product) => (
           <FestiveProductCard
             key={product.id}
             product={product}
@@ -81,10 +94,12 @@ export function FestiveDealsSection({
       </div>
 
       {/* Festive Bottom Decoration */}
-      <div className={cn(
-        "mt-12 py-8 rounded-xl bg-gradient-to-r px-6 text-white text-center",
-        `${theme.primary}`,
-      )}>
+      <div
+        className={cn(
+          "mt-12 py-8 rounded-xl bg-gradient-to-r px-6 text-white text-center",
+          activeDeal.bgGradient || theme.primary,
+        )}
+      >
         <p className="text-lg font-semibold mb-2">
           {festival === "dashain"
             ? "🪷 Celebrate with Premium Quality"

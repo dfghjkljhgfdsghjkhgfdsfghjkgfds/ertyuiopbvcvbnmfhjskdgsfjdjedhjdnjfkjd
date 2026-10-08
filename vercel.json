@@ -1,15 +1,10 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "outputDirectory": ".output",
   "devCommand": "npm run dev",
   "installCommand": "npm install",
-  "framework": "vite",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ],
+  "framework": "other",
+  "serverlessFunctionRegion": "sjc1",
   "headers": [
     {
       "source": "/(.*)",
@@ -25,6 +20,10 @@
         {
           "key": "X-XSS-Protection",
           "value": "1; mode=block"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
         }
       ]
     },
@@ -46,10 +45,5 @@
         }
       ]
     }
-  ],
-  "functions": {
-    "app/routes/**/*.{js,ts,tsx}": {
-      "maxDuration": 10
-    }
-  }
+  ]
 }

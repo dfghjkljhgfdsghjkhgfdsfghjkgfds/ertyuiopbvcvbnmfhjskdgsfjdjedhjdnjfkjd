@@ -19,7 +19,7 @@ import {
 // ─── Validation Schema ───────────────────────────────────────────────────────
 
 const uploadImageSchema = z.object({
-  fileBuffer: z.instanceof(Buffer).describe("Image file as buffer"),
+  fileBuffer: z.unknown().describe("Image file as buffer"),
   filename: z.string().min(1).max(200).describe("Original filename"),
   folder: z.string().optional().describe("Cloudinary folder (optional)"),
 });
@@ -48,8 +48,15 @@ export const uploadImage = createServerFn({ method: "POST" })
       try {
         const { fileBuffer, filename, folder } = data;
 
+        // Validate fileBuffer is actually a Buffer
+        if (!Buffer.isBuffer(fileBuffer)) {
+          return {
+            success: false,
+            error: "Invalid file. Please upload an image file.",
+          };
+        }
+
         // Validate image type
-        // Note: In real scenario, you'd check MIME type from actual file
         if (!filename.match(/\.(jpg|jpeg|png|webp|gif|svg)$/i)) {
           return {
             success: false,
@@ -61,19 +68,28 @@ export const uploadImage = createServerFn({ method: "POST" })
         if (!isValidImageSize(fileBuffer.length, 10)) {
           return {
             success: false,
-            error: "File too large. Maximum 10MB allowed.",
+            error: `File too large (${(fileBuffer.length / 1024 / 1024).toFixed(2)}MB). Maximum 10MB allowed.`,
           };
         }
+
+        console.log(
+          `[uploadImage] Starting upload: ${filename} (${(fileBuffer.length / 1024).toFixed(2)}KB)`,
+        );
 
         // Upload to Cloudinary
         const result = await uploadImageToCloudinary(fileBuffer, filename, folder);
 
         if (!result.success || !result.url || !result.publicId) {
+          console.error("[uploadImage] Cloudinary upload failed:", result.error);
           return {
             success: false,
-            error: result.error || "Upload failed",
+            error:
+              result.error ||
+              "Upload to cloud storage failed. Please try again or contact support.",
           };
         }
+
+        console.log(`[uploadImage] Upload success: ${result.publicId}`);
 
         // Generate optimized URLs
         const thumbnailUrl = getThumbnailUrl(result.publicId);
@@ -87,10 +103,13 @@ export const uploadImage = createServerFn({ method: "POST" })
           filename: filename,
         };
       } catch (error) {
-        console.error("Upload error:", error);
+        console.error("[uploadImage] Unexpected error:", error);
         return {
           success: false,
-          error: error instanceof Error ? error.message : "Upload failed",
+          error:
+            error instanceof Error
+              ? error.message
+              : "An unexpected error occurred during upload.",
         };
       }
     },

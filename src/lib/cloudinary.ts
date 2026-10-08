@@ -45,33 +45,62 @@ export async function uploadImageToCloudinary(
   try {
     const uploadFolder = folder || process.env["CLOUDINARY_UPLOAD_FOLDER"] || "lightmart";
 
-    // Upload to Cloudinary
-    const result = await new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: uploadFolder,
-          resource_type: "auto",
-          quality: "auto",
-          fetch_format: "auto",
-          flags: "progressive", // Progressive JPEG
-          timeout: 60000,
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        },
-      );
+    // Upload to Cloudinary with retry logic
+    let lastError: Error | null = null;
+    const maxRetries = 2;
 
-      uploadStream.end(buffer);
-    });
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const result = await new Promise<any>((resolve, reject) => {
+          // Create timeout promise
+          const timeoutId = setTimeout(() => {
+            reject(new Error(`Upload timeout after ${120}s (attempt ${attempt + 1})`));
+          }, 120000); // 2 minutes timeout
 
-    const uploadResult = result as any;
+          const uploadStream = cloudinary.uploader.upload_stream(
+            {
+              folder: uploadFolder,
+              resource_type: "auto",
+              quality: "auto",
+              fetch_format: "auto",
+              flags: "progressive", // Progressive JPEG
+              timeout: 120000, // Increased from 60s to 2 minutes
+            },
+            (error, result) => {
+              clearTimeout(timeoutId);
+              if (error) reject(error);
+              else resolve(result);
+            },
+          );
 
-    return {
-      success: true,
-      url: uploadResult.secure_url,
-      publicId: uploadResult.public_id,
-    };
+          uploadStream.end(buffer);
+        });
+
+        return {
+          success: true,
+          url: result.secure_url,
+          publicId: result.public_id,
+        };
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        console.warn(`Upload attempt ${attempt + 1} failed:`, lastError.message);
+
+        // Don't retry if it's an auth error
+        if (
+          lastError.message.includes("401") ||
+          lastError.message.includes("authentication")
+        ) {
+          throw lastError;
+        }
+
+        // Wait before retry (exponential backoff)
+        if (attempt < maxRetries) {
+          await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+      }
+    }
+
+    throw lastError || new Error("Upload failed after all retries");
   } catch (error) {
     console.error("Cloudinary upload error:", error);
     return {

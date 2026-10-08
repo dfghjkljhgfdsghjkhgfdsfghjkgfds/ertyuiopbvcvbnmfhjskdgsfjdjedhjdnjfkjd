@@ -1,7 +1,7 @@
 /**
  * HOMEPAGE SCHEMA — LightMart
  * Tables: hero_banners, promo_banners, featured_sections,
- *         category_spotlights
+ *         category_spotlights, festival_deals
  */
 
 import { sql } from "drizzle-orm";
@@ -130,6 +130,40 @@ export const categorySpotlights = pgTable(
   ],
 );
 
+// ─── festival_deals ────────────────────────────────────────────────────────────
+
+export const festivalDeals = pgTable(
+  "festival_deals",
+  {
+    id: text("id").primaryKey(),
+    heading: text("heading").notNull(), // e.g., "Festival Deals"
+    description: text("description"), // e.g., "Celebrate Dashain with amazing discounts"
+    festivalType: text("festival_type", {
+      enum: ["dashain", "chhath", "general"],
+    }).notNull(),
+    // JSON array of product IDs for this deal
+    productIds: text("product_ids").notNull(), // JSON stringified array
+    limitCount: integer("limit_count").notNull().default(8),
+    emoji: text("emoji").notNull().default("🎊"), // e.g., "🎊" or "🌅"
+    bgGradient: text("bg_gradient"), // Tailwind gradient class
+    sortOrder: integer("sort_order").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    startsAt: text("starts_at"),
+    endsAt: text("ends_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`now()`),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [
+    index("idx_festival_deals_active").on(t.isActive, t.festivalType, t.sortOrder),
+    index("idx_festival_deals_festival").on(t.festivalType),
+  ],
+);
+
 // ─── Inferred types ───────────────────────────────────────────────────────────
 
 export type HeroBanner = typeof heroBanners.$inferSelect;
@@ -140,3 +174,5 @@ export type FeaturedSection = typeof featuredSections.$inferSelect;
 export type NewFeaturedSection = typeof featuredSections.$inferInsert;
 export type CategorySpotlight = typeof categorySpotlights.$inferSelect;
 export type NewCategorySpotlight = typeof categorySpotlights.$inferInsert;
+export type FestivalDeal = typeof festivalDeals.$inferSelect;
+export type NewFestivalDeal = typeof festivalDeals.$inferInsert;
