@@ -10,9 +10,8 @@
 // ─── Destination ──────────────────────────────────────────────────────────────
 
 export type Destination = {
-  provinceId?: string | null | undefined;
-  districtId: string;
-  areaId?: string | null | undefined;
+  /** Free-text city / area; province and district selection is not required. */
+  city: string;
 };
 
 // ─── Delivery estimate ───────────────────────────────────────────────────────

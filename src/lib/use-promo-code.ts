@@ -57,7 +57,7 @@ export function usePromoCode(items: CartItem[], destination: Destination | null 
 
   const signature =
     items.map((i) => `${i.product.id}:${i.variant?.id ?? ""}:${i.quantity}`).join("|") +
-    `@${destination?.districtId ?? ""}:${destination?.areaId ?? ""}`;
+    `@${destination?.city ?? ""}`;
   const lastChecked = React.useRef("");
   React.useEffect(() => {
     if (!applied || lastChecked.current === signature) return;

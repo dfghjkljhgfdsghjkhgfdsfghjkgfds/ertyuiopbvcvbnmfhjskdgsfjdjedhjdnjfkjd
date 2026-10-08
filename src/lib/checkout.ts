@@ -175,6 +175,10 @@ const addressSchema = z.object({
     .transform((v) => v.replace(/[\s()-]/g, ""))
     .refine((v) => NEPAL_PHONE.test(v), "Enter a valid Nepal phone number"),
   email: z.string().trim().email("Valid email address is required").max(160),
+  city: z.string().trim().min(2, "City or area is required").max(100),
+  address: z.string().trim().min(5, "Full delivery address is required").max(250),
+  ward: z.string().trim().max(20).nullable(),
+  landmark: z.string().trim().max(120).nullable(),
 });
 
 const placeOrderInputSchema = z.object({

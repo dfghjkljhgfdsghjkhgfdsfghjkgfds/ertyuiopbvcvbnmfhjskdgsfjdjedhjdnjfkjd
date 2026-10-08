@@ -148,6 +148,67 @@ export const getProductFormOptions = createServerFn({ method: "GET" }).handler(a
   return { categories: cats, subcategories: subs, brands: brs, sections: secs };
 });
 
+const customCatalogOptionSchema = z.object({
+  type: z.enum(["category", "subcategory", "brand"]),
+  name: z.string().trim().min(2, "Enter at least 2 characters").max(80),
+  parentId: z.string().optional(),
+});
+
+export const createCustomCatalogOption = createServerFn({ method: "POST" })
+  .validator(customCatalogOptionSchema)
+  .handler(async ({ data }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, data.type === "brand" ? "brands.create" : "categories.create");
+    if (data.type === "subcategory" && !data.parentId) {
+      throw new Error("Select a category before adding a subcategory.");
+    }
+
+    const { dbCreateCategory, dbCreateSubcategory, dbCreateBrand } =
+      await import("@/lib/db/repositories/catalog-write.repo");
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+    const slug = slugify(data.name);
+    let result: { id: string; label: string; parentId?: string };
+
+    if (data.type === "category") {
+      const row = await dbCreateCategory({
+        slug,
+        label: data.name,
+        icon: "other",
+        navOrder: 50,
+        isActive: true,
+      });
+      result = { id: row.id, label: row.label };
+    } else if (data.type === "subcategory") {
+      const row = await dbCreateSubcategory({
+        parentId: data.parentId!,
+        slug,
+        label: data.name,
+        navOrder: 50,
+        isActive: true,
+      });
+      if (!row) throw new Error("Could not create subcategory.");
+      result = { id: row.id, label: row.label, parentId: row.parentId };
+    } else {
+      const row = await dbCreateBrand({
+        id: slug,
+        name: data.name,
+        slug,
+        shopUrl: `/shop?brand=${slug}`,
+        isActive: true,
+      });
+      result = { id: row.id, label: row.name };
+    }
+
+    await writeAuditLog({
+      userId: admin.id,
+      action: "create",
+      resource: data.type === "brand" ? "brands" : "categories",
+      resourceId: result.id,
+      newValue: { inlineFromProduct: true, type: data.type, name: data.name },
+    });
+    return { ...result, type: data.type };
+  });
 // Schema shared with the form (client) and upsertProduct (server).
 
 export const upsertProduct = createServerFn({ method: "POST" })
@@ -409,6 +470,10 @@ function ProductFormPage() {
   const isNew = id === "new";
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [customType, setCustomType] = React.useState<"category" | "subcategory" | "brand" | null>(
+    null,
+  );
+  const [customName, setCustomName] = React.useState("");
 
   const { data: product, isLoading: loadingProduct } = useQuery({
     queryKey: ["admin", "product", id],
@@ -649,6 +714,37 @@ function ProductFormPage() {
     onError: (err: Error) => toast.error(err.message || "Failed to save product."),
   });
 
+  const customOptionMutation = useMutation({
+    mutationFn: (type: "category" | "subcategory" | "brand") =>
+      createCustomCatalogOption({
+        data: { type, name: customName, parentId: form.getValues("categoryId") || undefined },
+      }),
+    onSuccess: async (result) => {
+      await qc.invalidateQueries({ queryKey: ["admin", "product-form-opts"] });
+      await qc.refetchQueries({ queryKey: ["admin", "product-form-opts"] });
+      const field =
+        result.type === "category"
+          ? "categoryId"
+          : result.type === "subcategory"
+            ? "subcategoryId"
+            : "brandId";
+      form.setValue(field, result.id, { shouldDirty: true, shouldValidate: true });
+      if (result.type === "category") form.setValue("subcategoryId", null, { shouldDirty: true });
+      toast.success(`${result.label} added and selected.`);
+      setCustomType(null);
+      setCustomName("");
+    },
+    onError: (err: Error) => toast.error(err.message || "Could not add custom option."),
+  });
+
+  const openCustomOption = (type: "category" | "subcategory" | "brand") => {
+    if (type === "subcategory" && !form.getValues("categoryId")) {
+      toast.error("Select or add a category first.");
+      return;
+    }
+    setCustomName("");
+    setCustomType(type);
+  };
   // Live pricing preview
   const watchPrice = form.watch("price");
   const watchCompare = form.watch("compareAtPrice");
@@ -757,7 +853,15 @@ function ProductFormPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Field label="Category *" error={form.formState.errors.categoryId?.message}>
                 <select
-                  {...form.register("categoryId")}
+                  value={form.watch("categoryId") || ""}
+                  onChange={(e) => {
+                    if (e.target.value === "__custom__") return openCustomOption("category");
+                    form.setValue("categoryId", e.target.value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                    form.setValue("subcategoryId", null, { shouldDirty: true });
+                  }}
                   className={inputCls(!!form.formState.errors.categoryId)}
                 >
                   <option value="">Select category…</option>
@@ -766,29 +870,48 @@ function ProductFormPage() {
                       {c.label}
                     </option>
                   ))}
+                  <option value="__custom__">＋ Add custom category</option>
                 </select>
               </Field>
               <Field label="Subcategory">
-                <select {...form.register("subcategoryId")} className={inputCls(false)}>
-                  <option value="">None</option>
+                <select
+                  value={form.watch("subcategoryId") || ""}
+                  onChange={(e) => {
+                    if (e.target.value === "__custom__") return openCustomOption("subcategory");
+                    form.setValue("subcategoryId", e.target.value || null, { shouldDirty: true });
+                  }}
+                  disabled={!watchCat}
+                  className={cn(inputCls(false), !watchCat && "cursor-not-allowed opacity-60")}
+                >
+                  <option value="">{watchCat ? "None" : "Select category first"}</option>
                   {filteredSubs.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.label}
                     </option>
                   ))}
+                  {watchCat && <option value="__custom__">＋ Add custom subcategory</option>}
                 </select>
               </Field>
               <Field label="Brand">
-                <select {...form.register("brandId")} className={inputCls(false)}>
+                <select
+                  value={form.watch("brandId") || ""}
+                  onChange={(e) => {
+                    if (e.target.value === "__custom__") return openCustomOption("brand");
+                    form.setValue("brandId", e.target.value || null, { shouldDirty: true });
+                  }}
+                  className={inputCls(false)}
+                >
                   <option value="">No brand</option>
                   {(opts?.brands ?? []).map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
                     </option>
                   ))}
+                  <option value="__custom__">＋ Add custom brand</option>
                 </select>
               </Field>
             </div>
+            `n{" "}
             <Field label="SKU">
               <input
                 {...form.register("sku")}
@@ -837,7 +960,6 @@ function ProductFormPage() {
                 />
               </Field>
             </div>
-
             <PlacementCard form={form} sections={opts?.sections ?? []} />
           </TabsContent>
 
@@ -1039,6 +1161,82 @@ function ProductFormPage() {
           </TabsContent>
         </Tabs>
       </form>
+
+      {customType && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4 backdrop-blur-sm"
+          onMouseDown={() => !customOptionMutation.isPending && setCustomType(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="custom-option-title"
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="custom-option-title" className="text-lg font-bold text-foreground">
+                  Add custom {customType}
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {customType === "subcategory"
+                    ? `It will be added under ${opts?.categories.find((c) => c.id === watchCat)?.label ?? "the selected category"}.`
+                    : "It will be saved to the catalog and selected for this product."}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                disabled={customOptionMutation.isPending}
+                onClick={() => setCustomType(null)}
+                className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <label className="mt-5 block text-sm font-semibold text-foreground">Name</label>
+            <input
+              autoFocus
+              value={customName}
+              maxLength={80}
+              onChange={(e) => setCustomName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && customName.trim().length >= 2)
+                  customOptionMutation.mutate(customType);
+              }}
+              placeholder={`Enter ${customType} name`}
+              className={cn(
+                inputCls(customName.length > 0 && customName.trim().length < 2),
+                "mt-2",
+              )}
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={customOptionMutation.isPending}
+                onClick={() => setCustomType(null)}
+                className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-accent"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={customName.trim().length < 2 || customOptionMutation.isPending}
+                onClick={() => customOptionMutation.mutate(customType)}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+              >
+                {customOptionMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                {customOptionMutation.isPending ? "Adding…" : "Add & select"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {Object.keys(form.formState.errors).length > 0 && (
         <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-4 py-3 text-sm text-destructive">

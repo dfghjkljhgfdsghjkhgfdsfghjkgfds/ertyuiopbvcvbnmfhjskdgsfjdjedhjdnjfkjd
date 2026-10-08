@@ -28,7 +28,7 @@ export function useCartQuote(
       "cart-quote",
       cartSignature(items),
       opts.promoCode ?? null,
-      dest ? `${dest.districtId}:${dest.areaId ?? ""}` : null,
+      dest?.city ?? null,
     ],
     queryFn: (): Promise<CartQuote> =>
       quoteCart({
@@ -47,7 +47,7 @@ export function useCartQuote(
     // destinations (a different key for the destination forces a fresh state).
     placeholderData: (prev, prevQuery) =>
       prevQuery &&
-      prevQuery.queryKey[3] === (dest ? `${dest.districtId}:${dest.areaId ?? ""}` : null)
+      prevQuery.queryKey[3] === (dest?.city ?? null)
         ? keepPreviousData(prev)
         : undefined,
     staleTime: 15_000,

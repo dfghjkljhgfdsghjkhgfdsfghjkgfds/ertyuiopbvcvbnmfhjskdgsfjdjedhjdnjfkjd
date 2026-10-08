@@ -317,13 +317,26 @@ export function quoteCartShipping(
 
 // ─── Loaders (DB) ─────────────────────────────────────────────────────────────
 
-/** Validate a destination and load the zone data needed to quote it. */
+/** Load delivery rules for a free-text city. Province/district selection is no longer required. */
 export async function loadDeliveryContext(dest: Destination, productIds: string[]) {
   const repo = await import("@/lib/db/repositories/shipping.repo");
-  const [resolved, zones, rules] = await Promise.all([
-    repo.dbResolveLocation(dest),
+  const [zones, rules] = await Promise.all([
     repo.dbGetActiveZones(),
     repo.dbGetProductZoneRules(productIds),
   ]);
+  const city = dest.city.trim();
+  const resolved = city
+    ? {
+        ok: true as const,
+        location: {
+          provinceId: "",
+          province: "",
+          districtId: "",
+          district: "",
+          areaId: null,
+          area: city,
+        },
+      }
+    : { ok: false as const, error: "Please enter your city or area." };
   return { resolved, zones, rules };
 }

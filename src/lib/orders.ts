@@ -94,16 +94,12 @@ export type ShippingAddress = {
   landmark?: string | null;
 };
 
-/** Address as submitted at checkout — names are resolved from ids on the server. */
+/** Simple delivery address submitted at checkout. */
 export type CheckoutAddressInput = {
   fullName: string;
   phone: string;
   email: string;
-  provinceId: string;
-  districtId: string;
-  areaId: string | null;
-  /** Free-text municipality when the district has no listed areas */
-  areaName: string | null;
+  city: string;
   ward: string | null;
   address: string;
   landmark: string | null;
@@ -435,7 +431,7 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     input.cartItems,
     input.promoCode,
     { userId: input.userId ?? null, email: addr.email },
-    { provinceId: addr.provinceId, districtId: addr.districtId, areaId: addr.areaId },
+    { city: addr.city },
   );
   const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, config } =
     totals;
@@ -455,7 +451,7 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
   }
 
   const delivery = totals.delivery;
-  const areaName = delivery?.location.area ?? addr.areaName?.trim() ?? "";
+  const areaName = addr.city.trim();
   if (delivery && !areaName) {
     errors.push({ code: "ADDRESS_INVALID", message: "Please enter your municipality / area." });
   }
@@ -513,13 +509,13 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
       address: addr.address.trim(),
       apartment: null,
       city: areaName,
-      state: delivery.location.province,
+      state: "",
       postalCode: "",
       country: "Nepal",
-      provinceId: delivery.location.provinceId,
-      districtId: delivery.location.districtId,
-      areaId: delivery.location.areaId,
-      district: delivery.location.district,
+      provinceId: null,
+      districtId: null,
+      areaId: null,
+      district: null,
       ward: addr.ward?.trim() || null,
       landmark: addr.landmark?.trim() || null,
       // Delivery promise at purchase time

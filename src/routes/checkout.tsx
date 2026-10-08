@@ -90,7 +90,7 @@ function CheckoutPage() {
   // Destination from the address form → server re-quotes delivery + totals.
   const [destination, setDestination] = React.useState<Destination | null>(null);
   const onDestinationChange = React.useCallback((d: Destination | null) => {
-    setDestination(null);
+    setDestination(d);
   }, []);
   const { quote, isFetching: quoting } = useCartQuote(items, { promoCode, destination });
   const promo = quote?.promo ?? null;
@@ -107,7 +107,7 @@ function CheckoutPage() {
 
   // ── Handle validated form submission ──────────────────────────────────────
 
-  async function handleValidForm(formValues: CheckoutFormValues, meta: CheckoutSubmitMeta) {
+  async function handleValidForm(formValues: CheckoutFormValues, _meta: CheckoutSubmitMeta) {
     if (isSubmitting) return; // no double orders
     setServerErrors([]);
     setIsSubmitting(true);
@@ -116,22 +116,13 @@ function CheckoutPage() {
       fullName: formValues.fullName,
       phone: formValues.phone,
       email: formValues.email,
+      city: formValues.city,
+      address: formValues.address,
+      ward: formValues.ward?.trim() || null,
+      landmark: formValues.landmark?.trim() || null,
     };
 
     try {
-      // Editing a saved address: update it in place (not a new entry).
-      if (meta.editingAddressId && formValues.saveAddress) {
-        await saveMyAddress({
-          data: {
-            id: meta.editingAddressId,
-            address: {
-              ...address,
-              label: formValues.label || null,
-              isDefault: formValues.makeDefault,
-            },
-          },
-        }).catch(() => undefined);
-      }
       const result = await placeOrder({
         data: {
           cartItems: items.map((item) => ({
