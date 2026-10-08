@@ -1,7 +1,6 @@
 /**
  * MEDIA UPLOAD SERVER FUNCTIONS — LightMart Admin
- * Local dev: saves to public/uploads/
- * Production: swap writeLocalFile for R2 upload.
+ * Uploads all images to Cloudinary
  *
  * NEVER import this file from client components directly.
  * Client components import from @/lib/admin/media-fn.ts
@@ -10,8 +9,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestIP } from "@tanstack/react-start/server";
 import { z } from "zod";
-import * as path from "node:path";
-import * as fs from "node:fs/promises";
+import {
+  uploadImageToCloudinary,
+  deleteImageFromCloudinary,
+  getFullSizeImageUrl,
+  getThumbnailUrl,
+} from "@/lib/cloudinary";
 import { requireAdmin, requirePermission } from "@/lib/admin/auth.server";
 import {
   dbInsertMediaFile,
@@ -51,16 +54,6 @@ function sanitizeSvg(content: string): string {
   return safe;
 }
 
-// ─── Local dev file writer ────────────────────────────────────────────────────
-
-async function writeLocalFile(filename: string, buffer: Buffer): Promise<string> {
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
-  await fs.mkdir(uploadDir, { recursive: true });
-  const filePath = path.join(uploadDir, filename);
-  await fs.writeFile(filePath, buffer);
-  return `/uploads/${filename}`;
-}
-
 // ─── Upload implementation ────────────────────────────────────────────────────
 
 export async function uploadMediaImpl(data: {
@@ -87,11 +80,6 @@ export async function uploadMediaImpl(data: {
     return { success: false, error: "File exceeds maximum size of 10 MB." };
   }
 
-  // Generate UUID-based storage key
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "bin";
-  const uuid = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-  const storageKey = `${uuid}.${ext}`;
-
   let finalBuffer = buffer;
 
   // SVG sanitization
@@ -101,15 +89,41 @@ export async function uploadMediaImpl(data: {
     finalBuffer = Buffer.from(sanitized, "utf-8");
   }
 
-  const url = await writeLocalFile(storageKey, finalBuffer);
+  console.log(
+    `[uploadMedia] Uploading to Cloudinary: ${filename} (${(finalBuffer.length / 1024).toFixed(2)}KB)`,
+  );
 
+  // Upload to Cloudinary
+  const uploadResult = await uploadImageToCloudinary(
+    finalBuffer,
+    filename,
+    "lightmart/media",
+  );
+
+  if (!uploadResult.success || !uploadResult.publicId) {
+    console.error("[uploadMedia] Cloudinary upload failed:", uploadResult.error);
+    return {
+      success: false,
+      error:
+        uploadResult.error ||
+        "Upload to Cloudinary failed. Please try again or contact support.",
+    };
+  }
+
+  console.log(`[uploadMedia] Upload success: ${uploadResult.publicId}`);
+
+  // Generate optimized URLs
+  const fullUrl = getFullSizeImageUrl(uploadResult.publicId);
+  const thumbnailUrl = getThumbnailUrl(uploadResult.publicId);
+
+  // Store metadata in database
   const mediaFile = await dbInsertMediaFile({
-    filename: storageKey,
+    filename: uploadResult.publicId, // Store Cloudinary public ID
     originalName: filename,
     mimeType,
     sizeBytes: finalBuffer.byteLength,
-    url,
-    storageKey,
+    url: fullUrl, // Store full-size URL
+    storageKey: uploadResult.publicId, // Store public ID for deletion
     altText: altText ?? null,
     uploadedBy,
   });
@@ -134,12 +148,23 @@ export async function deleteMediaImpl(id: string, adminId: string): Promise<void
   const file = await (await import("@/lib/db/repositories/media.repo")).dbGetMediaFile(id);
   if (!file) return;
 
+  // Delete from Cloudinary using storageKey (which contains the public ID)
+  const publicId = file.storageKey;
+  const deleted = await deleteImageFromCloudinary(publicId);
+
+  if (!deleted) {
+    console.warn(`[deleteMedia] Failed to delete from Cloudinary: ${publicId}`);
+  }
+
+  // Soft delete from database
   await dbSoftDeleteMediaFile(id);
+
+  // Audit log
   await writeAuditLog({
     userId: adminId,
     action: "delete",
     resource: "media_files",
     resourceId: id,
-    oldValue: { url: file.url, originalName: file.originalName },
+    oldValue: { url: file.url, originalName: file.originalName, publicId },
   });
 }
