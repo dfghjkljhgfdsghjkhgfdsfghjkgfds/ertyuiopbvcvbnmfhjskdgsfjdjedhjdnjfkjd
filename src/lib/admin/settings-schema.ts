@@ -15,6 +15,12 @@ const url = z
   .max(500)
   .refine((v) => v === "" || /^(https?:\/\/|\/)/.test(v), "Must start with https:// or /")
   .nullable();
+const cloudinaryUrl = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine((v) => v === "" || /^(https?:\/\/|\/|data:)/.test(v), "Must be a valid URL or path")
+  .nullable();
 const money = z.number().min(0).max(10_000_000).nullable();
 const days = z.number().int().min(0).max(60);
 
@@ -82,7 +88,7 @@ export const SETTINGS_SCHEMA = {
   "payments.bankTransfer.description": z.string().trim().max(200),
   "payments.bankTransfer.instructions": z.string().trim().max(1000),
   // Display - Promo Banner
-  "display.offerImageUrl": url,
+  "display.offerImageUrl": cloudinaryUrl,
   // SEO
   "seo.metaTitle": text(70),
   "seo.metaDescription": text(170),

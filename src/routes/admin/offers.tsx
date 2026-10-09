@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Edit, Trash2, CheckCircle, Circle } from "lucide-react";
+import { Plus, Edit, Trash2, CheckCircle, Circle, Upload } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -177,30 +177,35 @@ const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const updateOfferImageSchema = z.object({
-  offerImageUrl: z.string().nullable(),
+  offerImageUrl: z.string().min(1, "Image URL is required").max(500),
 });
 
 const updateOfferImage = createServerFn({ method: "POST" })
   .validator(updateOfferImageSchema)
   .handler(
     async ({ data }): Promise<{ success: true } | { success: false; error: string }> => {
-      const { validateSettings } = await import("@/lib/admin/settings-schema");
-      const result = validateSettings({ "display.offerImageUrl": data.offerImageUrl });
-      if (!result.ok) return { success: false, error: result.errors["display.offerImageUrl"] || "Invalid image URL" };
+      try {
+        const { validateSettings } = await import("@/lib/admin/settings-schema");
+        const urlValue = data.offerImageUrl || "";
+        const result = validateSettings({ "display.offerImageUrl": urlValue });
+        if (!result.ok) return { success: false, error: result.errors["display.offerImageUrl"] || "Invalid image URL" };
 
-      const { dbSaveSettings } = await import("@/lib/db/repositories/settings.repo");
-      const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
-      const { requireAdmin } = await import("@/lib/admin/auth.server");
-      
-      const admin = await requireAdmin();
-      await dbSaveSettings(result.data, admin.id);
-      await writeAuditLog({
-        userId: admin.id,
-        action: "update",
-        resource: "settings",
-        newValue: { "display.offerImageUrl": data.offerImageUrl },
-      });
-      return { success: true };
+        const { dbSaveSettings } = await import("@/lib/db/repositories/settings.repo");
+        const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+        const { requireAdmin } = await import("@/lib/admin/auth.server");
+        
+        const admin = await requireAdmin();
+        await dbSaveSettings(result.data, admin.id);
+        await writeAuditLog({
+          userId: admin.id,
+          action: "update",
+          resource: "settings",
+          newValue: { "display.offerImageUrl": urlValue },
+        });
+        return { success: true };
+      } catch (error: any) {
+        return { success: false, error: error?.message || "Failed to update offer image" };
+      }
     },
   );
 
@@ -258,12 +263,16 @@ function OffersAdmin() {
   });
 
   const updateImageMutation = useMutation({
-    mutationFn: updateOfferImage,
+    mutationFn: async (url: string | null) => {
+      if (!url) throw new Error("Image URL is required");
+      return updateOfferImage({ offerImageUrl: url });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offerImage"] });
-      toast.success("Offer image updated!");
+      toast.success("Offer image updated successfully!");
     },
     onError: (error: any) => {
+      console.error("Update error:", error);
       toast.error(error?.message || "Failed to update offer image");
     },
   });
@@ -297,23 +306,38 @@ function OffersAdmin() {
               </div>
             )}
             
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button>Update Image</Button>
-              </SheetTrigger>
-              <SheetContent className="w-full max-w-2xl">
-                <SheetHeader>
-                  <SheetTitle>Update Offer Image</SheetTitle>
-                </SheetHeader>
-                <OfferImageForm
-                  currentImageUrl={currentImageUrl}
-                  onSubmit={async (url) => {
-                    await updateImageMutation.mutateAsync({ offerImageUrl: url });
+            <div className="flex gap-2">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button>Update Image</Button>
+                </SheetTrigger>
+                <SheetContent className="w-full max-w-2xl">
+                  <SheetHeader>
+                    <SheetTitle>Update Offer Image</SheetTitle>
+                  </SheetHeader>
+                  <OfferImageForm
+                    currentImageUrl={currentImageUrl}
+                    onSubmit={async (url) => {
+                      await updateImageMutation.mutateAsync({ offerImageUrl: url });
+                    }}
+                    isLoading={updateImageMutation.isPending}
+                  />
+                </SheetContent>
+              </Sheet>
+
+              {currentImageUrl && (
+                <ConfirmDialog
+                  title="Delete Offer Image?"
+                  description="This will remove the current offer banner from the homepage."
+                  onConfirm={async () => {
+                    await updateImageMutation.mutateAsync({ offerImageUrl: null });
                   }}
-                  isLoading={updateImageMutation.isPending}
+                  trigger={
+                    <Button variant="destructive">Delete</Button>
+                  }
                 />
-              </SheetContent>
-            </Sheet>
+              )}
+            </div>
           </div>
         </div>
 
@@ -462,28 +486,43 @@ interface OfferImageFormProps {
 }
 
 function OfferImageForm({ currentImageUrl, onSubmit, isLoading }: OfferImageFormProps) {
-  const [imageUrl, setImageUrl] = useState(currentImageUrl);
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(currentImageUrl || null);
 
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        await onSubmit(imageUrl || null);
+        if (!selectedImageUrl) {
+          toast.error("Please select an image");
+          return;
+        }
+        await onSubmit(selectedImageUrl);
       }}
       className="space-y-6 py-6"
     >
       <div>
-        <label className="mb-2 block text-sm font-medium">Offer Banner Image</label>
+        <label className="mb-3 block text-sm font-medium">Select or Upload Image</label>
         <MediaPicker
-          value={imageUrl || null}
-          onChange={(url) => setImageUrl(url ?? "")}
+          value={selectedImageUrl}
+          onChange={(url) => setSelectedImageUrl(url ?? null)}
         />
-        <p className="mt-1 text-xs text-muted-foreground">
-          Upload a GIF or image to display as the promotional offer banner on the homepage
+        <p className="mt-2 text-xs text-muted-foreground">
+          Click to upload a new GIF/image or select from media library
         </p>
       </div>
 
-      <Button type="submit" disabled={isLoading} className="w-full">
+      {selectedImageUrl && (
+        <div>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Preview:</p>
+          <img
+            src={selectedImageUrl}
+            alt="Preview"
+            className="h-32 w-full rounded-lg object-cover"
+          />
+        </div>
+      )}
+
+      <Button type="submit" disabled={isLoading || !selectedImageUrl} className="w-full">
         {isLoading ? "Updating..." : "Update Image"}
       </Button>
     </form>
