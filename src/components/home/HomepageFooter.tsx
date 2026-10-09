@@ -263,9 +263,6 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
             <p className="text-sm text-muted-foreground">
               © {year} {config.name}. All rights reserved.
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Lighting & electrical products for Nepal • Made with ❤️ in Kathmandu
-            </p>
           </div>
 
           <div className="flex gap-6 text-xs text-muted-foreground">

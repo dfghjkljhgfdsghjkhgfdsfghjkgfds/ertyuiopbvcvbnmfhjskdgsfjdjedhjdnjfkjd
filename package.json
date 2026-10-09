@@ -14,7 +14,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node --import tsx/esm scripts/db/seed.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "create-admin": "node --import tsx/esm src/lib/db/create-admin.ts",
+    "verify-admin": "node --import tsx/esm src/lib/db/verify-admin.ts",
+    "test-db": "node --import tsx/esm src/lib/db/test-connection.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

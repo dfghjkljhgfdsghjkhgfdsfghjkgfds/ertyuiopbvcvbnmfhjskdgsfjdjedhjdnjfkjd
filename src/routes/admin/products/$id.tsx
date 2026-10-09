@@ -911,7 +911,6 @@ function ProductFormPage() {
                 </select>
               </Field>
             </div>
-            `n{" "}
             <Field label="SKU">
               <input
                 {...form.register("sku")}
@@ -1020,12 +1019,33 @@ function ProductFormPage() {
           <TabsContent value="inventory" className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <Field label="Stock quantity">
-                <input
-                  type="number"
-                  {...form.register("stockQty")}
-                  placeholder="Leave blank = unlimited"
-                  className={inputCls(false)}
-                />
+                <div className="flex gap-2">
+                  <div className="flex-1 relative">
+                    <input
+                      type="number"
+                      {...form.register("stockQty")}
+                      placeholder="Leave blank = unlimited"
+                      className={cn(
+                        inputCls(false),
+                        (form.watch("stockQty") ?? null) === 0 &&
+                          "border-destructive bg-destructive/5 text-destructive font-semibold"
+                      )}
+                    />
+                    {(form.watch("stockQty") ?? null) === 0 && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 text-destructive text-xs font-bold">
+                        OUT OF STOCK
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => form.setValue("stockQty", 0)}
+                    className="px-3 py-2 rounded-lg border border-destructive text-destructive text-sm font-medium hover:bg-destructive/5 transition-colors"
+                    title="Mark as out of stock"
+                  >
+                    Out of Stock
+                  </button>
+                </div>
               </Field>
               <Field
                 label="Low-stock alert at"

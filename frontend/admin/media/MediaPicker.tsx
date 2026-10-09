@@ -37,26 +37,28 @@ export function MediaPicker({ value, onChange, label, className }: MediaPickerPr
 
       {/* Current image preview */}
       {value ? (
-        <div className="relative group w-full max-w-xs">
+        <div className="relative group w-32 h-32">
           <img
             src={value}
             alt="Selected"
-            className="w-full h-40 object-contain rounded-lg border border-border bg-muted/30"
+            className="w-full h-full object-cover rounded-lg border border-border bg-muted/30"
           />
           <div className="absolute inset-0 rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="rounded-lg bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              className="rounded-md bg-card px-2 py-1 text-xs font-semibold text-foreground hover:bg-accent"
+              title="Change image"
             >
               Change
             </button>
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground"
+              className="rounded-md bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground"
+              title="Remove image"
             >
-              Remove
+              <X className="size-3" />
             </button>
           </div>
         </div>
@@ -65,14 +67,14 @@ export function MediaPicker({ value, onChange, label, className }: MediaPickerPr
           type="button"
           onClick={() => setOpen(true)}
           className={cn(
-            "flex h-32 w-full max-w-xs items-center justify-center gap-2 rounded-lg",
+            "flex h-32 w-32 items-center justify-center gap-2 rounded-lg",
             "border-2 border-dashed border-border bg-muted/20",
-            "text-sm font-medium text-muted-foreground",
-            "hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-colors",
+            "text-xs font-medium text-muted-foreground",
+            "hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-colors flex-col",
           )}
         >
           <ImageIcon className="size-5" />
-          {label ?? "Select image"}
+          <span>Add image</span>
         </button>
       )}
 
@@ -127,14 +129,14 @@ function MediaLibraryModal({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col gap-0 p-0">
+      <DialogContent className="max-w-2xl max-h-[70vh] w-[95vw] sm:w-full flex flex-col gap-0 p-0">
         <DialogHeader className="px-4 py-3 border-b border-border shrink-0">
-          <DialogTitle className="text-sm font-semibold">Media Library</DialogTitle>
+          <DialogTitle className="text-sm font-semibold">Select Image</DialogTitle>
         </DialogHeader>
 
         {/* Toolbar */}
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border shrink-0">
-          <div className="flex-1 relative">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 px-4 py-2.5 border-b border-border shrink-0">
+          <div className="flex-1 w-full relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <input
               type="search"
@@ -151,7 +153,7 @@ function MediaLibraryModal({
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploadMutation.isPending}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 transition-colors"
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60 transition-colors whitespace-nowrap"
           >
             {uploadMutation.isPending ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -172,7 +174,7 @@ function MediaLibraryModal({
         {/* Grid */}
         <div className="flex-1 overflow-y-auto p-4">
           {isLoading ? (
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
               {Array.from({ length: 12 }).map((_, i) => (
                 <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
@@ -183,7 +185,7 @@ function MediaLibraryModal({
               {search ? "No files match your search." : "No files uploaded yet."}
             </div>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
               {data.rows.map((file) => (
                 <button
                   key={file.id}

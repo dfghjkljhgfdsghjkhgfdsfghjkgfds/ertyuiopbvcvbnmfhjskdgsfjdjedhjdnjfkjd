@@ -2,16 +2,25 @@
  * FESTIVE ANNOUNCEMENT BAR — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
  * Slim animated bar above header with festival-themed messages
- * Rotates between multiple announcements
+ * Rotates between multiple announcements (from DB or fallback)
  */
 
 import React from "react";
-import { FESTIVE_MESSAGES, getCurrentFestival } from "@/lib/festive";
+import { useQuery } from "@tanstack/react-query";
+import { fetchFestiveAnnouncements } from "@/lib/announcements-fn";
+import { getCurrentFestival } from "@/lib/festive";
 import { cn } from "@/lib/utils";
 
 export function FestiveAnnouncementBar() {
   const festival = getCurrentFestival();
-  const messages = FESTIVE_MESSAGES[festival];
+
+  // Fetch announcements from DB (with fallback to hardcoded)
+  const { data: messages = [] } = useQuery({
+    queryKey: ["festive-announcements"],
+    queryFn: () => fetchFestiveAnnouncements(),
+    staleTime: 60 * 1000, // Cache for 1 minute
+    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
+  });
 
   const [currentIndex, setCurrentIndex] = React.useState(0);
 

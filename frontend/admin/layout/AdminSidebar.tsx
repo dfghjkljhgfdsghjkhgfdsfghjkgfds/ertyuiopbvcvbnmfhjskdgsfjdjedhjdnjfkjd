@@ -131,6 +131,18 @@ const NAV_GROUPS: NavGroup[] = [
         icon: Layout,
         permission: "homepage.view",
       },
+      {
+        label: "Offers & Banners",
+        href: "/admin/offers",
+        icon: Tag,
+        permission: "homepage.view",
+      },
+      {
+        label: "Announcements",
+        href: "/admin/announcements",
+        icon: ScrollText,
+        permission: "homepage.view",
+      },
     ],
   },
   {

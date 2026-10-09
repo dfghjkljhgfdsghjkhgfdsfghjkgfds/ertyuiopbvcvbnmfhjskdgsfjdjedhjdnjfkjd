@@ -176,3 +176,37 @@ export type CategorySpotlight = typeof categorySpotlights.$inferSelect;
 export type NewCategorySpotlight = typeof categorySpotlights.$inferInsert;
 export type FestivalDeal = typeof festivalDeals.$inferSelect;
 export type NewFestivalDeal = typeof festivalDeals.$inferInsert;
+
+
+// ─── festive_announcements ─────────────────────────────────────────────────
+
+export const festiveAnnouncements = pgTable(
+  "festive_announcements",
+  {
+    id: text("id").primaryKey(),
+    festivalType: text("festival_type", {
+      enum: ["dashain", "chhath", "general"],
+    }).notNull(),
+    message: text("message").notNull(), // Full announcement message
+    sortOrder: integer("sort_order").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    startsAt: text("starts_at"),
+    endsAt: text("ends_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`now()`),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [
+    index("idx_festive_announcements_active").on(t.isActive, t.festivalType, t.sortOrder),
+    index("idx_festive_announcements_festival").on(t.festivalType),
+  ],
+);
+
+// ─── Additional Inferred types ────────────────────────────────────────────
+
+export type FestiveAnnouncement = typeof festiveAnnouncements.$inferSelect;
+export type NewFestiveAnnouncement = typeof festiveAnnouncements.$inferInsert;

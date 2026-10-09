@@ -1,0 +1,457 @@
+/**
+ * ADMIN — SEASONAL OFFERS MANAGEMENT
+ * Manage promotional offer banners (e.g., "Dashain Special Offers — Shop Your Favorites")
+ */
+
+import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { toast } from "sonner";
+
+import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/shared/AdminStates";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Edit, Trash2, CheckCircle, Circle } from "lucide-react";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type Offer = {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  href?: string;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+// ─── Server Functions ────────────────────────────────────────────────────────
+
+const listOffers = createServerFn({ method: "GET" }).handler(async () => {
+  const { db } = await import("@/lib/db/client");
+  const { promoBanners } = await import("@/lib/db/schema/homepage");
+  const { isNull } = await import("drizzle-orm");
+
+  const offers = await db
+    .select()
+    .from(promoBanners)
+    .where(isNull(promoBanners.deletedAt))
+    .orderBy(promoBanners.sortOrder);
+
+  return offers as Offer[];
+});
+
+const createOfferSchema = z.object({
+  label: z.string().min(1).max(100),
+  description: z.string().min(1).max(200),
+  icon: z.string().min(1),
+  href: z.string().optional(),
+  sortOrder: z.number().default(0),
+});
+
+const createOffer = createServerFn({ method: "POST" })
+  .validator(createOfferSchema)
+  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const { db } = await import("@/lib/db/client");
+      const { promoBanners } = await import("@/lib/db/schema/homepage");
+
+      const id = `offer_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+      const now = new Date().toISOString();
+
+      await db.insert(promoBanners).values({
+        id,
+        label: data.label,
+        description: data.description,
+        icon: data.icon as any,
+        href: data.href,
+        sortOrder: data.sortOrder,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: "Failed to create offer" };
+    }
+  });
+
+const updateOfferSchema = z.object({
+  id: z.string(),
+  label: z.string().min(1).max(100),
+  description: z.string().min(1).max(200),
+  icon: z.string().min(1),
+  href: z.string().optional(),
+  isActive: z.boolean(),
+  sortOrder: z.number(),
+});
+
+const updateOffer = createServerFn({ method: "POST" })
+  .validator(updateOfferSchema)
+  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const { db } = await import("@/lib/db/client");
+      const { promoBanners } = await import("@/lib/db/schema/homepage");
+      const { eq } = await import("drizzle-orm");
+
+      const now = new Date().toISOString();
+
+      await db
+        .update(promoBanners)
+        .set({
+          label: data.label,
+          description: data.description,
+          icon: data.icon as any,
+          href: data.href,
+          isActive: data.isActive,
+          sortOrder: data.sortOrder,
+          updatedAt: now,
+        })
+        .where(eq(promoBanners.id, data.id));
+
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: "Failed to update offer" };
+    }
+  });
+
+const deleteOfferSchema = z.object({ id: z.string() });
+
+const deleteOffer = createServerFn({ method: "POST" })
+  .validator(deleteOfferSchema)
+  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const { db } = await import("@/lib/db/client");
+      const { promoBanners } = await import("@/lib/db/schema/homepage");
+      const { eq } = await import("drizzle-orm");
+
+      const now = new Date().toISOString();
+
+      await db
+        .update(promoBanners)
+        .set({
+          deletedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(promoBanners.id, data.id));
+
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: "Failed to delete offer" };
+    }
+  });
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+function OffersAdmin() {
+  const queryClient = useQueryClient();
+  const [editingOffer, setEditingOffer] = useState<Offer | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  const { data: offers = [], isLoading, error } = useQuery({
+    queryKey: ["offers"],
+    queryFn: () => listOffers(),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createOffer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["offers"] });
+      toast.success("Offer created!");
+      setEditingOffer(null);
+    },
+    onError: () => {
+      toast.error("Failed to create offer");
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: updateOffer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["offers"] });
+      toast.success("Offer updated!");
+      setEditingOffer(null);
+    },
+    onError: () => {
+      toast.error("Failed to update offer");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteOffer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["offers"] });
+      toast.success("Offer deleted!");
+      setDeleteConfirm(null);
+    },
+    onError: () => {
+      toast.error("Failed to delete offer");
+    },
+  });
+
+  if (isLoading) return <AdminPageHeader title="Seasonal Offers" />;
+  if (error) return <AdminErrorState title="Failed to load offers" />;
+
+  return (
+    <>
+      <AdminPageHeader
+        title="Seasonal Offers"
+        description="Manage promotional offer banners displayed on homepage"
+      />
+
+      <div className="mx-auto max-w-7xl px-4 py-6">
+        <div className="mb-6 flex justify-end">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button onClick={() => setEditingOffer(null)}>
+                <Plus className="mr-2 h-4 w-4" />
+                New Offer
+              </Button>
+            </SheetTrigger>
+            <SheetContent className="w-full max-w-2xl">
+              <SheetHeader>
+                <SheetTitle>
+                  {editingOffer ? "Edit Offer" : "Create New Offer"}
+                </SheetTitle>
+              </SheetHeader>
+              <OfferForm
+                offer={editingOffer}
+                onSubmit={async (data) => {
+                  if (editingOffer) {
+                    await updateMutation.mutateAsync({
+                      ...data,
+                      id: editingOffer.id,
+                    });
+                  } else {
+                    await createMutation.mutateAsync(data);
+                  }
+                }}
+                isLoading={createMutation.isPending || updateMutation.isPending}
+              />
+            </SheetContent>
+          </Sheet>
+        </div>
+
+        {offers.length === 0 ? (
+          <AdminEmptyState
+            title="No offers yet"
+            description="Create your first seasonal offer to get started"
+            action={
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button>Create Offer</Button>
+                </SheetTrigger>
+                <SheetContent className="w-full max-w-2xl">
+                  <SheetHeader>
+                    <SheetTitle>Create New Offer</SheetTitle>
+                  </SheetHeader>
+                  <OfferForm
+                    offer={null}
+                    onSubmit={async (data) => {
+                      await createMutation.mutateAsync(data);
+                    }}
+                    isLoading={createMutation.isPending}
+                  />
+                </SheetContent>
+              </Sheet>
+            }
+          />
+        ) : (
+          <div className="grid gap-4">
+            {offers.map((offer) => (
+              <div
+                key={offer.id}
+                className="flex items-center justify-between rounded-lg border border-border bg-card p-4"
+              >
+                <div className="flex-1">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-sm font-semibold">{offer.label}</h3>
+                    {offer.isActive ? (
+                      <Badge variant="default" className="gap-1">
+                        <CheckCircle className="h-3 w-3" />
+                        Active
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="gap-1">
+                        <Circle className="h-3 w-3" />
+                        Inactive
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {offer.description}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Icon: {offer.icon} • Order: {offer.sortOrder}
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <Sheet>
+                    <SheetTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingOffer(offer)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent className="w-full max-w-2xl">
+                      <SheetHeader>
+                        <SheetTitle>Edit Offer</SheetTitle>
+                      </SheetHeader>
+                      <OfferForm
+                        offer={offer}
+                        onSubmit={async (data) => {
+                          await updateMutation.mutateAsync({
+                            ...data,
+                            id: offer.id,
+                          });
+                        }}
+                        isLoading={updateMutation.isPending}
+                      />
+                    </SheetContent>
+                  </Sheet>
+
+                  <ConfirmDialog
+                    title="Delete Offer?"
+                    description="This offer will be permanently removed."
+                    onConfirm={() => {
+                      deleteMutation.mutate({ id: offer.id });
+                    }}
+                    trigger={
+                      <Button size="sm" variant="destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// ─── Offer Form ──────────────────────────────────────────────────────────────
+
+interface OfferFormProps {
+  offer: Offer | null;
+  onSubmit: (data: z.infer<typeof createOfferSchema>) => Promise<void>;
+  isLoading: boolean;
+}
+
+function OfferForm({ offer, onSubmit, isLoading }: OfferFormProps) {
+  const [formData, setFormData] = useState({
+    label: offer?.label || "",
+    description: offer?.description || "",
+    icon: offer?.icon || "shield",
+    href: offer?.href || "",
+    sortOrder: offer?.sortOrder || 0,
+  });
+
+  const icons = ["shield", "wrench", "zap", "truck", "refresh", "headset", "star"];
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await onSubmit(formData);
+      }}
+      className="space-y-4 py-6"
+    >
+      <div>
+        <label className="text-sm font-medium">Label</label>
+        <Input
+          value={formData.label}
+          onChange={(e) => setFormData({ ...formData, label: e.target.value })}
+          placeholder="e.g., Free Shipping"
+          required
+        />
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">Description</label>
+        <Textarea
+          value={formData.description}
+          onChange={(e) =>
+            setFormData({ ...formData, description: e.target.value })
+          }
+          placeholder="e.g., On orders over Rs. 2,000"
+          required
+        />
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">Icon</label>
+        <Select value={formData.icon} onValueChange={(v) => setFormData({ ...formData, icon: v })}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {icons.map((icon) => (
+              <SelectItem key={icon} value={icon}>
+                {icon.charAt(0).toUpperCase() + icon.slice(1)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">URL (Optional)</label>
+        <Input
+          value={formData.href}
+          onChange={(e) => setFormData({ ...formData, href: e.target.value })}
+          placeholder="/shop?filter=free-shipping"
+        />
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">Sort Order</label>
+        <Input
+          type="number"
+          value={formData.sortOrder}
+          onChange={(e) =>
+            setFormData({ ...formData, sortOrder: parseInt(e.target.value) })
+          }
+          min="0"
+        />
+      </div>
+
+      <Button type="submit" disabled={isLoading} className="w-full">
+        {isLoading ? "Saving..." : "Save Offer"}
+      </Button>
+    </form>
+  );
+}
+
+// ─── Route ───────────────────────────────────────────────────────────────────
+
+export const Route = createFileRoute("/admin/offers")({
+  component: OffersAdmin,
+});
