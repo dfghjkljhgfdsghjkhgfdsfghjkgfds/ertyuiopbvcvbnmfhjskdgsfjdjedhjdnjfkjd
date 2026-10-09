@@ -160,6 +160,7 @@ function AnnouncementsAdmin() {
   const queryClient = useQueryClient();
   // `undefined` = sheet closed, `null` = creating, object = editing
   const [editing, setEditing] = useState<Announcement | null | undefined>(undefined);
+  const [deleting, setDeleting] = useState<Announcement | null>(null);
 
   const {
     data: announcements = [],
@@ -202,6 +203,7 @@ function AnnouncementsAdmin() {
     mutationFn: (id: string) => deleteAnnouncement({ data: { id } }),
     onSuccess: async () => {
       await refresh();
+      setDeleting(null);
       toast.success("Announcement deleted!");
     },
     onError: (e: Error) => toast.error(e.message || "Failed to delete announcement"),
@@ -250,7 +252,7 @@ function AnnouncementsAdmin() {
                         onToggle={(isActive) =>
                           toggleMutation.mutate({ id: announcement.id, isActive })
                         }
-                        onDelete={() => deleteMutation.mutate(announcement.id)}
+                        onDelete={() => setDeleting(announcement)}
                       />
                     ))}
                   </div>
@@ -260,6 +262,16 @@ function AnnouncementsAdmin() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Delete Announcement?"
+        description="This announcement will be removed from the website."
+        confirmLabel="Delete"
+        isPending={deleteMutation.isPending}
+        onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
+      />
 
       <Sheet open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
@@ -321,16 +333,9 @@ function AnnouncementCard({ announcement, onEdit, onToggle, onDelete }: Announce
         <Button size="sm" variant="outline" onClick={onEdit} aria-label="Edit">
           <Edit className="h-4 w-4" />
         </Button>
-        <ConfirmDialog
-          title="Delete Announcement?"
-          description="This announcement will be removed from the website."
-          onConfirm={onDelete}
-          trigger={
-            <Button size="sm" variant="destructive" aria-label="Delete">
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          }
-        />
+        <Button size="sm" variant="destructive" onClick={onDelete} aria-label="Delete">
+          <Trash2 className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );
