@@ -18,19 +18,25 @@ export function FestiveAnnouncementBar() {
   const { data: messages = [] } = useQuery({
     queryKey: ["festive-announcements"],
     queryFn: () => fetchFestiveAnnouncements(),
-    staleTime: 60 * 1000, // Cache for 1 minute
-    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
+    staleTime: 30 * 1000,
+    refetchInterval: 2 * 60 * 1000, // Pick up admin edits without a reload
   });
 
   const [currentIndex, setCurrentIndex] = React.useState(0);
 
   // Rotate messages every 4 seconds
   React.useEffect(() => {
+    // Keep the index valid when the list shrinks after an admin edit
+    setCurrentIndex(0);
+    if (messages.length < 2) return;
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % messages.length);
     }, 4000);
     return () => clearInterval(interval);
-  }, [messages.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on content, not array identity
+  }, [messages.join("|")]);
+
+  if (messages.length === 0) return null;
 
   const festiveGradient =
     festival === "dashain"

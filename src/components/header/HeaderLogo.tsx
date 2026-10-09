@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import logo from "@/assets/logo.png";
-import { useStoreConfig } from "@/providers/StoreProvider";
+import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,6 +19,7 @@ type HeaderLogoProps = {
 
 export function HeaderLogo({ compact = false, className }: HeaderLogoProps) {
   const { name } = useStoreConfig();
+  const logo = useStoreLogo();
 
   return (
     <Link

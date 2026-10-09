@@ -2,9 +2,12 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Mail, MapPin, Phone, User } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { CheckCircle2, Mail, MapPin, Phone, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Destination } from "@/lib/fulfilment";
+import { listMyAddresses, type SavedAddress } from "@/lib/delivery-fn";
 
 const PHONE = /^(\+?977[\s-]?)?(9[6-8]\d{8}|0?\d{1,2}[\s-]?\d{6,7})$/;
 
@@ -63,6 +66,41 @@ export function CheckoutForm({
   const errors = formState.errors;
   const city = watch("city");
 
+  // Saved address book — the default address is filled in automatically.
+  const { data: savedAddresses = [] } = useQuery({
+    queryKey: ["my-addresses"],
+    queryFn: () => listMyAddresses(),
+    staleTime: 60_000,
+  });
+  const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
+  const autofilled = React.useRef(false);
+
+  const applyAddress = React.useCallback(
+    (a: SavedAddress | null) => {
+      setSelectedAddressId(a?.id ?? null);
+      const current = form.getValues();
+      form.reset({
+        ...current,
+        fullName: a?.fullName || current.fullName,
+        phone: a?.phone || current.phone,
+        email: a?.email || current.email,
+        city: a ? addressCity(a) : "",
+        address: a?.address ?? "",
+        ward: a?.ward ?? "",
+        landmark: a?.landmark ?? "",
+      });
+    },
+    [form],
+  );
+
+  React.useEffect(() => {
+    if (autofilled.current || savedAddresses.length === 0) return;
+    autofilled.current = true;
+    // Don't overwrite anything the shopper already typed.
+    if (form.formState.dirtyFields.address || form.formState.dirtyFields.city) return;
+    applyAddress(savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null);
+  }, [savedAddresses, applyAddress, form]);
+
   React.useEffect(() => {
     const value = city?.trim();
     onDestinationChange?.(value && value.length >= 2 ? { city: value } : null);
@@ -72,7 +110,7 @@ export function CheckoutForm({
     <form
       ref={formRef as React.RefObject<HTMLFormElement>}
       onSubmit={handleSubmit((values) =>
-        onValidSubmit(values, { savedAddressId: null, editingAddressId: null }),
+        onValidSubmit(values, { savedAddressId: selectedAddressId, editingAddressId: null }),
       )}
       noValidate
       aria-label="Delivery and contact information"
@@ -124,6 +162,70 @@ export function CheckoutForm({
       </FormSection>
 
       <FormSection title="Delivery address" icon={<MapPin className="size-4 text-primary" />}>
+        {savedAddresses.length > 0 && (
+          <div className="mb-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-foreground">Saved addresses</p>
+              <Link to="/settings" className="text-xs font-semibold text-primary hover:underline">
+                Manage
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {savedAddresses.map((a) => {
+                const active = selectedAddressId === a.id;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => applyAddress(a)}
+                    aria-pressed={active}
+                    className={cn(
+                      "relative rounded-lg border p-3 text-left text-sm transition-colors",
+                      active
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
+                        : "border-border hover:border-primary/40",
+                    )}
+                  >
+                    {active && (
+                      <CheckCircle2 className="absolute right-2.5 top-2.5 size-4 text-primary" />
+                    )}
+                    <span className="flex flex-wrap items-center gap-1.5 pr-6 font-semibold">
+                      {a.label || "Address"}
+                      {a.isDefault && (
+                        <span className="rounded bg-primary/10 px-1.5 text-[10px] font-bold uppercase text-primary">
+                          Default
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {a.fullName} · {a.phone}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
+                      {[a.address, a.ward && `Ward ${a.ward}`, a.area, a.district]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => applyAddress(null)}
+                aria-pressed={selectedAddressId === null}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-lg border border-dashed p-3 text-sm font-semibold",
+                  selectedAddressId === null
+                    ? "border-primary text-primary"
+                    : "border-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Plus className="size-4" /> Use a different address
+              </button>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="City / Area" error={errors.city?.message} required>
             <input
@@ -249,6 +351,14 @@ function FormField({
       )}
     </div>
   );
+}
+
+/** City / area text for the delivery quote, e.g. "Kirtipur, Kathmandu". */
+function addressCity(a: SavedAddress): string {
+  const area = a.area.trim();
+  const district = a.district?.trim();
+  if (!district || area.toLowerCase().includes(district.toLowerCase())) return area;
+  return `${area}, ${district}`.slice(0, 100);
 }
 
 function inputCn(hasError: boolean, disabled: boolean): string {

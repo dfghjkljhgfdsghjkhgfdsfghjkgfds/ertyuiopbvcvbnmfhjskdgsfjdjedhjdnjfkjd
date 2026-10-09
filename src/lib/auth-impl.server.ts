@@ -171,10 +171,15 @@ export async function refreshSessionImpl(): Promise<
 
 // ─── updateProfileImpl ────────────────────────────────────────────────────────
 
-export async function updateProfileImpl(data: {
+export type ProfileUpdate = {
   name: string;
   email: string;
-}): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
+  phone?: string | null | undefined;
+  gender?: string | null | undefined;
+  dateOfBirth?: string | null | undefined;
+};
+
+export async function updateProfileImpl(data: ProfileUpdate): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
   const { readSession } = await import("@/lib/session.server");
   const payload = await readSession("customer");
   if (!payload) return { success: false, error: "Please sign in again." };
@@ -188,8 +193,11 @@ export async function updateProfileImpl(data: {
   }
 
   const updated = await dbUpdateUser(user.id, {
-    name: data.name,
-    email: data.email.toLowerCase(),
+    name: data.name.trim(),
+    email: data.email.trim().toLowerCase(),
+    ...(data.phone !== undefined && { phone: data.phone || null }),
+    ...(data.gender !== undefined && { gender: data.gender || null }),
+    ...(data.dateOfBirth !== undefined && { dateOfBirth: data.dateOfBirth || null }),
   });
   if (!updated) return { success: false, error: "Failed to update profile." };
 
@@ -198,10 +206,51 @@ export async function updateProfileImpl(data: {
     action: "update",
     resource: "users",
     resourceId: user.id,
-    oldValue: { name: user.name, email: user.email },
-    newValue: { name: data.name, email: data.email },
+    oldValue: { name: user.name, email: user.email, phone: user.phone },
+    newValue: { name: data.name, email: data.email, phone: data.phone },
   });
 
+  return { success: true, user: toPublicUser(updated) };
+}
+
+// ─── updateAvatarImpl ─────────────────────────────────────────────────────────
+
+const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
+
+/** Upload (base64 data URL) or remove (null) the signed-in customer's photo. */
+export async function updateAvatarImpl(
+  base64: string | null,
+): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
+  const { readSession } = await import("@/lib/session.server");
+  const payload = await readSession("customer");
+  if (!payload) return { success: false, error: "Please sign in again." };
+
+  const user = await dbGetUserById(payload.sub);
+  if (!user) return { success: false, error: "User not found." };
+
+  let avatarUrl: string | null = null;
+  if (base64) {
+    const { sniffImage } = await import("@/lib/review-photos.server");
+    const raw = base64.includes(",") ? base64.slice(base64.indexOf(",") + 1) : base64;
+    const buffer = Buffer.from(raw, "base64");
+    if (buffer.byteLength === 0) return { success: false, error: "The photo is empty." };
+    if (buffer.byteLength > MAX_AVATAR_BYTES) {
+      return { success: false, error: "Photo must be smaller than 3 MB." };
+    }
+    const kind = sniffImage(buffer);
+    if (!kind) return { success: false, error: "Photo must be a JPG, PNG or WEBP image." };
+
+    const { uploadImageToCloudinary } = await import("@/lib/cloudinary");
+    const folder = `${process.env["CLOUDINARY_UPLOAD_FOLDER"] || "lightmart"}/avatars`;
+    const result = await uploadImageToCloudinary(buffer, `${user.id}.${kind.ext}`, folder);
+    if (!result.success || !result.url) {
+      return { success: false, error: "Could not upload the photo. Please try again." };
+    }
+    avatarUrl = result.url;
+  }
+
+  const updated = await dbUpdateUser(user.id, { avatarUrl });
+  if (!updated) return { success: false, error: "Failed to update photo." };
   return { success: true, user: toPublicUser(updated) };
 }
 

@@ -39,8 +39,25 @@ const loginSchema = z.object({
 });
 
 const updateProfileSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Enter a valid email address"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^$|^[+0-9][0-9\s-]{6,19}$/, "Enter a valid phone number")
+    .nullable()
+    .optional(),
+  gender: z.enum(["", "male", "female", "other"]).nullable().optional(),
+  dateOfBirth: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+    .nullable()
+    .optional(),
+});
+
+const updateAvatarSchema = z.object({
+  /** data URL / base64 image, or null to remove the photo */
+  image: z.string().max(5_000_000).nullable(),
 });
 
 const changePasswordSchema = z.object({
@@ -115,6 +132,19 @@ export const updateProfile = createServerFn({ method: "POST" })
     }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> => {
       const { updateProfileImpl } = await loadAuthImpl();
       return updateProfileImpl(data);
+    },
+  );
+
+// ─── updateAvatar ─────────────────────────────────────────────────────────────
+
+export const updateAvatar = createServerFn({ method: "POST" })
+  .validator(updateAvatarSchema)
+  .handler(
+    async ({
+      data,
+    }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> => {
+      const { updateAvatarImpl } = await loadAuthImpl();
+      return updateAvatarImpl(data.image);
     },
   );
 

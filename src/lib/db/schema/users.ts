@@ -33,6 +33,8 @@ export const users = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     avatarUrl: text("avatar_url"),
     phone: text("phone"),
+    gender: text("gender"), // "male" | "female" | "other" — free text, optional
+    dateOfBirth: text("date_of_birth"), // YYYY-MM-DD
     createdAt: text("created_at")
       .notNull()
       .default(sql`now()`),

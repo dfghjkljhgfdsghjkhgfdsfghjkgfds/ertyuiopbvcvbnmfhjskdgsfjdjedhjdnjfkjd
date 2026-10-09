@@ -18,6 +18,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { storeConfig, type StoreConfig } from "@/config/store";
+import defaultLogo from "@/assets/logo.png";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
 import type { StorefrontBrand, StorefrontCategory } from "@/lib/storefront-data";
@@ -34,6 +35,15 @@ const StoreConfigCtx = createContext<StoreConfig>(storeConfig);
  */
 export function useStoreConfig(): StoreConfig {
   return useContext(StoreConfigCtx);
+}
+
+/**
+ * Logo URL to render — the one uploaded in Admin → Store settings, or the
+ * bundled logo when none has been set.
+ */
+export function useStoreLogo(): string {
+  const { logoPath } = useStoreConfig();
+  return logoPath && logoPath !== storeConfig.logoPath ? logoPath : defaultLogo;
 }
 
 // ─── Catalog Context ──────────────────────────────────────────────────────────

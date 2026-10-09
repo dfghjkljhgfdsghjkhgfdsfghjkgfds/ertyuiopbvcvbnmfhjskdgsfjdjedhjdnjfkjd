@@ -94,7 +94,7 @@ export async function dbCreateUser(
 
 export async function dbUpdateUser(
   id: string,
-  patch: Partial<Pick<NewUser, "name" | "email" | "phone" | "avatarUrl" | "isActive">>,
+  patch: Partial<Pick<NewUser, "name" | "email" | "phone" | "avatarUrl" | "isActive" | "gender" | "dateOfBirth">>,
 ) {
   try {
     const now = new Date().toISOString();

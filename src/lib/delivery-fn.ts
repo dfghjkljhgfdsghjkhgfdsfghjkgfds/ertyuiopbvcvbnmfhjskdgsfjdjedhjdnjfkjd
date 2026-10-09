@@ -14,187 +14,16 @@ import type { ProductDeliveryQuote } from "@/lib/fulfilment";
 import type { LocationTree } from "@/lib/db/repositories/shipping.repo";
 import type { SavedAddress } from "@/lib/addresses.server";
 
+import { NEPAL_LOCATIONS } from "@shared/constants/nepal-locations";
+
 export type { LocationTree, SavedAddress };
 
-const provinceGroups = [
-  [
-    "koshi",
-    "Koshi",
-    [
-      "Bhojpur",
-      "Dhankuta",
-      "Ilam",
-      "Jhapa",
-      "Khotang",
-      "Morang",
-      "Okhaldhunga",
-      "Panchthar",
-      "Sankhuwasabha",
-      "Solukhumbu",
-      "Sunsari",
-      "Taplejung",
-      "Terhathum",
-      "Udayapur",
-    ],
-  ],
-  [
-    "madhesh",
-    "Madhesh",
-    ["Bara", "Dhanusha", "Mahottari", "Parsa", "Rautahat", "Saptari", "Sarlahi", "Siraha"],
-  ],
-  [
-    "bagmati",
-    "Bagmati",
-    [
-      "Bhaktapur",
-      "Chitwan",
-      "Dhading",
-      "Dolakha",
-      "Kathmandu",
-      "Kavrepalanchok",
-      "Lalitpur",
-      "Makwanpur",
-      "Nuwakot",
-      "Ramechhap",
-      "Rasuwa",
-      "Sindhuli",
-      "Sindhupalchok",
-    ],
-  ],
-  [
-    "gandaki",
-    "Gandaki",
-    [
-      "Baglung",
-      "Gorkha",
-      "Kaski",
-      "Lamjung",
-      "Manang",
-      "Mustang",
-      "Myagdi",
-      "Nawalpur (Nawalparasi East)",
-      "Parbat",
-      "Syangja",
-      "Tanahun",
-    ],
-  ],
-  [
-    "lumbini",
-    "Lumbini",
-    [
-      "Arghakhanchi",
-      "Banke",
-      "Bardiya",
-      "Dang",
-      "Gulmi",
-      "Kapilvastu",
-      "Palpa",
-      "Parasi (Nawalparasi West)",
-      "Pyuthan",
-      "Rolpa",
-      "Rukum East",
-      "Rupandehi",
-    ],
-  ],
-  [
-    "karnali",
-    "Karnali",
-    [
-      "Dailekh",
-      "Dolpa",
-      "Humla",
-      "Jajarkot",
-      "Jumla",
-      "Kalikot",
-      "Mugu",
-      "Rukum West",
-      "Salyan",
-      "Surkhet",
-    ],
-  ],
-  [
-    "sudurpashchim",
-    "Sudurpashchim",
-    [
-      "Achham",
-      "Baitadi",
-      "Bajhang",
-      "Bajura",
-      "Dadeldhura",
-      "Darchula",
-      "Doti",
-      "Kailali",
-      "Kanchanpur",
-    ],
-  ],
-] as const;
-
-const districtId = (name: string) => name.toLowerCase().replace(/\s+/g, "-");
-
 const fallbackLocationTree: LocationTree = {
-  provinces: provinceGroups.map(([id, name], index) => ({ id, name, code: "P" + (index + 1) })),
-  districts: provinceGroups.flatMap(([provinceId, , names]) =>
-    names.map((name) => ({ id: districtId(name), provinceId, name })),
+  provinces: [...NEPAL_LOCATIONS.provinces].sort((a, b) => a.sortOrder - b.sortOrder),
+  districts: [...NEPAL_LOCATIONS.districts].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
   ),
-  areas: [
-    {
-      id: "kathmandu--kathmandu-metropolitan-city",
-      districtId: "kathmandu",
-      name: "Kathmandu Metropolitan City",
-      type: "metropolitan",
-    },
-    { id: "kathmandu--kirtipur", districtId: "kathmandu", name: "Kirtipur", type: "municipality" },
-    {
-      id: "kathmandu--budhanilkantha",
-      districtId: "kathmandu",
-      name: "Budhanilkantha",
-      type: "municipality",
-    },
-    { id: "kathmandu--tokha", districtId: "kathmandu", name: "Tokha", type: "municipality" },
-    {
-      id: "kathmandu--tarakeshwar",
-      districtId: "kathmandu",
-      name: "Tarakeshwar",
-      type: "municipality",
-    },
-    { id: "kathmandu--nagarjun", districtId: "kathmandu", name: "Nagarjun", type: "municipality" },
-    {
-      id: "kathmandu--chandragiri",
-      districtId: "kathmandu",
-      name: "Chandragiri",
-      type: "municipality",
-    },
-    {
-      id: "kathmandu--gokarneshwar",
-      districtId: "kathmandu",
-      name: "Gokarneshwar",
-      type: "municipality",
-    },
-    {
-      id: "lalitpur--lalitpur-metropolitan-city",
-      districtId: "lalitpur",
-      name: "Lalitpur Metropolitan City",
-      type: "metropolitan",
-    },
-    {
-      id: "bhaktapur--bhaktapur",
-      districtId: "bhaktapur",
-      name: "Bhaktapur",
-      type: "municipality",
-    },
-    {
-      id: "kaski--pokhara-metropolitan-city",
-      districtId: "kaski",
-      name: "Pokhara Metropolitan City",
-      type: "metropolitan",
-    },
-    {
-      id: "chitwan--bharatpur-metropolitan-city",
-      districtId: "chitwan",
-      name: "Bharatpur Metropolitan City",
-      type: "metropolitan",
-    },
-  ],
+  areas: NEPAL_LOCATIONS.areas,
 };
 
 export const getLocationTree = createServerFn({ method: "GET" }).handler(
@@ -388,4 +217,72 @@ export const setDefaultAddress = createServerFn({ method: "POST" })
     const userId = await requireCustomerId();
     const { setDefaultCustomerAddress } = await import("@/lib/addresses.server");
     return { success: await setDefaultCustomerAddress(userId, data.id) };
+  });
+
+// ─── Reverse geocoding ("Use my current location") ───────────────────────────
+
+export type GeocodedLocation = {
+  /** Short label for the header + delivery quote, e.g. "Baneshwor, Kathmandu" */
+  city: string;
+  /** Full street-level address */
+  fullAddress: string;
+  area: string | null;
+  municipality: string | null;
+  district: string | null;
+  province: string | null;
+};
+
+/**
+ * Coordinates → street-level address via OpenStreetMap Nominatim. Runs on the
+ * server so the request carries a proper User-Agent (Nominatim usage policy).
+ */
+export const reverseGeocode = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+    }),
+  )
+  .handler(async ({ data }): Promise<GeocodedLocation | null> => {
+    const url = new URL("https://nominatim.openstreetmap.org/reverse");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("lat", data.lat.toFixed(6));
+    url.searchParams.set("lon", data.lng.toFixed(6));
+    url.searchParams.set("zoom", "18");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("accept-language", "en");
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "BatteryMandu/1.0 (delivery location lookup)" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as {
+        display_name?: string;
+        address?: Record<string, string | undefined>;
+      };
+      const a = json.address ?? {};
+      const area =
+        a["neighbourhood"] ?? a["suburb"] ?? a["quarter"] ?? a["hamlet"] ?? a["residential"] ?? null;
+      const municipality =
+        a["city"] ?? a["town"] ?? a["village"] ?? a["municipality"] ?? a["city_district"] ?? null;
+      const district = (a["county"] ?? a["state_district"] ?? null)?.replace(/ District$/i, "") ?? null;
+      const province = a["state"] ?? null;
+      const city = [area, municipality ?? district]
+        .filter((v, i, arr): v is string => !!v && arr.indexOf(v) === i)
+        .join(", ");
+      if (!city) return null;
+      const street = [a["house_number"], a["road"]].filter(Boolean).join(" ");
+      return {
+        city: city.slice(0, 100),
+        fullAddress: [street, area, municipality, district, province].filter(Boolean).join(", "),
+        area,
+        municipality,
+        district,
+        province,
+      };
+    } catch (err) {
+      console.error("[reverseGeocode]", err instanceof Error ? err.message : err);
+      return null;
+    }
   });

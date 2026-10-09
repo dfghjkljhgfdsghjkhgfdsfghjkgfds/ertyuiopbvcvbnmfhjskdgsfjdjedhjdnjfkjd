@@ -81,7 +81,13 @@ export async function refreshSessionImpl() {
     : { success: false as const };
 }
 
-export async function updateProfileImpl(data: { name: string; email: string }) {
+export async function updateProfileImpl(data: {
+  name: string;
+  email: string;
+  phone?: string | null | undefined;
+  gender?: string | null | undefined;
+  dateOfBirth?: string | null | undefined;
+}) {
   const { readSession } = await import("@/lib/session.server");
   const payload = await readSession("customer");
   if (!payload) return { success: false as const, error: "Please sign in again." };
@@ -93,6 +99,9 @@ export async function updateProfileImpl(data: { name: string; email: string }) {
   }
   user.name = data.name.trim();
   user.email = data.email.trim().toLowerCase();
+  if (data.phone !== undefined) user.phone = data.phone || null;
+  if (data.gender !== undefined) user.gender = data.gender || null;
+  if (data.dateOfBirth !== undefined) user.dateOfBirth = data.dateOfBirth || null;
   user.updatedAt = new Date().toISOString();
   await issueSession(user);
   return { success: true as const, user: toPublicUser(user) };
@@ -110,4 +119,8 @@ export async function changePasswordImpl(data: { currentPassword: string; newPas
   user.updatedAt = new Date().toISOString();
   await endSession("customer");
   return { success: true as const };
+}
+
+export async function updateAvatarImpl(_base64: string | null) {
+  return { success: false as const, error: "Photo upload needs the database (USE_DB=true)." };
 }

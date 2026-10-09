@@ -54,6 +54,8 @@ export type User = {
   isActive: boolean;
   avatarUrl: string | null;
   phone: string | null;
+  gender?: string | null;
+  dateOfBirth?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -66,6 +68,9 @@ export type PublicUser = {
   role: UserRole;
   avatarUrl: string | null;
   phone: string | null;
+  gender: string | null;
+  /** YYYY-MM-DD */
+  dateOfBirth: string | null;
   createdAt: string;
 };
 
@@ -220,6 +225,8 @@ export function toPublicUser(user: User): PublicUser {
     role: user.role,
     avatarUrl: user.avatarUrl,
     phone: user.phone,
+    gender: user.gender ?? null,
+    dateOfBirth: user.dateOfBirth ?? null,
     createdAt: user.createdAt,
   };
 }

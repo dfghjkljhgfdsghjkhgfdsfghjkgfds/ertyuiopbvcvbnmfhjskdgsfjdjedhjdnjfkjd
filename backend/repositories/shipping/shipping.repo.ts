@@ -70,7 +70,7 @@ export async function dbGetLocationTree(): Promise<LocationTree> {
         })
         .from(locationDistricts)
         .where(eq(locationDistricts.isActive, true))
-        .orderBy(asc(locationDistricts.name)),
+        .orderBy(asc(locationDistricts.sortOrder), asc(locationDistricts.name)),
       db
         .select({
           id: locationAreas.id,
@@ -82,6 +82,11 @@ export async function dbGetLocationTree(): Promise<LocationTree> {
         .where(eq(locationAreas.isActive, true))
         .orderBy(asc(locationAreas.sortOrder), asc(locationAreas.name)),
     ]);
+    if (provinces.length === 0 || districts.length === 0) {
+      // Reference tables not seeded yet — use the bundled Nepal data so the
+      // dropdowns still work (run `npm run db:seed-locations` to fill them).
+      throw new Error("location tables are empty");
+    }
     const tree = { provinces, districts, areas };
     locationCache = { at: Date.now(), tree };
     return tree;
@@ -91,175 +96,13 @@ export async function dbGetLocationTree(): Promise<LocationTree> {
       error instanceof Error ? error.message : error,
     );
     // Fallback to static data if DB query fails (during migration period)
+    const { NEPAL_LOCATIONS } = await import("@shared/constants/nepal-locations");
     const tree: LocationTree = {
-      provinces: [
-        { id: "koshi", name: "Koshi", code: "P1" },
-        { id: "madhesh", name: "Madhesh", code: "P2" },
-        { id: "bagmati", name: "Bagmati", code: "P3" },
-        { id: "gandaki", name: "Gandaki", code: "P4" },
-        { id: "lumbini", name: "Lumbini", code: "P5" },
-        { id: "karnali", name: "Karnali", code: "P6" },
-        { id: "sudurpashchim", name: "Sudurpashchim", code: "P7" },
-      ],
-      districts: [
-        // Koshi
-        { id: "bhojpur", provinceId: "koshi", name: "Bhojpur" },
-        { id: "dhankuta", provinceId: "koshi", name: "Dhankuta" },
-        { id: "ilam", provinceId: "koshi", name: "Ilam" },
-        { id: "jhapa", provinceId: "koshi", name: "Jhapa" },
-        { id: "khotang", provinceId: "koshi", name: "Khotang" },
-        { id: "morang", provinceId: "koshi", name: "Morang" },
-        { id: "okhaldhunga", provinceId: "koshi", name: "Okhaldhunga" },
-        { id: "panchthar", provinceId: "koshi", name: "Panchthar" },
-        { id: "sankhuwasabha", provinceId: "koshi", name: "Sankhuwasabha" },
-        { id: "solukhumbu", provinceId: "koshi", name: "Solukhumbu" },
-        { id: "sunsari", provinceId: "koshi", name: "Sunsari" },
-        { id: "taplejung", provinceId: "koshi", name: "Taplejung" },
-        { id: "terhathum", provinceId: "koshi", name: "Terhathum" },
-        { id: "udayapur", provinceId: "koshi", name: "Udayapur" },
-        // Madhesh
-        { id: "bara", provinceId: "madhesh", name: "Bara" },
-        { id: "dhanusha", provinceId: "madhesh", name: "Dhanusha" },
-        { id: "mahottari", provinceId: "madhesh", name: "Mahottari" },
-        { id: "parsa", provinceId: "madhesh", name: "Parsa" },
-        { id: "rautahat", provinceId: "madhesh", name: "Rautahat" },
-        { id: "saptari", provinceId: "madhesh", name: "Saptari" },
-        { id: "sarlahi", provinceId: "madhesh", name: "Sarlahi" },
-        { id: "siraha", provinceId: "madhesh", name: "Siraha" },
-        // Bagmati
-        { id: "bhaktapur", provinceId: "bagmati", name: "Bhaktapur" },
-        { id: "chitwan", provinceId: "bagmati", name: "Chitwan" },
-        { id: "dhading", provinceId: "bagmati", name: "Dhading" },
-        { id: "dolakha", provinceId: "bagmati", name: "Dolakha" },
-        { id: "kathmandu", provinceId: "bagmati", name: "Kathmandu" },
-        { id: "kavrepalanchok", provinceId: "bagmati", name: "Kavrepalanchok" },
-        { id: "lalitpur", provinceId: "bagmati", name: "Lalitpur" },
-        { id: "makwanpur", provinceId: "bagmati", name: "Makwanpur" },
-        { id: "nuwakot", provinceId: "bagmati", name: "Nuwakot" },
-        { id: "ramechhap", provinceId: "bagmati", name: "Ramechhap" },
-        { id: "rasuwa", provinceId: "bagmati", name: "Rasuwa" },
-        { id: "sindhuli", provinceId: "bagmati", name: "Sindhuli" },
-        { id: "sindhupalchok", provinceId: "bagmati", name: "Sindhupalchok" },
-        // Gandaki
-        { id: "baglung", provinceId: "gandaki", name: "Baglung" },
-        { id: "gorkha", provinceId: "gandaki", name: "Gorkha" },
-        { id: "kaski", provinceId: "gandaki", name: "Kaski" },
-        { id: "lamjung", provinceId: "gandaki", name: "Lamjung" },
-        { id: "manang", provinceId: "gandaki", name: "Manang" },
-        { id: "mustang", provinceId: "gandaki", name: "Mustang" },
-        { id: "myagdi", provinceId: "gandaki", name: "Myagdi" },
-        {
-          id: "nawalpur-nawalparasi-east",
-          provinceId: "gandaki",
-          name: "Nawalpur (Nawalparasi East)",
-        },
-        { id: "parbat", provinceId: "gandaki", name: "Parbat" },
-        { id: "syangja", provinceId: "gandaki", name: "Syangja" },
-        { id: "tanahun", provinceId: "gandaki", name: "Tanahun" },
-        // Lumbini
-        { id: "arghakhanchi", provinceId: "lumbini", name: "Arghakhanchi" },
-        { id: "banke", provinceId: "lumbini", name: "Banke" },
-        { id: "bardiya", provinceId: "lumbini", name: "Bardiya" },
-        { id: "dang", provinceId: "lumbini", name: "Dang" },
-        { id: "gulmi", provinceId: "lumbini", name: "Gulmi" },
-        { id: "kapilvastu", provinceId: "lumbini", name: "Kapilvastu" },
-        { id: "palpa", provinceId: "lumbini", name: "Palpa" },
-        { id: "parasi-nawalparasi-west", provinceId: "lumbini", name: "Parasi (Nawalparasi West)" },
-        { id: "pyuthan", provinceId: "lumbini", name: "Pyuthan" },
-        { id: "rolpa", provinceId: "lumbini", name: "Rolpa" },
-        { id: "rukum-east", provinceId: "lumbini", name: "Rukum East" },
-        { id: "rupandehi", provinceId: "lumbini", name: "Rupandehi" },
-        // Karnali
-        { id: "dailekh", provinceId: "karnali", name: "Dailekh" },
-        { id: "dolpa", provinceId: "karnali", name: "Dolpa" },
-        { id: "humla", provinceId: "karnali", name: "Humla" },
-        { id: "jajarkot", provinceId: "karnali", name: "Jajarkot" },
-        { id: "jumla", provinceId: "karnali", name: "Jumla" },
-        { id: "kalikot", provinceId: "karnali", name: "Kalikot" },
-        { id: "mugu", provinceId: "karnali", name: "Mugu" },
-        { id: "rukum-west", provinceId: "karnali", name: "Rukum West" },
-        { id: "salyan", provinceId: "karnali", name: "Salyan" },
-        { id: "surkhet", provinceId: "karnali", name: "Surkhet" },
-        // Sudurpashchim
-        { id: "achham", provinceId: "sudurpashchim", name: "Achham" },
-        { id: "baitadi", provinceId: "sudurpashchim", name: "Baitadi" },
-        { id: "bajhang", provinceId: "sudurpashchim", name: "Bajhang" },
-        { id: "bajura", provinceId: "sudurpashchim", name: "Bajura" },
-        { id: "dadeldhura", provinceId: "sudurpashchim", name: "Dadeldhura" },
-        { id: "darchula", provinceId: "sudurpashchim", name: "Darchula" },
-        { id: "doti", provinceId: "sudurpashchim", name: "Doti" },
-        { id: "kailali", provinceId: "sudurpashchim", name: "Kailali" },
-        { id: "kanchanpur", provinceId: "sudurpashchim", name: "Kanchanpur" },
-      ],
-      areas: [
-        {
-          id: "kathmandu--kathmandu-metropolitan-city",
-          districtId: "kathmandu",
-          name: "Kathmandu Metropolitan City",
-          type: "metropolitan",
-        },
-        {
-          id: "kathmandu--kirtipur",
-          districtId: "kathmandu",
-          name: "Kirtipur",
-          type: "municipality",
-        },
-        {
-          id: "kathmandu--budhanilkantha",
-          districtId: "kathmandu",
-          name: "Budhanilkantha",
-          type: "municipality",
-        },
-        { id: "kathmandu--tokha", districtId: "kathmandu", name: "Tokha", type: "municipality" },
-        {
-          id: "kathmandu--tarakeshwar",
-          districtId: "kathmandu",
-          name: "Tarakeshwar",
-          type: "municipality",
-        },
-        {
-          id: "kathmandu--nagarjun",
-          districtId: "kathmandu",
-          name: "Nagarjun",
-          type: "municipality",
-        },
-        {
-          id: "kathmandu--chandragiri",
-          districtId: "kathmandu",
-          name: "Chandragiri",
-          type: "municipality",
-        },
-        {
-          id: "kathmandu--gokarneshwar",
-          districtId: "kathmandu",
-          name: "Gokarneshwar",
-          type: "municipality",
-        },
-        {
-          id: "lalitpur--lalitpur-metropolitan-city",
-          districtId: "lalitpur",
-          name: "Lalitpur Metropolitan City",
-          type: "metropolitan",
-        },
-        {
-          id: "bhaktapur--bhaktapur",
-          districtId: "bhaktapur",
-          name: "Bhaktapur",
-          type: "municipality",
-        },
-        {
-          id: "kaski--pokhara-metropolitan-city",
-          districtId: "kaski",
-          name: "Pokhara Metropolitan City",
-          type: "metropolitan",
-        },
-        {
-          id: "chitwan--bharatpur-metropolitan-city",
-          districtId: "chitwan",
-          name: "Bharatpur Metropolitan City",
-          type: "metropolitan",
-        },
-      ],
+      provinces: [...NEPAL_LOCATIONS.provinces].sort((a, b) => a.sortOrder - b.sortOrder),
+      districts: [...NEPAL_LOCATIONS.districts].sort(
+        (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
+      ),
+      areas: NEPAL_LOCATIONS.areas,
     };
     locationCache = { at: Date.now(), tree };
     return tree;

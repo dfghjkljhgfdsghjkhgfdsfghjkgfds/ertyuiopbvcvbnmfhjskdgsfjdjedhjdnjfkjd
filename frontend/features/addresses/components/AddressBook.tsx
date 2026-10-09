@@ -21,6 +21,7 @@ import {
   LocationFields,
   type LocationValue,
 } from "@/components/location/LocationFields";
+import { PRIORITY_PROVINCE_ID } from "@shared/constants/nepal-locations";
 
 type Draft = {
   label: string;
@@ -33,15 +34,16 @@ type Draft = {
   isDefault: boolean;
 };
 
-const blank = (name = ""): Draft => ({
+const blank = (name = "", phone = "", first = false): Draft => ({
   label: "Home",
   fullName: name,
-  phone: "",
-  location: EMPTY_LOCATION,
+  phone,
+  // Most orders are inside the valley — start new addresses in Bagmati.
+  location: { ...EMPTY_LOCATION, provinceId: PRIORITY_PROVINCE_ID },
   ward: "",
   address: "",
   landmark: "",
-  isDefault: false,
+  isDefault: first,
 });
 
 function toDraft(a: SavedAddress): Draft {
@@ -72,7 +74,13 @@ function readable(message: string) {
   return message;
 }
 
-export function AddressBook({ defaultName }: { defaultName?: string }) {
+export function AddressBook({
+  defaultName,
+  defaultPhone,
+}: {
+  defaultName?: string | undefined;
+  defaultPhone?: string | null | undefined;
+}) {
   const qc = useQueryClient();
   const { data: addresses = [], isLoading } = useQuery({
     queryKey: ["my-addresses"],
@@ -195,6 +203,7 @@ export function AddressBook({ defaultName }: { defaultName?: string }) {
             className="size-4 accent-primary"
           />
           Make this my default address
+          <span className="text-xs text-muted-foreground">(auto-filled at checkout)</span>
         </label>
         {error && (
           <p className="rounded-lg bg-destructive/10 p-2.5 text-sm text-destructive">{error}</p>
@@ -289,7 +298,10 @@ export function AddressBook({ defaultName }: { defaultName?: string }) {
         type="button"
         onClick={() => {
           setError("");
-          setEditing({ id: null, draft: blank(defaultName) });
+          setEditing({
+            id: null,
+            draft: blank(defaultName, defaultPhone ?? "", addresses.length === 0),
+          });
         }}
         className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
       >

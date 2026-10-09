@@ -1,7 +1,15 @@
 import * as React from "react";
 import type { Destination } from "@/lib/fulfilment";
 
-export type DeliveryLocation = { city: string };
+export type DeliveryLocation = {
+  city: string;
+  /** Set when the location came from "Use my current location" */
+  fullAddress?: string;
+  lat?: number;
+  lng?: number;
+  /** GPS accuracy in metres */
+  accuracy?: number;
+};
 const KEY = "lm_delivery_location_v3";
 const LEGACY_KEY = "lm_delivery_location_v2";
 const CHANGE_EVENT = "lm:location-change";
@@ -11,7 +19,7 @@ export function readDeliveryLocation(): DeliveryLocation | null {
   if (typeof window === "undefined") return null;
   try {
     const current = JSON.parse(localStorage.getItem(KEY) ?? "null") as DeliveryLocation | null;
-    if (current?.city?.trim()) return { city: current.city.trim() };
+    if (current?.city?.trim()) return { ...current, city: current.city.trim() };
     const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "null") as { area?: string; district?: string } | null;
     const city = legacy?.area || legacy?.district;
     return city ? { city } : null;
@@ -20,7 +28,7 @@ export function readDeliveryLocation(): DeliveryLocation | null {
 
 export function saveDeliveryLocation(location: DeliveryLocation | null): void {
   if (typeof window === "undefined") return;
-  if (location?.city.trim()) localStorage.setItem(KEY, JSON.stringify({ city: location.city.trim() }));
+  if (location?.city.trim()) localStorage.setItem(KEY, JSON.stringify({ ...location, city: location.city.trim() }));
   else localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -50,3 +58,49 @@ export function useDeliveryLocation(): DeliveryLocation | null {
 }
 
 export const LOCATION_OPEN_EVENT = OPEN_EVENT;
+
+/**
+ * Best GPS fix within `timeoutMs`. Watches the position with high accuracy and
+ * resolves as soon as a reading is within `targetAccuracy` metres; otherwise
+ * returns the most accurate reading seen when time runs out.
+ */
+export function getPrecisePosition(
+  { targetAccuracy = 30, timeoutMs = 12000 }: { targetAccuracy?: number; timeoutMs?: number } = {},
+): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      reject(new Error("Location is not supported on this device."));
+      return;
+    }
+    let best: GeolocationPosition | null = null;
+    let done = false;
+    const finish = (pos: GeolocationPosition | null, err?: GeolocationPositionError) => {
+      if (done) return;
+      done = true;
+      navigator.geolocation.clearWatch(watchId);
+      clearTimeout(timer);
+      if (pos) resolve(pos);
+      else reject(err ?? new Error("Could not get your location."));
+    };
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+        if (pos.coords.accuracy <= targetAccuracy) finish(pos);
+      },
+      (err) => {
+        // Keep waiting on transient errors if we already have a fix
+        if (err.code === err.PERMISSION_DENIED || !best) finish(best, err);
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs },
+    );
+    const timer = setTimeout(() => finish(best), timeoutMs);
+  });
+}
+
+export function geolocationErrorMessage(err: unknown): string {
+  const code = (err as GeolocationPositionError | undefined)?.code;
+  if (code === 1) return "Location permission was denied. Allow location access in your browser settings and try again.";
+  if (code === 2) return "Your location is unavailable. Turn on GPS / location services and try again.";
+  if (code === 3) return "Getting your location took too long. Please try again.";
+  return err instanceof Error ? err.message : "Could not get your location.";
+}

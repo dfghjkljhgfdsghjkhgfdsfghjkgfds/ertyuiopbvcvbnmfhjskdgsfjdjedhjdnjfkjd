@@ -5,7 +5,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -15,13 +15,8 @@ import { AdminEmptyState, AdminErrorState } from "@/components/admin/shared/Admi
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -30,291 +25,259 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Edit, Trash2, CheckCircle, Circle } from "lucide-react";
+import { Plus, Edit, Trash2, CheckCircle, Circle, Loader2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
+type FestivalType = "dashain" | "chhath" | "general";
+
 type Announcement = {
   id: string;
   message: string;
-  festivalType: "dashain" | "chhath" | "general";
+  festivalType: FestivalType;
   sortOrder: number;
   isActive: boolean;
 };
 
+type Result = { success: true } | { success: false; error: string };
+
 // ─── Server Functions ────────────────────────────────────────────────────────
 
-const listAnnouncements = createServerFn({ method: "GET" }).handler(async () => {
-  try {
+const listAnnouncements = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Announcement[]> => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "homepage.view");
+
     const { db } = await import("@/lib/db/client");
     const { festiveAnnouncements } = await import("@/lib/db/schema/homepage");
     const { isNull } = await import("drizzle-orm");
 
-    const announcements = await db
+    const rows = await db
       .select()
       .from(festiveAnnouncements)
       .where(isNull(festiveAnnouncements.deletedAt))
       .orderBy(festiveAnnouncements.festivalType, festiveAnnouncements.sortOrder);
 
-    return announcements as Announcement[];
-  } catch (error) {
-    // Table might not exist yet — return empty array
-    console.error("Failed to load announcements:", error);
-    return [];
-  }
-});
+    return rows.map((r) => ({
+      id: r.id,
+      message: r.message,
+      festivalType: r.festivalType,
+      sortOrder: r.sortOrder,
+      isActive: r.isActive,
+    }));
+  },
+);
 
-const createAnnouncementSchema = z.object({
-  message: z.string().min(10).max(200),
+const announcementInput = z.object({
+  message: z.string().trim().min(3, "Message is too short").max(200),
   festivalType: z.enum(["dashain", "chhath", "general"]),
-  sortOrder: z.number().default(0),
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
 });
 
-const createAnnouncement = createServerFn({ method: "POST" })
-  .validator(createAnnouncementSchema)
-  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+const saveAnnouncement = createServerFn({ method: "POST" })
+  .validator(announcementInput.extend({ id: z.string().optional() }))
+  .handler(async ({ data }): Promise<Result> => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "homepage.update");
+
     try {
       const { db } = await import("@/lib/db/client");
       const { festiveAnnouncements } = await import("@/lib/db/schema/homepage");
-
-      const id = `announce_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+      const { eq } = await import("drizzle-orm");
       const now = new Date().toISOString();
-
-      await db.insert(festiveAnnouncements).values({
-        id,
+      const values = {
         message: data.message,
         festivalType: data.festivalType,
         sortOrder: data.sortOrder,
-        isActive: true,
-        createdAt: now,
+        isActive: data.isActive,
         updatedAt: now,
-      });
+      };
 
+      if (data.id) {
+        await db.update(festiveAnnouncements).set(values).where(eq(festiveAnnouncements.id, data.id));
+      } else {
+        await db.insert(festiveAnnouncements).values({
+          id: `announce_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          ...values,
+          createdAt: now,
+        });
+      }
       return { success: true };
     } catch (error) {
-      console.error("Failed to create announcement:", error);
-      return { success: false, error: "Failed to create announcement. Please try again." };
+      console.error("Failed to save announcement:", error);
+      return { success: false, error: "Failed to save announcement. Please try again." };
     }
   });
 
-const updateAnnouncementSchema = z.object({
-  id: z.string(),
-  message: z.string().min(10).max(200),
-  festivalType: z.enum(["dashain", "chhath", "general"]),
-  isActive: z.boolean(),
-  sortOrder: z.number(),
-});
+const setAnnouncementActive = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string(), isActive: z.boolean() }))
+  .handler(async ({ data }): Promise<Result> => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "homepage.update");
 
-const updateAnnouncement = createServerFn({ method: "POST" })
-  .validator(updateAnnouncementSchema)
-  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
-    try {
-      const { db } = await import("@/lib/db/client");
-      const { festiveAnnouncements } = await import("@/lib/db/schema/homepage");
-      const { eq } = await import("drizzle-orm");
-
-      const now = new Date().toISOString();
-
-      await db
-        .update(festiveAnnouncements)
-        .set({
-          message: data.message,
-          festivalType: data.festivalType,
-          isActive: data.isActive,
-          sortOrder: data.sortOrder,
-          updatedAt: now,
-        })
-        .where(eq(festiveAnnouncements.id, data.id));
-
-      return { success: true };
-    } catch (error) {
-      console.error("Failed to update announcement:", error);
-      return { success: false, error: "Failed to update announcement. Please try again." };
-    }
+    const { db } = await import("@/lib/db/client");
+    const { festiveAnnouncements } = await import("@/lib/db/schema/homepage");
+    const { eq } = await import("drizzle-orm");
+    await db
+      .update(festiveAnnouncements)
+      .set({ isActive: data.isActive, updatedAt: new Date().toISOString() })
+      .where(eq(festiveAnnouncements.id, data.id));
+    return { success: true };
   });
-
-const deleteAnnouncementSchema = z.object({ id: z.string() });
 
 const deleteAnnouncement = createServerFn({ method: "POST" })
-  .validator(deleteAnnouncementSchema)
-  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
-    try {
-      const { db } = await import("@/lib/db/client");
-      const { festiveAnnouncements } = await import("@/lib/db/schema/homepage");
-      const { eq } = await import("drizzle-orm");
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data }): Promise<Result> => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "homepage.update");
 
-      const now = new Date().toISOString();
-
-      await db
-        .update(festiveAnnouncements)
-        .set({
-          deletedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(festiveAnnouncements.id, data.id));
-
-      return { success: true };
-    } catch (error) {
-      console.error("Failed to delete announcement:", error);
-      return { success: false, error: "Failed to delete announcement. Please try again." };
-    }
+    const { db } = await import("@/lib/db/client");
+    const { festiveAnnouncements } = await import("@/lib/db/schema/homepage");
+    const { eq } = await import("drizzle-orm");
+    const now = new Date().toISOString();
+    await db
+      .update(festiveAnnouncements)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(festiveAnnouncements.id, data.id));
+    return { success: true };
   });
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
+const GROUPS: { type: FestivalType; label: string }[] = [
+  { type: "dashain", label: "🎊 Dashain" },
+  { type: "chhath", label: "🌅 Chhath" },
+  { type: "general", label: "📢 General" },
+];
+
 function AnnouncementsAdmin() {
   const queryClient = useQueryClient();
-  const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
+  // `undefined` = sheet closed, `null` = creating, object = editing
+  const [editing, setEditing] = useState<Announcement | null | undefined>(undefined);
 
-  const { data: announcements = [], isLoading, error } = useQuery({
-    queryKey: ["announcements"],
+  const {
+    data: announcements = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["admin", "announcements"],
     queryFn: () => listAnnouncements(),
   });
 
-  const createMutation = useMutation({
-    mutationFn: createAnnouncement,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["announcements"] });
-      toast.success("Announcement created!");
-      setEditingAnnouncement(null);
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["admin", "announcements"] });
+    // Storefront bar reads this key — refresh it so the change shows immediately.
+    await queryClient.invalidateQueries({ queryKey: ["festive-announcements"] });
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: (data: z.input<typeof announcementInput> & { id?: string }) =>
+      saveAnnouncement({ data }),
+    onSuccess: async (res) => {
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      await refresh();
+      toast.success(editing ? "Announcement updated!" : "Announcement created!");
+      setEditing(undefined);
     },
-    onError: () => {
-      toast.error("Failed to create announcement");
-    },
+    onError: (e: Error) => toast.error(e.message || "Failed to save announcement"),
   });
 
-  const updateMutation = useMutation({
-    mutationFn: updateAnnouncement,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["announcements"] });
-      toast.success("Announcement updated!");
-      setEditingAnnouncement(null);
-    },
-    onError: () => {
-      toast.error("Failed to update announcement");
-    },
+  const toggleMutation = useMutation({
+    mutationFn: (data: { id: string; isActive: boolean }) => setAnnouncementActive({ data }),
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message || "Failed to update announcement"),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteAnnouncement,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["announcements"] });
+    mutationFn: (id: string) => deleteAnnouncement({ data: { id } }),
+    onSuccess: async () => {
+      await refresh();
       toast.success("Announcement deleted!");
     },
-    onError: () => {
-      toast.error("Failed to delete announcement");
-    },
+    onError: (e: Error) => toast.error(e.message || "Failed to delete announcement"),
   });
-
-  if (isLoading) return <AdminPageHeader title="Festive Announcements" />;
-  if (error) return <AdminErrorState title="Failed to load announcements" />;
-
-  const dashainAnnouncements = announcements.filter((a) => a.festivalType === "dashain");
-  const chhathAnnouncements = announcements.filter((a) => a.festivalType === "chhath");
 
   return (
     <>
       <AdminPageHeader
         title="Festive Announcements"
-        description="Manage top banner messages for festivals (Dashain, Chhath, etc.)"
+        description="Manage the scrolling messages in the top bar of the website. Active messages rotate in display order."
+        action={
+          <Button onClick={() => setEditing(null)}>
+            <Plus className="mr-2 h-4 w-4" />
+            New Announcement
+          </Button>
+        }
       />
 
       <div className="mx-auto max-w-7xl px-4 py-6">
-        <div className="mb-6 flex justify-end">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button onClick={() => setEditingAnnouncement(null)}>
-                <Plus className="mr-2 h-4 w-4" />
-                New Announcement
-              </Button>
-            </SheetTrigger>
-            <SheetContent className="w-full max-w-2xl">
-              <SheetHeader>
-                <SheetTitle>
-                  {editingAnnouncement ? "Edit Announcement" : "Create New Announcement"}
-                </SheetTitle>
-              </SheetHeader>
-              <AnnouncementForm
-                announcement={editingAnnouncement}
-                onSubmit={async (data) => {
-                  if (editingAnnouncement) {
-                    await updateMutation.mutateAsync({
-                      ...data,
-                      id: editingAnnouncement.id,
-                    });
-                  } else {
-                    await createMutation.mutateAsync(data);
-                  }
-                }}
-                isLoading={createMutation.isPending || updateMutation.isPending}
-              />
-            </SheetContent>
-          </Sheet>
-        </div>
-
-        {announcements.length === 0 ? (
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : error ? (
+          <AdminErrorState onRetry={() => refetch()} />
+        ) : announcements.length === 0 ? (
           <AdminEmptyState
             title="No announcements yet"
-            description="Create your first festive announcement"
-            action={
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button>Create Announcement</Button>
-                </SheetTrigger>
-                <SheetContent className="w-full max-w-2xl">
-                  <SheetHeader>
-                    <SheetTitle>Create New Announcement</SheetTitle>
-                  </SheetHeader>
-                  <AnnouncementForm
-                    announcement={null}
-                    onSubmit={async (data) => {
-                      await createMutation.mutateAsync(data);
-                    }}
-                    isLoading={createMutation.isPending}
-                  />
-                </SheetContent>
-              </Sheet>
-            }
+            description="Create your first announcement. Until then the website shows default festive messages."
+            action={<Button onClick={() => setEditing(null)}>Create Announcement</Button>}
           />
         ) : (
           <div className="space-y-8">
-            {/* Dashain Section */}
-            {dashainAnnouncements.length > 0 && (
-              <div>
-                <h3 className="mb-4 text-lg font-semibold">🎊 Dashain</h3>
-                <div className="grid gap-4">
-                  {dashainAnnouncements.map((announcement) => (
-                    <AnnouncementCard
-                      key={announcement.id}
-                      announcement={announcement}
-                      onEdit={setEditingAnnouncement}
-                      onDelete={(id) => deleteMutation.mutate({ id })}
-                    />
-                  ))}
+            {GROUPS.map(({ type, label }) => {
+              const items = announcements.filter((a) => a.festivalType === type);
+              if (items.length === 0) return null;
+              return (
+                <div key={type}>
+                  <h3 className="mb-4 text-lg font-semibold">{label}</h3>
+                  <div className="grid gap-4">
+                    {items.map((announcement) => (
+                      <AnnouncementCard
+                        key={announcement.id}
+                        announcement={announcement}
+                        onEdit={() => setEditing(announcement)}
+                        onToggle={(isActive) =>
+                          toggleMutation.mutate({ id: announcement.id, isActive })
+                        }
+                        onDelete={() => deleteMutation.mutate(announcement.id)}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* Chhath Section */}
-            {chhathAnnouncements.length > 0 && (
-              <div>
-                <h3 className="mb-4 text-lg font-semibold">🌅 Chhath</h3>
-                <div className="grid gap-4">
-                  {chhathAnnouncements.map((announcement) => (
-                    <AnnouncementCard
-                      key={announcement.id}
-                      announcement={announcement}
-                      onEdit={setEditingAnnouncement}
-                      onDelete={(id) => deleteMutation.mutate({ id })}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
+              );
+            })}
           </div>
         )}
       </div>
+
+      <Sheet open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{editing ? "Edit Announcement" : "Create New Announcement"}</SheetTitle>
+          </SheetHeader>
+          {editing !== undefined && (
+            <AnnouncementForm
+              key={editing?.id ?? "new"}
+              announcement={editing}
+              isLoading={saveMutation.isPending}
+              onSubmit={(data) =>
+                saveMutation.mutate(editing ? { ...data, id: editing.id } : data)
+              }
+            />
+          )}
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
@@ -323,15 +286,16 @@ function AnnouncementsAdmin() {
 
 interface AnnouncementCardProps {
   announcement: Announcement;
-  onEdit: (announcement: Announcement) => void;
-  onDelete: (id: string) => void;
+  onEdit: () => void;
+  onToggle: (isActive: boolean) => void;
+  onDelete: () => void;
 }
 
-function AnnouncementCard({ announcement, onEdit, onDelete }: AnnouncementCardProps) {
+function AnnouncementCard({ announcement, onEdit, onToggle, onDelete }: AnnouncementCardProps) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
-      <div className="flex-1">
-        <p className="text-sm font-medium">{announcement.message}</p>
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium break-words">{announcement.message}</p>
         <div className="mt-2 flex items-center gap-2">
           {announcement.isActive ? (
             <Badge variant="default" className="gap-1">
@@ -348,40 +312,21 @@ function AnnouncementCard({ announcement, onEdit, onDelete }: AnnouncementCardPr
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onEdit(announcement)}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent className="w-full max-w-2xl">
-            <SheetHeader>
-              <SheetTitle>Edit Announcement</SheetTitle>
-            </SheetHeader>
-            <AnnouncementForm
-              announcement={announcement}
-              onSubmit={async (data) => {
-                await updateAnnouncement.mutateAsync({
-                  ...data,
-                  id: announcement.id,
-                });
-              }}
-              isLoading={false}
-            />
-          </SheetContent>
-        </Sheet>
-
+      <div className="flex shrink-0 items-center gap-2">
+        <Switch
+          checked={announcement.isActive}
+          onCheckedChange={onToggle}
+          aria-label={announcement.isActive ? "Deactivate" : "Activate"}
+        />
+        <Button size="sm" variant="outline" onClick={onEdit} aria-label="Edit">
+          <Edit className="h-4 w-4" />
+        </Button>
         <ConfirmDialog
           title="Delete Announcement?"
-          description="This announcement will be permanently removed."
-          onConfirm={() => onDelete(announcement.id)}
+          description="This announcement will be removed from the website."
+          onConfirm={onDelete}
           trigger={
-            <Button size="sm" variant="destructive">
+            <Button size="sm" variant="destructive" aria-label="Delete">
               <Trash2 className="h-4 w-4" />
             </Button>
           }
@@ -393,68 +338,110 @@ function AnnouncementCard({ announcement, onEdit, onDelete }: AnnouncementCardPr
 
 // ─── Announcement Form ────────────────────────────────────────────────────────
 
+type FormData = {
+  message: string;
+  festivalType: FestivalType;
+  sortOrder: number;
+  isActive: boolean;
+};
+
 interface AnnouncementFormProps {
   announcement: Announcement | null;
-  onSubmit: (data: z.infer<typeof createAnnouncementSchema>) => Promise<void>;
+  onSubmit: (data: FormData) => void;
   isLoading: boolean;
 }
 
 function AnnouncementForm({ announcement, onSubmit, isLoading }: AnnouncementFormProps) {
-  const [formData, setFormData] = useState({
-    message: announcement?.message || "",
-    festivalType: announcement?.festivalType || "dashain" as const,
-    sortOrder: announcement?.sortOrder || 0,
+  const [formData, setFormData] = useState<FormData>({
+    message: announcement?.message ?? "",
+    festivalType: announcement?.festivalType ?? "general",
+    sortOrder: announcement?.sortOrder ?? 0,
+    isActive: announcement?.isActive ?? true,
   });
+
+  useEffect(() => {
+    if (announcement) {
+      setFormData({
+        message: announcement.message,
+        festivalType: announcement.festivalType,
+        sortOrder: announcement.sortOrder,
+        isActive: announcement.isActive,
+      });
+    }
+  }, [announcement]);
 
   return (
     <form
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        await onSubmit(formData);
+        onSubmit({ ...formData, message: formData.message.trim() });
       }}
-      className="space-y-4 py-6"
+      className="space-y-5 px-4 py-6"
     >
-      <div>
-        <label className="text-sm font-medium">Message</label>
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium" htmlFor="announcement-message">
+          Message
+        </label>
         <Textarea
+          id="announcement-message"
           value={formData.message}
           onChange={(e) => setFormData({ ...formData, message: e.target.value })}
           placeholder="e.g., 🎊 Dashain Special Offers — Shop Your Favorites"
           required
-          minLength={10}
+          minLength={3}
           maxLength={200}
+          rows={3}
         />
-        <p className="mt-1 text-xs text-muted-foreground">
-          {formData.message.length}/200 characters
-        </p>
+        <p className="text-xs text-muted-foreground">{formData.message.length}/200 characters</p>
       </div>
 
-      <div>
+      <div className="space-y-1.5">
         <label className="text-sm font-medium">Festival</label>
-        <Select value={formData.festivalType} onValueChange={(v) => setFormData({ ...formData, festivalType: v as any })}>
+        <Select
+          value={formData.festivalType}
+          onValueChange={(v) => setFormData({ ...formData, festivalType: v as FestivalType })}
+        >
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="general">📢 General</SelectItem>
             <SelectItem value="dashain">🎊 Dashain</SelectItem>
             <SelectItem value="chhath">🌅 Chhath</SelectItem>
-            <SelectItem value="general">📢 General</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      <div>
-        <label className="text-sm font-medium">Display Order</label>
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium" htmlFor="announcement-order">
+          Display Order
+        </label>
         <Input
+          id="announcement-order"
           type="number"
           value={formData.sortOrder}
           onChange={(e) =>
-            setFormData({ ...formData, sortOrder: parseInt(e.target.value) })
+            setFormData({ ...formData, sortOrder: Math.max(0, parseInt(e.target.value) || 0) })
           }
-          min="0"
-          help="Lower numbers appear first. Messages rotate in order."
+          min={0}
         />
+        <p className="text-xs text-muted-foreground">
+          Lower numbers appear first. Messages rotate in order.
+        </p>
       </div>
+
+      <label className="flex items-center justify-between rounded-lg border border-border p-3">
+        <span>
+          <span className="block text-sm font-medium">Active</span>
+          <span className="block text-xs text-muted-foreground">
+            Only active messages are shown on the website.
+          </span>
+        </span>
+        <Switch
+          checked={formData.isActive}
+          onCheckedChange={(v) => setFormData({ ...formData, isActive: v })}
+        />
+      </label>
 
       <Button type="submit" disabled={isLoading} className="w-full">
         {isLoading ? "Saving..." : "Save Announcement"}
