@@ -35,6 +35,7 @@ import {
   promoBanners,
   featuredSections,
   categorySpotlights,
+  festiveAnnouncements,
   storeSettings,
   paymentMethodConfigs,
 } from "./schema/index";
@@ -373,6 +374,63 @@ async function seedHomepage() {
   console.log(
     `     ✓ ${staticHeroBanners.length} hero banners, ${staticPromoBanners.length} promo banners, ${staticFeaturedSections.length} sections, ${staticCategorySpotlights.length} spotlights`,
   );
+
+  // Festive announcements (default welcome messages)
+  const defaultAnnouncements = [
+    {
+      id: "announce_dashain_1",
+      festivalType: "dashain" as const,
+      message: "🎊 Dashain Special Offers — Shop Your Favorites",
+      sortOrder: 0,
+    },
+    {
+      id: "announce_dashain_2",
+      festivalType: "dashain" as const,
+      message: "✨ Celebrate with Amazing Deals",
+      sortOrder: 1,
+    },
+    {
+      id: "announce_dashain_3",
+      festivalType: "dashain" as const,
+      message: "🪷 Festive Savings on Premium Products",
+      sortOrder: 2,
+    },
+    {
+      id: "announce_chhath_1",
+      festivalType: "chhath" as const,
+      message: "🌅 Chhath Puja Collection — Explore Festive Deals",
+      sortOrder: 0,
+    },
+    {
+      id: "announce_chhath_2",
+      festivalType: "chhath" as const,
+      message: "🙏 Celebrate Tradition with Special Offers",
+      sortOrder: 1,
+    },
+    {
+      id: "announce_chhath_3",
+      festivalType: "chhath" as const,
+      message: "💛 Golden Moments, Greater Savings",
+      sortOrder: 2,
+    },
+  ];
+
+  for (const a of defaultAnnouncements) {
+    await db
+      .insert(festiveAnnouncements)
+      .values({
+        id: a.id,
+        festivalType: a.festivalType,
+        message: a.message,
+        sortOrder: a.sortOrder,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing();
+  }
+
+  console.log(`     ✓ ${defaultAnnouncements.length} festive announcements`);
 }
 
 // ─── 6. Store Settings ────────────────────────────────────────────────────────

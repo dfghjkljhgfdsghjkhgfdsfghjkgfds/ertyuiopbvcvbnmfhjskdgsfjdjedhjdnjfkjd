@@ -71,7 +71,7 @@ export const productSchema = z
     id: z
       .string()
       .min(2)
-      .max(120)
+      .max(500)
       .regex(/^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/, "Lowercase letters, numbers, hyphens"),
     name: z.string().trim().min(1, "Product name required").max(200),
     shortDescription: z.string().max(300).optional(),

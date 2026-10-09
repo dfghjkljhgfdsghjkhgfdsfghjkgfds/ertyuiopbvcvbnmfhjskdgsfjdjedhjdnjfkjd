@@ -454,11 +454,11 @@ function ProductsPage() {
 
                   <p
                     className={cn(
-                      "text-sm tabular-nums",
+                      "text-sm tabular-nums px-2 py-1 rounded",
                       p.stockQty === 0
-                        ? "text-destructive font-semibold"
+                        ? "text-destructive font-semibold bg-destructive/10 border border-destructive/30"
                         : (p.stockQty ?? 0) <= 5
-                          ? "text-warning font-semibold"
+                          ? "text-warning font-semibold bg-warning/10 border border-warning/30"
                           : "text-foreground",
                     )}
                   >

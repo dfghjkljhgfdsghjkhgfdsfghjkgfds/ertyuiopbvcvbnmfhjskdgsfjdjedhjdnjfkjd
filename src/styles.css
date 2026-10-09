@@ -339,6 +339,16 @@
     font-feature-settings:
       "kern" 1,
       "liga" 1;
+    text-rendering: geometricPrecision;
+  }
+
+  /* Ensure inputs render with crisp text */
+  input,
+  textarea,
+  select {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
   }
 
   /* Typography scale — consistent across all pages */

@@ -199,6 +199,48 @@ export async function adminLoginImpl(data: {
     return { success: false, error: "Too many login attempts. Please wait 1 minute." };
   }
 
+  // ─── Development hardcoded admin (REMOVE IN PRODUCTION!) ───────────────────
+  const DEVELOPMENT_ADMIN = {
+    email: "admin@lightmart.com",
+    password: "Admin@123456",
+  };
+
+  // If development admin credentials match, create a session
+  if (
+    process.env["NODE_ENV"] === "development" &&
+    email === DEVELOPMENT_ADMIN.email &&
+    password === DEVELOPMENT_ADMIN.password
+  ) {
+    const devUser = {
+      id: "dev_admin_001",
+      name: "Admin User",
+      email: DEVELOPMENT_ADMIN.email,
+      passwordHash: "$2a$12$dev",
+      role: "super_admin" as const,
+      isActive: true,
+      avatarUrl: null,
+      phone: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deletedAt: null,
+    };
+
+    const { startSession } = await import("@/lib/session.server");
+    await startSession("admin", devUser);
+
+    await writeAuditLog({
+      userId: devUser.id,
+      action: "login",
+      resource: "auth",
+      resourceId: devUser.id,
+      ipAddress: ip,
+    });
+
+    return { success: true, user: toPublicUser(devUser) };
+  }
+
+  // ─── Try database user ───────────────────────────────────────────────────
+
   const user = await dbGetUserByEmail(email);
   const dummyHash = "$2a$12$invalidhashplaceholderXXXXXXXXXXXXXXXXXXXX";
   const valid = user

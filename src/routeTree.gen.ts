@@ -24,6 +24,7 @@ import { Route as SitemapRouteImport } from './routes/sitemap'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAdminUsersRouteImport } from './routes/admin/admin-users'
+import { Route as AdminAnnouncementsRouteImport } from './routes/admin/announcements'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
 import { Route as AdminBrandsRouteImport } from './routes/admin/brands'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
@@ -35,6 +36,7 @@ import { Route as AdminHomepageSectionsRouteImport } from './routes/admin/homepa
 import { Route as AdminInventoryRouteImport } from './routes/admin/inventory'
 import { Route as AdminLocationsRouteImport } from './routes/admin/locations'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
+import { Route as AdminOffersRouteImport } from './routes/admin/offers'
 import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
 import { Route as AdminPromoCodesRouteImport } from './routes/admin/promo-codes'
 import { Route as AdminReturnPoliciesRouteImport } from './routes/admin/return-policies'
@@ -129,6 +131,11 @@ const AdminAdminUsersRoute = AdminAdminUsersRouteImport.update({
   path: '/admin-users',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAnnouncementsRoute = AdminAnnouncementsRouteImport.update({
+  id: '/announcements',
+  path: '/announcements',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAuditLogsRoute = AdminAuditLogsRouteImport.update({
   id: '/audit-logs',
   path: '/audit-logs',
@@ -182,6 +189,11 @@ const AdminLocationsRoute = AdminLocationsRouteImport.update({
 const AdminMediaRoute = AdminMediaRouteImport.update({
   id: '/media',
   path: '/media',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOffersRoute = AdminOffersRouteImport.update({
+  id: '/offers',
+  path: '/offers',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
@@ -291,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/sitemap': typeof SitemapRouteWithChildren
   '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
+  '/admin/announcements': typeof AdminAnnouncementsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/brands': typeof AdminBrandsRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -302,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/locations': typeof AdminLocationsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/offers': typeof AdminOffersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/return-policies': typeof AdminReturnPoliciesRoute
@@ -336,6 +350,7 @@ export interface FileRoutesByTo {
   '/sitemap': typeof SitemapRouteWithChildren
   '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
+  '/admin/announcements': typeof AdminAnnouncementsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/brands': typeof AdminBrandsRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -347,6 +362,7 @@ export interface FileRoutesByTo {
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/locations': typeof AdminLocationsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/offers': typeof AdminOffersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/return-policies': typeof AdminReturnPoliciesRoute
@@ -383,6 +399,7 @@ export interface FileRoutesById {
   '/sitemap': typeof SitemapRouteWithChildren
   '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
+  '/admin/announcements': typeof AdminAnnouncementsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/brands': typeof AdminBrandsRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -394,6 +411,7 @@ export interface FileRoutesById {
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/locations': typeof AdminLocationsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/offers': typeof AdminOffersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/return-policies': typeof AdminReturnPoliciesRoute
@@ -431,6 +449,7 @@ export interface FileRouteTypes {
     | '/sitemap'
     | '/terms'
     | '/admin/admin-users'
+    | '/admin/announcements'
     | '/admin/audit-logs'
     | '/admin/brands'
     | '/admin/categories'
@@ -442,6 +461,7 @@ export interface FileRouteTypes {
     | '/admin/inventory'
     | '/admin/locations'
     | '/admin/media'
+    | '/admin/offers'
     | '/admin/orders'
     | '/admin/promo-codes'
     | '/admin/return-policies'
@@ -476,6 +496,7 @@ export interface FileRouteTypes {
     | '/sitemap'
     | '/terms'
     | '/admin/admin-users'
+    | '/admin/announcements'
     | '/admin/audit-logs'
     | '/admin/brands'
     | '/admin/categories'
@@ -487,6 +508,7 @@ export interface FileRouteTypes {
     | '/admin/inventory'
     | '/admin/locations'
     | '/admin/media'
+    | '/admin/offers'
     | '/admin/orders'
     | '/admin/promo-codes'
     | '/admin/return-policies'
@@ -522,6 +544,7 @@ export interface FileRouteTypes {
     | '/sitemap'
     | '/terms'
     | '/admin/admin-users'
+    | '/admin/announcements'
     | '/admin/audit-logs'
     | '/admin/brands'
     | '/admin/categories'
@@ -533,6 +556,7 @@ export interface FileRouteTypes {
     | '/admin/inventory'
     | '/admin/locations'
     | '/admin/media'
+    | '/admin/offers'
     | '/admin/orders'
     | '/admin/promo-codes'
     | '/admin/return-policies'
@@ -680,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/announcements': {
+      id: '/admin/announcements'
+      path: '/announcements'
+      fullPath: '/admin/announcements'
+      preLoaderRoute: typeof AdminAnnouncementsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/audit-logs': {
       id: '/admin/audit-logs'
       path: '/audit-logs'
@@ -755,6 +786,13 @@ declare module '@tanstack/react-router' {
       path: '/media'
       fullPath: '/admin/media'
       preLoaderRoute: typeof AdminMediaRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/offers': {
+      id: '/admin/offers'
+      path: '/offers'
+      fullPath: '/admin/offers'
+      preLoaderRoute: typeof AdminOffersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/orders': {
@@ -888,6 +926,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminAdminUsersRoute: typeof AdminAdminUsersRoute
+  AdminAnnouncementsRoute: typeof AdminAnnouncementsRoute
   AdminAuditLogsRoute: typeof AdminAuditLogsRoute
   AdminBrandsRoute: typeof AdminBrandsRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
@@ -899,6 +938,7 @@ interface AdminRouteChildren {
   AdminInventoryRoute: typeof AdminInventoryRoute
   AdminLocationsRoute: typeof AdminLocationsRoute
   AdminMediaRoute: typeof AdminMediaRoute
+  AdminOffersRoute: typeof AdminOffersRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminPromoCodesRoute: typeof AdminPromoCodesRoute
   AdminReturnPoliciesRoute: typeof AdminReturnPoliciesRoute
@@ -918,6 +958,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminUsersRoute: AdminAdminUsersRoute,
+  AdminAnnouncementsRoute: AdminAnnouncementsRoute,
   AdminAuditLogsRoute: AdminAuditLogsRoute,
   AdminBrandsRoute: AdminBrandsRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
@@ -929,6 +970,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminInventoryRoute: AdminInventoryRoute,
   AdminLocationsRoute: AdminLocationsRoute,
   AdminMediaRoute: AdminMediaRoute,
+  AdminOffersRoute: AdminOffersRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminPromoCodesRoute: AdminPromoCodesRoute,
   AdminReturnPoliciesRoute: AdminReturnPoliciesRoute,

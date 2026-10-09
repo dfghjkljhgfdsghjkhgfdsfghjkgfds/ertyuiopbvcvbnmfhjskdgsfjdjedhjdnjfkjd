@@ -90,8 +90,7 @@ export function DeliveryTab({
     form.setValue("zoneRules", next, { shouldDirty: true });
   };
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
-  const showZoneTable =
-    chargeType === "custom" || deliveryMode === "custom" || rules.some((r) => !r.isAvailable);
+  const showZoneTable = true; // Always show zone table for visibility and zone management
 
   return (
     <div className="space-y-6">
