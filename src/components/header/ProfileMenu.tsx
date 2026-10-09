@@ -9,7 +9,6 @@ import {
   ChevronDown,
   Loader2,
   Package,
-  LayoutDashboard,
   RotateCcw,
   XCircle,
   MessageSquareText,
@@ -198,15 +197,6 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                 to="/settings"
                 icon={Settings}
                 label="Account Settings"
-                onClick={() => setOpen(false)}
-              />
-              <div className="my-1 h-px bg-border" />
-
-              {/* Admin Panel Link */}
-              <MenuLink
-                to="/admin/dashboard"
-                icon={LayoutDashboard}
-                label="Admin Panel"
                 onClick={() => setOpen(false)}
               />
               <div className="my-1 h-px bg-border" />
