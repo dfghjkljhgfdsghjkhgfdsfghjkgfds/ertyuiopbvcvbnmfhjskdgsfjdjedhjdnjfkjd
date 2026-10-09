@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { Heart, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/products";
@@ -44,6 +45,7 @@ export function ProductCard({
 }: ProductCardProps) {
   const { addItem } = useCart();
   const { toggleItem, isWishlisted } = useWishlist();
+  const [quantity, setQuantity] = React.useState(0);
 
   const image = getPrimaryImage(product);
   const discountPct = getDiscountPercent(product);
@@ -52,6 +54,8 @@ export function ProductCard({
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+    const newQty = quantity + 1;
+    setQuantity(newQty);
     addItem(product, null, 1);
   }
 
@@ -70,6 +74,7 @@ export function ProductCard({
         wishlisted={wishlisted}
         onAddToCart={handleAddToCart}
         onWishlist={handleWishlist}
+        quantity={quantity}
       />
     ) : variant === "compact" ? (
       <CompactLayout
@@ -79,6 +84,7 @@ export function ProductCard({
         wishlisted={wishlisted}
         onAddToCart={handleAddToCart}
         onWishlist={handleWishlist}
+        quantity={quantity}
       />
     ) : (
       <DefaultLayout
@@ -88,6 +94,7 @@ export function ProductCard({
         wishlisted={wishlisted}
         onAddToCart={handleAddToCart}
         onWishlist={handleWishlist}
+        quantity={quantity}
       />
     );
 
@@ -126,6 +133,7 @@ type LayoutProps = {
   wishlisted: boolean;
   onAddToCart: (e: React.MouseEvent) => void;
   onWishlist: (e: React.MouseEvent) => void;
+  quantity?: number;
 };
 
 function DefaultLayout({
@@ -135,6 +143,7 @@ function DefaultLayout({
   wishlisted,
   onAddToCart,
   onWishlist,
+  quantity = 0,
 }: LayoutProps) {
   return (
     <div className="flex flex-col h-full p-3">
@@ -185,7 +194,7 @@ function DefaultLayout({
             size="sm"
             showDiscount={true}
           />
-          <AddToCartButton onClick={onAddToCart} label={product.name} />
+          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} />
         </div>
       </div>
     </div>
@@ -201,6 +210,7 @@ function CompactLayout({
   wishlisted,
   onAddToCart,
   onWishlist,
+  quantity = 0,
 }: LayoutProps) {
   return (
     <div className="flex flex-col h-full p-2">
@@ -232,7 +242,7 @@ function CompactLayout({
       {/* Price */}
       <div className="mt-1 flex items-center justify-between">
         <PriceDisplay price={product.price} size="sm" />
-        <AddToCartButton onClick={onAddToCart} label={product.name} compact />
+        <AddToCartButton onClick={onAddToCart} label={product.name} compact quantity={quantity} />
       </div>
     </div>
   );
@@ -247,6 +257,7 @@ function HorizontalLayout({
   wishlisted,
   onAddToCart,
   onWishlist,
+  quantity = 0,
 }: LayoutProps) {
   return (
     <>
@@ -289,19 +300,7 @@ function HorizontalLayout({
 
         <div className="flex items-center justify-between gap-3">
           <PriceDisplay price={product.price} compareAtPrice={product.compareAtPrice} size="sm" />
-          <button
-            aria-label={`Add ${product.name} to cart`}
-            onClick={onAddToCart}
-            className={cn(
-              "flex items-center gap-1.5 rounded-lg border border-primary/30",
-              "bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary",
-              "hover:bg-primary hover:text-primary-foreground hover:border-primary",
-              "transition-all duration-150 active:scale-95 shrink-0",
-            )}
-          >
-            <ShoppingBag className="size-3.5" />
-            Add
-          </button>
+          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} />
         </div>
       </div>
     </>
@@ -345,10 +344,12 @@ function AddToCartButton({
   onClick,
   label,
   compact = false,
+  quantity = 0,
 }: {
   onClick: (e: React.MouseEvent) => void;
   label: string;
   compact?: boolean;
+  quantity?: number;
 }) {
   return (
     <button
@@ -359,10 +360,15 @@ function AddToCartButton({
         "bg-primary text-primary-foreground",
         "hover:bg-primary-hover active:scale-95",
         "transition-all duration-150 shadow-sm",
+        "relative",
         compact ? "size-7" : "size-8",
       )}
     >
-      <Plus className={compact ? "size-3.5" : "size-4"} strokeWidth={2.5} />
+      {quantity > 0 ? (
+        <span className="text-xs font-bold">{quantity}</span>
+      ) : (
+        <Plus className={compact ? "size-3.5" : "size-4"} strokeWidth={2.5} />
+      )}
     </button>
   );
 }
