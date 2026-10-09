@@ -141,9 +141,13 @@ function CheckoutPage() {
 
       if (result.success) {
         void qc.invalidateQueries({ queryKey: ["my-addresses"] });
-        // Clear the cart before navigating so back-button doesn't show stale cart
+        // Navigate FIRST — TanStack Router keeps checkout mounted while the confirmation
+        // loader runs. Clearing the cart before navigate() makes isEmpty=true immediately,
+        // which triggers the empty-cart guard and shows "Your cart is empty" for the entire
+        // loader round-trip. Awaiting navigate() ensures the confirmation route has loaded
+        // and checkout is unmounted before the cart is cleared.
+        await navigate({ to: "/order-confirmation/$orderId", params: { orderId: result.order.id } });
         clearCart();
-        navigate({ to: "/order-confirmation/$orderId", params: { orderId: result.order.id } });
       } else {
         setServerErrors(result.errors);
         // Scroll to top so errors are visible
