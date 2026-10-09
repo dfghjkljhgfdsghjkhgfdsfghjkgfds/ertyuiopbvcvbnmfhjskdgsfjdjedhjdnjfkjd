@@ -117,6 +117,8 @@ export type StoreConfig = {
     relatedProductsCount: number;
     /** Show stock quantity when stock is low (below this number). null = never show. */
     lowStockThreshold: number | null;
+    /** URL to the offer/promo banner image (displayed on homepage) */
+    offerImageUrl: string | null;
   };
 };
 
@@ -202,6 +204,7 @@ export const storeConfig: StoreConfig = {
     productsPerPage: 20,
     relatedProductsCount: 4,
     lowStockThreshold: 5,
+    offerImageUrl: "/offer1.gif",
   },
 };
 

@@ -81,6 +81,8 @@ export const SETTINGS_SCHEMA = {
   "payments.bankTransfer.label": z.string().trim().min(1).max(60),
   "payments.bankTransfer.description": z.string().trim().max(200),
   "payments.bankTransfer.instructions": z.string().trim().max(1000),
+  // Display - Promo Banner
+  "display.offerImageUrl": url,
   // SEO
   "seo.metaTitle": text(70),
   "seo.metaDescription": text(170),

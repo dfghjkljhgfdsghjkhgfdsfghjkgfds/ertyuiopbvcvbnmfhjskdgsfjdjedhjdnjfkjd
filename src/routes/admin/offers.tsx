@@ -15,6 +15,7 @@ import { AdminEmptyState, AdminErrorState } from "@/components/admin/shared/Admi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { MediaPicker } from "@/components/admin/media/MediaPicker";
 import {
   Sheet,
   SheetContent,
@@ -162,6 +163,47 @@ const deleteOffer = createServerFn({ method: "POST" })
     }
   });
 
+// ─── Offer Image Management ──────────────────────────────────────────────────
+
+const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const { dbGetStoreConfig } = await import("@/lib/db/repositories/settings.repo");
+    const { storeConfig } = await import("@/config/store");
+    const config = await dbGetStoreConfig(storeConfig);
+    return config.display.offerImageUrl ?? "/offer1.gif";
+  } catch {
+    return "/offer1.gif";
+  }
+});
+
+const updateOfferImageSchema = z.object({
+  offerImageUrl: z.string().nullable(),
+});
+
+const updateOfferImage = createServerFn({ method: "POST" })
+  .validator(updateOfferImageSchema)
+  .handler(
+    async ({ data }): Promise<{ success: true } | { success: false; error: string }> => {
+      const { validateSettings } = await import("@/lib/admin/settings-schema");
+      const result = validateSettings({ "display.offerImageUrl": data.offerImageUrl });
+      if (!result.ok) return { success: false, error: result.errors["display.offerImageUrl"] || "Invalid image URL" };
+
+      const { dbSaveSettings } = await import("@/lib/db/repositories/settings.repo");
+      const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+      const { requireAdmin } = await import("@/lib/admin/auth.server");
+      
+      const admin = await requireAdmin();
+      await dbSaveSettings(result.data, admin.id);
+      await writeAuditLog({
+        userId: admin.id,
+        action: "update",
+        resource: "settings",
+        newValue: { "display.offerImageUrl": data.offerImageUrl },
+      });
+      return { success: true };
+    },
+  );
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 function OffersAdmin() {
@@ -172,6 +214,11 @@ function OffersAdmin() {
   const { data: offers = [], isLoading, error } = useQuery({
     queryKey: ["offers"],
     queryFn: () => listOffers(),
+  });
+
+  const { data: currentImageUrl = "/offer1.gif" } = useQuery({
+    queryKey: ["offerImage"],
+    queryFn: () => getOfferImageUrl(),
   });
 
   const createMutation = useMutation({
@@ -210,6 +257,17 @@ function OffersAdmin() {
     },
   });
 
+  const updateImageMutation = useMutation({
+    mutationFn: updateOfferImage,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["offerImage"] });
+      toast.success("Offer image updated!");
+    },
+    onError: (error: any) => {
+      toast.error(error?.message || "Failed to update offer image");
+    },
+  });
+
   if (isLoading) return <AdminPageHeader title="Seasonal Offers" />;
   if (error) return <AdminErrorState title="Failed to load offers" />;
 
@@ -221,6 +279,44 @@ function OffersAdmin() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-6">
+        {/* Offer Image Section */}
+        <div className="mb-8 rounded-lg border border-border bg-card p-6">
+          <h2 className="mb-1 text-lg font-semibold">Homepage Offer Image</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Update the GIF or image banner displayed on the homepage
+          </p>
+          
+          <div className="flex flex-col gap-4 md:flex-row md:items-end">
+            {currentImageUrl && (
+              <div className="flex-1">
+                <img
+                  src={currentImageUrl}
+                  alt="Current offer"
+                  className="h-24 w-full rounded object-cover"
+                />
+              </div>
+            )}
+            
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button>Update Image</Button>
+              </SheetTrigger>
+              <SheetContent className="w-full max-w-2xl">
+                <SheetHeader>
+                  <SheetTitle>Update Offer Image</SheetTitle>
+                </SheetHeader>
+                <OfferImageForm
+                  currentImageUrl={currentImageUrl}
+                  onSubmit={async (url) => {
+                    await updateImageMutation.mutateAsync({ offerImageUrl: url });
+                  }}
+                  isLoading={updateImageMutation.isPending}
+                />
+              </SheetContent>
+            </Sheet>
+          </div>
+        </div>
+
         <div className="mb-6 flex justify-end">
           <Sheet>
             <SheetTrigger asChild>
@@ -354,6 +450,43 @@ function OffersAdmin() {
         )}
       </div>
     </>
+  );
+}
+
+// ─── Offer Image Form ────────────────────────────────────────────────────────
+
+interface OfferImageFormProps {
+  currentImageUrl: string;
+  onSubmit: (url: string) => Promise<void>;
+  isLoading: boolean;
+}
+
+function OfferImageForm({ currentImageUrl, onSubmit, isLoading }: OfferImageFormProps) {
+  const [imageUrl, setImageUrl] = useState(currentImageUrl);
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await onSubmit(imageUrl || null);
+      }}
+      className="space-y-6 py-6"
+    >
+      <div>
+        <label className="mb-2 block text-sm font-medium">Offer Banner Image</label>
+        <MediaPicker
+          value={imageUrl || null}
+          onChange={(url) => setImageUrl(url ?? "")}
+        />
+        <p className="mt-1 text-xs text-muted-foreground">
+          Upload a GIF or image to display as the promotional offer banner on the homepage
+        </p>
+      </div>
+
+      <Button type="submit" disabled={isLoading} className="w-full">
+        {isLoading ? "Updating..." : "Update Image"}
+      </Button>
+    </form>
   );
 }
 
