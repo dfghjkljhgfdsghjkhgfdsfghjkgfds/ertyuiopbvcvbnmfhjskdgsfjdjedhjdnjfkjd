@@ -81,9 +81,9 @@ export function CategoryNavigation({ className }: { className?: string; sticky?:
             ref={scrollRef}
             className={cn(
               "flex items-stretch overflow-x-auto scrollbar-hide",
-              "gap-0.5 px-1.5 md:gap-1 md:px-4",
+              "gap-0.5 px-1.5 md:gap-0.5 md:px-4",
               // Spread items across the bar when they all fit, like Flipkart.
-              "lg:justify-between",
+              "lg:justify-start",
             )}
           >
             <li className="shrink-0">
@@ -94,44 +94,6 @@ export function CategoryNavigation({ className }: { className?: string; sticky?:
                 <CategoryItem category={cat} active={activeCat === cat.slug} />
               </li>
             ))}
-            
-            {/* Add Category Button for Admin */}
-            <li className="shrink-0 ml-auto">
-              <Link
-                to="/admin/categories"
-                title="Add new category"
-                className={cn(
-                  "group relative flex flex-col items-center",
-                  "w-[72px] gap-1 pb-2.5 pt-2 md:w-[84px]",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md",
-                )}
-              >
-                <span
-                  className={cn(
-                    "grid size-11 place-items-center rounded-xl transition-colors md:size-12",
-                    "bg-primary/10 group-hover:bg-primary/20",
-                  )}
-                >
-                  <svg
-                    className="size-6 md:size-7 text-primary"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                </span>
-                <span
-                  className={cn(
-                    "leading-tight",
-                    "max-w-full truncate px-0.5 text-xs md:text-[13.5px]",
-                    "font-medium text-primary",
-                  )}
-                >
-                  Add
-                </span>
-              </Link>
-            </li>
           </ul>
           {canRight && <ScrollButton dir="right" onClick={() => scroll(1)} />}
         </div>
