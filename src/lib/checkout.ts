@@ -29,12 +29,9 @@ const cartItemsSchema = z
   )
   .max(100);
 
+// Matches the Destination type: free-text city / area (see fulfilment.ts).
 const destinationSchema = z
-  .object({
-    provinceId: z.string().max(80).nullable().optional(),
-    districtId: z.string().min(1).max(80),
-    areaId: z.string().max(160).nullable().optional(),
-  })
+  .object({ city: z.string().trim().min(2).max(100) })
   .nullable()
   .optional();
 
