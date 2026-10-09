@@ -27,14 +27,16 @@ type CheckoutOrderSummaryProps = {
 export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrderSummaryProps) {
   const cart = useCart();
   const config = useStoreConfig();
-  const { items, subtotal, totalQty } = cart;
+  // Only the items ticked on the cart page are being checked out
+  const items = cart.selectedItems;
+  const { subtotal, totalQty } = cart.selectedTotals;
   const promo = quote?.promo ?? null;
   const shippingCost = quote?.shippingCost ?? 0;
-  const taxAmount = quote?.taxAmount ?? cart.taxAmount;
-  const orderTotal = quote?.orderTotal ?? cart.orderTotal;
+  const taxAmount = quote?.taxAmount ?? cart.selectedTotals.taxAmount;
+  const orderTotal = quote?.orderTotal ?? cart.selectedTotals.orderTotal;
   const promoSavings = promo?.isValid ? promo.discountAmount : 0;
   const discountTotal =
-    cart.discountTotal + (promo?.isValid && !promo.freeShipping ? promoSavings : 0);
+    cart.selectedTotals.discountTotal + (promo?.isValid && !promo.freeShipping ? promoSavings : 0);
 
   const itemLabel = totalQty === 1 ? "1 item" : `${totalQty} items`;
 
@@ -147,10 +149,10 @@ export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrd
           </div>
         )}
 
-        {cart.discountTotal > 0 && (
+        {cart.selectedTotals.discountTotal > 0 && (
           <TotalRow
             label="Discount"
-            value={`-${formatPrice(cart.discountTotal, config)}`}
+            value={`-${formatPrice(cart.selectedTotals.discountTotal, config)}`}
             valueClass="text-success font-semibold"
             icon={<Tag className="size-3 text-success" />}
           />

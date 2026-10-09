@@ -12,12 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CancellationsRouteImport } from './routes/cancellations'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PagesRouteImport } from './routes/pages'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ReturnsRouteImport } from './routes/returns'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapRouteImport } from './routes/sitemap'
@@ -36,15 +38,18 @@ import { Route as AdminHomepageSectionsRouteImport } from './routes/admin/homepa
 import { Route as AdminInventoryRouteImport } from './routes/admin/inventory'
 import { Route as AdminLocationsRouteImport } from './routes/admin/locations'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
+import { Route as AdminMessagesRouteImport } from './routes/admin/messages'
 import { Route as AdminOffersRouteImport } from './routes/admin/offers'
 import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
 import { Route as AdminPromoCodesRouteImport } from './routes/admin/promo-codes'
 import { Route as AdminReturnPoliciesRouteImport } from './routes/admin/return-policies'
+import { Route as AdminReturnsRouteImport } from './routes/admin/returns'
 import { Route as AdminReviewsRouteImport } from './routes/admin/reviews'
 import { Route as AdminRolesRouteImport } from './routes/admin/roles'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as OrderConfirmationOrderIdRouteImport } from './routes/order-confirmation.$orderId'
+import { Route as OrdersOrderIdRouteImport } from './routes/orders_.$orderId'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
 import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
@@ -69,6 +74,11 @@ const AdminRoute = AdminRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CancellationsRoute = CancellationsRouteImport.update({
+  id: '/cancellations',
+  path: '/cancellations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartRoute = CartRouteImport.update({
@@ -99,6 +109,11 @@ const PagesRoute = PagesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReturnsRoute = ReturnsRouteImport.update({
+  id: '/returns',
+  path: '/returns',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -191,6 +206,11 @@ const AdminMediaRoute = AdminMediaRouteImport.update({
   path: '/media',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminMessagesRoute = AdminMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminOffersRoute = AdminOffersRouteImport.update({
   id: '/offers',
   path: '/offers',
@@ -209,6 +229,11 @@ const AdminPromoCodesRoute = AdminPromoCodesRouteImport.update({
 const AdminReturnPoliciesRoute = AdminReturnPoliciesRouteImport.update({
   id: '/return-policies',
   path: '/return-policies',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReturnsRoute = AdminReturnsRouteImport.update({
+  id: '/returns',
+  path: '/returns',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminReviewsRoute = AdminReviewsRouteImport.update({
@@ -237,6 +262,11 @@ const OrderConfirmationOrderIdRoute =
     path: '/order-confirmation/$orderId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const OrdersOrderIdRoute = OrdersOrderIdRouteImport.update({
+  id: '/orders_/$orderId',
+  path: '/orders/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductIdRoute = ProductIdRouteImport.update({
   id: '/product/$id',
   path: '/product/$id',
@@ -292,12 +322,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cancellations': typeof CancellationsRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/pages': typeof PagesRoute
   '/privacy': typeof PrivacyRoute
+  '/returns': typeof ReturnsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
   '/sitemap': typeof SitemapRouteWithChildren
@@ -315,15 +347,18 @@ export interface FileRoutesByFullPath {
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/locations': typeof AdminLocationsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/messages': typeof AdminMessagesRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/return-policies': typeof AdminReturnPoliciesRoute
+  '/admin/returns': typeof AdminReturnsRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/login': typeof AdminLoginRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
   '/product/$id': typeof ProductIdRoute
   '/sitemap/xml': typeof SitemapXmlRoute
   '/admin/': typeof AdminIndexRoute
@@ -339,12 +374,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cancellations': typeof CancellationsRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/pages': typeof PagesRoute
   '/privacy': typeof PrivacyRoute
+  '/returns': typeof ReturnsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
   '/sitemap': typeof SitemapRouteWithChildren
@@ -362,15 +399,18 @@ export interface FileRoutesByTo {
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/locations': typeof AdminLocationsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/messages': typeof AdminMessagesRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/return-policies': typeof AdminReturnPoliciesRoute
+  '/admin/returns': typeof AdminReturnsRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/login': typeof AdminLoginRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
+  '/orders/$orderId': typeof OrdersOrderIdRoute
   '/product/$id': typeof ProductIdRoute
   '/sitemap/xml': typeof SitemapXmlRoute
   '/admin': typeof AdminIndexRoute
@@ -388,12 +428,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cancellations': typeof CancellationsRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/pages': typeof PagesRoute
   '/privacy': typeof PrivacyRoute
+  '/returns': typeof ReturnsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
   '/sitemap': typeof SitemapRouteWithChildren
@@ -411,15 +453,18 @@ export interface FileRoutesById {
   '/admin/inventory': typeof AdminInventoryRoute
   '/admin/locations': typeof AdminLocationsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/messages': typeof AdminMessagesRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/promo-codes': typeof AdminPromoCodesRoute
   '/admin/return-policies': typeof AdminReturnPoliciesRoute
+  '/admin/returns': typeof AdminReturnsRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin_/login': typeof AdminLoginRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
+  '/orders_/$orderId': typeof OrdersOrderIdRoute
   '/product/$id': typeof ProductIdRoute
   '/sitemap/xml': typeof SitemapXmlRoute
   '/admin/': typeof AdminIndexRoute
@@ -438,12 +483,14 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/cancellations'
     | '/cart'
     | '/checkout'
     | '/notifications'
     | '/orders'
     | '/pages'
     | '/privacy'
+    | '/returns'
     | '/settings'
     | '/shop'
     | '/sitemap'
@@ -461,15 +508,18 @@ export interface FileRouteTypes {
     | '/admin/inventory'
     | '/admin/locations'
     | '/admin/media'
+    | '/admin/messages'
     | '/admin/offers'
     | '/admin/orders'
     | '/admin/promo-codes'
     | '/admin/return-policies'
+    | '/admin/returns'
     | '/admin/reviews'
     | '/admin/roles'
     | '/admin/users'
     | '/admin/login'
     | '/order-confirmation/$orderId'
+    | '/orders/$orderId'
     | '/product/$id'
     | '/sitemap/xml'
     | '/admin/'
@@ -485,12 +535,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/cancellations'
     | '/cart'
     | '/checkout'
     | '/notifications'
     | '/orders'
     | '/pages'
     | '/privacy'
+    | '/returns'
     | '/settings'
     | '/shop'
     | '/sitemap'
@@ -508,15 +560,18 @@ export interface FileRouteTypes {
     | '/admin/inventory'
     | '/admin/locations'
     | '/admin/media'
+    | '/admin/messages'
     | '/admin/offers'
     | '/admin/orders'
     | '/admin/promo-codes'
     | '/admin/return-policies'
+    | '/admin/returns'
     | '/admin/reviews'
     | '/admin/roles'
     | '/admin/users'
     | '/admin/login'
     | '/order-confirmation/$orderId'
+    | '/orders/$orderId'
     | '/product/$id'
     | '/sitemap/xml'
     | '/admin'
@@ -533,12 +588,14 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/cancellations'
     | '/cart'
     | '/checkout'
     | '/notifications'
     | '/orders'
     | '/pages'
     | '/privacy'
+    | '/returns'
     | '/settings'
     | '/shop'
     | '/sitemap'
@@ -556,15 +613,18 @@ export interface FileRouteTypes {
     | '/admin/inventory'
     | '/admin/locations'
     | '/admin/media'
+    | '/admin/messages'
     | '/admin/offers'
     | '/admin/orders'
     | '/admin/promo-codes'
     | '/admin/return-policies'
+    | '/admin/returns'
     | '/admin/reviews'
     | '/admin/roles'
     | '/admin/users'
     | '/admin_/login'
     | '/order-confirmation/$orderId'
+    | '/orders_/$orderId'
     | '/product/$id'
     | '/sitemap/xml'
     | '/admin/'
@@ -582,18 +642,21 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CancellationsRoute: typeof CancellationsRoute
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRoute
   PagesRoute: typeof PagesRoute
   PrivacyRoute: typeof PrivacyRoute
+  ReturnsRoute: typeof ReturnsRoute
   SettingsRoute: typeof SettingsRoute
   ShopRoute: typeof ShopRoute
   SitemapRoute: typeof SitemapRouteWithChildren
   TermsRoute: typeof TermsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   OrderConfirmationOrderIdRoute: typeof OrderConfirmationOrderIdRoute
+  OrdersOrderIdRoute: typeof OrdersOrderIdRoute
   ProductIdRoute: typeof ProductIdRoute
 }
 
@@ -618,6 +681,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cancellations': {
+      id: '/cancellations'
+      path: '/cancellations'
+      fullPath: '/cancellations'
+      preLoaderRoute: typeof CancellationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cart': {
@@ -660,6 +730,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/returns': {
+      id: '/returns'
+      path: '/returns'
+      fullPath: '/returns'
+      preLoaderRoute: typeof ReturnsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -788,6 +865,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMediaRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/messages': {
+      id: '/admin/messages'
+      path: '/messages'
+      fullPath: '/admin/messages'
+      preLoaderRoute: typeof AdminMessagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/offers': {
       id: '/admin/offers'
       path: '/offers'
@@ -814,6 +898,13 @@ declare module '@tanstack/react-router' {
       path: '/return-policies'
       fullPath: '/admin/return-policies'
       preLoaderRoute: typeof AdminReturnPoliciesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/returns': {
+      id: '/admin/returns'
+      path: '/returns'
+      fullPath: '/admin/returns'
+      preLoaderRoute: typeof AdminReturnsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/reviews': {
@@ -849,6 +940,13 @@ declare module '@tanstack/react-router' {
       path: '/order-confirmation/$orderId'
       fullPath: '/order-confirmation/$orderId'
       preLoaderRoute: typeof OrderConfirmationOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders_/$orderId': {
+      id: '/orders_/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof OrdersOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product/$id': {
@@ -938,10 +1036,12 @@ interface AdminRouteChildren {
   AdminInventoryRoute: typeof AdminInventoryRoute
   AdminLocationsRoute: typeof AdminLocationsRoute
   AdminMediaRoute: typeof AdminMediaRoute
+  AdminMessagesRoute: typeof AdminMessagesRoute
   AdminOffersRoute: typeof AdminOffersRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminPromoCodesRoute: typeof AdminPromoCodesRoute
   AdminReturnPoliciesRoute: typeof AdminReturnPoliciesRoute
+  AdminReturnsRoute: typeof AdminReturnsRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
   AdminRolesRoute: typeof AdminRolesRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -970,10 +1070,12 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminInventoryRoute: AdminInventoryRoute,
   AdminLocationsRoute: AdminLocationsRoute,
   AdminMediaRoute: AdminMediaRoute,
+  AdminMessagesRoute: AdminMessagesRoute,
   AdminOffersRoute: AdminOffersRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminPromoCodesRoute: AdminPromoCodesRoute,
   AdminReturnPoliciesRoute: AdminReturnPoliciesRoute,
+  AdminReturnsRoute: AdminReturnsRoute,
   AdminReviewsRoute: AdminReviewsRoute,
   AdminRolesRoute: AdminRolesRoute,
   AdminUsersRoute: AdminUsersRoute,
@@ -1005,18 +1107,21 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AuthRoute: AuthRoute,
+  CancellationsRoute: CancellationsRoute,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRoute,
   PagesRoute: PagesRoute,
   PrivacyRoute: PrivacyRoute,
+  ReturnsRoute: ReturnsRoute,
   SettingsRoute: SettingsRoute,
   ShopRoute: ShopRoute,
   SitemapRoute: SitemapRouteWithChildren,
   TermsRoute: TermsRoute,
   AdminLoginRoute: AdminLoginRoute,
   OrderConfirmationOrderIdRoute: OrderConfirmationOrderIdRoute,
+  OrdersOrderIdRoute: OrdersOrderIdRoute,
   ProductIdRoute: ProductIdRoute,
 }
 export const routeTree = rootRouteImport

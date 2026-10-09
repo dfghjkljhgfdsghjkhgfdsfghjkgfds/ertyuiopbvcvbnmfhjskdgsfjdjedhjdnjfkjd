@@ -33,6 +33,8 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { MessageSquareText } from "lucide-react";
+import { openSellerChat } from "@/components/chat/chat-events";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
@@ -65,7 +67,7 @@ type Props = {
 export function ProductBuyBox({ product, onImagesChange }: Props) {
   const config = useStoreConfig();
   const { getBrand } = useCatalog();
-  const { items, addItem, openCart } = useCart();
+  const { items, addItem, selectOnly } = useCart();
   const navigate = useNavigate();
   const location = useDeliveryLocation();
 
@@ -179,6 +181,7 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
   async function add(mode: "cart" | "buy") {
     if (adding) return; // no double submits
     if (mode === "buy" && inCart) {
+      selectOnly(product.id, variant?.id);
       navigate({ to: "/checkout", search: { promo: undefined, pay: undefined } });
       return;
     }
@@ -206,11 +209,13 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
         return;
       }
       if (mode === "buy") {
+        // Buy now checks out just this item (the rest stays in the cart)
+        selectOnly(product.id, variant?.id);
         navigate({ to: "/checkout", search: { promo: undefined, pay: undefined } });
       } else {
         setJustAdded(true);
         toast.success("Added to cart", {
-          action: { label: "View cart", onClick: () => openCart() },
+          action: { label: "View cart", onClick: () => navigate({ to: "/cart" }) },
         });
       }
     } catch (err) {
@@ -472,6 +477,17 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
           )}
         </section>
       )}
+
+      {/* ── Chat with seller ──────────────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() =>
+          openSellerChat({ productId: product.id, title: product.name })
+        }
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-50"
+      >
+        <MessageSquareText className="size-4" /> Chat with Seller
+      </button>
 
       {/* ── All details ────────────────────────────────────────────────── */}
       <a href="#product-details" className="mt-6 flex items-center justify-between rounded-xl py-1">

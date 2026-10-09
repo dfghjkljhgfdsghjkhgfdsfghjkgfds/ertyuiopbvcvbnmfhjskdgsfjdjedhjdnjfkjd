@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Home, Bell, ShoppingBag, Heart, Settings } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
@@ -10,7 +10,7 @@ import type { LucideIcon } from "lucide-react";
  * ─────────────────────────────────────────────────────────────────────────────
  * Mobile fixed bottom navigation. Hidden on md+ (DesktopNav takes over).
  * - Live cart + wishlist badges
- * - Cart tab opens the cart drawer via useCart().openCart()
+ * - Cart tab opens the cart page
  * - Active tab uses primary colour via CSS token
  * - All spacing/colour via design tokens
  */
@@ -20,7 +20,9 @@ type NavItem =
   | { type: "action"; label: string; icon: LucideIcon };
 
 export function BottomNav() {
-  const { totalQty, openCart } = useCart();
+  const { totalQty } = useCart();
+  const navigate = useNavigate();
+  const openCart = () => navigate({ to: "/cart" });
   const { count: wishlistCount } = useWishlist();
   const location = useRouterState({ select: (s) => s.location.pathname });
 

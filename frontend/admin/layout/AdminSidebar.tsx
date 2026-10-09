@@ -37,6 +37,7 @@ import {
   ChevronLeft,
   X,
   Boxes,
+  MessageSquareText,
 } from "lucide-react";
 
 /** The nav href that best matches the current path (longest prefix wins). */
@@ -153,6 +154,18 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/orders",
         icon: ShoppingCart,
         permission: "orders.view",
+      },
+      {
+        label: "Returns & Cancellations",
+        href: "/admin/returns",
+        icon: RotateCcw,
+        permission: "orders.view",
+      },
+      {
+        label: "Messages",
+        href: "/admin/messages",
+        icon: MessageSquareText,
+        permission: "customers.view",
       },
       {
         label: "Users",

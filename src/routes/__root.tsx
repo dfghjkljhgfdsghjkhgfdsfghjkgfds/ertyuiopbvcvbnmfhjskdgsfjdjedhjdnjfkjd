@@ -17,6 +17,7 @@ import { Header } from "@/components/header/Header";
 import { StoreProvider } from "@/providers/StoreProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Toaster } from "@/components/ui/sonner";
 import { storeConfig } from "@/config/store";
 import { getStorefrontBootstrap } from "@/lib/storefront-data";
@@ -204,6 +205,12 @@ function RootComponent() {
               {!pathname.startsWith("/product/") && <BottomNav />}
               {/* Cart drawer — mounted here so it's available on every page */}
               <CartDrawer />
+              {/* "Messages" — chat with the seller (launcher hidden where a checkout bar sits) */}
+              <ChatWidget
+                className={
+                  pathname === "/cart" || pathname === "/checkout" ? "hidden md:flex" : undefined
+                }
+              />
             </div>
           )}
         </StoreProvider>

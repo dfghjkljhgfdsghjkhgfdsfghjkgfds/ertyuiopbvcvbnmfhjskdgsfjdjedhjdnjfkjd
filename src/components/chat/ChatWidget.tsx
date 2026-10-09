@@ -1,0 +1,361 @@
+/**
+ * CHAT WIDGET — LightMart storefront
+ * Daraz-style floating "Messages" button (bottom-right). Customers chat with
+ * the seller about an order, a product or anything else; the store replies
+ * from Admin → Messages. Polls for new messages while open.
+ */
+
+import * as React from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Loader2, MessageSquareText, Send, Store, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
+import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
+import { getMyChat, listMyChats, sendMyChatMessage } from "@/lib/my-orders-fn";
+import { OPEN_CHAT_EVENT, type ChatContext } from "./chat-events";
+
+type View = { kind: "list" } | { kind: "thread"; id: string } | { kind: "new"; ctx: ChatContext };
+
+function timeLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const today = new Date().toDateString() === d.toDateString();
+  return today
+    ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+export function ChatWidget({ className }: { className?: string | undefined }) {
+  const { user } = useAuth();
+  const { name: storeName } = useStoreConfig();
+  const logo = useStoreLogo();
+  const qc = useQueryClient();
+  const [open, setOpen] = React.useState(false);
+  const [view, setView] = React.useState<View>({ kind: "list" });
+
+  const { data: chats } = useQuery({
+    queryKey: ["my-chats"],
+    queryFn: () => listMyChats(),
+    enabled: !!user,
+    refetchInterval: open ? 5000 : 30_000,
+  });
+  const threads = chats?.threads ?? [];
+  const unread = chats?.unread ?? 0;
+
+  // Open from "Chat with Seller" buttons
+  React.useEffect(() => {
+    const onOpen = (e: Event) => {
+      const ctx = (e as CustomEvent<ChatContext>).detail ?? {};
+      setOpen(true);
+      if (!ctx.orderId && !ctx.productId) {
+        setView({ kind: "list" });
+        return;
+      }
+      const match = threads.find(
+        (t) =>
+          t.status === "open" &&
+          (t.orderId ?? null) === (ctx.orderId ?? null) &&
+          (t.productId ?? null) === (ctx.productId ?? null),
+      );
+      setView(match ? { kind: "thread", id: match.id } : { kind: "new", ctx });
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen);
+  }, [threads]);
+
+  return (
+    <>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+            setView({ kind: "list" });
+          }}
+          className={cn(
+            "fixed bottom-20 right-3 z-40 flex items-center gap-2 rounded-t-lg rounded-bl-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold shadow-lg hover:bg-accent md:bottom-0 md:right-6 md:rounded-b-none md:px-8 md:py-3 md:text-base",
+            className,
+          )}
+          aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
+        >
+          <MessageSquareText className="size-5" />
+          <span className="hidden sm:inline">Messages</span>
+          {unread > 0 && (
+            <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+              {unread}
+            </span>
+          )}
+        </button>
+      )}
+
+      {open && (
+        <div className="fixed inset-x-0 bottom-0 z-50 flex h-[85vh] flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-6 sm:h-[540px] sm:w-[380px] sm:rounded-2xl">
+          {/* Header */}
+          <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-3 text-primary-foreground">
+            {view.kind !== "list" && (
+              <button
+                type="button"
+                onClick={() => setView({ kind: "list" })}
+                aria-label="Back to conversations"
+                className="grid size-8 place-items-center rounded-lg hover:bg-white/15"
+              >
+                <ArrowLeft className="size-4" />
+              </button>
+            )}
+            <img src={logo} alt="" className="size-8 rounded-full bg-white object-contain p-0.5" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{storeName}</p>
+              <p className="text-[11px] opacity-85">Usually replies within a few hours</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close messages"
+              className="grid size-8 place-items-center rounded-lg hover:bg-white/15"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          {!user ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <Store className="size-10 text-muted-foreground" />
+              <p className="font-semibold">Sign in to chat with the seller</p>
+              <p className="text-sm text-muted-foreground">
+                Ask about products, your orders, delivery or returns.
+              </p>
+              <Link
+                to="/auth"
+                search={{ tab: "login" }}
+                onClick={() => setOpen(false)}
+                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+              >
+                Sign in
+              </Link>
+            </div>
+          ) : view.kind === "list" ? (
+            <ThreadList
+              threads={threads}
+              onOpen={(id) => setView({ kind: "thread", id })}
+              onNew={() => setView({ kind: "new", ctx: {} })}
+            />
+          ) : (
+            <Conversation
+              key={view.kind === "thread" ? view.id : "new"}
+              threadId={view.kind === "thread" ? view.id : null}
+              ctx={view.kind === "new" ? view.ctx : {}}
+              onCreated={(id) => {
+                setView({ kind: "thread", id });
+                void qc.invalidateQueries({ queryKey: ["my-chats"] });
+              }}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function ThreadList({
+  threads,
+  onOpen,
+  onNew,
+}: {
+  threads: Awaited<ReturnType<typeof listMyChats>>["threads"];
+  onOpen: (id: string) => void;
+  onNew: () => void;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {threads.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+            <MessageSquareText className="size-10 text-muted-foreground" />
+            <p className="font-semibold">No messages yet</p>
+            <p className="text-sm text-muted-foreground">
+              Start a conversation with the seller — we're happy to help.
+            </p>
+          </div>
+        ) : (
+          <ul>
+            {threads.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(t.id)}
+                  className="flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left hover:bg-accent"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                    <Store className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className={cn("truncate text-sm", t.unread > 0 ? "font-bold" : "font-medium")}>
+                        {t.subject ?? "Conversation"}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                        {timeLabel(t.lastMessageAt)}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-2">
+                      <span className="line-clamp-1 flex-1 text-xs text-muted-foreground">
+                        {t.lastMessage ?? "—"}
+                      </span>
+                      {t.unread > 0 && (
+                        <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                          {t.unread}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="border-t border-border p-3">
+        <button
+          type="button"
+          onClick={onNew}
+          className="w-full rounded-lg bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
+        >
+          New message to seller
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Conversation({
+  threadId,
+  ctx,
+  onCreated,
+}: {
+  threadId: string | null;
+  ctx: ChatContext;
+  onCreated: (id: string) => void;
+}) {
+  const qc = useQueryClient();
+  const [text, setText] = React.useState("");
+  const [error, setError] = React.useState("");
+  const endRef = React.useRef<HTMLDivElement>(null);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["my-chat", threadId],
+    queryFn: () => getMyChat({ data: { id: threadId! } }),
+    enabled: !!threadId,
+    refetchInterval: 4000,
+  });
+  const messages = data?.messages ?? [];
+  const title = data?.thread.subject ?? ctx.title ?? (ctx.orderId ? `Order ${ctx.orderId}` : "New message");
+
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages.length]);
+
+  const send = useMutation({
+    mutationFn: (body: string) =>
+      sendMyChatMessage({
+        data: {
+          threadId,
+          orderId: threadId ? null : (ctx.orderId ?? null),
+          productId: threadId ? null : (ctx.productId ?? null),
+          body,
+        },
+      }),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setText("");
+      setError("");
+      if (!threadId) onCreated(res.threadId);
+      else void qc.invalidateQueries({ queryKey: ["my-chat", threadId] });
+      void qc.invalidateQueries({ queryKey: ["my-chats"] });
+    },
+    onError: () => setError("Message not sent. Please try again."),
+  });
+
+  const submit = () => {
+    const body = text.trim();
+    if (!body || send.isPending) return;
+    send.mutate(body);
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-b border-border px-4 py-2 text-xs font-semibold text-muted-foreground">
+        {title}
+      </div>
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-muted/30 px-3 py-3">
+        {isLoading && <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" />}
+        {!threadId && (
+          <p className="mx-auto max-w-[85%] rounded-lg bg-card px-3 py-2 text-center text-xs text-muted-foreground shadow-sm">
+            Send a message and the seller will reply here. You'll see a badge on Messages when they
+            do.
+          </p>
+        )}
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={cn("flex", m.sender === "customer" ? "justify-end" : "justify-start")}
+          >
+            <div
+              className={cn(
+                "max-w-[80%] rounded-2xl px-3 py-2 text-sm shadow-sm",
+                m.sender === "customer"
+                  ? "rounded-br-sm bg-primary text-primary-foreground"
+                  : "rounded-bl-sm bg-card",
+              )}
+            >
+              <p className="whitespace-pre-wrap break-words">{m.body}</p>
+              <p
+                className={cn(
+                  "mt-0.5 text-right text-[10px]",
+                  m.sender === "customer" ? "text-primary-foreground/75" : "text-muted-foreground",
+                )}
+              >
+                {timeLabel(m.createdAt)}
+              </p>
+            </div>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+      {error && <p className="px-3 pt-2 text-xs text-destructive">{error}</p>}
+      <form
+        className="flex items-end gap-2 border-t border-border p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          rows={1}
+          maxLength={2000}
+          placeholder="Type a message…"
+          className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+        <button
+          type="submit"
+          disabled={!text.trim() || send.isPending}
+          aria-label="Send"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50"
+        >
+          {send.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+        </button>
+      </form>
+    </div>
+  );
+}

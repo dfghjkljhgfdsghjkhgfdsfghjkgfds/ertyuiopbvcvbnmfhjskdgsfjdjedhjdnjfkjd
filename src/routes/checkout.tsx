@@ -40,7 +40,8 @@ const checkoutSearch = {
  *   2. Clicks "Place Order" → triggers form validation (react-hook-form)
  *   3. On valid form → calls placeOrder() server function with IDs only
  *   4. Server recalculates prices, validates stock, creates order
- *   5. On success → clearCart() + navigate to /order-confirmation/$id
+ *   5. On success → remove the purchased (selected) items + open the order's
+ *      tracking page with the celebration (/orders/$id?placed=1)
  *   6. On error → show inline error messages
  */
 
@@ -70,7 +71,9 @@ export const Route = createFileRoute("/checkout")({
 });
 
 function CheckoutPage() {
-  const { items, totalQty, clearCart } = useCart();
+  // Only the items selected on the cart page are checked out.
+  const { selectedItems: items, selectedTotals, removeSelected, hydrated } = useCart();
+  const totalQty = selectedTotals.totalQty;
   const navigate = useNavigate();
   const { promo: promoCode, pay } = Route.useSearch();
 
@@ -146,8 +149,13 @@ function CheckoutPage() {
         // which triggers the empty-cart guard and shows "Your cart is empty" for the entire
         // loader round-trip. Awaiting navigate() ensures the confirmation route has loaded
         // and checkout is unmounted before the cart is cleared.
-        await navigate({ to: "/order-confirmation/$orderId", params: { orderId: result.order.id } });
-        clearCart();
+        await navigate({
+          to: "/orders/$orderId",
+          params: { orderId: result.order.id },
+          search: { placed: 1 },
+          replace: true,
+        });
+        removeSelected();
       } else {
         setServerErrors(result.errors);
         // Scroll to top so errors are visible
@@ -174,19 +182,25 @@ function CheckoutPage() {
 
   // ── Empty cart guard ──────────────────────────────────────────────────────
 
+  if (!hydrated) {
+    return <div className="mx-auto h-96 max-w-7xl animate-pulse px-4 pt-6" />;
+  }
+
   if (isEmpty) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
         <div className="grid size-16 place-items-center rounded-2xl bg-muted text-muted-foreground">
           <ShieldCheck className="size-7" strokeWidth={1.5} />
         </div>
-        <p className="text-lg font-bold text-foreground">Your cart is empty</p>
-        <p className="text-sm text-muted-foreground">Add some products before checking out.</p>
+        <p className="text-lg font-bold text-foreground">No items selected</p>
+        <p className="text-sm text-muted-foreground">
+          Select the items you want to buy in your cart, then proceed to checkout.
+        </p>
         <Link
-          to="/shop"
+          to="/cart"
           className="mt-2 rounded-xl bg-primary px-8 py-3 text-base font-bold text-primary-foreground hover:bg-primary-hover transition-colors"
         >
-          Browse Products
+          Go to cart
         </Link>
       </div>
     );

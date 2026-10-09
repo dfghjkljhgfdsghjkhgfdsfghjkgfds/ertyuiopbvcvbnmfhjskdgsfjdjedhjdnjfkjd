@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
@@ -6,7 +7,7 @@ import { cn } from "@/lib/utils";
  * CART BUTTON — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
  * Cart icon button with a live item-count badge.
- * Opens the cart drawer via useCart().openCart().
+ * Opens the cart page (/cart).
  *
  * Variants:
  *   icon    — icon only, badge overlaid (compact header / mobile)
@@ -23,7 +24,9 @@ type CartButtonProps = {
 };
 
 export function CartButton({ variant = "pill", className }: CartButtonProps) {
-  const { totalQty, openCart } = useCart();
+  const { totalQty } = useCart();
+  const navigate = useNavigate();
+  const openCart = () => navigate({ to: "/cart" });
 
   const isEmpty = totalQty === 0;
   const displayQty = totalQty > 99 ? "99+" : String(totalQty);

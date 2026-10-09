@@ -41,6 +41,15 @@ const TAB_LABELS: Record<TabKey, string> = {
 export function ProductTabs({ product, className }: ProductTabsProps) {
   const [active, setActive] = React.useState<TabKey>("highlights");
 
+  // "Write a review" links from My Orders land on /product/:id#reviews
+  React.useEffect(() => {
+    if (window.location.hash !== "#reviews") return;
+    setActive("reviews");
+    requestAnimationFrame(() =>
+      document.getElementById("product-details")?.scrollIntoView({ behavior: "smooth" }),
+    );
+  }, [product.id]);
+
   const tabs: TabKey[] = ["highlights", "specs", "description", "reviews"];
 
   return (

@@ -1,6 +1,20 @@
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { User, Settings, Heart, Bell, LogOut, ChevronDown, Loader2, Package, LayoutDashboard } from "lucide-react";
+import {
+  User,
+  Settings,
+  Heart,
+  Bell,
+  LogOut,
+  ChevronDown,
+  Loader2,
+  Package,
+  LayoutDashboard,
+  RotateCcw,
+  XCircle,
+  MessageSquareText,
+} from "lucide-react";
+import { openSellerChat } from "@/components/chat/chat-events";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
@@ -142,6 +156,30 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                 label="My Orders"
                 onClick={() => setOpen(false)}
               />
+              <MenuLink
+                to="/returns"
+                icon={RotateCcw}
+                label="My Returns"
+                onClick={() => setOpen(false)}
+              />
+              <MenuLink
+                to="/cancellations"
+                icon={XCircle}
+                label="My Cancellations"
+                onClick={() => setOpen(false)}
+              />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  openSellerChat({});
+                }}
+                className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-foreground transition-colors duration-100 hover:bg-accent md:py-2.5"
+              >
+                <MessageSquareText className="size-4 shrink-0 text-muted-foreground" />
+                Messages
+              </button>
 
               <MenuLink
                 to="/pages"

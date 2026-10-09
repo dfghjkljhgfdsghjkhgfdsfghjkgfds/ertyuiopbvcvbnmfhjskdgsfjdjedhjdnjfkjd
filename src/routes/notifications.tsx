@@ -225,7 +225,7 @@ function Notifications() {
                     </p>
                     <div className="mt-3 flex items-center gap-4">
                       <Link
-                        to="/order-confirmation/$orderId"
+                        to="/orders/$orderId"
                         params={{ orderId: item.orderId }}
                         onClick={(event) => event.stopPropagation()}
                         className="text-xs font-bold text-primary hover:underline"

@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, Search, ShoppingBag, Heart } from "lucide-react";
 import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { useCart } from "@/lib/cart";
@@ -27,7 +27,9 @@ const navLinks = [
 export function DesktopNav() {
   const { name } = useStoreConfig();
   const logo = useStoreLogo();
-  const { totalQty, openCart } = useCart();
+  const { totalQty } = useCart();
+  const navigate = useNavigate();
+  const openCart = () => navigate({ to: "/cart" });
   const { count: wishlistCount } = useWishlist();
   const location = useRouterState({ select: (s) => s.location.pathname });
 

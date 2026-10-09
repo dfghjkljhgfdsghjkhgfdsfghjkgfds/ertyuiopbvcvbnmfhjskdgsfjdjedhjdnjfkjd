@@ -85,6 +85,18 @@ export type CartContext = CartTotals & {
   /** Empty the cart */
   clearCart: () => void;
 
+  /** Selection for checkout (Daraz-style checkboxes). New items start selected. */
+  selectedItems: CartItem[];
+  /** Totals for the selected items only */
+  selectedTotals: CartTotals & { totalQty: number };
+  isSelected: (productId: string, variantId?: string | null) => boolean;
+  toggleSelected: (productId: string, variantId?: string | null) => void;
+  setAllSelected: (selected: boolean) => void;
+  /** Select just this line (used by "Buy now") */
+  selectOnly: (productId: string, variantId?: string | null) => void;
+  /** Remove every selected line (after a successful order) */
+  removeSelected: () => void;
+
   /** false until the saved cart has been restored (don't show "empty" yet) */
   hydrated: boolean;
 
@@ -97,6 +109,8 @@ export type CartContext = CartTotals & {
 // ─── Storage key ─────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = "lm_cart_v1";
+/** Line keys that are NOT selected (so new items are selected by default) */
+const UNSELECTED_KEY = "lm_cart_unselected_v1";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -225,6 +239,26 @@ export function CartProvider({
   itemsRef.current = items;
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [unselected, setUnselected] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(UNSELECTED_KEY);
+      if (raw) setUnselected(new Set(JSON.parse(raw) as string[]));
+    } catch {
+      // ignore
+    }
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      // Only remember keys that are still in the cart
+      const keys = new Set(items.map((i) => lineKey(i.product.id, i.variant?.id)));
+      localStorage.setItem(UNSELECTED_KEY, JSON.stringify([...unselected].filter((k) => keys.has(k))));
+    } catch {
+      // ignore
+    }
+  }, [unselected, items, hydrated]);
 
   // ── Restore from localStorage on first mount ──────────────────────────────
   // Products are re-fetched from the server so prices, stock and admin-created
@@ -302,6 +336,13 @@ export function CartProvider({
         : [...prev, { product, variant, quantity: clamped }];
       itemsRef.current = next;
       setItems(next);
+      // Adding (again) selects the line for checkout
+      setUnselected((u) => {
+        if (!u.has(key)) return u;
+        const n = new Set(u);
+        n.delete(key);
+        return n;
+      });
       return "ok";
     },
     [],
@@ -337,12 +378,47 @@ export function CartProvider({
   const clearCart = useCallback(() => {
     setItems([]);
   }, []);
+  const unselectedRef = useRef(unselected);
+  unselectedRef.current = unselected;
+  const isSelected = useCallback(
+    (productId: string, variantId?: string | null) => !unselected.has(lineKey(productId, variantId)),
+    [unselected],
+  );
+  const toggleSelected = useCallback((productId: string, variantId?: string | null) => {
+    const key = lineKey(productId, variantId);
+    setUnselected((u) => {
+      const n = new Set(u);
+      if (n.has(key)) n.delete(key);
+      else n.add(key);
+      return n;
+    });
+  }, []);
+  const setAllSelected = useCallback((selected: boolean) => {
+    setUnselected(
+      selected
+        ? new Set()
+        : new Set(itemsRef.current.map((i) => lineKey(i.product.id, i.variant?.id))),
+    );
+  }, []);
+  const selectOnly = useCallback((productId: string, variantId?: string | null) => {
+    const keep = lineKey(productId, variantId);
+    setUnselected(
+      new Set(
+        itemsRef.current.map((i) => lineKey(i.product.id, i.variant?.id)).filter((k) => k !== keep),
+      ),
+    );
+  }, []);
+  const removeSelected = useCallback(() => {
+    setItems((prev) => prev.filter((i) => unselectedRef.current.has(lineKey(i.product.id, i.variant?.id))));
+  }, []);
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   // ── Computed totals ───────────────────────────────────────────────────────
 
   const totals = computeTotals(items, config);
+  const selectedItems = items.filter((i) => !unselected.has(lineKey(i.product.id, i.variant?.id)));
+  const selectedTotals = computeTotals(selectedItems, config);
 
   const value: CartContext = {
     items,
@@ -351,6 +427,13 @@ export function CartProvider({
     removeItem,
     updateQty,
     clearCart,
+    selectedItems,
+    selectedTotals,
+    isSelected,
+    toggleSelected,
+    setAllSelected,
+    selectOnly,
+    removeSelected,
     hydrated,
     isOpen,
     openCart,
