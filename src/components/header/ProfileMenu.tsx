@@ -98,17 +98,28 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
         )}
       >
         {/* Icon / avatar */}
-        <span
-          className={cn(
-            "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
-            user
-              ? "bg-primary text-primary-foreground"
-              : "bg-secondary border border-border text-muted-foreground",
-            open && !user && "bg-primary/10 text-primary border-primary/20",
-          )}
-        >
-          {initials ?? <User className="size-4 md:size-3.5" />}
-        </span>
+        {user?.avatarUrl ? (
+          <img
+            src={user.avatarUrl}
+            alt={user.name}
+            className={cn(
+              "size-8 md:size-7 shrink-0 rounded-full object-cover",
+              open && "ring-2 ring-primary",
+            )}
+          />
+        ) : (
+          <span
+            className={cn(
+              "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
+              user
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary border border-border text-muted-foreground",
+              open && !user && "bg-primary/10 text-primary border-primary/20",
+            )}
+          >
+            {initials ?? <User className="size-4 md:size-3.5" />}
+          </span>
+        )}
 
         {/* Label */}
         <span className="hidden lg:inline-block leading-tight">
@@ -193,6 +204,12 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                 onClick={() => setOpen(false)}
               />
               <div className="my-1 h-px bg-border" />
+              <MenuLink
+                to="/settings"
+                icon={User}
+                label="Edit Profile"
+                onClick={() => setOpen(false)}
+              />
               <MenuLink
                 to="/settings"
                 icon={Settings}
