@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { User, Settings, Heart, Bell, LogOut, ChevronDown, Loader2, Package } from "lucide-react";
+import { User, Settings, Heart, Bell, LogOut, ChevronDown, Loader2, Package, LayoutDashboard } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
@@ -160,6 +160,15 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
                 to="/settings"
                 icon={Settings}
                 label="Account Settings"
+                onClick={() => setOpen(false)}
+              />
+              <div className="my-1 h-px bg-border" />
+
+              {/* Admin Panel Link */}
+              <MenuLink
+                to="/admin/dashboard"
+                icon={LayoutDashboard}
+                label="Admin Panel"
                 onClick={() => setOpen(false)}
               />
               <div className="my-1 h-px bg-border" />
