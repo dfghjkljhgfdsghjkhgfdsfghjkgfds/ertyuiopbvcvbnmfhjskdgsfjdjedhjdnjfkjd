@@ -11,6 +11,7 @@ import {
   type DeliveryLocation,
 } from "@/lib/delivery-location";
 import { reverseGeocode } from "@/lib/delivery-fn";
+import { LocationPrompt } from "@/components/header/LocationPrompt";
 
 export function LocationSelector({ className }: { className?: string }) {
   const location = useDeliveryLocation();
@@ -73,6 +74,7 @@ export function LocationSelector({ className }: { className?: string }) {
 
   return (
     <>
+      <LocationPrompt />
       <button
         type="button"
         onClick={() => setOpen(true)}

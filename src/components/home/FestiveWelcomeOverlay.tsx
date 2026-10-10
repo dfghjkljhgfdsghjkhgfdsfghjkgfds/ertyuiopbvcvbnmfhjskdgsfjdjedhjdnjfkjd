@@ -35,6 +35,8 @@ export function FestiveWelcomeOverlay() {
   const handleClose = () => {
     setIsOpen(false);
     sessionStorage.setItem(STORAGE_KEY, "true");
+    // Lets the first-visit location prompt open once this card is gone
+    window.dispatchEvent(new Event("lm:welcome-closed"));
   };
 
   if (!mounted || !isOpen || !isEnabled) return null;
@@ -52,7 +54,7 @@ export function FestiveWelcomeOverlay() {
   const buttonText = festiveConfig.buttonText || (isDashain ? "Shop Dashain Deals" : "Explore Collection");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center p-4 pointer-events-none">
+    <div data-festive-welcome className="fixed inset-0 z-50 flex items-end justify-center md:items-center p-4 pointer-events-none">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/20 pointer-events-auto"
