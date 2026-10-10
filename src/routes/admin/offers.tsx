@@ -170,9 +170,9 @@ const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
     const { dbGetStoreConfig } = await import("@/lib/db/repositories/settings.repo");
     const { storeConfig } = await import("@/config/store");
     const config = await dbGetStoreConfig(storeConfig);
-    return config.display.offerImageUrl ?? "/offer1.gif";
+    return config.display.offerImageUrl ?? "/offers/battery-mandu-dashain.png";
   } catch {
-    return "/offer1.gif";
+    return "/offers/battery-mandu-dashain.png";
   }
 });
 
@@ -221,7 +221,7 @@ function OffersAdmin() {
     queryFn: () => listOffers(),
   });
 
-  const { data: currentImageUrl = "/offer1.gif" } = useQuery({
+  const { data: currentImageUrl = "/offers/battery-mandu-dashain.png" } = useQuery({
     queryKey: ["offerImage"],
     queryFn: () => getOfferImageUrl(),
   });

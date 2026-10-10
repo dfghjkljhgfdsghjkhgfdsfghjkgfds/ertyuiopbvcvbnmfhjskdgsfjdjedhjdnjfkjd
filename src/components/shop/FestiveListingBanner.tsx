@@ -2,23 +2,15 @@
  * FESTIVE LISTING BANNER — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
  * Category / search / brand page header in the Dashain–Tihar theme:
- *   marigold garland │ title + subtitle + feature chips │ Himalayas, kites,
+ *   marigold garland │ title + subtitle │ Himalayas, kites,
  *   pagoda, hanging lanterns, diyas and a "Dashain Tihar Special" ribbon.
  * Falls back to a plain heading outside the festive season.
  */
 
-import { BadgeCheck, Gift, LayoutGrid, Truck } from "lucide-react";
 import { getCurrentFestival } from "@/lib/festive";
 import { cn } from "@/lib/utils";
 import { Diya, Kite, MarigoldStrand } from "@/components/home/FestiveArt";
 import { NepaliPagoda } from "@/components/home/NepaliTemples";
-
-const CHIPS = [
-  { icon: Gift, label: "Festival Special Deals" },
-  { icon: LayoutGrid, label: "Wide Variety" },
-  { icon: BadgeCheck, label: "Trusted Brands" },
-  { icon: Truck, label: "Fast Delivery" },
-];
 
 /** Glowing hanging lantern (akash deep). */
 function Lantern({ className, delay = 0 }: { className?: string; delay?: number }) {
@@ -141,19 +133,6 @@ export function FestiveListingBanner({
         <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 sm:text-sm">
           {subtitle ?? `Explore our festive ${title.toLowerCase()} collection`}
         </p>
-        <ul className="mt-2.5 hidden flex-wrap gap-2 md:flex xl:flex-nowrap">
-          {CHIPS.map(({ icon: Icon, label }) => (
-            <li
-              key={label}
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-orange-200 bg-white/85 py-1 pl-1 pr-3 text-xs font-medium text-slate-700 shadow-sm"
-            >
-              <span className="grid size-5 place-items-center rounded-full bg-gradient-to-br from-[#ffb703] to-[#f97316] text-white">
-                <Icon className="size-3" />
-              </span>
-              {label}
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

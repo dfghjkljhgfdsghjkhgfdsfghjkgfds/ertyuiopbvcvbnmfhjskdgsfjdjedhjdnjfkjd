@@ -217,7 +217,7 @@ export const storeConfig: StoreConfig = {
     productsPerPage: 20,
     relatedProductsCount: 4,
     lowStockThreshold: 5,
-    offerImageUrl: "/offer1.gif",
+    offerImageUrl: "/offers/battery-mandu-dashain.png",
     festiveOverlay: {
       enabled: true,
       imageUrl: null,

@@ -15,10 +15,11 @@ import { storeConfig } from "@/config/store";
  * Section order:
  *   1.  Header + category bar ← rendered by __root.tsx
  *   2.  Hero banner carousel   (admin → Hero Banners)
- *   3.  Trust bar + promo strip (offer banner)
+ *   3.  Promo strip            (offer banner)
  *   4.  Product sections       (admin → Homepage Sections, by sort order)
  *       Popular Brands is slotted in after the second product section.
- *   5.  Footer
+ *   5.  Trust bar              (service promises)
+ *   6.  Footer
  */
 
 export const Route = createFileRoute("/")({
@@ -57,8 +58,6 @@ function Index() {
           <HeroCarousel />
         </section>
 
-        <FestiveTrustBar className="mt-4" />
-
         <PromoStrip className="mt-4" />
 
         {sections.map((section, i) => (
@@ -71,6 +70,7 @@ function Index() {
         ))}
         {sections.length === 0 && <BrandsSection className={SECTION_GAP} />}
 
+        <FestiveTrustBar className={SECTION_GAP} />
       </div>
 
       <HomepageFooter />
