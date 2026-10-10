@@ -38,7 +38,7 @@ export function PromoStrip({ className }: PromoStripProps) {
       <img
         src={imageUrl}
         alt="Special offer banner"
-        className="w-full max-w-4xl h-auto rounded-lg shadow-sm"
+        className="w-full h-auto rounded-xl shadow-sm"
       />
     </div>
   );

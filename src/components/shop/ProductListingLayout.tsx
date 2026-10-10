@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { FilterSidebar } from "@/components/shop/FilterSidebar";
 import { MobileFilterBar } from "@/components/shop/MobileFilterBar";
 import { ProductListingGrid } from "@/components/shop/ProductListingGrid";
+import { FestiveListingBanner } from "@/components/shop/FestiveListingBanner";
 import type { FilterOptions, PaginatedResult } from "@/lib/listing";
 import type { ListingSearch } from "@/lib/listingSchema";
 
@@ -52,11 +53,8 @@ export function ProductListingLayout({
 }: ProductListingLayoutProps) {
   return (
     <div className={cn("mx-auto max-w-7xl px-4 pb-12 md:px-6", className)}>
-      {/* ── Page title (desktop) ─────────────────────────────────────── */}
-      <div className="hidden py-4 md:block">
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
-      </div>
+      {/* ── Page title (desktop) — festive banner ───────────────────── */}
+      <FestiveListingBanner title={title} subtitle={subtitle} className="my-4 hidden md:block" />
 
       {/* ── Mobile filter bar ────────────────────────────────────────── */}
       <MobileFilterBar
@@ -67,10 +65,7 @@ export function ProductListingLayout({
       />
 
       {/* ── Page title (mobile — below filter bar) ───────────────────── */}
-      <div className="py-3 md:hidden">
-        <h1 className="text-lg font-bold tracking-tight text-foreground">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
-      </div>
+      <FestiveListingBanner title={title} subtitle={subtitle} className="my-3 md:hidden" />
 
       {/* ── Main content: sidebar + grid ─────────────────────────────── */}
       <div className="flex items-start gap-6">

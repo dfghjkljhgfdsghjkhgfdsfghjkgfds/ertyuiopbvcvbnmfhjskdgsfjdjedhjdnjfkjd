@@ -30,9 +30,17 @@ export const Route = createFileRoute("/admin_/login")({
 
   beforeLoad: async () => {
     // If already authenticated as admin, skip login
-    const result = await getAdminSessionFn();
-    if (result.admin) {
-      throw redirect({ to: "/admin/dashboard" });
+    try {
+      const result = await getAdminSessionFn();
+      if (result.admin) {
+        throw redirect({ to: "/admin/dashboard" });
+      }
+    } catch (error) {
+      // If session check fails, allow login page to load
+      if (error instanceof Error && 'status' in error) {
+        throw error; // Re-throw redirect errors
+      }
+      // Otherwise, let the login page render
     }
   },
 
@@ -117,6 +125,7 @@ function AdminLoginPage() {
           )}
 
           <form
+            method="POST"
             onSubmit={form.handleSubmit((d) => mutation.mutate(d))}
             noValidate
             className="space-y-4"

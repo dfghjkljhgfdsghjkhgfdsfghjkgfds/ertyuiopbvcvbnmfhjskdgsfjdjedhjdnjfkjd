@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { PromoStrip } from "@/components/home/PromoStrip";
+import { FestiveTrustBar } from "@/components/home/FestiveTrustBar";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { HomepageFooter } from "@/components/home/HomepageFooter";
-import { FestiveDealsSection } from "@/components/home/FestiveDealsSection";
 import { getStorefrontFeaturedSections, type StorefrontBootstrap } from "@/lib/storefront-data";
 import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
@@ -15,11 +15,10 @@ import { storeConfig } from "@/config/store";
  * Section order:
  *   1.  Header + category bar ← rendered by __root.tsx
  *   2.  Hero banner carousel   (admin → Hero Banners)
- *   3.  Promo strip            (trust badges)
+ *   3.  Trust bar + promo strip (offer banner)
  *   4.  Product sections       (admin → Homepage Sections, by sort order)
  *       Popular Brands is slotted in after the second product section.
- *   5.  Festive Deals          (NEW - products with discounts)
- *   6.  Footer
+ *   5.  Footer
  */
 
 export const Route = createFileRoute("/")({
@@ -58,7 +57,9 @@ function Index() {
           <HeroCarousel />
         </section>
 
-        <PromoStrip className={SECTION_GAP} />
+        <FestiveTrustBar className="mt-4" />
+
+        <PromoStrip className="mt-4" />
 
         {sections.map((section, i) => (
           <div key={section.id}>
@@ -70,8 +71,6 @@ function Index() {
         ))}
         {sections.length === 0 && <BrandsSection className={SECTION_GAP} />}
 
-        {/* Festive Deals Section (NEW) */}
-        <FestiveDealsSection className={SECTION_GAP} limit={8} />
       </div>
 
       <HomepageFooter />

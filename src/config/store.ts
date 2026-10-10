@@ -119,6 +119,19 @@ export type StoreConfig = {
     lowStockThreshold: number | null;
     /** URL to the offer/promo banner image (displayed on homepage) */
     offerImageUrl: string | null;
+    /** Festive Welcome Overlay configuration */
+    festiveOverlay: {
+      /** Whether to show the overlay */
+      enabled: boolean;
+      /** Image URL for the overlay background/icon */
+      imageUrl: string | null;
+      /** Overlay heading text */
+      heading: string | null;
+      /** Overlay description text */
+      description: string | null;
+      /** CTA button text */
+      buttonText: string | null;
+    };
   };
 };
 
@@ -205,6 +218,13 @@ export const storeConfig: StoreConfig = {
     relatedProductsCount: 4,
     lowStockThreshold: 5,
     offerImageUrl: "/offer1.gif",
+    festiveOverlay: {
+      enabled: true,
+      imageUrl: null,
+      heading: null,
+      description: null,
+      buttonText: null,
+    },
   },
 };
 

@@ -9,6 +9,7 @@ import { useWishlist } from "@/lib/wishlist";
 import { PriceDisplay } from "@/components/shop/PriceDisplay";
 import { RatingStars } from "@/components/shop/RatingStars";
 import { ProductBadge } from "@/components/shop/ProductBadge";
+import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
 
 /**
  * PRODUCT CARD — LightMart Design System
@@ -165,6 +166,7 @@ function DefaultLayout({
           height={400}
           className="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
         />
+        <FestiveOfferBadge size="sm" className="absolute bottom-1 right-1" />
       </div>
 
       {/* Info */}
@@ -232,6 +234,7 @@ function CompactLayout({
           height={200}
           className="size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
         />
+        <FestiveOfferBadge size="xs" className="absolute bottom-0.5 right-0.5" />
       </div>
 
       {/* Name */}
@@ -271,6 +274,7 @@ function HorizontalLayout({
           height={160}
           className="size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
         />
+        <FestiveOfferBadge size="xs" className="absolute bottom-1 right-1" />
         {(product.badge || discountPct > 0) && (
           <div className="absolute left-2 top-2">
             <ProductBadge badge={product.badge} discountPercent={discountPct} size="sm" />

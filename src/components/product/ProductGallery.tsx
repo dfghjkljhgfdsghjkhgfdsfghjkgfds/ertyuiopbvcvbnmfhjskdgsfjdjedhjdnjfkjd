@@ -10,6 +10,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
 import { toast } from "sonner";
+import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
 import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/lib/products";
 
@@ -114,6 +115,7 @@ export function ProductGallery({
               )}
             </button>
             {i === 0 && <div className="absolute right-3 top-3 flex flex-col gap-2">{actions}</div>}
+            {i === 0 && <FestiveOfferBadge size="md" className="absolute bottom-3 right-3" />}
           </div>
         ))}
       </div>
@@ -147,6 +149,7 @@ export function ProductGallery({
           ))}
         </div>
         <div className="absolute right-3 top-3 flex flex-col gap-2">{actions}</div>
+        <FestiveOfferBadge size="sm" className="absolute bottom-3 right-3" />
         {discountPercent > 0 && (
           <span className="absolute left-3 top-3 rounded-md bg-[#26A541] px-2 py-0.5 text-xs font-bold text-white">
             {discountPercent}% off

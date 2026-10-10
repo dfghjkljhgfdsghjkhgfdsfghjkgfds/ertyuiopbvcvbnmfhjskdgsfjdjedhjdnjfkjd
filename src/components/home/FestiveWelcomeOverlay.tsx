@@ -2,41 +2,54 @@
  * FESTIVE WELCOME OVERLAY — LightMart
  * ─────────────────────────────────────────────────────────────────────────────
  * Lightweight, dismissible welcome card shown on first visit
+ * Reads configuration from store settings (admin panel)
  * Remembers dismissal during session (sessionStorage)
  */
 
 import React from "react";
 import { X } from "lucide-react";
 import { getCurrentFestival } from "@/lib/festive";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "lightmart_festive_overlay_dismissed";
 
 export function FestiveWelcomeOverlay() {
+  const config = useStoreConfig();
   const [isOpen, setIsOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const festival = getCurrentFestival();
+
+  const festiveConfig = config.display.festiveOverlay;
+  const isEnabled = festiveConfig.enabled && (festiveConfig.heading || festiveConfig.description);
 
   // Check session storage on mount
   React.useEffect(() => {
     setMounted(true);
     const isDismissed = sessionStorage.getItem(STORAGE_KEY);
-    if (!isDismissed) {
+    if (!isDismissed && isEnabled) {
       setIsOpen(true);
     }
-  }, []);
+  }, [isEnabled]);
 
   const handleClose = () => {
     setIsOpen(false);
     sessionStorage.setItem(STORAGE_KEY, "true");
   };
 
-  if (!mounted || !isOpen) return null;
+  if (!mounted || !isOpen || !isEnabled) return null;
 
   const isDashain = festival === "dashain";
   const gradient = isDashain ? "from-orange-400 to-red-500" : "from-amber-400 to-orange-500";
   const accent = isDashain ? "text-orange-600" : "text-amber-600";
   const icon = isDashain ? "🎊" : "🌅";
+
+  // Use config values or fallback to defaults
+  const heading = festiveConfig.heading || (isDashain ? "Celebrate Dashain" : "Celebrate Chhath");
+  const description = festiveConfig.description || (isDashain
+    ? "Explore exclusive Dashain offers and festive collections on premium products."
+    : "Discover special Chhath Puja selections and traditional items for your celebrations.");
+  const buttonText = festiveConfig.buttonText || (isDashain ? "Shop Dashain Deals" : "Explore Collection");
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center p-4 pointer-events-none">
@@ -84,14 +97,12 @@ export function FestiveWelcomeOverlay() {
                 : "text-amber-900"
             )}
           >
-            {isDashain ? "Celebrate Dashain" : "Celebrate Chhath"}
+            {heading}
           </h2>
 
           {/* Description */}
           <p className="text-muted-foreground mb-6 text-sm md:text-base">
-            {isDashain
-              ? "Explore exclusive Dashain offers and festive collections on premium products."
-              : "Discover special Chhath Puja selections and traditional items for your celebrations."}
+            {description}
           </p>
 
           {/* CTA Button */}
@@ -104,7 +115,7 @@ export function FestiveWelcomeOverlay() {
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             )}
           >
-            {isDashain ? "Shop Dashain Deals" : "Explore Collection"}
+            {buttonText}
           </button>
         </div>
       </div>

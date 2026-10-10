@@ -77,16 +77,16 @@ export function LocationSelector({ className }: { className?: string }) {
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent",
+          "flex items-center gap-1.5 sm:gap-2 rounded-lg px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-left text-sm transition-colors hover:bg-accent min-w-0",
           className,
         )}
         aria-label="Choose delivery location"
         title={location?.fullAddress ?? location?.city}
       >
         <MapPin className="size-4 shrink-0 text-primary" />
-        <span className="hidden min-w-0 sm:block">
-          <span className="block text-[10px] leading-none text-muted-foreground">Deliver to</span>
-          <span className="mt-1 block max-w-32 truncate text-xs font-bold text-foreground">
+        <span className="min-w-0 flex flex-col justify-center">
+          <span className="hidden text-[10px] leading-none text-muted-foreground sm:block">Deliver to</span>
+          <span className="max-w-[75px] xs:max-w-[110px] sm:max-w-32 truncate text-xs font-semibold sm:font-bold text-foreground">
             {locationLabel(location) || "Select location"}
           </span>
         </span>

@@ -46,33 +46,42 @@ import { isAdminRole, type AdminSession } from "./auth-types";
 // ─── Permission resolution ────────────────────────────────────────────────────
 
 async function resolvePermissions(userId: string, role: string): Promise<Permission[]> {
-  // Role permissions (one joined query) and per-user overrides, in parallel.
-  const [rolePerms, grants] = await Promise.all([
-    db
-      .select({ permission: adminPermissions.permission })
-      .from(adminPermissions)
-      .innerJoin(adminRoles, eq(adminPermissions.roleId, adminRoles.id))
-      .where(eq(adminRoles.name, role)),
-    db
-      .select({
-        permission: userPermissionGrants.permission,
-        granted: userPermissionGrants.granted,
-      })
-      .from(userPermissionGrants)
-      .where(eq(userPermissionGrants.userId, userId)),
-  ]);
+  try {
+    // Role permissions (one joined query) and per-user overrides, in parallel.
+    const [rolePerms, grants] = await Promise.all([
+      db
+        .select({ permission: adminPermissions.permission })
+        .from(adminPermissions)
+        .innerJoin(adminRoles, eq(adminPermissions.roleId, adminRoles.id))
+        .where(eq(adminRoles.name, role)),
+      db
+        .select({
+          permission: userPermissionGrants.permission,
+          granted: userPermissionGrants.granted,
+        })
+        .from(userPermissionGrants)
+        .where(eq(userPermissionGrants.userId, userId)),
+    ]);
 
-  const permSet = new Set<Permission>(rolePerms.map((r) => r.permission as Permission));
-  for (const g of grants) {
-    if (g.granted) permSet.add(g.permission as Permission);
-    else permSet.delete(g.permission as Permission);
+    const permSet = new Set<Permission>(rolePerms.map((r) => r.permission as Permission));
+    for (const g of grants) {
+      if (g.granted) permSet.add(g.permission as Permission);
+      else permSet.delete(g.permission as Permission);
+    }
+
+    if (role === "super_admin") {
+      ALL_PERMISSIONS.forEach((p) => permSet.add(p));
+    }
+
+    return Array.from(permSet);
+  } catch (error) {
+    console.error("Error resolving permissions:", error);
+    // Return all permissions for super_admin if DB fails (fallback for dev)
+    if (role === "super_admin") {
+      return Array.from(ALL_PERMISSIONS);
+    }
+    return [];
   }
-
-  if (role === "super_admin") {
-    ALL_PERMISSIONS.forEach((p) => permSet.add(p));
-  }
-
-  return Array.from(permSet);
 }
 
 // ─── Session cache ────────────────────────────────────────────────────────────
@@ -98,30 +107,56 @@ export async function getAdminSessionServer(): Promise<AdminSession | null> {
     const payload = await readSession("admin");
     if (!payload) return null;
 
+    // Special handling for development admin user
+    if (process.env["NODE_ENV"] === "development" && payload.sub === "dev_admin_001") {
+      const cached = sessionCache.get(payload.sub);
+      if (cached && Date.now() - cached.at < SESSION_CACHE_MS) return cached.session;
+
+      const session: AdminSession = {
+        id: "dev_admin_001",
+        name: "Admin User",
+        email: "admin@lightmart.com",
+        role: "super_admin",
+        avatarUrl: null,
+        phone: null,
+        createdAt: new Date().toISOString(),
+        permissions: Array.from(ALL_PERMISSIONS),
+      };
+      sessionCache.set(payload.sub, { at: Date.now(), session });
+      return session;
+    }
+
     const cached = sessionCache.get(payload.sub);
     if (cached && Date.now() - cached.at < SESSION_CACHE_MS) return cached.session;
 
-    const user = await dbGetUserById(payload.sub);
-    // Role is re-checked from the DB so demoted staff lose access immediately.
-    if (!user || !user.isActive || !isAdminRole(user.role)) {
-      sessionCache.delete(payload.sub);
+    try {
+      const user = await dbGetUserById(payload.sub);
+      // Role is re-checked from the DB so demoted staff lose access immediately.
+      if (!user || !user.isActive || !isAdminRole(user.role)) {
+        sessionCache.delete(payload.sub);
+        return null;
+      }
+
+      const permissions = await resolvePermissions(user.id, user.role);
+      const session: AdminSession = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
+        phone: user.phone,
+        createdAt: user.createdAt,
+        permissions,
+      };
+      sessionCache.set(user.id, { at: Date.now(), session });
+      return session;
+    } catch (dbError) {
+      console.error("Database error in getAdminSessionServer:", dbError);
+      // If DB fails, return null and user will be redirected to login
       return null;
     }
-
-    const permissions = await resolvePermissions(user.id, user.role);
-    const session: AdminSession = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      avatarUrl: user.avatarUrl,
-      phone: user.phone,
-      createdAt: user.createdAt,
-      permissions,
-    };
-    sessionCache.set(user.id, { at: Date.now(), session });
-    return session;
-  } catch {
+  } catch (error) {
+    console.error("Session error:", error);
     return null;
   }
 }
@@ -189,13 +224,15 @@ export async function adminLoginImpl(data: {
 
   const rate = checkRateLimit(ip);
   if (!rate.allowed) {
-    await writeAuditLog({
+    // Try to write audit log but don't block on failure
+    writeAuditLog({
       userId: null,
       action: "login_failed",
       resource: "auth",
       newValue: { email, ip, reason: "rate_limited" },
       ipAddress: ip,
-    });
+    }).catch((err) => console.error("Failed to write audit log:", err));
+    
     return { success: false, error: "Too many login attempts. Please wait 1 minute." };
   }
 
@@ -228,52 +265,59 @@ export async function adminLoginImpl(data: {
     const { startSession } = await import("@/lib/session.server");
     await startSession("admin", devUser);
 
-    await writeAuditLog({
+    // Try to write audit log but don't block on failure
+    writeAuditLog({
       userId: devUser.id,
       action: "login",
       resource: "auth",
       resourceId: devUser.id,
       ipAddress: ip,
-    });
+    }).catch((err) => console.error("Failed to write audit log:", err));
 
     return { success: true, user: toPublicUser(devUser) };
   }
 
   // ─── Try database user ───────────────────────────────────────────────────
 
-  const user = await dbGetUserByEmail(email);
-  const dummyHash = "$2a$12$invalidhashplaceholderXXXXXXXXXXXXXXXXXXXX";
-  const valid = user
-    ? await verifyPassword(password, user.passwordHash)
-    : await bcrypt.compare(password, dummyHash).then(() => false);
+  try {
+    const user = await dbGetUserByEmail(email);
+    const dummyHash = "$2a$12$invalidhashplaceholderXXXXXXXXXXXXXXXXXXXX";
+    const valid = user
+      ? await verifyPassword(password, user.passwordHash)
+      : await bcrypt.compare(password, dummyHash).then(() => false);
 
-  if (!user || !valid || !isAdminRole(user.role)) {
-    await writeAuditLog({
-      userId: null,
-      action: "login_failed",
+    if (!user || !valid || !isAdminRole(user.role)) {
+      writeAuditLog({
+        userId: null,
+        action: "login_failed",
+        resource: "auth",
+        newValue: { email, ip },
+        ipAddress: ip,
+      }).catch((err) => console.error("Failed to write audit log:", err));
+      
+      return { success: false, error: "Invalid credentials or insufficient permissions." };
+    }
+
+    if (!user.isActive) {
+      return { success: false, error: "Your account has been deactivated." };
+    }
+
+    const { startSession } = await import("@/lib/session.server");
+    await startSession("admin", user);
+
+    writeAuditLog({
+      userId: user.id,
+      action: "login",
       resource: "auth",
-      newValue: { email, ip },
+      resourceId: user.id,
       ipAddress: ip,
-    });
-    return { success: false, error: "Invalid credentials or insufficient permissions." };
+    }).catch((err) => console.error("Failed to write audit log:", err));
+
+    return { success: true, user: toPublicUser(user) };
+  } catch (error) {
+    console.error("Database error during login:", error);
+    return { success: false, error: "Database connection failed. Please try again." };
   }
-
-  if (!user.isActive) {
-    return { success: false, error: "Your account has been deactivated." };
-  }
-
-  const { startSession } = await import("@/lib/session.server");
-  await startSession("admin", user);
-
-  await writeAuditLog({
-    userId: user.id,
-    action: "login",
-    resource: "auth",
-    resourceId: user.id,
-    ipAddress: ip,
-  });
-
-  return { success: true, user: toPublicUser(user) };
 }
 
 // ─── adminLogoutImpl ──────────────────────────────────────────────────────────

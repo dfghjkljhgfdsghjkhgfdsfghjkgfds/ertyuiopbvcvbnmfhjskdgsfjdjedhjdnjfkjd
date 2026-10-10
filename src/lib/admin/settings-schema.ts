@@ -89,6 +89,12 @@ export const SETTINGS_SCHEMA = {
   "payments.bankTransfer.instructions": z.string().trim().max(1000),
   // Display - Promo Banner
   "display.offerImageUrl": cloudinaryUrl,
+  // Display - Festive Welcome Overlay
+  "display.festiveOverlayEnabled": z.boolean(),
+  "display.festiveOverlayImageUrl": cloudinaryUrl,
+  "display.festiveOverlayHeading": text(100),
+  "display.festiveOverlayDescription": text(300),
+  "display.festiveOverlayButtonText": text(60),
   // SEO
   "seo.metaTitle": text(70),
   "seo.metaDescription": text(170),

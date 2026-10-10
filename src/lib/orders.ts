@@ -419,6 +419,12 @@ export async function calculateOrderTotals(
 // ─── Main place-order function ────────────────────────────────────────────────
 
 export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOrderResult> {
+  // Use local implementation when database is disabled
+  if (!USE_DB) {
+    const { placeOrderLocal } = await import("@/lib/orders-local");
+    return placeOrderLocal(input);
+  }
+
   if (input.cartItems.length === 0) {
     return {
       success: false,
@@ -569,6 +575,11 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
 // Kept so that any remaining imports don't break during migration.
 
 export async function getOrder(id: string): Promise<Order | undefined> {
+  if (!USE_DB) {
+    const { getOrderLocal } = await import("@/lib/orders-local");
+    return getOrderLocal(id);
+  }
+  
   const { dbGetOrder } = await import("@/lib/db/repositories/orders.repo");
   const dbOrder = await dbGetOrder(id);
   return dbOrder ? mapDbOrder(dbOrder) : undefined;

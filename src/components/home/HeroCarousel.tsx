@@ -5,6 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { getStorefrontHeroBanners } from "@/lib/storefront-data";
 import type { HeroBanner } from "@/config/banners";
+import { getCurrentFestival } from "@/lib/festive";
+import { DashainHeroSlide } from "./DashainHeroSlide";
+import { MarigoldStrand } from "./FestiveArt";
 
 /**
  * HERO CAROUSEL — LightMart Homepage
@@ -20,6 +23,7 @@ import type { HeroBanner } from "@/config/banners";
  *  • Keyboard: ArrowLeft / ArrowRight to navigate
  *  • Respects prefers-reduced-motion (disables auto-advance + transition)
  *  • Responsive: square image on mobile, wide two-column on md+
+ *  • Dashain season: a hand-built festive slide is prepended to the DB slides
  */
 
 const AUTOPLAY_INTERVAL_MS = 5000;
@@ -39,13 +43,14 @@ export function HeroCarousel() {
   });
 
   if (isLoading) return <CarouselSkeleton />;
-  if (slides.length === 0) return null;
+  if (slides.length === 0 && getCurrentFestival() !== "dashain") return null;
 
-  return <Carousel slides={slides} />;
+  return <Carousel slides={slides} festive={getCurrentFestival() === "dashain"} />;
 }
 
-function Carousel({ slides }: { slides: HeroBanner[] }) {
-  const count = slides.length;
+function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean }) {
+  const lead = festive ? 1 : 0;
+  const count = slides.length + lead;
 
   const [current, setCurrent] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
@@ -92,7 +97,7 @@ function Carousel({ slides }: { slides: HeroBanner[] }) {
     <section
       aria-label="Featured promotions"
       aria-roledescription="carousel"
-      className="relative w-full overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)] h-[220px] sm:h-[280px] md:h-[340px] lg:h-[400px]"
+      className="relative w-full overflow-hidden rounded-2xl bg-card shadow-[0_10px_30px_-10px_rgba(122,15,18,0.45)] ring-1 ring-[#ffb703]/40 h-[240px] sm:h-[300px] md:h-[360px] lg:h-[420px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -110,8 +115,16 @@ function Carousel({ slides }: { slides: HeroBanner[] }) {
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >
-        {slides.map((slide, idx) => (
-          <Slide key={slide.id} slide={slide} isActive={idx === current} idx={idx} total={count} />
+        {festive && <DashainHeroSlide isActive={current === 0} idx={0} total={count} />}
+        {slides.map((slide, i) => (
+          <Slide
+            key={slide.id}
+            slide={slide}
+            isActive={i + lead === current}
+            idx={i + lead}
+            total={count}
+            festive={festive}
+          />
         ))}
       </div>
 
@@ -158,19 +171,21 @@ function Carousel({ slides }: { slides: HeroBanner[] }) {
           aria-label="Slide indicators"
           className="absolute bottom-4 md:bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2 md:gap-1.5"
         >
-          {slides.map((slide, idx) => (
+          {Array.from({ length: count }, (_, idx) => (
             <button
-              key={slide.id}
+              key={idx}
               role="tab"
               aria-selected={idx === current}
-              aria-label={`Slide ${idx + 1}: ${slide.heading.replace("\n", " ")}`}
+              aria-label={`Slide ${idx + 1}: ${
+                idx < lead ? "Dashain festival offer" : (slides[idx - lead]?.heading ?? "").replace("\n", " ")
+              }`}
               onClick={() => go(idx)}
               className={cn(
                 "rounded-full transition-all duration-300",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 idx === current
-                  ? "w-6 h-2.5 md:w-5 md:h-2 bg-primary-foreground opacity-90"
-                  : "size-2.5 md:size-2 bg-primary-foreground opacity-40 hover:opacity-60 active:opacity-70",
+                  ? "w-6 h-2.5 md:w-5 md:h-2 bg-white opacity-95"
+                  : "size-2.5 md:size-2 bg-white opacity-50 hover:opacity-60 active:opacity-70",
               )}
             />
           ))}
@@ -187,9 +202,10 @@ type SlideProps = {
   isActive: boolean;
   idx: number;
   total: number;
+  festive?: boolean;
 };
 
-function Slide({ slide, isActive, idx, total }: SlideProps) {
+function Slide({ slide, isActive, idx, total, festive }: SlideProps) {
   return (
     <div
       role="tabpanel"
@@ -200,15 +216,25 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
         "relative w-full shrink-0 h-full",
         // Two-column layout on md+: text left, image right
         "grid grid-cols-1 md:grid-cols-2",
-        slide.bgColorClass,
+        festive
+          ? "bg-[radial-gradient(ellipse_at_25%_40%,#c81e1e_0%,#9b111a_50%,#5e070c_100%)]"
+          : slide.bgColorClass,
       )}
     >
+      {/* Festive marigold strands framing the slide */}
+      {festive && (
+        <>
+          <MarigoldStrand className="pointer-events-none absolute left-0 top-0 z-20 h-[80%] w-4 md:w-5" count={14} />
+          <MarigoldStrand className="pointer-events-none absolute right-0 top-0 z-20 h-[65%] w-4 md:w-5" count={11} />
+        </>
+      )}
+
       {/* Content column */}
       <div
         className={cn(
           "relative z-10 hidden md:flex md:flex-col md:justify-center",
           "px-5 py-10 md:px-10 md:py-12 lg:px-14 lg:py-16",
-          slide.textColorClass,
+          festive ? "text-white" : slide.textColorClass,
         )}
       >
         {/* Eyebrow */}
@@ -217,7 +243,7 @@ function Slide({ slide, isActive, idx, total }: SlideProps) {
             className={cn(
               "mb-2 md:mb-3 inline-flex self-start items-center rounded-full px-2.5 py-1 md:px-3 md:py-1",
               "text-[10px] md:text-xs font-bold uppercase tracking-widest",
-              slide.accentClass ?? "bg-white/15",
+              festive ? "bg-[#ffc94d] text-[#7a0f12]" : (slide.accentClass ?? "bg-white/15"),
             )}
           >
             {slide.eyebrow}

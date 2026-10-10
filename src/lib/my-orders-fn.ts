@@ -12,9 +12,10 @@ import type {
   MyOrder,
   MyOrderSummary,
   MyRequest,
+  OrderTab,
 } from "@/lib/aftersales.server";
 
-export type { ChatMessageView, ChatThreadView, MyOrder, MyOrderSummary, MyRequest };
+export type { ChatMessageView, ChatThreadView, MyOrder, MyOrderSummary, MyRequest, OrderTab };
 
 async function customerId(): Promise<string> {
   const { readSession } = await import("@/lib/session.server");
@@ -36,6 +37,27 @@ export const listMyOrders = createServerFn({ method: "GET" }).handler(
   async (): Promise<MyOrderSummary[]> => {
     const userId = await optionalCustomerId();
     if (!userId) return [];
+    
+    const USE_DB = process.env["USE_DB"] === "true";
+    if (!USE_DB) {
+      // Use local order storage for development
+      const { listOrdersLocal } = await import("@/lib/orders-local");
+      const orders = await listOrdersLocal(userId);
+      
+      return orders.map(order => ({
+        id: order.id,
+        status: order.status as any,
+        tab: "closed" as OrderTab,
+        createdAt: order.createdAt,
+        itemCount: order.items.length,
+        productNames: order.items.map(item => item.productName),
+        firstImageUrl: null, // No images in development mode
+        orderTotal: order.orderTotal,
+        cancelable: false,
+        reviewable: false,
+      }));
+    }
+    
     return (await lib()).listMyOrderSummaries(userId);
   },
 );
@@ -45,6 +67,64 @@ export const getMyOrder = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<MyOrder | null> => {
     const userId = await optionalCustomerId();
     if (!userId) return null;
+    
+    // Check if we should use database or local implementation
+    const USE_DB = process.env["USE_DB"] === "true";
+    if (!USE_DB) {
+      // Use local order storage for development
+      const { getOrderLocal } = await import("@/lib/orders-local");
+      const order = await getOrderLocal(data.id);
+      if (!order) return null;
+      
+      // Convert to MyOrder format
+      return {
+        id: order.id,
+        status: order.status as any,
+        tab: "closed" as OrderTab,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+        paymentMethod: order.paymentMethodId,
+        subtotal: order.subtotal,
+        shippingCost: order.shippingCost,
+        discountTotal: order.discountTotal,
+        taxAmount: order.taxAmount,
+        orderTotal: order.orderTotal,
+        items: order.items.map(item => ({
+          id: `item_${Math.random().toString(36).substring(7)}`,
+          productId: item.productId,
+          productName: item.productName,
+          variantLabel: item.variantLabel,
+          imageUrl: null, // No image in development mode
+          unitPrice: item.unitPrice,
+          compareAtPrice: item.compareAtPrice,
+          quantity: item.quantity,
+          lineTotal: item.lineTotal,
+          warranty: null,
+          returnedQty: 0,
+          returnableQty: 0,
+          returnLabel: "No returns in dev mode",
+          reviewed: false,
+        })),
+        shippingAddress: order.shippingAddress,
+        delivery: {
+          zoneName: order.delivery.zoneName || "Standard",
+          label: order.delivery.label || "Standard delivery",
+          estimatedFrom: order.delivery.estimatedFrom,
+          estimatedTo: order.delivery.estimatedTo,
+        },
+        notes: order.notes,
+        cancelable: false,
+        refundableAmount: 0,
+        tracking: [{
+          status: order.status,
+          label: "Order confirmed",
+          note: "Development mode - order auto-confirmed",
+          at: order.createdAt,
+        }],
+        requests: [],
+      };
+    }
+    
     return (await lib()).getMyOrderDetail(userId, data.id);
   });
 

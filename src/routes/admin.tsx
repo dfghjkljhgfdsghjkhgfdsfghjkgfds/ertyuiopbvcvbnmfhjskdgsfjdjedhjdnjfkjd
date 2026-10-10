@@ -29,9 +29,30 @@ export type AdminRouteContext = {
 
 export const Route = createFileRoute("/admin")({
   beforeLoad: async ({ location }) => {
-    const result = await getAdminSessionFn();
+    try {
+      const result = await getAdminSessionFn();
 
-    if (!result.admin) {
+      if (!result.admin) {
+        throw redirect({
+          to: "/admin/login",
+          search: {
+            redirect: location.href !== "/admin/login" ? location.href : undefined,
+          },
+        });
+      }
+
+      return {
+        adminId: result.admin.id,
+        adminName: result.admin.name,
+        adminEmail: result.admin.email,
+        adminRole: result.admin.role,
+        adminPermissions: result.admin.permissions,
+      } satisfies AdminRouteContext;
+    } catch (error) {
+      // If session check fails for any reason, redirect to login
+      if (error instanceof Error && 'status' in error) {
+        throw error; // Re-throw redirect errors
+      }
       throw redirect({
         to: "/admin/login",
         search: {
@@ -39,14 +60,6 @@ export const Route = createFileRoute("/admin")({
         },
       });
     }
-
-    return {
-      adminId: result.admin.id,
-      adminName: result.admin.name,
-      adminEmail: result.admin.email,
-      adminRole: result.admin.role,
-      adminPermissions: result.admin.permissions,
-    } satisfies AdminRouteContext;
   },
 
   component: AdminLayoutRoute,

@@ -121,6 +121,56 @@ export async function changePasswordImpl(data: { currentPassword: string; newPas
   return { success: true as const };
 }
 
-export async function updateAvatarImpl(_base64: string | null) {
-  return { success: false as const, error: "Photo upload needs the database (USE_DB=true)." };
+export async function updateAvatarImpl(base64: string | null): Promise<
+  { success: true; user: PublicUser } | { success: false; error: string }
+> {
+  // In development mode (USE_DB=false), we'll validate and store the image
+  const { readSession } = await import("@/lib/session.server");
+  const payload = await readSession("customer");
+  if (!payload) return { success: false, error: "Please sign in again." };
+
+  const user = getLocalUserById(payload.sub);
+  if (!user) return { success: false, error: "User not found." };
+
+  if (base64 === null) {
+    // User is removing their avatar
+    user.avatarUrl = null;
+    user.updatedAt = new Date().toISOString();
+    return { success: true, user: toPublicUser(user) };
+  }
+
+  try {
+    // Validate the base64 image size
+    const base64Data = base64.includes(',') ? base64.split(',')[1] : base64;
+    const sizeInBytes = (base64Data.length * 3) / 4; // Approximate base64 to bytes conversion
+    
+    // Limit to 3MB like in production
+    const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
+    if (sizeInBytes > MAX_AVATAR_BYTES) {
+      return { success: false, error: "Photo must be smaller than 3 MB." };
+    }
+
+    // Create proper data URL
+    let avatarUrl: string;
+    if (base64.startsWith('data:')) {
+      avatarUrl = base64;
+    } else {
+      // Assume JPEG if no MIME type specified
+      avatarUrl = `data:image/jpeg;base64,${base64}`;
+    }
+
+    // Update the user's avatar URL
+    user.avatarUrl = avatarUrl;
+    user.updatedAt = new Date().toISOString();
+    
+    return { 
+      success: true, 
+      user: toPublicUser(user) 
+    };
+  } catch (error) {
+    console.error("Error processing avatar image:", error);
+    return { success: false, error: "Failed to process image. Please try a smaller image." };
+  }
 }
+
+// Remove the unused helper function

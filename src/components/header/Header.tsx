@@ -55,12 +55,12 @@ export function Header() {
         )}
       >
         {/* ── Primary row ──────────────────────────────────────────────────── */}
-        <div className="mx-auto flex max-w-7xl items-center gap-3 md:gap-4 px-3 md:px-6 py-2.5 md:py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-1.5 sm:gap-3 md:gap-4 px-2.5 sm:px-3 md:px-6 py-2.5 md:py-3">
           {/* Logo — always visible */}
           <HeaderLogo className="shrink-0" />
 
           {/* Location Selector — always visible */}
-          <LocationSelector className="shrink-0" />
+          <LocationSelector className="shrink min-w-0" />
 
           {/* Search bar — desktop: full with category dropdown */}
           <div className="hidden flex-1 md:flex">
@@ -68,7 +68,7 @@ export function Header() {
           </div>
 
           {/* Spacer for mobile to push icons to right */}
-          <div className="flex-1 md:hidden" />
+          <div className="flex-1 md:hidden min-w-[2px]" />
 
           {/* Right cluster */}
           <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
