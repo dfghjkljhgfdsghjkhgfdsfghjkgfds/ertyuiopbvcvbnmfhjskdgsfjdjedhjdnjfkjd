@@ -1035,24 +1035,43 @@ function ProductFormPage() {
                       placeholder="Leave blank = unlimited"
                       className={cn(
                         inputCls(false),
-                        (form.watch("stockQty") ?? null) === 0 &&
+                        String(form.watch("stockQty") ?? "") === "0" &&
                           "border-destructive bg-destructive/5 text-destructive font-semibold",
                       )}
                     />
-                    {(form.watch("stockQty") ?? null) === 0 && (
+                    {String(form.watch("stockQty") ?? "") === "0" && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 text-destructive text-xs font-bold">
                         OUT OF STOCK
                       </div>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => form.setValue("stockQty", 0)}
-                    className="px-3 py-2 rounded-lg border border-destructive text-destructive text-sm font-medium hover:bg-destructive/5 transition-colors"
-                    title="Mark as out of stock"
-                  >
-                    Out of Stock
-                  </button>
+                  {Number(form.watch("stockQty")) === 0 &&
+                  form.watch("stockQty") !== null &&
+                  String(form.watch("stockQty") ?? "") !== "" ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        form.setValue("stockQty", null, { shouldDirty: true })
+                      }
+                      className="px-3 py-2 rounded-lg border border-success text-success text-sm font-medium hover:bg-success/5 transition-colors"
+                      title="Available again (unlimited stock — or type a quantity)"
+                    >
+                      Back in stock
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        form.setValue("stockQty", 0, { shouldDirty: true });
+                        form.setValue("trackInventory", true, { shouldDirty: true });
+                        form.setValue("allowBackorder", false, { shouldDirty: true });
+                      }}
+                      className="px-3 py-2 rounded-lg border border-destructive text-destructive text-sm font-medium hover:bg-destructive/5 transition-colors"
+                      title="Mark the whole product as out of stock"
+                    >
+                      Out of Stock
+                    </button>
+                  )}
                 </div>
               </Field>
               <Field
@@ -1081,6 +1100,8 @@ function ProductFormPage() {
             {(form.watch("variants") ?? []).length > 0 && (
               <p className="text-xs text-muted-foreground">
                 This product has variants — stock is tracked per variant in the Variants tab.
+                Setting stock to 0 here (Out of Stock) marks the whole product out of stock, whatever
+                the variant stock is. Click “Back in stock” to sell it again.
               </p>
             )}
           </TabsContent>

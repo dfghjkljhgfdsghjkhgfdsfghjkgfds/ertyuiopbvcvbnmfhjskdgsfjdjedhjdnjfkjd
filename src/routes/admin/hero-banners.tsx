@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Pencil, Archive, Eye, EyeOff, Images, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { accentStyle, contrastText, isCssColor } from "@/lib/banner-colors";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
 import {
   AdminEmptyState,
@@ -428,22 +429,36 @@ function BannerSheet({
           <Field label="Image alt text">
             <input {...form.register("imageAlt")} className={inputCls(false)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Background colour class">
-              <input
-                {...form.register("bgColorClass")}
-                placeholder="bg-primary"
-                className={inputCls(false)}
-              />
-            </Field>
-            <Field label="Text colour class">
-              <input
-                {...form.register("textColorClass")}
-                placeholder="text-primary-foreground"
-                className={inputCls(false)}
-              />
-            </Field>
-          </div>
+          <ColorField
+            label="Background colour"
+            hint="The side of the banner behind the text"
+            value={form.watch("bgColorClass")}
+            presets={BG_PRESETS}
+            fallback="#2a55e5"
+            onChange={(c, auto) => {
+              form.setValue("bgColorClass", c, { shouldDirty: true });
+              // Keep the text readable when it was never picked by hand
+              if (auto && !isCssColor(form.getValues("textColorClass")))
+                form.setValue("textColorClass", contrastText(c), { shouldDirty: true });
+            }}
+          />
+          <ColorField
+            label="Text colour"
+            hint="Heading, subtext and the small label"
+            value={form.watch("textColorClass")}
+            presets={TEXT_PRESETS}
+            fallback="#ffffff"
+            onChange={(c) => form.setValue("textColorClass", c, { shouldDirty: true })}
+          />
+          <BannerPreview
+            bg={form.watch("bgColorClass")}
+            text={form.watch("textColorClass")}
+            eyebrow={form.watch("eyebrow")}
+            heading={form.watch("heading")}
+            subtext={form.watch("subtext")}
+            cta={form.watch("ctaLabel")}
+            image={imageUrl}
+          />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Sort order">
               <input type="number" {...form.register("sortOrder")} className={inputCls(false)} />
@@ -500,5 +515,151 @@ function inputCls(hasError: boolean) {
   return cn(
     "w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none transition-colors focus:ring-2 focus:ring-ring focus:border-ring placeholder:text-muted-foreground",
     hasError ? "border-destructive" : "border-border",
+  );
+}
+
+// ─── Colour pickers + live preview ─────────────────────────────────────────────
+
+const BG_PRESETS = [
+  "#2a55e5", "#1e3a8a", "#0f172a", "#111827", "#7a0f12", "#c81e1e",
+  "#e8590c", "#f59e0b", "#fde68a", "#15803d", "#0f766e", "#7c3aed",
+  "#db2777", "#fff7ed", "#f1f5f9", "#ffffff",
+];
+const TEXT_PRESETS = ["#ffffff", "#111827", "#fde68a", "#ffc94d", "#7a0f12", "#1e3a8a"];
+
+function ColorField({
+  label,
+  hint,
+  value,
+  presets,
+  fallback,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: string | undefined;
+  presets: string[];
+  fallback: string;
+  onChange: (color: string, fromPreset: boolean) => void;
+}) {
+  const current = isCssColor(value) ? value : null;
+  const [draft, setDraft] = React.useState(current ?? "");
+  React.useEffect(() => setDraft(current ?? ""), [current]);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-semibold text-foreground">{label}</label>
+      <p className="-mt-1 text-xs text-muted-foreground">
+        {hint}
+        {!current && " · currently the theme default"}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {presets.map((c) => (
+          <button
+            key={c}
+            type="button"
+            title={c}
+            onClick={() => onChange(c, true)}
+            className={cn(
+              "size-7 rounded-full border border-border shadow-sm transition-transform hover:scale-110",
+              current?.toLowerCase() === c && "ring-2 ring-primary ring-offset-2",
+            )}
+            style={{ background: c }}
+          />
+        ))}
+        <label
+          title="Pick any colour"
+          className="relative grid size-7 cursor-pointer place-items-center overflow-hidden rounded-full border border-border bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] shadow-sm"
+        >
+          <input
+            type="color"
+            value={current && /^#[0-9a-f]{6}$/i.test(current) ? current : fallback}
+            onChange={(e) => onChange(e.target.value, true)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
+      <div className="flex items-center gap-2">
+        <span
+          className="size-9 shrink-0 rounded-lg border border-border"
+          style={{ background: current ?? undefined }}
+        />
+        <input
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (isCssColor(e.target.value) && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(e.target.value))
+              onChange(e.target.value, false);
+          }}
+          placeholder="#2a55e5"
+          className={inputCls(false) + " font-mono uppercase"}
+        />
+      </div>
+    </div>
+  );
+}
+
+function BannerPreview({
+  bg,
+  text,
+  eyebrow,
+  heading,
+  subtext,
+  cta,
+  image,
+}: {
+  bg: string | undefined;
+  text: string | undefined;
+  eyebrow: string | null | undefined;
+  heading: string | undefined;
+  subtext: string | undefined;
+  cta: string | undefined;
+  image: string | undefined;
+}) {
+  const bgCss = isCssColor(bg) ? bg : null;
+  const textCss = isCssColor(text) ? text : null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-sm font-semibold text-foreground">Preview</p>
+      <div
+        className={cn(
+          "grid h-36 grid-cols-2 overflow-hidden rounded-xl border border-border",
+          !bgCss && (bg || "bg-primary"),
+        )}
+        style={bgCss ? { background: bgCss } : undefined}
+      >
+        <div
+          className={cn(
+            "flex min-w-0 flex-col justify-center gap-1 px-3",
+            !textCss && (text || "text-primary-foreground"),
+          )}
+          style={textCss ? { color: textCss } : undefined}
+        >
+          {eyebrow && (
+            <span
+              className={cn(
+                "self-start rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest",
+                !textCss && "bg-white/15",
+              )}
+              style={textCss ? accentStyle(textCss) : undefined}
+            >
+              {eyebrow}
+            </span>
+          )}
+          <p className="line-clamp-2 text-sm font-extrabold leading-tight">
+            {(heading || "Your heading").replace(/\n/g, " ")}
+          </p>
+          <p className="line-clamp-2 text-[10px] opacity-90">{subtext || "Subtext"}</p>
+          <span className="mt-1 self-start rounded-md bg-card px-2 py-1 text-[9px] font-bold text-foreground">
+            {cta || "Shop Now"}
+          </span>
+        </div>
+        <div className="relative bg-black/5">
+          {image && (
+            <img src={imgUrl(image, 400)} alt="" className="absolute inset-0 size-full object-cover" />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

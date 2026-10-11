@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { accentStyle, isCssColor } from "@/lib/banner-colors";
 import { getStorefrontHeroBanners } from "@/lib/storefront-data";
 import type { HeroBanner } from "@/config/banners";
 import { getCurrentFestival } from "@/lib/festive";
@@ -206,20 +207,26 @@ type SlideProps = {
   festive?: boolean;
 };
 
-function Slide({ slide, isActive, idx, total, festive }: SlideProps) {
+function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlideProps) {
+  // Colours picked in the admin always win; the festive look only replaces
+  // banners still on the default theme colour.
+  const customBg = isCssColor(slide.bgColorClass);
+  const customText = isCssColor(slide.textColorClass);
+  const festive = festiveSeason && !customBg;
   return (
     <div
       role="tabpanel"
       aria-roledescription="slide"
       aria-label={`${idx + 1} of ${total}: ${slide.heading.replace("\n", " ")}`}
       aria-hidden={!isActive}
+      style={customBg ? { background: slide.bgColorClass } : undefined}
       className={cn(
         "relative w-full shrink-0 h-full",
         // Two-column layout on md+: text left, image right
         "grid grid-cols-1 md:grid-cols-2",
         festive
           ? "bg-[radial-gradient(ellipse_at_25%_40%,#c81e1e_0%,#9b111a_50%,#5e070c_100%)]"
-          : slide.bgColorClass,
+          : !customBg && slide.bgColorClass,
       )}
     >
       {/* Festive marigold strands framing the slide */}
@@ -235,8 +242,9 @@ function Slide({ slide, isActive, idx, total, festive }: SlideProps) {
         className={cn(
           "relative z-10 hidden md:flex md:flex-col md:justify-center",
           "px-5 py-10 md:px-10 md:py-12 lg:px-14 lg:py-16",
-          festive ? "text-white" : slide.textColorClass,
+          customText ? undefined : festive ? "text-white" : slide.textColorClass,
         )}
+        style={customText ? { color: slide.textColorClass } : undefined}
       >
         {/* Eyebrow */}
         {slide.eyebrow && (
@@ -244,8 +252,13 @@ function Slide({ slide, isActive, idx, total, festive }: SlideProps) {
             className={cn(
               "mb-2 md:mb-3 inline-flex self-start items-center rounded-full px-2.5 py-1 md:px-3 md:py-1",
               "text-[10px] md:text-xs font-bold uppercase tracking-widest",
-              festive ? "bg-[#ffc94d] text-[#7a0f12]" : (slide.accentClass ?? "bg-white/15"),
+              customText
+                ? undefined
+                : festive
+                  ? "bg-[#ffc94d] text-[#7a0f12]"
+                  : (slide.accentClass ?? "bg-white/15"),
             )}
+            style={customText ? accentStyle(slide.textColorClass) : undefined}
           >
             {slide.eyebrow}
           </span>

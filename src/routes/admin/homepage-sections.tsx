@@ -191,6 +191,34 @@ export const patchSection = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+/** Save a new top-to-bottom order: the list position becomes the sort order (1, 2, 3…). */
+export const reorderSections = createServerFn({ method: "POST" })
+  .validator(z.object({ ids: z.array(z.string()).min(1).max(100) }))
+  .handler(async ({ data }) => {
+    const admin = await requireHome("homepage.update");
+    const { db } = await import("@/lib/db/client");
+    const { featuredSections } = await import("@/lib/db/schema/homepage");
+    const { eq } = await import("drizzle-orm");
+    const now = new Date().toISOString();
+    await db.transaction(async (tx) => {
+      for (const [i, id] of data.ids.entries()) {
+        await tx
+          .update(featuredSections)
+          .set({ sortOrder: i + 1, updatedAt: now })
+          .where(eq(featuredSections.id, id));
+      }
+    });
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+    await writeAuditLog({
+      userId: admin.id,
+      action: "update",
+      resource: "featured_sections",
+      resourceId: "order",
+      newValue: { order: data.ids },
+    });
+    return { success: true };
+  });
+
 export const deleteSection = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
@@ -284,13 +312,43 @@ function HomepageSectionsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => reorderSections({ data: { ids } }),
+    onMutate: async (ids) => {
+      // Move the rows instantly; the server catches up in the background
+      await qc.cancelQueries({ queryKey: ["admin", "homepage-sections"] });
+      const prev = qc.getQueryData<typeof data>(["admin", "homepage-sections"]);
+      if (prev) {
+        const byId = new Map(prev.sections.map((s) => [s.id, s]));
+        qc.setQueryData(["admin", "homepage-sections"], {
+          ...prev,
+          sections: ids.map((id, i) => ({ ...byId.get(id)!, sortOrder: i + 1 })),
+        });
+      }
+      return { prev };
+    },
+    onSuccess: () => toast.success("Order saved — the homepage shows sections in this order."),
+    onError: (e: Error, _ids, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["admin", "homepage-sections"], ctx.prev);
+      toast.error(e.message || "Couldn't save the order.");
+    },
+    onSettled: () => invalidate(),
+  });
+  function move(from: number, to: number) {
+    const ids = (data?.sections ?? []).map((s) => s.id);
+    if (to < 0 || to >= ids.length || from === to) return;
+    const [id] = ids.splice(from, 1);
+    ids.splice(to, 0, id!);
+    reorder.mutate(ids);
+  }
+
   const pinSection = data?.sections.find((s) => s.id === pins) ?? null;
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
         title="Homepage Sections"
-        description="Product rows on the homepage, shown top to bottom by sort order."
+        description="Product rows on the homepage, shown top to bottom in this order. Use the arrows or “Move to top” to rearrange."
         action={
           data?.canUpdate && (
             <button
@@ -320,7 +378,7 @@ function HomepageSectionsPage() {
             icon={Layout}
           />
         ) : (
-          data.sections.map((s) => (
+          data.sections.map((s, index) => (
             <div
               key={s.id}
               className={cn(
@@ -328,9 +386,35 @@ function HomepageSectionsPage() {
                 !s.isActive && "opacity-60",
               )}
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs font-bold text-muted-foreground">
-                {s.sortOrder}
-              </span>
+              <div className="flex shrink-0 items-center gap-1.5 md:flex-col md:gap-0.5">
+                {data.canUpdate && (
+                  <button
+                    type="button"
+                    title="Move up"
+                    aria-label={`Move ${s.heading} up`}
+                    onClick={() => move(index, index - 1)}
+                    disabled={index === 0 || reorder.isPending}
+                    className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-25"
+                  >
+                    <ArrowUp className="size-4" />
+                  </button>
+                )}
+                <span className="grid size-8 place-items-center rounded-lg bg-muted text-xs font-bold text-muted-foreground">
+                  {index + 1}
+                </span>
+                {data.canUpdate && (
+                  <button
+                    type="button"
+                    title="Move down"
+                    aria-label={`Move ${s.heading} down`}
+                    onClick={() => move(index, index + 1)}
+                    disabled={index === data.sections.length - 1 || reorder.isPending}
+                    className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-25"
+                  >
+                    <ArrowDown className="size-4" />
+                  </button>
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-foreground">{s.heading}</p>
@@ -378,6 +462,16 @@ function HomepageSectionsPage() {
               </div>
               {data.canUpdate && (
                 <div className="flex shrink-0 gap-1.5">
+                  {index > 0 && (
+                    <button
+                      onClick={() => move(index, 0)}
+                      disabled={reorder.isPending}
+                      title="Show this section first on the homepage"
+                      className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent"
+                    >
+                      <ArrowUp className="size-3.5" /> Move to top
+                    </button>
+                  )}
                   <button
                     onClick={() => setPins(s.id)}
                     className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-accent"

@@ -580,6 +580,7 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
 
 function optionStateOf(product: Product, v: ProductVariant): "in" | "out" {
   if (!product.trackInventory || product.fulfilment?.allowBackorder) return "in";
+  if (product.stockQty !== null && product.stockQty <= 0) return "out";
   return v.stockQty === null || v.stockQty > 0 ? "in" : "out";
 }
 
