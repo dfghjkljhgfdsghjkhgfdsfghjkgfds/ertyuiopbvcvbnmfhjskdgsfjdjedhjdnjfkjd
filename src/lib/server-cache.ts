@@ -29,24 +29,35 @@ const MAX_ENTRIES = 2000;
 export async function cached<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = entries.get(key);
-  if (hit && hit.expires > now && hit.epoch === store.__lmEpoch) return hit.value as T;
+  const fresh = hit && hit.epoch === store.__lmEpoch;
+  if (fresh && hit.expires > now) return hit.value as T;
 
   const running = inflight.get(key);
+  // Expired but not invalidated: answer instantly with the old value and
+  // refresh in the background, so visitors never wait on the database for it.
+  // Signed-in user lookups are always re-checked.
+  if (fresh && !key.startsWith("user:")) {
+    if (!running) void load().catch(() => {});
+    return hit.value as T;
+  }
   if (running) return running as Promise<T>;
+  return load();
 
-  const epoch = store.__lmEpoch!;
-  const p = loader()
-    .then((value) => {
-      // Don't store a result that was loaded before an invalidation finished.
-      if (epoch === store.__lmEpoch) {
-        if (entries.size >= MAX_ENTRIES) entries.delete(entries.keys().next().value!);
-        entries.set(key, { value, expires: Date.now() + ttlMs, epoch });
-      }
-      return value;
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
+  function load(): Promise<T> {
+    const epoch = store.__lmEpoch!;
+    const p = loader()
+      .then((value) => {
+        // Don't store a result that was loaded before an invalidation finished.
+        if (epoch === store.__lmEpoch) {
+          if (entries.size >= MAX_ENTRIES) entries.delete(entries.keys().next().value!);
+          entries.set(key, { value, expires: Date.now() + ttlMs, epoch });
+        }
+        return value;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, p);
+    return p;
+  }
 }
 
 export function invalidateCache(prefix?: string): void {

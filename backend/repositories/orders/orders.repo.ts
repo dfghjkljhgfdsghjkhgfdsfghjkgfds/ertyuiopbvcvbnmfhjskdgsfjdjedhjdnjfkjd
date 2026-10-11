@@ -60,29 +60,41 @@ export async function dbCreateOrder(
   const orderId = generateOrderId();
   const now = new Date().toISOString();
 
-  await db.transaction(async (tx) => {
+  // Every statement is a network round trip, so rows are inserted in batches
+  // and the created order is built from RETURNING instead of being re-read.
+  return db.transaction(async (tx) => {
     // 1. Insert order row
     const { items: _items, ...orderRow } = order;
-    await tx.insert(orders).values({
-      ...orderRow,
-      id: orderId,
-      createdAt: now,
-      updatedAt: now,
-    } as NewOrder);
-
-    // 2. Insert order items
-    for (const { allowBackorder: _bo, ...item } of order.items) {
-      await tx.insert(orderItems).values({
-        ...item,
-        id: genId("oi"),
-        orderId,
+    const [createdOrder] = await tx
+      .insert(orders)
+      .values({
+        ...orderRow,
+        id: orderId,
         createdAt: now,
-      } as NewOrderItem);
-    }
+        updatedAt: now,
+      } as NewOrder)
+      .returning();
+
+    // 2. Insert order items (one statement)
+    const createdItems = await tx
+      .insert(orderItems)
+      .values(
+        order.items.map(
+          ({ allowBackorder: _bo, ...item }) =>
+            ({
+              ...item,
+              id: genId("oi"),
+              orderId,
+              createdAt: now,
+            }) as NewOrderItem,
+        ),
+      )
+      .returning();
 
     // 3. Decrement inventory in the same transaction. The WHERE guard stops two
     //    concurrent orders from overselling the last units; untracked stock (NULL)
     //    always passes.
+    const logEntries: NewInventoryLog[] = [];
     for (const item of order.items) {
       let beforeQty: number | null = null;
       if (item.variantId) {
@@ -129,8 +141,8 @@ export async function dbCreateOrder(
         beforeQty = r.stockQty === null || !r.track ? null : r.stockQty + item.quantity;
       }
 
-      // 4. Write inventory log
-      const logEntry: NewInventoryLog = {
+      // 4. Collect inventory log (written in one statement below)
+      logEntries.push({
         id: genId("inv"),
         productId: item.productId,
         variantId: item.variantId ?? null,
@@ -140,8 +152,7 @@ export async function dbCreateOrder(
         beforeQty,
         afterQty: beforeQty === null ? null : beforeQty - item.quantity,
         createdAt: now,
-      };
-      await tx.insert(inventoryLogs).values(logEntry);
+      });
     }
 
     // 5. Write initial status history
@@ -153,12 +164,14 @@ export async function dbCreateOrder(
       note: "Order placed",
       createdAt: now,
     };
-    await tx.insert(orderStatusHistory).values(historyEntry);
-  });
+    await Promise.all([
+      tx.insert(orderStatusHistory).values(historyEntry),
+      logEntries.length > 0 ? tx.insert(inventoryLogs).values(logEntries) : null,
+    ]);
 
-  const created = await dbGetOrder(orderId);
-  if (!created) throw new Error(`Failed to retrieve created order ${orderId}`);
-  return created;
+    if (!createdOrder) throw new Error(`Failed to create order ${orderId}`);
+    return { ...createdOrder, items: createdItems };
+  });
 }
 
 export async function dbGetOrder(id: string): Promise<OrderWithItems | null> {
@@ -208,7 +221,12 @@ export async function dbListOrders(opts: {
       ? await db
           .select()
           .from(orderItems)
-          .where(inArray(orderItems.orderId, rows.map((o) => o.id)))
+          .where(
+            inArray(
+              orderItems.orderId,
+              rows.map((o) => o.id),
+            ),
+          )
       : [];
   const withItems = rows.map((o) => ({
     ...o,
