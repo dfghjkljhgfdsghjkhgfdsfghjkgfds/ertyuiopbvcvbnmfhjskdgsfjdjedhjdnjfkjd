@@ -20,10 +20,11 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Toaster } from "@/components/ui/sonner";
 import { storeConfig } from "@/config/store";
-import { getStorefrontBootstrap } from "@/lib/storefront-data";
+import { loadBootstrap } from "@/lib/bootstrap-query";
 import { FestiveAnnouncementBar } from "@/components/home/FestiveAnnouncementBar";
 import { FestiveDecorations } from "@/components/home/FestiveDecorations";
 import { FestiveWelcomeOverlay } from "@/components/home/FestiveWelcomeOverlay";
+import { FestiveMusic } from "@/components/home/FestiveMusic";
 
 function NotFoundComponent() {
   return (
@@ -95,14 +96,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Store settings + categories + brands from the DB (see getStorefrontBootstrap).
   // Cached for a minute so client-side navigation doesn't refetch on every click.
   // On DB failure the site still renders with the static config.
-  loader: () => getStorefrontBootstrap().catch(() => null),
+  loader: ({ context }) => loadBootstrap(context.queryClient),
   staleTime: 60_000,
   head: ({ loaderData }) => {
     const config = loaderData?.config ?? storeConfig;
     const seo = config.seo;
     const title = seo.metaTitle || FALLBACK_TITLE;
     const description = seo.metaDescription || FALLBACK_DESCRIPTION;
-    const siteUrl = config.siteUrl;
     return {
       meta: [
         { charSet: "utf-8" },
@@ -122,8 +122,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: siteUrl },
         { property: "og:site_name", content: config.name },
+        { property: "og:locale", content: "en_NP" },
         ...(seo.ogImageUrl ? [{ property: "og:image", content: seo.ogImageUrl }] : []),
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
@@ -132,7 +132,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
       links: [
         { rel: "stylesheet", href: appCss },
-        { rel: "canonical", href: siteUrl },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
@@ -197,6 +196,9 @@ function RootComponent() {
               
               {/* Festive Welcome Overlay (first visit only) */}
               <FestiveWelcomeOverlay />
+
+              {/* Soft Tihar / Dipawali / Chhath background music (starts on first interaction) */}
+              <FestiveMusic />
               
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

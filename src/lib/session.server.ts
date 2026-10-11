@@ -55,7 +55,7 @@ export async function startSession(
     role: user.role,
   });
   const refreshToken = await signRefreshToken(user.id);
-  if (process.env["USE_DB"] === "true") {
+  if (process.env["USE_DB"] !== "false") {
     const { dbStoreRefreshToken } = await import("@/lib/db/repositories/users.repo");
     const expiresAt = new Date(Date.now() + REFRESH_TTL * 1000).toISOString();
     await dbStoreRefreshToken(user.id, await bcrypt.hash(refreshToken, 10), expiresAt);
@@ -93,7 +93,7 @@ export async function readSession(kind: SessionKind): Promise<JWTPayload | null>
   if (!refresh) return null;
   const userId = await verifyRefreshToken(refresh);
   if (!userId) return null;
-  if (process.env["USE_DB"] !== "true") {
+  if (process.env["USE_DB"] === "false") {
     const { getLocalUserById } = await import("@/lib/auth-local.server");
     const user = getLocalUserById(userId);
     if (!user || !user.isActive) return null;
@@ -124,7 +124,7 @@ export async function endSession(kind: SessionKind): Promise<string | null> {
   let userId: string | null = null;
   if (refresh) {
     userId = await verifyRefreshToken(refresh);
-    if (userId && process.env["USE_DB"] === "true") {
+    if (userId && process.env["USE_DB"] !== "false") {
       const row = await findRefreshRow(userId, refresh);
       if (row) {
         const { dbDeleteRefreshToken } = await import("@/lib/db/repositories/users.repo");

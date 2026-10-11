@@ -28,7 +28,7 @@ const fallbackLocationTree: LocationTree = {
 
 export const getLocationTree = createServerFn({ method: "GET" }).handler(
   async (): Promise<LocationTree> => {
-    if (process.env["USE_DB"] !== "true") return fallbackLocationTree;
+    if (process.env["USE_DB"] === "false") return fallbackLocationTree;
     const { dbGetLocationTree } = await import("@/lib/db/repositories/shipping.repo");
     return dbGetLocationTree();
   },
@@ -97,7 +97,7 @@ export const checkCartLine = createServerFn({ method: "POST" })
       { ok: true; maxQty: number | null } | { ok: false; error: string; maxQty?: number }
     > => {
       try {
-        const USE_DB = process.env["USE_DB"] === "true";
+        const USE_DB = process.env["USE_DB"] !== "false";
         let product;
         
         if (USE_DB) {

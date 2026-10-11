@@ -13,7 +13,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 
-const USE_DB = process.env["USE_DB"] === "true";
+const USE_DB = process.env["USE_DB"] !== "false";
 
 // ─── Hero banners ─────────────────────────────────────────────────────────────
 

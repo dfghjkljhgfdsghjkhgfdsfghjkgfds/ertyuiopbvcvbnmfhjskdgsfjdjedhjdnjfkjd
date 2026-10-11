@@ -38,7 +38,7 @@ export const listMyOrders = createServerFn({ method: "GET" }).handler(
     const userId = await optionalCustomerId();
     if (!userId) return [];
     
-    const USE_DB = process.env["USE_DB"] === "true";
+    const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       // Use local order storage for development
       const { listOrdersLocal } = await import("@/lib/orders-local");
@@ -69,7 +69,7 @@ export const getMyOrder = createServerFn({ method: "GET" })
     if (!userId) return null;
     
     // Check if we should use database or local implementation
-    const USE_DB = process.env["USE_DB"] === "true";
+    const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       // Use local order storage for development
       const { getOrderLocal } = await import("@/lib/orders-local");

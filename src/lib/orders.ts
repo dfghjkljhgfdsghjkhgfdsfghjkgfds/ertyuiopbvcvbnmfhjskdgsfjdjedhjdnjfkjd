@@ -21,7 +21,7 @@ import type { DeliveryEstimate, Destination, ProductPolicies } from "@/lib/fulfi
 import type { ResolvedLocation } from "@/lib/db/repositories/shipping.repo";
 import type { OrderWithItems } from "@/lib/db/repositories/orders.repo";
 
-const USE_DB = process.env["USE_DB"] === "true";
+const USE_DB = process.env["USE_DB"] !== "false";
 
 /** Store config as the server sees it — admin settings when USE_DB=true. */
 export async function getServerStoreConfig(): Promise<StoreConfig> {

@@ -16,7 +16,8 @@ import {
   Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
+import { useCatalog, useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
+import type { StoreConfig } from "@/config/store";
 import { Diya, Kite, MarigoldStrand } from "./FestiveArt";
 import { NepaliPagoda, NepaliStupa } from "./NepaliTemples";
 
@@ -38,12 +39,6 @@ const quickLinks = [
   { label: "Account", href: "/settings" },
 ] as const;
 
-const supportLinks = [
-  { label: "Contact Us", href: "/settings" },
-  { label: "Shipping Policy", href: "/settings" },
-  { label: "Return Policy", href: "/returns" },
-  { label: "Privacy Policy", href: "/privacy" },
-] as const;
 
 const trustItems = [
   { icon: Truck, title: "Fast Delivery", sub: "All Over Nepal" },
@@ -53,10 +48,11 @@ const trustItems = [
   { icon: Gift, title: "Festival Offers", sub: "Upto 40% Off" },
 ];
 
-const socials = [
+/** Social icons — URLs come from Admin → Settings; icons with no URL are hidden. */
+const socials: { key: keyof StoreConfig["social"]; label: string; bg: string; icon: ReactNode }[] = [
   {
+    key: "instagram",
     label: "Instagram",
-    href: "https://instagram.com/lightmart_nepal",
     bg: "bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-5">
@@ -67,8 +63,8 @@ const socials = [
     ),
   },
   {
+    key: "facebook",
     label: "Facebook",
-    href: "https://facebook.com/lightmart.nepal",
     bg: "bg-blue-600",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
@@ -77,8 +73,8 @@ const socials = [
     ),
   },
   {
+    key: "whatsapp",
     label: "WhatsApp",
-    href: "https://wa.me/9771234567",
     bg: "bg-green-500",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
@@ -87,8 +83,8 @@ const socials = [
     ),
   },
   {
+    key: "youtube",
     label: "YouTube",
-    href: "https://youtube.com/@lightmartnepal",
     bg: "bg-red-600",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
@@ -97,8 +93,8 @@ const socials = [
     ),
   },
   {
+    key: "tiktok",
     label: "TikTok",
-    href: "https://tiktok.com/@lightmart.nepal",
     bg: "bg-gray-900",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
@@ -247,11 +243,20 @@ function ColumnHeading({
   );
 }
 
+const supportLinkClass = "text-sm text-slate-600 transition-colors hover:text-[#b3141b]";
+
 const linkClass =
   "group flex items-center justify-between gap-2 text-sm text-slate-600 transition-colors hover:text-[#b3141b]";
 
 export function HomepageFooter({ className }: HomepageFooterProps) {
   const config = useStoreConfig();
+  const logo = useStoreLogo();
+  const { email, phone, address, hours } = config.contact;
+  // Admin → Settings → Pages → Footer Support links
+  const supportLinks = config.footer.supportLinks.filter((l) => l.enabled && l.label && l.href);
+  const activeSocials = socials
+    .map((s) => ({ ...s, href: config.social[s.key] }))
+    .filter((s): s is typeof s & { href: string } => !!s.href);
   const year = new Date().getFullYear();
   // Show first 10 categories in the footer
   const footerCategories = useCatalog().categories.slice(0, 10);
@@ -281,43 +286,59 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
           {/* Brand column */}
           <div className="lg:pr-6 xl:pr-8">
             <Link to="/" className="group mb-4 flex items-center gap-3" aria-label={`${config.name} — home`}>
-              <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
-                <Lightbulb className="size-6" />
-              </span>
+              {logo ? (
+                <img src={logo} alt="" className="size-12 rounded-xl object-contain shadow-lg" />
+              ) : (
+                <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
+                  <Lightbulb className="size-6" />
+                </span>
+              )}
               <span className="leading-tight">
                 <span className="block text-2xl font-bold tracking-tight text-foreground">{config.name}</span>
-                <span className="block text-xs text-muted-foreground">Brighten Every Home</span>
+                {config.slogan && (
+                  <span className="block text-xs text-muted-foreground">{config.slogan}</span>
+                )}
               </span>
             </Link>
 
             <p className="mb-5 max-w-[280px] text-sm leading-relaxed text-slate-600">{config.tagline}</p>
 
             <ul className="mb-6 space-y-3 text-sm text-slate-700">
-              <li className="flex items-center gap-3">
-                <Mail className="size-4 text-primary" />
-                <a href="mailto:hello@lightmart.com" className="hover:text-[#b3141b]">
-                  hello@lightmart.com
-                </a>
-              </li>
-              <li className="flex items-center gap-3">
-                <Phone className="size-4 text-primary" />
-                <a href="tel:+9771234567" className="hover:text-[#b3141b]">
-                  +977-1-234567
-                </a>
-              </li>
-              <li className="flex items-center gap-3">
-                <MapPin className="size-4 text-primary" />
-                <span>Kathmandu, Nepal</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Clock className="size-4 text-primary" />
-                <span>Mon - Sat: 9AM - 7PM</span>
-              </li>
+              {email && (
+                <li className="flex items-center gap-3">
+                  <Mail className="size-4 shrink-0 text-primary" />
+                  <a href={`mailto:${email}`} className="break-all hover:text-[#b3141b]">
+                    {email}
+                  </a>
+                </li>
+              )}
+              {phone && (
+                <li className="flex items-center gap-3">
+                  <Phone className="size-4 shrink-0 text-primary" />
+                  <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="hover:text-[#b3141b]">
+                    {phone}
+                  </a>
+                </li>
+              )}
+              {address && (
+                <li className="flex items-center gap-3">
+                  <MapPin className="size-4 shrink-0 text-primary" />
+                  <span className="whitespace-pre-line">{address}</span>
+                </li>
+              )}
+              {hours && (
+                <li className="flex items-center gap-3">
+                  <Clock className="size-4 shrink-0 text-primary" />
+                  <span>{hours}</span>
+                </li>
+              )}
             </ul>
 
-            <h4 className="mb-3 text-sm font-bold text-foreground">Follow Us</h4>
-            <div className="flex gap-2.5">
-              {socials.map((s) => (
+            {activeSocials.length > 0 && (
+              <h4 className="mb-3 text-sm font-bold text-foreground">Follow Us</h4>
+            )}
+            <div className="flex flex-wrap gap-2.5">
+              {activeSocials.map((s) => (
                 <a
                   key={s.label}
                   href={s.href}
@@ -375,33 +396,47 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
               Support
             </ColumnHeading>
             <ul className="mb-5 space-y-3">
-              {supportLinks.map((l) => (
-                <li key={l.label}>
-                  <Link to={l.href} className="text-sm text-slate-600 transition-colors hover:text-[#b3141b]">
-                    {l.label}
-                  </Link>
+              {supportLinks.map((l, i) => (
+                <li key={i}>
+                  {l.href.startsWith("/") ? (
+                    <Link to={l.href} className={supportLinkClass}>
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={l.href}
+                      className={supportLinkClass}
+                      {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    >
+                      {l.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
 
-            <h4 className="mb-3 text-sm font-bold text-foreground">Download App</h4>
-            <a
-              href="https://play.google.com/store/apps/details?id=com.lightmart.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 rounded-lg bg-black px-3 py-2 text-white shadow-md transition-transform hover:scale-[1.02]"
-            >
-              <svg viewBox="0 0 24 24" className="size-7" aria-hidden>
-                <path d="M3.6 2.2 13.7 12 3.6 21.8c-.4-.2-.6-.7-.6-1.2V3.4c0-.5.2-1 .6-1.2Z" fill="#00d7fe" />
-                <path d="m16.8 8.9-3.1 3.1-10.1-9.8c.2-.1.5-.1.8.1l12.4 6.6Z" fill="#00f076" />
-                <path d="m16.8 15.1-12.4 6.6c-.3.2-.6.2-.8.1L13.7 12l3.1 3.1Z" fill="#ff3a44" />
-                <path d="M20.2 12.9 16.8 15.1 13.7 12l3.1-3.1 3.4 2c.7.4.7 1.6 0 2Z" fill="#ffd500" />
-              </svg>
-              <span className="leading-none">
-                <span className="block whitespace-nowrap text-[10px] uppercase">Get it on</span>
-                <span className="block whitespace-nowrap text-lg font-semibold">Google Play</span>
-              </span>
-            </a>
+            {config.apps.googlePlay && (
+              <>
+                <h4 className="mb-3 text-sm font-bold text-foreground">Download App</h4>
+                <a
+                  href={config.apps.googlePlay}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 rounded-lg bg-black px-3 py-2 text-white shadow-md transition-transform hover:scale-[1.02]"
+                >
+                  <svg viewBox="0 0 24 24" className="size-7" aria-hidden>
+                    <path d="M3.6 2.2 13.7 12 3.6 21.8c-.4-.2-.6-.7-.6-1.2V3.4c0-.5.2-1 .6-1.2Z" fill="#00d7fe" />
+                    <path d="m16.8 8.9-3.1 3.1-10.1-9.8c.2-.1.5-.1.8.1l12.4 6.6Z" fill="#00f076" />
+                    <path d="m16.8 15.1-12.4 6.6c-.3.2-.6.2-.8.1L13.7 12l3.1 3.1Z" fill="#ff3a44" />
+                    <path d="M20.2 12.9 16.8 15.1 13.7 12l3.1-3.1 3.4 2c.7.4.7 1.6 0 2Z" fill="#ffd500" />
+                  </svg>
+                  <span className="leading-none">
+                    <span className="block whitespace-nowrap text-[10px] uppercase">Get it on</span>
+                    <span className="block whitespace-nowrap text-lg font-semibold">Google Play</span>
+                  </span>
+                </a>
+              </>
+            )}
           </div>
 
           {/* Festive greeting */}

@@ -8,6 +8,8 @@ const TABS = [
   { to: "/admin/settings/payments", label: "Payments" },
   { to: "/admin/settings/reviews", label: "Reviews" },
   { to: "/admin/settings/festive", label: "Festive Overlay" },
+  { to: "/admin/settings/homepage", label: "Homepage" },
+  { to: "/admin/settings/pages", label: "Pages" },
   { to: "/admin/settings/seo", label: "SEO" },
 ] as const;
 

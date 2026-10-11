@@ -42,6 +42,8 @@ export type SettingsField = {
   /** Hide unless another field in the form has a truthy value */
   showIf?: SettingsKey;
   wide?: boolean;
+  /** Textarea height in lines (default 4) */
+  rows?: number;
 };
 
 export type SettingsSection = {
@@ -303,7 +305,7 @@ function FieldControl({
       {field.type === "textarea" || field.type === "dates" ? (
         <textarea
           id={id}
-          rows={field.type === "dates" ? 3 : 4}
+          rows={field.type === "dates" ? 3 : (field.rows ?? 4)}
           value={String(value)}
           placeholder={field.placeholder}
           onChange={(e) => onChange(e.target.value)}

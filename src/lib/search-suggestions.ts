@@ -28,7 +28,7 @@ export const getSearchSuggestions = createServerFn({ method: "GET" })
 
     try {
       // Check if we should use database or fallback data
-      const USE_DB = process.env["USE_DB"] === "true";
+      const USE_DB = process.env["USE_DB"] !== "false";
 
       if (!USE_DB) {
         // Fallback mode: use static product data

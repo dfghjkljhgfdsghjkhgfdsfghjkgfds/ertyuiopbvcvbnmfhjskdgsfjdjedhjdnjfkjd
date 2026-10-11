@@ -12,11 +12,52 @@
  *  5. Replace products in src/lib/products.ts (or wire a real API).
  */
 
+import {
+  DEFAULT_CONTACT_INTRO,
+  DEFAULT_PAGES,
+  DEFAULT_SUPPORT_LINKS,
+  type ContentPage,
+  type ContentPageKey,
+  type FooterLink,
+} from "@/config/pages";
+
+/** Icons an admin can pick for a trust-bar badge (rendered by FestiveTrustBar) */
+export const TRUST_BAR_ICONS = [
+  { value: "truck", label: "Delivery truck" },
+  { value: "shield", label: "Shield / warranty" },
+  { value: "returns", label: "Returns arrow" },
+  { value: "support", label: "Headset / support" },
+  { value: "percent", label: "Percent / offer" },
+  { value: "card", label: "Card / payment" },
+  { value: "gift", label: "Gift" },
+  { value: "clock", label: "Clock" },
+  { value: "star", label: "Star" },
+  { value: "zap", label: "Lightning" },
+  { value: "battery", label: "Battery" },
+  { value: "lightbulb", label: "Light bulb" },
+  { value: "phone", label: "Phone" },
+  { value: "wallet", label: "Wallet / cash" },
+] as const;
+
+export type TrustBarIcon = (typeof TRUST_BAR_ICONS)[number]["value"];
+
+export type TrustBarItem = {
+  enabled: boolean;
+  icon: TrustBarIcon;
+  title: string;
+  sub: string;
+};
+
+/** Badge slots in the homepage trust bar */
+export const TRUST_BAR_SLOTS = [1, 2, 3, 4, 5, 6] as const;
+
 export type StoreConfig = {
   /** Short brand name shown in the nav and tab title */
   name: string;
   /** Longer tagline used in SEO meta descriptions */
   tagline: string;
+  /** Short slogan shown under the store name in the footer e.g. "Brighten Every Home" */
+  slogan: string | null;
   /** URL / import path to the logo image (used in nav components) */
   logoPath: string;
   /** ISO 4217 currency code e.g. "NPR", "USD", "EUR" */
@@ -36,7 +77,17 @@ export type StoreConfig = {
     email: string | null;
     phone: string | null;
     address: string | null;
+    /** Business hours e.g. "Mon - Sat: 9AM - 7PM" */
+    hours: string | null;
+    /** Text at the top of the Contact page */
+    intro: string;
+    /** Google Maps "Embed a map" URL shown on the Contact page */
+    mapEmbedUrl: string | null;
   };
+  /** Policy pages (Admin → Settings → Pages) */
+  pages: Record<ContentPageKey, ContentPage>;
+  /** Footer "Support" column links (blank label = hidden) */
+  footer: { supportLinks: FooterLink[] };
   /** Social media profile URLs (use null for accounts not yet configured) */
   social: {
     facebook: string | null;
@@ -44,6 +95,11 @@ export type StoreConfig = {
     twitter: string | null;
     youtube: string | null;
     whatsapp: string | null;
+    tiktok: string | null;
+  };
+  /** Mobile app store links (null = hide the "Download App" button) */
+  apps: {
+    googlePlay: string | null;
   };
   /**
    * Shipping settings. Charges and delivery times per destination live in the
@@ -132,6 +188,8 @@ export type StoreConfig = {
       /** CTA button text */
       buttonText: string | null;
     };
+    /** Homepage trust bar — six service promises (Admin → Settings → Homepage) */
+    trustBar: TrustBarItem[];
   };
 };
 
@@ -144,6 +202,7 @@ export type StoreConfig = {
 export const storeConfig: StoreConfig = {
   name: "Light Mart",
   tagline: "Everyday deals on lighting & electrical products",
+  slogan: "Brighten Every Home",
   /**
    * logoPath is resolved at runtime.
    * During development the logo is imported directly in components via:
@@ -161,13 +220,22 @@ export const storeConfig: StoreConfig = {
     email: null, // TODO: add support email
     phone: null, // TODO: add phone number
     address: null, // TODO: add physical address
+    hours: null, // TODO: add business hours
+    intro: DEFAULT_CONTACT_INTRO,
+    mapEmbedUrl: null,
   },
+  pages: DEFAULT_PAGES,
+  footer: { supportLinks: DEFAULT_SUPPORT_LINKS },
   social: {
     facebook: null, // TODO: add Facebook page URL
     instagram: null, // TODO: add Instagram profile URL
     twitter: null, // TODO: add Twitter/X profile URL
     youtube: null, // TODO: add YouTube channel URL
     whatsapp: null, // TODO: add WhatsApp contact URL
+    tiktok: null, // TODO: add TikTok profile URL
+  },
+  apps: {
+    googlePlay: null, // TODO: add Google Play listing URL
   },
   shipping: {
     freeShippingThreshold: null,
@@ -225,6 +293,14 @@ export const storeConfig: StoreConfig = {
       description: null,
       buttonText: null,
     },
+    trustBar: [
+      { enabled: true, icon: "truck", title: "Free Delivery", sub: "Above Rs. 5,000" },
+      { enabled: true, icon: "shield", title: "Genuine Products", sub: "with Warranty" },
+      { enabled: true, icon: "returns", title: "Easy Returns", sub: "7 Days Policy" },
+      { enabled: true, icon: "support", title: "Expert Support", sub: "Call & Chat" },
+      { enabled: true, icon: "percent", title: "Festival Offers", sub: "Upto 40% Off" },
+      { enabled: true, icon: "card", title: "Secure Payments", sub: "Esewa / Khalti / Cards" },
+    ],
   },
 };
 

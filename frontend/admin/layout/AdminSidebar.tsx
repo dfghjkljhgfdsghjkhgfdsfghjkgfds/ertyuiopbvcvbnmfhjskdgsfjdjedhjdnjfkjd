@@ -38,6 +38,9 @@ import {
   X,
   Boxes,
   MessageSquareText,
+  BadgeCheck,
+  FileText,
+  Sparkles,
 } from "lucide-react";
 
 /** The nav href that best matches the current path (longest prefix wins). */
@@ -144,6 +147,18 @@ const NAV_GROUPS: NavGroup[] = [
         icon: ScrollText,
         permission: "homepage.view",
       },
+      {
+        label: "Trust Badges",
+        href: "/admin/settings/homepage",
+        icon: BadgeCheck,
+        permission: "settings.view",
+      },
+      {
+        label: "Festive Overlay",
+        href: "/admin/settings/festive",
+        icon: Sparkles,
+        permission: "settings.view",
+      },
     ],
   },
   {
@@ -238,6 +253,12 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "settings.view",
       },
       {
+        label: "Pages & Policies",
+        href: "/admin/settings/pages",
+        icon: FileText,
+        permission: "settings.view",
+      },
+      {
         label: "SEO",
         href: "/admin/settings/seo",
         icon: Search,
@@ -304,8 +325,16 @@ export function AdminSidebar({
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [isOpen, onClose]);
 
-  // Sidebar content component
-  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
+  // Keep the active item in view (e.g. after a full page load on a bottom item)
+  const navRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    active?.scrollIntoView({ block: "nearest" });
+  }, [activeHref]);
+
+  // Called as a function (not rendered as <Component />) so the nav keeps its
+  // DOM — and its scroll position — across re-renders
+  const renderContent = (isMobile: boolean) => (
     <>
       {/* Logo area */}
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4 shrink-0 bg-sidebar">
@@ -349,7 +378,10 @@ export function AdminSidebar({
       </div>
 
       {/* Nav scroll area */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5 bg-sidebar">
+      <nav
+        ref={isMobile ? undefined : navRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2 space-y-0.5 bg-sidebar [scrollbar-width:thin]"
+      >
         {NAV_GROUPS.map((group) => {
           const visible = group.items.filter(
             (item) => !item.permission || permSet.has(item.permission),
@@ -375,6 +407,7 @@ export function AdminSidebar({
                     key={item.href}
                     to={item.href as "/admin/dashboard"}
                     onClick={onClose}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "group flex items-center rounded-lg text-sm font-medium",
                       "transition-all duration-150",
@@ -446,7 +479,7 @@ export function AdminSidebar({
             aria-label="Close navigation"
           />
           <aside className="md:hidden fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-sidebar border-r border-sidebar-border shadow-2xl">
-            <SidebarContent isMobile={true} />
+            {renderContent(true)}
           </aside>
         </>
       )}
@@ -459,7 +492,7 @@ export function AdminSidebar({
           isCollapsed ? "w-20" : "w-64",
         )}
       >
-        <SidebarContent />
+        {renderContent(false)}
       </aside>
     </>
   );

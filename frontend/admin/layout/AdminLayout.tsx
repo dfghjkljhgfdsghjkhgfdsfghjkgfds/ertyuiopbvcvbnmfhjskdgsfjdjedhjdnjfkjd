@@ -66,9 +66,9 @@ export function AdminLayout({
   }, [toggleCollapsed, closeSidebar, sidebarOpen]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar */}
-      <div className="shrink-0">
+    <div className="flex h-dvh overflow-hidden bg-background">
+      {/* Sidebar — full viewport height; its menu scrolls on its own */}
+      <div className="h-full shrink-0">
         <AdminSidebar
           permissions={adminPermissions}
           isOpen={sidebarOpen}

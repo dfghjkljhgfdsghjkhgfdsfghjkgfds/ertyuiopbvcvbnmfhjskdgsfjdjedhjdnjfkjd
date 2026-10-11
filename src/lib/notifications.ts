@@ -50,7 +50,7 @@ const statusCopy: Record<string, { title: string; message: (orderId: string) => 
 
 export const getCustomerNotifications = createServerFn({ method: "GET" }).handler(
   async (): Promise<CustomerNotification[]> => {
-    if (process.env["USE_DB"] !== "true") return [];
+    if (process.env["USE_DB"] === "false") return [];
 
     const session = await import("@/lib/session.server").then((m) => m.readSession("customer"));
     if (!session) return [];

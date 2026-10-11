@@ -11,7 +11,7 @@ import { z } from "zod";
 import type { PublicUser } from "@/lib/auth-types";
 
 async function loadAuthImpl() {
-  return process.env["USE_DB"] === "true"
+  return process.env["USE_DB"] !== "false"
     ? import("./auth-impl.server")
     : import("./auth-local.server");
 }

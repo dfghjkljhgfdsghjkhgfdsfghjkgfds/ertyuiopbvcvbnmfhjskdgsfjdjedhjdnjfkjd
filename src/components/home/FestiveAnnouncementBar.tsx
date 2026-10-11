@@ -92,10 +92,10 @@ export function FestiveAnnouncementBar() {
       <div className="relative flex h-full items-center justify-center gap-1 px-3 md:pr-[18%] lg:pr-[14%]">
         {festival === "dashain" ? (
           <p
-            className="whitespace-nowrap text-[14px] font-extrabold leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)] sm:text-lg md:text-xl lg:text-[1.35rem]"
+            className="whitespace-nowrap text-[11px] font-extrabold leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)] min-[400px]:text-[13px] sm:text-lg md:text-xl lg:text-[1.35rem]"
             style={{ fontFamily: "var(--font-devanagari)" }}
           >
-            विजयादशमी <span className="text-[0.7em] font-bold">तथा</span> शुभ दीपावलीको हार्दिक शुभकामना
+            विजयादशमी, शुभ दीपावली <span className="text-[0.7em] font-bold">तथा</span> छठ पर्वको हार्दिक शुभकामना
           </p>
         ) : (
           <p

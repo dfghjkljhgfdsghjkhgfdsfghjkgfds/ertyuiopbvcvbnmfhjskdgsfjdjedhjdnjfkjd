@@ -5,9 +5,11 @@ import { FestiveTrustBar } from "@/components/home/FestiveTrustBar";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { HomepageFooter } from "@/components/home/HomepageFooter";
-import { getStorefrontFeaturedSections, type StorefrontBootstrap } from "@/lib/storefront-data";
+import { getStorefrontFeaturedSections } from "@/lib/storefront-data";
 import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
+import { loadBootstrap } from "@/lib/bootstrap-query";
+import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
 
 /**
  * HOMEPAGE — LightMart (with Festive Enhancements)
@@ -23,14 +25,21 @@ import { storeConfig } from "@/config/store";
  */
 
 export const Route = createFileRoute("/")({
-  loader: () => getStorefrontFeaturedSections().catch(() => []),
+  loader: async ({ context }) => {
+    const [sections, boot] = await Promise.all([
+      getStorefrontFeaturedSections().catch(() => []),
+      loadBootstrap(context.queryClient),
+    ]);
+    return { sections, boot };
+  },
   staleTime: 30_000,
-  head: ({ matches }) => {
-    // Store name / SEO defaults from admin settings (root loader).
-    const config =
-      (matches[0]?.loaderData as StorefrontBootstrap | null | undefined)?.config ?? storeConfig;
+  head: ({ loaderData }) => {
+    // Store name / SEO defaults from admin settings
+    const config = loaderData?.boot?.config ?? storeConfig;
     const title = config.seo.metaTitle || `${config.name} — ${config.tagline}`;
     const description = config.seo.metaDescription || config.tagline;
+    const url = absoluteUrl(config.siteUrl, "/");
+    const logo = config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : null;
     return {
       meta: [
         { title },
@@ -38,7 +47,10 @@ export const Route = createFileRoute("/")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
       ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: storeJsonLd(config, logo).map(jsonLdScript),
     };
   },
   component: Index,
@@ -49,7 +61,7 @@ const SECTION_GAP = "mt-8";
 const BRANDS_AFTER = 2;
 
 function Index() {
-  const sections = (Route.useLoaderData() ?? []) as FeaturedSection[];
+  const sections = (Route.useLoaderData()?.sections ?? []) as FeaturedSection[];
 
   return (
     <>

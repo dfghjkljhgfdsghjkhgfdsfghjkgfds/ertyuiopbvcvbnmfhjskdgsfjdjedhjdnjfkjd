@@ -5,8 +5,9 @@ import { ProductListingLayout } from "@/components/shop/ProductListingLayout";
 import { filterProducts, sortProducts, paginateProducts, deriveFilterOptions } from "@/lib/listing";
 import { listingSearchSchema, PRODUCTS_PER_PAGE } from "@/lib/listingSchema";
 import { useCatalog } from "@/providers/StoreProvider";
-import type { StorefrontBootstrap } from "@/lib/storefront-data";
 import { storeConfig } from "@/config/store";
+import { loadBootstrap } from "@/lib/bootstrap-query";
+import { absoluteUrl } from "@/lib/seo";
 import type { Product } from "@/lib/products";
 
 /**
@@ -32,7 +33,7 @@ import type { Product } from "@/lib/products";
 // ─── Server function ──────────────────────────────────────────────────────────
 
 const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async () => {
-  const USE_DB = process.env["USE_DB"] === "true";
+  const USE_DB = process.env["USE_DB"] !== "false";
   if (!USE_DB) {
     const { getPublishedProducts } = await import("@/lib/products");
     return getPublishedProducts();
@@ -45,12 +46,13 @@ const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async
 
 export const Route = createFileRoute("/shop")({
   validateSearch: listingSearchSchema,
+  loader: async ({ context }) => ({ boot: await loadBootstrap(context.queryClient) }),
 
   // Derive SEO head from search params
-  head: ({ match, matches }) => {
+  head: ({ match, loaderData }) => {
     const search = match.search;
-    // Categories / brands come from the root loader (DB-backed).
-    const boot = matches[0]?.loaderData as StorefrontBootstrap | null | undefined;
+    // Categories / brands from admin data (DB-backed)
+    const boot = loaderData?.boot;
     const getCategoryBySlug = (slug: string) => boot?.categories.find((c) => c.slug === slug);
     const getBrandById = (id: string) => boot?.brands.find((b) => b.id === id);
     const storeName = boot?.config.name ?? storeConfig.name;
@@ -75,13 +77,27 @@ export const Route = createFileRoute("/shop")({
       description = `Search results for "${search.q}" at ${storeName}.`;
     }
 
+    // Canonical keeps only the params that define a distinct page (category,
+    // subcategory, brand, page). Sorting / price filters point back to it.
+    const params = new URLSearchParams();
+    if (search.cat) params.set("cat", search.cat);
+    if (search.sub) params.set("sub", search.sub);
+    if (search.brand && !search.cat) params.set("brand", search.brand);
+    if (search.page && search.page > 1) params.set("page", String(search.page));
+    const qs = params.toString();
+    const url = absoluteUrl(boot?.config.siteUrl ?? storeConfig.siteUrl, `/shop${qs ? `?${qs}` : ""}`);
+
     return {
       meta: [
         { title },
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        // Search result pages shouldn't be indexed, but their links should be followed
+        ...(search.q ? [{ name: "robots", content: "noindex, follow" }] : []),
       ],
+      links: [{ rel: "canonical", href: url }],
     };
   },
 

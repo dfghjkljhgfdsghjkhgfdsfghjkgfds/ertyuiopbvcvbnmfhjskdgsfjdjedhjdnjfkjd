@@ -115,6 +115,7 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
   return {
     name: get("store.name", fallback.name),
     tagline: get("store.tagline", fallback.tagline),
+    slogan: get("store.slogan", fallback.slogan),
     logoPath: get("store.logoPath", fallback.logoPath),
     currencyCode: get("currency.code", fallback.currencyCode),
     currencySymbol: get("currency.symbol", fallback.currencySymbol),
@@ -126,6 +127,26 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       email: get("contact.email", fallback.contact.email),
       phone: get("contact.phone", fallback.contact.phone),
       address: get("contact.address", fallback.contact.address),
+      hours: get("contact.hours", fallback.contact.hours),
+      intro: get("contact.intro", fallback.contact.intro),
+      mapEmbedUrl: get("contact.mapEmbedUrl", fallback.contact.mapEmbedUrl),
+    },
+    pages: Object.fromEntries(
+      Object.entries(fallback.pages).map(([key, d]) => [
+        key,
+        {
+          title: get(`pages.${key}.title`, d.title),
+          intro: get(`pages.${key}.intro`, d.intro),
+          body: get(`pages.${key}.body`, d.body),
+        },
+      ]),
+    ) as StoreConfig["pages"],
+    footer: {
+      supportLinks: fallback.footer.supportLinks.map((d, i) => ({
+        enabled: get(`footer.support.${i + 1}.enabled`, d.enabled),
+        label: get(`footer.support.${i + 1}.label`, d.label),
+        href: get(`footer.support.${i + 1}.href`, d.href),
+      })),
     },
     social: {
       facebook: get("social.facebook", fallback.social.facebook),
@@ -133,6 +154,10 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       twitter: get("social.twitter", fallback.social.twitter),
       youtube: get("social.youtube", fallback.social.youtube),
       whatsapp: get("social.whatsapp", fallback.social.whatsapp),
+      tiktok: get("social.tiktok", fallback.social.tiktok),
+    },
+    apps: {
+      googlePlay: get("apps.googlePlay", fallback.apps.googlePlay),
     },
     shipping: {
       freeShippingThreshold: get("shipping.freeThreshold", fallback.shipping.freeShippingThreshold),
@@ -164,6 +189,26 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
         fallback.display.relatedProductsCount,
       ),
       lowStockThreshold: get("display.lowStockThreshold", fallback.display.lowStockThreshold),
+      offerImageUrl: get("display.offerImageUrl", fallback.display.offerImageUrl),
+      festiveOverlay: {
+        enabled: get("display.festiveOverlayEnabled", fallback.display.festiveOverlay.enabled),
+        imageUrl: get("display.festiveOverlayImageUrl", fallback.display.festiveOverlay.imageUrl),
+        heading: get("display.festiveOverlayHeading", fallback.display.festiveOverlay.heading),
+        description: get(
+          "display.festiveOverlayDescription",
+          fallback.display.festiveOverlay.description,
+        ),
+        buttonText: get(
+          "display.festiveOverlayButtonText",
+          fallback.display.festiveOverlay.buttonText,
+        ),
+      },
+      trustBar: fallback.display.trustBar.map((d, i) => ({
+        enabled: get(`trustBar.${i + 1}.enabled`, d.enabled),
+        icon: get(`trustBar.${i + 1}.icon`, d.icon),
+        title: get(`trustBar.${i + 1}.title`, d.title),
+        sub: get(`trustBar.${i + 1}.sub`, d.sub),
+      })),
     },
     seo: {
       metaTitle: get("seo.metaTitle", fallback.seo.metaTitle),

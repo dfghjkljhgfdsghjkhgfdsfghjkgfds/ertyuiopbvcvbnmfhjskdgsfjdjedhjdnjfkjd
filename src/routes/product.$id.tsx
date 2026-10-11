@@ -2,8 +2,16 @@ import * as React from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useCatalog } from "@/providers/StoreProvider";
-import { getStorefrontPublishedProducts, type StorefrontBootstrap } from "@/lib/storefront-data";
+import { getStorefrontPublishedProducts } from "@/lib/storefront-data";
 import { storeConfig } from "@/config/store";
+import { loadBootstrap } from "@/lib/bootstrap-query";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  jsonLdScript,
+  productImageUrls,
+  productJsonLd,
+} from "@/lib/seo";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductBuyBox } from "@/components/product/ProductBuyBox";
 import { useWishlist } from "@/lib/wishlist";
@@ -43,7 +51,7 @@ import type { Product } from "@/lib/products";
 const getStorefrontProduct = createServerFn({ method: "GET" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
-    const USE_DB = process.env["USE_DB"] === "true";
+    const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       const { getProduct } = await import("@/lib/products");
       return getProduct(id) ?? null;
@@ -55,7 +63,7 @@ const getStorefrontProduct = createServerFn({ method: "GET" })
 const getStorefrontRelated = createServerFn({ method: "GET" })
   .validator((input: { categorySlug: string; productId: string; limit: number }) => input)
   .handler(async ({ data: { categorySlug, productId, limit } }) => {
-    const USE_DB = process.env["USE_DB"] === "true";
+    const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       const { getPublishedProducts } = await import("@/lib/products");
       return getPublishedProducts()
@@ -70,7 +78,7 @@ const getStorefrontRelated = createServerFn({ method: "GET" })
 const getStorefrontByBrand = createServerFn({ method: "GET" })
   .validator((input: { brandId: string; productId: string }) => input)
   .handler(async ({ data: { brandId, productId } }) => {
-    const USE_DB = process.env["USE_DB"] === "true";
+    const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       const { getProductsByBrand } = await import("@/lib/products");
       return getProductsByBrand(brandId)
@@ -85,13 +93,16 @@ const getStorefrontByBrand = createServerFn({ method: "GET" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/product/$id")({
-  loader: async ({ params }) => {
-    const product = await getStorefrontProduct({ data: params.id });
+  loader: async ({ params, context }) => {
+    const [product, boot] = await Promise.all([
+      getStorefrontProduct({ data: params.id }),
+      loadBootstrap(context.queryClient),
+    ]);
     if (!product) throw notFound();
-    return { product };
+    return { product, boot };
   },
 
-  head: ({ loaderData, matches }) => {
+  head: ({ loaderData }) => {
     if (!loaderData) {
       return {
         meta: [
@@ -100,11 +111,12 @@ export const Route = createFileRoute("/product/$id")({
         ],
       };
     }
-    const { product } = loaderData;
-    const boot = matches[0]?.loaderData as StorefrontBootstrap | null | undefined;
+    const { product, boot } = loaderData;
     const brand = product.brand ? boot?.brands.find((b) => b.id === product.brand) : null;
     const cat = boot?.categories.find((c) => c.slug === product.categorySlug);
-    const storeName = boot?.config.name ?? storeConfig.name;
+    const config = boot?.config ?? storeConfig;
+    const storeName = config.name;
+    const url = absoluteUrl(config.siteUrl, `/product/${product.id}`);
     const title =
       product.seo?.title || `${product.name}${brand ? ` — ${brand.name}` : ""} | ${storeName}`;
     const description =
@@ -120,7 +132,24 @@ export const Route = createFileRoute("/product/$id")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "product" },
-        ...(product.images[0] ? [{ property: "og:image", content: product.images[0].url }] : []),
+        { property: "og:url", content: url },
+        ...productImageUrls(product)
+          .slice(0, 1)
+          .map((src) => ({ property: "og:image", content: src })),
+        { property: "product:price:amount", content: String(product.price) },
+        { property: "product:price:currency", content: config.currencyCode },
+        ...(product.isPublished ? [] : [{ name: "robots", content: "noindex" }]),
+      ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: [
+        jsonLdScript(productJsonLd(product, config, brand, cat, description)),
+        jsonLdScript(
+          breadcrumbJsonLd(config.siteUrl, [
+            { name: "Home", path: "/" },
+            ...(cat ? [{ name: cat.label, path: `/shop?cat=${encodeURIComponent(cat.slug)}` }] : []),
+            { name: product.name, path: `/product/${product.id}` },
+          ]),
+        ),
       ],
     };
   },
