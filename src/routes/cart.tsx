@@ -68,6 +68,8 @@ function CartPage() {
   const allSelected = items.length > 0 && selectedItems.length === items.length;
   const selectedQty = selectedTotals.totalQty;
   const goodsTotal = selectedTotals.orderTotal; // after product discounts
+  const freeAbove = config.shipping.freeShippingThreshold;
+  const freeDelivery = freeAbove !== null && goodsTotal >= freeAbove;
   const promoDiscount = promo.applied ? promo.discount : 0;
   const shipping =
     selectedItems.length > 0 && quote && !isFetching && !quote.shippingPending
@@ -202,12 +204,26 @@ function CartPage() {
                 {selectedItems.length === 0
                   ? formatPrice(0, config)
                   : shipping === null
-                    ? <span className="text-xs text-muted-foreground">Calculated at checkout</span>
+                    ? freeDelivery
+                      ? <span className="text-success">Free</span>
+                      : <span className="text-xs text-muted-foreground">Calculated at checkout</span>
                     : shipping === 0
                       ? <span className="text-success">Free</span>
                       : formatPrice(shipping, config)}
               </dd>
             </div>
+            {freeAbove !== null && selectedItems.length > 0 && (
+              <p
+                className={cn(
+                  "rounded-md px-3 py-2 text-xs",
+                  freeDelivery ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+                )}
+              >
+                {freeDelivery
+                  ? "🎉 You've unlocked free delivery!"
+                  : `Add ${formatPrice(freeAbove - goodsTotal, config)} more for free delivery (orders above ${formatPrice(freeAbove, config)})`}
+              </p>
+            )}
             {promo.applied && (
               <div className="flex items-center justify-between text-success">
                 <dt className="flex items-center gap-1.5">

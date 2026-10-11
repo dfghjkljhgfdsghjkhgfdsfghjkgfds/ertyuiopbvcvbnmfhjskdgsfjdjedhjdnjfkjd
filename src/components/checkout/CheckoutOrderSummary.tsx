@@ -173,6 +173,20 @@ export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrd
             <p className="text-[10px] text-muted-foreground">
               {quote.delivery.zoneName} · {quote.delivery.destinationLabel}
             </p>
+            {quote.delivery.freeByThreshold ? (
+              <p className="mt-1 text-[11px] font-semibold text-success">
+                🎉 Free delivery on orders above{" "}
+                {formatPrice(quote.delivery.freeShippingAbove ?? 0, config)}
+              </p>
+            ) : (
+              quote.delivery.freeShippingAbove !== null &&
+              shippingCost > 0 && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Add {formatPrice(Math.max(0, quote.delivery.freeShippingAbove - (subtotal - cart.selectedTotals.discountTotal)), config)}{" "}
+                  more for free delivery
+                </p>
+              )
+            )}
           </div>
         )}
 

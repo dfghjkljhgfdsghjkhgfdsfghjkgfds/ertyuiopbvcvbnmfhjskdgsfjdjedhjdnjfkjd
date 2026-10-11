@@ -238,7 +238,7 @@ export const storeConfig: StoreConfig = {
     googlePlay: null, // TODO: add Google Play listing URL
   },
   shipping: {
-    freeShippingThreshold: null,
+    freeShippingThreshold: 5000, // Free delivery on orders of Rs. 5,000+ (Admin → Settings → Shipping)
     processingDays: 1,
     cutoffHour: null,
     nonWorkingDays: [6], // Saturday
