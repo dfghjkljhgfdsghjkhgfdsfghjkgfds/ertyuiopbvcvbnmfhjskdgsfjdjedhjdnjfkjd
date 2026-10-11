@@ -4,6 +4,7 @@
  * contact info, addresses, orders, spend, logins, promo usage and reviews.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -684,13 +685,17 @@ function UserDetailSheet({ userId, onClose }: { userId: string | null; onClose: 
               <button
                 type="button"
                 disabled={toggle.isPending}
-                onClick={() => {
+                onClick={async () => {
                   const next = !data.user.isActive;
                   if (
                     next ||
-                    window.confirm(
-                      `Deactivate ${data.user.name}? They will be signed out and can't log in.`,
-                    )
+                    (await confirmAction({
+                      title: "Deactivate this customer?",
+                      itemName: data.user.name,
+                      description:
+                        "They will be signed out and won't be able to log in until reactivated.",
+                      confirmLabel: "Deactivate",
+                    }))
                   ) {
                     toggle.mutate(next);
                   }

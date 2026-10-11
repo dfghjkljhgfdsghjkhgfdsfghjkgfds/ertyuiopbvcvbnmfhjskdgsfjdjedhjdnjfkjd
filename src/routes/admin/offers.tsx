@@ -16,13 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaPicker } from "@/components/admin/media/MediaPicker";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -177,37 +171,40 @@ const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const updateOfferImageSchema = z.object({
-  offerImageUrl: z.string().min(1, "Image URL is required").max(500),
+  // Empty = remove the custom banner (the default offer image shows)
+  offerImageUrl: z.string().max(500),
 });
 
 const updateOfferImage = createServerFn({ method: "POST" })
   .validator(updateOfferImageSchema)
-  .handler(
-    async ({ data }): Promise<{ success: true } | { success: false; error: string }> => {
-      try {
-        const { validateSettings } = await import("@/lib/admin/settings-schema");
-        const urlValue = data.offerImageUrl || "";
-        const result = validateSettings({ "display.offerImageUrl": urlValue });
-        if (!result.ok) return { success: false, error: result.errors["display.offerImageUrl"] || "Invalid image URL" };
+  .handler(async ({ data }): Promise<{ success: true } | { success: false; error: string }> => {
+    try {
+      const { validateSettings } = await import("@/lib/admin/settings-schema");
+      const urlValue = data.offerImageUrl || "";
+      const result = validateSettings({ "display.offerImageUrl": urlValue });
+      if (!result.ok)
+        return {
+          success: false,
+          error: result.errors["display.offerImageUrl"] || "Invalid image URL",
+        };
 
-        const { dbSaveSettings } = await import("@/lib/db/repositories/settings.repo");
-        const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
-        const { requireAdmin } = await import("@/lib/admin/auth.server");
-        
-        const admin = await requireAdmin();
-        await dbSaveSettings(result.data, admin.id);
-        await writeAuditLog({
-          userId: admin.id,
-          action: "update",
-          resource: "settings",
-          newValue: { "display.offerImageUrl": urlValue },
-        });
-        return { success: true };
-      } catch (error: any) {
-        return { success: false, error: error?.message || "Failed to update offer image" };
-      }
-    },
-  );
+      const { dbSaveSettings } = await import("@/lib/db/repositories/settings.repo");
+      const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+      const { requireAdmin } = await import("@/lib/admin/auth.server");
+
+      const admin = await requireAdmin();
+      await dbSaveSettings(result.data, admin.id);
+      await writeAuditLog({
+        userId: admin.id,
+        action: "update",
+        resource: "settings",
+        newValue: { "display.offerImageUrl": urlValue },
+      });
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error?.message || "Failed to update offer image" };
+    }
+  });
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -216,7 +213,11 @@ function OffersAdmin() {
   const [editingOffer, setEditingOffer] = useState<Offer | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
-  const { data: offers = [], isLoading, error } = useQuery({
+  const {
+    data: offers = [],
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["offers"],
     queryFn: () => listOffers(),
   });
@@ -227,7 +228,7 @@ function OffersAdmin() {
   });
 
   const createMutation = useMutation({
-    mutationFn: createOffer,
+    mutationFn: (data: Parameters<typeof createOffer>[0]["data"]) => createOffer({ data }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offers"] });
       toast.success("Offer created!");
@@ -239,7 +240,7 @@ function OffersAdmin() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: updateOffer,
+    mutationFn: (data: Parameters<typeof updateOffer>[0]["data"]) => updateOffer({ data }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offers"] });
       toast.success("Offer updated!");
@@ -251,7 +252,7 @@ function OffersAdmin() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteOffer,
+    mutationFn: (data: { id: string }) => deleteOffer({ data }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offers"] });
       toast.success("Offer deleted!");
@@ -263,10 +264,7 @@ function OffersAdmin() {
   });
 
   const updateImageMutation = useMutation({
-    mutationFn: async (url: string | null) => {
-      if (!url) throw new Error("Image URL is required");
-      return updateOfferImage({ offerImageUrl: url });
-    },
+    mutationFn: (url: string | null) => updateOfferImage({ data: { offerImageUrl: url ?? "" } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offerImage"] });
       toast.success("Offer image updated successfully!");
@@ -294,7 +292,7 @@ function OffersAdmin() {
           <p className="mb-4 text-sm text-muted-foreground">
             Update the GIF or image banner displayed on the homepage
           </p>
-          
+
           <div className="flex flex-col gap-4 md:flex-row md:items-end">
             {currentImageUrl && (
               <div className="flex-1">
@@ -305,7 +303,7 @@ function OffersAdmin() {
                 />
               </div>
             )}
-            
+
             <div className="flex gap-2">
               <Sheet>
                 <SheetTrigger asChild>
@@ -318,7 +316,7 @@ function OffersAdmin() {
                   <OfferImageForm
                     currentImageUrl={currentImageUrl}
                     onSubmit={async (url) => {
-                      await updateImageMutation.mutateAsync({ offerImageUrl: url });
+                      await updateImageMutation.mutateAsync(url);
                     }}
                     isLoading={updateImageMutation.isPending}
                   />
@@ -330,11 +328,9 @@ function OffersAdmin() {
                   title="Delete Offer Image?"
                   description="This will remove the current offer banner from the homepage."
                   onConfirm={async () => {
-                    await updateImageMutation.mutateAsync({ offerImageUrl: null });
+                    await updateImageMutation.mutateAsync(null);
                   }}
-                  trigger={
-                    <Button variant="destructive">Delete</Button>
-                  }
+                  trigger={<Button variant="destructive">Delete</Button>}
                 />
               )}
             </div>
@@ -351,9 +347,7 @@ function OffersAdmin() {
             </SheetTrigger>
             <SheetContent className="w-full max-w-2xl">
               <SheetHeader>
-                <SheetTitle>
-                  {editingOffer ? "Edit Offer" : "Create New Offer"}
-                </SheetTitle>
+                <SheetTitle>{editingOffer ? "Edit Offer" : "Create New Offer"}</SheetTitle>
               </SheetHeader>
               <OfferForm
                 offer={editingOffer}
@@ -362,6 +356,7 @@ function OffersAdmin() {
                     await updateMutation.mutateAsync({
                       ...data,
                       id: editingOffer.id,
+                      isActive: editingOffer.isActive,
                     });
                   } else {
                     await createMutation.mutateAsync(data);
@@ -419,9 +414,7 @@ function OffersAdmin() {
                       </Badge>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {offer.description}
-                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{offer.description}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Icon: {offer.icon} • Order: {offer.sortOrder}
                   </p>
@@ -430,11 +423,7 @@ function OffersAdmin() {
                 <div className="flex gap-2">
                   <Sheet>
                     <SheetTrigger asChild>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditingOffer(offer)}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => setEditingOffer(offer)}>
                         <Edit className="h-4 w-4" />
                       </Button>
                     </SheetTrigger>
@@ -448,6 +437,7 @@ function OffersAdmin() {
                           await updateMutation.mutateAsync({
                             ...data,
                             id: offer.id,
+                            isActive: offer.isActive,
                           });
                         }}
                         isLoading={updateMutation.isPending}
@@ -570,9 +560,7 @@ function OfferForm({ offer, onSubmit, isLoading }: OfferFormProps) {
         <label className="text-sm font-medium">Description</label>
         <Textarea
           value={formData.description}
-          onChange={(e) =>
-            setFormData({ ...formData, description: e.target.value })
-          }
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           placeholder="e.g., On orders over Rs. 2,000"
           required
         />
@@ -608,9 +596,7 @@ function OfferForm({ offer, onSubmit, isLoading }: OfferFormProps) {
         <Input
           type="number"
           value={formData.sortOrder}
-          onChange={(e) =>
-            setFormData({ ...formData, sortOrder: parseInt(e.target.value) })
-          }
+          onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) })}
           min="0"
         />
       </div>

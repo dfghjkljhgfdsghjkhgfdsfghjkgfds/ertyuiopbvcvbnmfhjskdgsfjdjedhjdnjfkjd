@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
 import { Trash2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -88,7 +89,7 @@ export function CartItemRow({ item, compact = false, className }: CartItemRowPro
         aria-hidden="true"
       >
         <img
-          src={image}
+          src={imgUrl(image, 120)}
           alt={product.images.find((i) => i.isPrimary)?.alt ?? product.name}
           width={96}
           height={96}

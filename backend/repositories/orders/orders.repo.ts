@@ -3,7 +3,7 @@
  * DB-backed replacement for in-memory orderStore and inventoryDeltas in orders.ts.
  */
 
-import { eq, desc, isNull, and, sql } from "drizzle-orm";
+import { eq, desc, isNull, and, sql, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   orders,
@@ -202,12 +202,18 @@ export async function dbListOrders(opts: {
       .where(where),
   ]);
 
-  const withItems = await Promise.all(
-    rows.map(async (o) => {
-      const items = await db.select().from(orderItems).where(eq(orderItems.orderId, o.id));
-      return { ...o, items };
-    }),
-  );
+  // One query for all items instead of one per order.
+  const allItems =
+    rows.length > 0
+      ? await db
+          .select()
+          .from(orderItems)
+          .where(inArray(orderItems.orderId, rows.map((o) => o.id)))
+      : [];
+  const withItems = rows.map((o) => ({
+    ...o,
+    items: allItems.filter((i) => i.orderId === o.id),
+  }));
 
   return { rows: withItems, total: countRows[0]?.count ?? 0 };
 }

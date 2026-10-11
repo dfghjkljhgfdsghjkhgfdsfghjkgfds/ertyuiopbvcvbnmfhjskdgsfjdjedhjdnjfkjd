@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -163,7 +164,7 @@ function OrderCard({ order }: { order: MyOrderSummary }) {
           <div key={i.id} className="flex gap-4 px-4 py-4 sm:px-6">
             <div className="size-20 shrink-0 overflow-hidden rounded border border-border bg-muted">
               {i.imageUrl ? (
-                <img src={i.imageUrl} alt="" className="size-full object-contain" />
+                <img src={imgUrl(i.imageUrl, 100)} alt="" loading="lazy" className="size-full object-contain" />
               ) : (
                 <Package className="m-auto mt-6 size-7 text-muted-foreground" />
               )}

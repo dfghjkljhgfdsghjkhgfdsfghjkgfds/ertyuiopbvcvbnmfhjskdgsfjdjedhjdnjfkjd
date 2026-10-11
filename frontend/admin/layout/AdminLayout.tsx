@@ -8,6 +8,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
+import { ConfirmHost } from "../shared/ConfirmHost";
 import type { Permission } from "@/lib/db/schema/roles";
 
 type AdminLayoutProps = {
@@ -93,6 +94,8 @@ export function AdminLayout({
         <main className="flex-1 overflow-y-auto p-4 md:p-6 transition-all duration-300">
           {children}
         </main>
+        {/* Shared delete / action confirmation dialog (confirmAction) */}
+        <ConfirmHost />
       </div>
     </div>
   );

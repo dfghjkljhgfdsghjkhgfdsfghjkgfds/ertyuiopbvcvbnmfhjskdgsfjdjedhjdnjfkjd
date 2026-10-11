@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -240,7 +241,7 @@ function CategoryCard({ slug, label, Icon, image, productCount, highlight }: Cat
       >
         {image ? (
           <img
-            src={image}
+            src={imgUrl(image, 200)}
             alt={label}
             width={56}
             height={56}

@@ -3,6 +3,7 @@
  * Full CRUD: list, create, edit, archive. Subcategory management inline.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -261,7 +262,7 @@ function CategoriesPage() {
                       )}
                       {cat.imageUrl && (
                         <img
-                          src={cat.imageUrl}
+                          src={imgUrl(cat.imageUrl, 60)}
                           alt=""
                           className="size-7 rounded object-cover shrink-0"
                         />
@@ -280,7 +281,7 @@ function CategoriesPage() {
                     </div>
                     <span className="flex items-center" title={cat.icon}>
                       {cat.icon === "image" && cat.imageUrl ? (
-                        <img src={cat.imageUrl} alt="" className="size-7 object-contain" />
+                        <img src={imgUrl(cat.imageUrl, 60)} alt="" className="size-7 object-contain" />
                       ) : (
                         <CategoryIcon icon={resolveCategoryIcon(cat)} className="size-7" />
                       )}

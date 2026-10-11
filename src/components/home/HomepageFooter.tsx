@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -287,7 +288,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
           <div className="lg:pr-6 xl:pr-8">
             <Link to="/" className="group mb-4 flex items-center gap-3" aria-label={`${config.name} — home`}>
               {logo ? (
-                <img src={logo} alt="" className="size-12 rounded-xl object-contain shadow-lg" />
+                <img src={imgUrl(logo, 64)} alt="" className="size-12 rounded-xl object-contain shadow-lg" />
               ) : (
                 <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
                   <Lightbulb className="size-6" />

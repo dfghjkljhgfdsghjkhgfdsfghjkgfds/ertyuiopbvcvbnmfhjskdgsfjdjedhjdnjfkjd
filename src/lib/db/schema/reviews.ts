@@ -31,6 +31,9 @@ export const reviews = pgTable(
       .default("pending"),
     isVerifiedPurchase: boolean("is_verified_purchase").notNull().default(false),
     helpfulCount: integer("helpful_count").notNull().default(0),
+    /** Pinned reviews are shown first on the product page (admin-controlled) */
+    isPinned: boolean("is_pinned").notNull().default(false),
+    pinnedAt: text("pinned_at"),
     adminNote: text("admin_note"),
     createdAt: text("created_at")
       .notNull()

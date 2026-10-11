@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useCatalog } from "@/providers/StoreProvider";
@@ -88,7 +89,7 @@ function BrandCard({ brand }: { brand: Brand }) {
       {/* Logo (falls back to the initial when no logo was uploaded) */}
       {brand.logoUrl ? (
         <img
-          src={brand.logoUrl}
+          src={imgUrl(brand.logoUrl, 160)}
           alt={`${brand.name} logo`}
           width={90}
           height={40}

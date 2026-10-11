@@ -58,13 +58,20 @@ export const getDashboardData = createServerFn({ method: "GET" })
 
     const range = await resolveRange(data.preset, data.customFrom, data.customTo);
 
-    // Read low-stock threshold from store settings (fall back to 5)
-    const { dbGetSetting } = await import("@/lib/db/repositories/settings.repo");
-    const storedThreshold = await dbGetSetting("display.lowStockThreshold");
-    const threshold = typeof storedThreshold === "number" ? storedThreshold : 5;
+    // Low-stock threshold from (cached) store settings, fall back to 5
+    const { getServerStoreConfig } = await import("@/lib/orders");
+    const stored = (await getServerStoreConfig()).display.lowStockThreshold;
+    const threshold = typeof stored === "number" ? stored : 5;
 
+    // ~20 queries against a distant database — reuse the result briefly
+    // (cleared by any admin save or new order).
     const { dbGetDashboardData } = await import("@/lib/db/repositories/dashboard.repo");
-    const dashboard = await dbGetDashboardData(range, threshold);
+    const { cached } = await import("@/lib/server-cache");
+    const key =
+      data.preset === "custom"
+        ? `sf:dashboard:${range.from}:${range.to}:${threshold}`
+        : `sf:dashboard:${data.preset}:${threshold}`;
+    const dashboard = await cached(key, 30_000, () => dbGetDashboardData(range, threshold));
 
     return { dashboard, range, preset: data.preset };
   });

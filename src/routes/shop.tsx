@@ -39,7 +39,9 @@ const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async
     return getPublishedProducts();
   }
   const { dbGetPublishedProducts } = await import("@/lib/db/repositories/products.repo");
-  return dbGetPublishedProducts();
+  return (await import("@/lib/server-cache")).cachedRead("dbGetPublishedProducts", [], () =>
+    dbGetPublishedProducts(),
+  );
 });
 
 // ─── Route ────────────────────────────────────────────────────────────────────
@@ -85,7 +87,10 @@ export const Route = createFileRoute("/shop")({
     if (search.brand && !search.cat) params.set("brand", search.brand);
     if (search.page && search.page > 1) params.set("page", String(search.page));
     const qs = params.toString();
-    const url = absoluteUrl(boot?.config.siteUrl ?? storeConfig.siteUrl, `/shop${qs ? `?${qs}` : ""}`);
+    const url = absoluteUrl(
+      boot?.config.siteUrl ?? storeConfig.siteUrl,
+      `/shop${qs ? `?${qs}` : ""}`,
+    );
 
     return {
       meta: [

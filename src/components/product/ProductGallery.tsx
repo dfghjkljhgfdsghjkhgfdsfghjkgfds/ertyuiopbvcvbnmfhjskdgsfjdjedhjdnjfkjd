@@ -7,6 +7,7 @@
  * Clicking any image opens a full-screen viewer with thumbnails.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -100,7 +101,7 @@ export function ProductGallery({
             >
               {img.url ? (
                 <img
-                  src={img.url}
+                  src={imgUrl(img.url, 800)}
                   alt={img.alt || productName}
                   loading={i < 2 ? "eager" : "lazy"}
                   className="size-full object-contain p-4 mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.03]"
@@ -139,7 +140,7 @@ export function ProductGallery({
             >
               {img.url && (
                 <img
-                  src={img.url}
+                  src={imgUrl(img.url, 800)}
                   alt={img.alt || productName}
                   loading={i === 0 ? "eager" : "lazy"}
                   className="size-full object-contain p-6 mix-blend-multiply"
@@ -256,7 +257,7 @@ function Lightbox({
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-4">
         {img.url && (
           <img
-            src={img.url}
+            src={imgUrl(img.url, 1000)}
             alt={img.alt || name}
             className="max-h-full max-w-full object-contain"
           />
@@ -296,7 +297,7 @@ function Lightbox({
               )}
             >
               {im.url && (
-                <img src={im.url} alt="" className="size-full object-contain mix-blend-multiply" />
+                <img src={imgUrl(im.url, 100)} alt="" className="size-full object-contain mix-blend-multiply" />
               )}
             </button>
           ))}

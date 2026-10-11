@@ -140,7 +140,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         {
           rel: "icon",
-          href: config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : "/favicon.png",
+          href:
+            config.logoPath && config.logoPath !== storeConfig.logoPath
+              ? config.logoPath
+              : "/favicon.png",
         },
       ],
     };
@@ -190,16 +193,16 @@ function RootComponent() {
             <div className="min-h-screen bg-background font-sans pb-20 md:pb-0">
               {/* Festive Announcement Bar */}
               <FestiveAnnouncementBar />
-              
+
               {/* Festive Floating Decorations */}
               <FestiveDecorations />
-              
+
               {/* Festive Welcome Overlay (first visit only) */}
               <FestiveWelcomeOverlay />
 
               {/* Soft Tihar / Dipawali / Chhath background music (starts on first interaction) */}
               <FestiveMusic />
-              
+
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <Outlet />
@@ -212,6 +215,9 @@ function RootComponent() {
                 className={
                   pathname === "/cart" || pathname === "/checkout" ? "hidden md:flex" : undefined
                 }
+                // Product pages have an "Add to cart / Buy now" bar at the bottom —
+                // float a small round button above it instead of covering it.
+                compact={pathname.startsWith("/product/")}
               />
             </div>
           )}

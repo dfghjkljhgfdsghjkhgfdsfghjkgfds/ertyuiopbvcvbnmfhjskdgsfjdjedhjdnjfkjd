@@ -21,6 +21,8 @@ export type PublicReview = {
   body: string | null;
   isVerifiedPurchase: boolean;
   helpfulCount: number;
+  /** Pinned to the top by the store */
+  isPinned: boolean;
   createdAt: string;
   photos: { id: string; url: string }[];
 };
@@ -65,11 +67,13 @@ export const getProductReviews = createServerFn({ method: "GET" })
           body: reviews.body,
           isVerifiedPurchase: reviews.isVerifiedPurchase,
           helpfulCount: reviews.helpfulCount,
+          isPinned: reviews.isPinned,
           createdAt: reviews.createdAt,
         })
         .from(reviews)
         .where(where)
-        .orderBy(desc(reviews.createdAt))
+        // Admin-pinned reviews first (latest pin on top), then newest
+        .orderBy(desc(reviews.isPinned), desc(reviews.pinnedAt), desc(reviews.createdAt))
         .limit(data.limit)
         .offset(offset),
       db
@@ -219,7 +223,8 @@ export const submitReview = createServerFn({ method: "POST" })
 
         const id = `rev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
         const now = new Date().toISOString();
-        const status = rules.autoApprove ? "approved" : "pending";
+        // Reviews go live immediately — admins can delete or pin them afterwards.
+        const status = "approved" as const;
         const stored = await photosLib.storePhotos(id, checked.photos);
 
         try {
@@ -257,14 +262,13 @@ export const submitReview = createServerFn({ method: "POST" })
           throw err;
         }
 
-        if (status === "approved") await photosLib.recomputeProductRating(data.productId);
+        await photosLib.recomputeProductRating(data.productId);
+        // Product cards / pages are cached — refresh rating and review list
+        (await import("@/lib/server-cache")).invalidateCache("sf:");
 
         return {
           success: true,
-          message:
-            status === "approved"
-              ? "Thank you! Your review is now live."
-              : "Thank you for your review! It will appear after moderation.",
+          message: "Thank you! Your review is now live.",
         };
       } catch (err) {
         console.error("[submitReview]", err);

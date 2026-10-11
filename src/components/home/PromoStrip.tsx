@@ -19,9 +19,8 @@ const LEGACY_DEFAULT = "/offer1.gif";
 // Public server function to get the offer image URL (no auth required)
 const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
   try {
-    const { dbGetStoreConfig } = await import("@/lib/db/repositories/settings.repo");
-    const { storeConfig } = await import("@/config/store");
-    const config = await dbGetStoreConfig(storeConfig);
+    const { getServerStoreConfig } = await import("@/lib/orders");
+    const config = await getServerStoreConfig(); // cached
     const url = config.display.offerImageUrl;
     return !url || url === LEGACY_DEFAULT ? DEFAULT_OFFER_IMAGE : url;
   } catch {

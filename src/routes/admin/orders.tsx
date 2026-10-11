@@ -1,3 +1,4 @@
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -326,16 +327,21 @@ function OrdersPage() {
                 <div>
                   <select
                     value={order.status}
-                    onChange={(e) => {
-                      if (e.target.value !== order.status) {
-                        const next = e.target.value as (typeof ORDER_STATUSES)[number];
+                    onChange={async (e) => {
+                      const select = e.target;
+                      if (select.value !== order.status) {
+                        const next = select.value as (typeof ORDER_STATUSES)[number];
                         if (
                           (next === "cancelled" || next === "refunded") &&
-                          !window.confirm(
-                            `Mark order ${order.id} as ${STATUS_LABELS[next]}? Its items will be returned to stock.`,
-                          )
+                          !(await confirmAction({
+                            title: `Mark order as ${STATUS_LABELS[next]}?`,
+                            itemName: order.id,
+                            description:
+                              "The customer will see this on their order page and the items will be returned to stock.",
+                            confirmLabel: `Yes, mark ${STATUS_LABELS[next].toLowerCase()}`,
+                          }))
                         ) {
-                          e.target.value = order.status;
+                          select.value = order.status;
                           return;
                         }
                         mutation.mutate({ id: order.id, status: next });

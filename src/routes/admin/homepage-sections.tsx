@@ -5,6 +5,7 @@
  * remaining slots using its strategy.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -366,7 +367,7 @@ function HomepageSectionsPage() {
                           className="size-7 overflow-hidden rounded-full border-2 border-card bg-muted"
                         >
                           {p.image && (
-                            <img src={p.image} alt="" className="size-full object-cover" />
+                            <img src={imgUrl(p.image, 80)} alt="" className="size-full object-cover" />
                           )}
                         </span>
                       ))}
@@ -726,7 +727,7 @@ function PinsSheet({
               list.map((p, i) => (
                 <div key={p.id} className="flex items-center gap-3 px-3 py-2">
                   <span className="size-9 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                    {p.image && <img src={p.image} alt="" className="size-full object-contain" />}
+                    {p.image && <img src={imgUrl(p.image, 80)} alt="" className="size-full object-contain" />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <Link

@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Heart, Minus, Plus, ShoppingBag, Store, Trash2, Ticket, X, Loader2 } from "lucide-react";
@@ -402,7 +403,7 @@ function CartLine({
         className="size-20 shrink-0 overflow-hidden rounded border border-border bg-muted"
       >
         {image ? (
-          <img src={image} alt="" className="size-full object-contain" />
+          <img src={imgUrl(image, 100)} alt="" loading="lazy" className="size-full object-contain" />
         ) : (
           <ShoppingBag className="m-auto mt-6 size-7 text-muted-foreground" />
         )}

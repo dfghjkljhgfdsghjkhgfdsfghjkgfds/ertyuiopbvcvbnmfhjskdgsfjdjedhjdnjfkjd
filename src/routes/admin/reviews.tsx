@@ -1,9 +1,12 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { Search, MessageSquare, Star, Check, X, Trash2 } from "lucide-react";
+import { Search, MessageSquare, Star, Check, X, Trash2, Pin, PinOff } from "lucide-react";
+import { toast } from "sonner";
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
 import {
   AdminEmptyState,
@@ -16,7 +19,7 @@ const listReviewsSchema = z.object({
   page: z.coerce.number().default(1),
   limit: z.coerce.number().default(20),
   search: z.string().optional(),
-  status: z.enum(["all", "pending", "approved", "rejected"]).default("all"),
+  status: z.enum(["all", "pending", "approved", "rejected", "pinned"]).default("all"),
 });
 
 export const listReviews = createServerFn({ method: "GET" })
@@ -33,7 +36,8 @@ export const listReviews = createServerFn({ method: "GET" })
     const { eq, desc, sql, or, ilike, and, isNull, inArray, asc } = await import("drizzle-orm");
 
     const conditions = [isNull(reviews.deletedAt)];
-    if (data.status !== "all") conditions.push(eq(reviews.status, data.status));
+    if (data.status === "pinned") conditions.push(eq(reviews.isPinned, true));
+    else if (data.status !== "all") conditions.push(eq(reviews.status, data.status));
     if (data.search) {
       conditions.push(
         or(
@@ -56,6 +60,7 @@ export const listReviews = createServerFn({ method: "GET" })
         title: reviews.title,
         body: reviews.body,
         status: reviews.status,
+        isPinned: reviews.isPinned,
         createdAt: reviews.createdAt,
         isVerifiedPurchase: reviews.isVerifiedPurchase,
         productId: reviews.productId,
@@ -69,7 +74,11 @@ export const listReviews = createServerFn({ method: "GET" })
       .leftJoin(users, eq(reviews.userId, users.id));
 
     const [rows, countRow] = await Promise.all([
-      query.where(where).orderBy(desc(reviews.createdAt)).limit(data.limit).offset(offset),
+      query
+        .where(where)
+        .orderBy(desc(reviews.isPinned), desc(reviews.pinnedAt), desc(reviews.createdAt))
+        .limit(data.limit)
+        .offset(offset),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(reviews)
@@ -101,7 +110,8 @@ export const listReviews = createServerFn({ method: "GET" })
 
 const moderateReviewSchema = z.object({
   id: z.string(),
-  action: z.enum(["approve", "reject", "delete"]),
+  // Reviews publish automatically; "approve" re-publishes an old hidden review.
+  action: z.enum(["pin", "unpin", "approve", "delete"]),
 });
 
 /** Remove one inappropriate photo from a review (file + record). */
@@ -159,27 +169,38 @@ export const moderateReview = createServerFn({ method: "POST" })
       const imgs = await db.delete(reviewImages).where(eq(reviewImages.reviewId, id)).returning();
       const { removeFiles } = await import("@/lib/review-photos.server");
       await removeFiles(imgs.map((i) => i.storageKey));
-    } else {
-      const status = action === "approve" ? "approved" : "rejected";
+    } else if (action === "pin" || action === "unpin") {
+      const now = new Date().toISOString();
       await db
         .update(reviews)
-        .set({ status, updatedAt: new Date().toISOString() })
+        .set(
+          action === "pin"
+            ? { isPinned: true, pinnedAt: now, status: "approved", updatedAt: now }
+            : { isPinned: false, pinnedAt: null, updatedAt: now },
+        )
+        .where(eq(reviews.id, id));
+    } else {
+      await db
+        .update(reviews)
+        .set({ status: "approved", updatedAt: new Date().toISOString() })
         .where(eq(reviews.id, id));
     }
 
-    await writeAuditLog({
-      userId: admin.id,
-      action:
-        action === "delete" ? "delete" : action === "approve" ? "status_change" : "status_change",
-      resource: "reviews",
-      resourceId: id,
-      oldValue: { status: review.status },
-      newValue: { action },
-    });
-
-    // Recalculate product rating from approved reviews
+    // Audit + rating recalculation don't depend on each other — run together
     const { recomputeProductRating } = await import("@/lib/review-photos.server");
-    await recomputeProductRating(review.productId);
+    const needsRating = action === "delete" || action === "approve";
+    await Promise.all([
+      writeAuditLog({
+        userId: admin.id,
+        action: action === "delete" ? "delete" : "update",
+        resource: "reviews",
+        resourceId: id,
+        oldValue: { status: review.status },
+        newValue: { action },
+      }),
+      // Pinning doesn't change the average rating
+      needsRating ? recomputeProductRating(review.productId) : Promise.resolve(),
+    ]);
 
     return { success: true };
   });
@@ -187,7 +208,7 @@ export const moderateReview = createServerFn({ method: "POST" })
 const searchSchema = z.object({
   page: z.coerce.number().default(1),
   q: z.string().optional(),
-  status: z.enum(["all", "pending", "approved", "rejected"]).optional(),
+  status: z.enum(["all", "pending", "approved", "rejected", "pinned"]).optional(),
 });
 
 export const Route = createFileRoute("/admin/reviews")({
@@ -200,8 +221,8 @@ function ReviewsPage() {
   const routeSearch = Route.useSearch();
   const [page, setPage] = React.useState(routeSearch.page ?? 1);
   const [search, setSearch] = React.useState(routeSearch.q ?? "");
-  const [status, setStatus] = React.useState<"all" | "pending" | "approved" | "rejected">(
-    routeSearch.status ?? "pending",
+  const [status, setStatus] = React.useState<"all" | "pinned">(
+    routeSearch.status === "pinned" ? "pinned" : "all",
   );
   const qc = useQueryClient();
   const LIMIT = 20;
@@ -217,30 +238,57 @@ function ReviewsPage() {
 
   const mutation = useMutation({
     mutationFn: (args: z.infer<typeof moderateReviewSchema>) => moderateReview({ data: args }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", "reviews"] });
+    onSuccess: async (_res, vars) => {
+      // Update the list right away, then refetch (a refetch racing the write
+      // could otherwise bring the old row back).
+      type ListData = Awaited<ReturnType<typeof listReviews>>;
+      qc.setQueriesData<ListData>({ queryKey: ["admin", "reviews"] }, (old) => {
+        if (!old) return old;
+        if (vars.action === "delete") {
+          return { ...old, rows: old.rows.filter((r) => r.id !== vars.id), total: old.total - 1 };
+        }
+        return {
+          ...old,
+          rows: old.rows.map((r) =>
+            r.id !== vars.id
+              ? r
+              : vars.action === "pin"
+                ? { ...r, isPinned: true, status: "approved" as const }
+                : vars.action === "unpin"
+                  ? { ...r, isPinned: false }
+                  : { ...r, status: "approved" as const },
+          ),
+        };
+      });
+      await qc.cancelQueries({ queryKey: ["admin", "reviews"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "reviews"], refetchType: "active" });
+      toast.success(
+        vars.action === "pin"
+          ? "Review pinned to the top"
+          : vars.action === "unpin"
+            ? "Review unpinned"
+            : vars.action === "delete"
+              ? "Review deleted"
+              : "Review published",
+      );
     },
-    onError: (e: Error) => alert(e.message),
+    onError: (e: Error) => toast.error(e.message || "Something went wrong"),
   });
   const photoMutation = useMutation({
     mutationFn: (id: string) => deleteReviewPhoto({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "reviews"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "reviews"] });
+      toast.success("Photo removed");
+    },
+    onError: (e: Error) => toast.error(e.message || "Couldn't remove the photo"),
   });
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "approved":
-        return "bg-success/10 text-success border-success/20";
-      case "rejected":
-        return "bg-destructive/10 text-destructive border-destructive/20";
-      default:
-        return "bg-warning/10 text-warning border-warning/20"; // pending
-    }
-  };
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader title="Reviews" description={`${data?.total ?? 0} reviews`} />
+      <AdminPageHeader
+        title="Reviews"
+        description={`${data?.total ?? 0} reviews · Reviews go live as soon as customers post them. Pin the best ones to show them first, or delete unwanted ones.`}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-48 max-w-xs">
@@ -256,7 +304,7 @@ function ReviewsPage() {
             className="w-full rounded-lg border border-border bg-background pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
-        {(["pending", "approved", "rejected", "all"] as const).map((st) => (
+        {(["all", "pinned"] as const).map((st) => (
           <button
             key={st}
             type="button"
@@ -270,7 +318,7 @@ function ReviewsPage() {
                 : "border border-border hover:bg-accent"
             }`}
           >
-            {st}
+            {st === "all" ? "All reviews" : "📌 Pinned"}
           </button>
         ))}
       </div>
@@ -332,7 +380,7 @@ function ReviewsPage() {
                         <div key={ph.id} className="group relative">
                           <a href={ph.url} target="_blank" rel="noreferrer">
                             <img
-                              src={ph.url}
+                              src={imgUrl(ph.url, 120)}
                               alt=""
                               className="size-12 rounded-md border border-border object-cover"
                             />
@@ -340,8 +388,15 @@ function ReviewsPage() {
                           <button
                             type="button"
                             title="Remove this photo"
-                            onClick={() => {
-                              if (confirm("Remove this photo from the review?"))
+                            onClick={async () => {
+                              if (
+                                await confirmAction({
+                                  title: "Remove this photo?",
+                                  description:
+                                    "The photo will be removed from the review and deleted from storage.",
+                                  confirmLabel: "Remove photo",
+                                })
+                              )
                                 photoMutation.mutate(ph.id);
                             }}
                             className="absolute -right-1 -top-1 hidden rounded-full bg-destructive p-0.5 text-white group-hover:block"
@@ -358,39 +413,71 @@ function ReviewsPage() {
                   <Star className="size-3.5 fill-warning text-warning" />
                 </div>
                 <div>
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] capitalize ${getStatusColor(review.status)}`}
-                  >
-                    {review.status}
-                  </Badge>
+                  {review.isPinned ? (
+                    <Badge
+                      variant="outline"
+                      className="border-amber-300 bg-amber-50 text-[10px] text-amber-700"
+                    >
+                      📌 Pinned
+                    </Badge>
+                  ) : review.status === "approved" ? (
+                    <Badge
+                      variant="outline"
+                      className="border-success/20 bg-success/10 text-[10px] text-success"
+                    >
+                      Live
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                      Hidden
+                    </Badge>
+                  )}
                 </div>
                 <div className="flex gap-1.5">
-                  {review.status !== "approved" && (
+                  {review.status !== "approved" && !review.isPinned && (
                     <button
                       onClick={() => mutation.mutate({ id: review.id, action: "approve" })}
                       disabled={mutation.isPending}
                       className="rounded-lg border border-border p-1.5 hover:bg-success/10 transition-colors"
-                      title="Approve"
+                      title="Publish (show on the website)"
                     >
                       <Check className="size-3.5 text-success" />
                     </button>
                   )}
-                  {review.status !== "rejected" && (
-                    <button
-                      onClick={() => mutation.mutate({ id: review.id, action: "reject" })}
-                      disabled={mutation.isPending}
-                      className="rounded-lg border border-border p-1.5 hover:bg-warning/10 transition-colors"
-                      title="Reject"
-                    >
-                      <X className="size-3.5 text-warning" />
-                    </button>
-                  )}
                   <button
-                    onClick={() => {
-                      if (confirm("Are you sure you want to delete this review?")) {
+                    onClick={() =>
+                      mutation.mutate({ id: review.id, action: review.isPinned ? "unpin" : "pin" })
+                    }
+                    disabled={mutation.isPending}
+                    className={`rounded-lg border p-1.5 transition-colors ${
+                      review.isPinned
+                        ? "border-amber-300 bg-amber-50 hover:bg-amber-100"
+                        : "border-border hover:bg-amber-50"
+                    }`}
+                    title={
+                      review.isPinned
+                        ? "Unpin (stop showing it first)"
+                        : "Pin to the top of this product's reviews"
+                    }
+                  >
+                    {review.isPinned ? (
+                      <PinOff className="size-3.5 text-amber-600" />
+                    ) : (
+                      <Pin className="size-3.5 text-amber-600" />
+                    )}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (
+                        await confirmAction({
+                          title: "Delete this review?",
+                          itemName:
+                            review.title || review.body?.slice(0, 80) || review.reviewerName,
+                          description: `By ${review.reviewerName} on ${review.productName ?? "a product"}. The review and its photos will be removed from the website. This can't be undone.`,
+                          confirmLabel: "Delete review",
+                        })
+                      )
                         mutation.mutate({ id: review.id, action: "delete" });
-                      }
                     }}
                     disabled={mutation.isPending}
                     className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"

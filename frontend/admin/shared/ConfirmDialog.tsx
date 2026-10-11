@@ -1,3 +1,4 @@
+import * as React from "react";
 /**
  * CONFIRM DIALOG — LightMart Admin
  * Used for all destructive actions. Never use window.confirm().
@@ -12,13 +13,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 type ConfirmDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** Controlled mode: pass open + onOpenChange … */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** … or uncontrolled mode: the element that opens the dialog */
+  trigger?: React.ReactNode;
   title: string;
   description: string;
   confirmLabel?: string | undefined;
@@ -29,8 +34,9 @@ type ConfirmDialogProps = {
 };
 
 export function ConfirmDialog({
-  open,
+  open: openProp,
   onOpenChange,
+  trigger,
   title,
   description,
   confirmLabel = "Confirm",
@@ -39,8 +45,17 @@ export function ConfirmDialog({
   isPending = false,
   variant = "destructive",
 }: ConfirmDialogProps) {
+  const [innerOpen, setInnerOpen] = React.useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : innerOpen;
+  const setOpen = (o: boolean) => {
+    if (!controlled) setInnerOpen(o);
+    onOpenChange?.(o);
+  };
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -52,6 +67,8 @@ export function ConfirmDialog({
             onClick={(e) => {
               e.preventDefault();
               onConfirm();
+              // Uncontrolled dialogs close themselves; controlled ones close when the caller says so
+              if (!controlled) setInnerOpen(false);
             }}
             disabled={isPending}
             className={cn(

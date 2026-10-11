@@ -34,6 +34,11 @@ function genAuditId(): string {
  * before calling this function.
  */
 export async function writeAuditLog(input: WriteAuditLogInput): Promise<void> {
+  // Audited actions are writes — make sure cached reads pick them up.
+  if (input.action !== "login" && input.action !== "logout" && input.action !== "login_failed") {
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache();
+  }
   try {
     const now = new Date().toISOString();
     const entry: NewAuditLog = {

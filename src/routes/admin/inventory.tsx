@@ -3,6 +3,7 @@
  * Stock levels at a glance, quick adjustments, and the full movement log.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -282,7 +283,7 @@ function StockTab({
               >
                 <div className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
                   <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40">
-                    {i.image && <img src={i.image} alt="" className="size-full object-contain" />}
+                    {i.image && <img src={imgUrl(i.image, 60)} loading="lazy" alt="" className="size-full object-contain" />}
                   </div>
                   <div className="min-w-0">
                     <Link

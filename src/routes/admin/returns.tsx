@@ -5,6 +5,8 @@
  * Refunding a return puts the units back in stock.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,7 +40,12 @@ const ACTION_LABEL: Record<string, string> = {
 function ReturnsAdmin() {
   const [type, setType] = React.useState<"return" | "cancel">("return");
   const [status, setStatus] = React.useState("all");
-  const { data = [], isLoading, isError, refetch } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin", "order-requests", type, status],
     queryFn: () => adminListOrderRequests({ data: { type, status } }),
     refetchInterval: 30_000,
@@ -124,12 +131,15 @@ function RequestCard({ r }: { r: Row }) {
     },
     onError: (e: Error) => toast.error(e.message || "Failed to update request"),
   });
-  const refundLabel = REFUND_METHODS.find((m) => m.value === r.refundMethod)?.label ?? r.refundMethod;
+  const refundLabel =
+    REFUND_METHODS.find((m) => m.value === r.refundMethod)?.label ?? r.refundMethod;
 
   return (
     <article className="rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 text-sm">
-        <span className="font-semibold capitalize">{r.type === "cancel" ? "Cancellation" : "Return"}</span>
+        <span className="font-semibold capitalize">
+          {r.type === "cancel" ? "Cancellation" : "Return"}
+        </span>
         <StatusPill status={r.status} kind="request" />
         <Link
           to="/admin/orders"
@@ -151,7 +161,12 @@ function RequestCard({ r }: { r: Row }) {
               <li key={i.orderItemId} className="flex items-center gap-3 text-sm">
                 <span className="size-12 shrink-0 overflow-hidden rounded border border-border bg-muted">
                   {i.imageUrl ? (
-                    <img src={i.imageUrl} alt="" className="size-full object-contain" />
+                    <img
+                      src={imgUrl(i.imageUrl, 100)}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-contain"
+                    />
                   ) : (
                     <Package className="m-auto mt-3 size-5 text-muted-foreground" />
                   )}
@@ -170,7 +185,13 @@ function RequestCard({ r }: { r: Row }) {
           {r.photos.length > 0 && (
             <div className="flex gap-2">
               {r.photos.map((p) => (
-                <a key={p} href={p} target="_blank" rel="noreferrer" className="size-20 overflow-hidden rounded border border-border">
+                <a
+                  key={p}
+                  href={p}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="size-20 overflow-hidden rounded border border-border"
+                >
                   <img src={p} alt="Customer photo" className="size-full object-cover" />
                 </a>
               ))}
@@ -202,11 +223,25 @@ function RequestCard({ r }: { r: Row }) {
                     key={s}
                     type="button"
                     disabled={mutation.isPending}
-                    onClick={() => {
+                    onClick={async () => {
                       if (s === "rejected" && !note.trim()) {
                         toast.error("Add a note explaining why the request is rejected.");
                         return;
                       }
+                      if (
+                        (s === "rejected" || s === "refunded") &&
+                        !(await confirmAction({
+                          title: s === "rejected" ? "Reject this request?" : "Mark as refunded?",
+                          itemName: r.orderId,
+                          description:
+                            s === "rejected"
+                              ? "The customer will see it as rejected with your note."
+                              : `Confirm you've sent the refund. Returned items go back into stock.`,
+                          confirmLabel: s === "rejected" ? "Reject" : "Mark refunded",
+                          variant: s === "rejected" ? "destructive" : "default",
+                        }))
+                      )
+                        return;
                       mutation.mutate(s as "approved" | "received" | "refunded" | "rejected");
                     }}
                     className={cn(

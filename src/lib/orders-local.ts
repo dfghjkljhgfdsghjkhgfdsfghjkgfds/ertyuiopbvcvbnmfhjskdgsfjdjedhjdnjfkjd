@@ -60,7 +60,7 @@ export async function placeOrderLocal(input: PlaceOrderInput): Promise<PlaceOrde
   
   const order: Order = {
     id: orderId,
-    status: "confirmed", // Auto-confirm in development
+    status: "pending", // Orders start as pending; admin must confirm
     items: orderItems,
     shippingAddress: {
       fullName: addr.fullName.trim(),

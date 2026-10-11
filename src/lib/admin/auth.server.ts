@@ -12,7 +12,8 @@
  * @tanstack/react-start/server out of the client bundle.
  */
 
-import { getRequestIP } from "@tanstack/react-start/server";
+import { getRequest, getRequestIP } from "@tanstack/react-start/server";
+import { invalidateCache } from "@/lib/server-cache";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
@@ -179,6 +180,18 @@ export async function requireAdmin(): Promise<AdminSession> {
   const session = await getAdminSessionServer();
   if (!session) {
     throw new AdminAuthError("UNAUTHENTICATED", "Authentication required.");
+  }
+  // Admin writes are POST server functions: drop the storefront cache now and
+  // again right after the write has had time to land, so the change shows up
+  // immediately and a read racing the write can't re-cache old data.
+  try {
+    if (getRequest().method === "POST") {
+      invalidateCache();
+      setTimeout(() => invalidateCache(), 1500);
+      setTimeout(() => invalidateCache(), 5000);
+    }
+  } catch {
+    // no request context (scripts) — nothing to do
   }
   return session;
 }

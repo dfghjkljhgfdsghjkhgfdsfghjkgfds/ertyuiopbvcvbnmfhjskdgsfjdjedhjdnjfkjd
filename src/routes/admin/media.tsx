@@ -2,6 +2,7 @@
  * MEDIA LIBRARY — LightMart Admin (/admin/media)
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -185,7 +186,7 @@ function MediaPage() {
               className="group relative aspect-square rounded-xl border border-border bg-muted/20 overflow-hidden"
             >
               <img
-                src={file.url}
+                src={imgUrl(file.url, 240)}
                 alt={file.altText ?? file.originalName}
                 className="h-full w-full object-cover"
                 loading="lazy"

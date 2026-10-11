@@ -75,7 +75,8 @@ export const productSchema = z
       .regex(/^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/, "Lowercase letters, numbers, hyphens"),
     name: z.string().trim().min(1, "Product name required").max(200),
     shortDescription: z.string().max(300).optional(),
-    longDescription: z.string().max(10000).optional(),
+    // Rich HTML; may carry base64 images until the server moves them to Cloudinary
+    longDescription: z.string().max(25_000_000).optional(),
     brandId: z.string().nullable().optional(),
     sku: z.string().trim().max(80).nullable().optional(),
     categoryId: z.string().min(1, "Category required"),

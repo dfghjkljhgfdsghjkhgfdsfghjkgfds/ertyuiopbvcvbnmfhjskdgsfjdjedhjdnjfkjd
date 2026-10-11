@@ -1,3 +1,4 @@
+import { isHtml, sanitizeHtml, textToHtml } from "@shared/utils/sanitize-html";
 import * as React from "react";
 import { Star, Loader2, CheckCircle2, ImagePlus, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -178,22 +179,27 @@ function SpecsPanel({ attributes }: { attributes: ProductAttribute[] }) {
 // ─── Description ─────────────────────────────────────────────────────────────
 
 function DescriptionPanel({ description }: { description: string }) {
-  if (!description) {
+  // Rich HTML from the admin editor (sanitized again here); older plain-text
+  // descriptions are turned into paragraphs.
+  const html = React.useMemo(
+    () =>
+      description
+        ? isHtml(description)
+          ? sanitizeHtml(description)
+          : textToHtml(description)
+        : "",
+    [description],
+  );
+  if (!html) {
     return (
       <p className="text-sm text-muted-foreground">No description available for this product.</p>
     );
   }
-
   return (
-    <div className="prose prose-sm max-w-none text-foreground">
-      {description.split("\n").map((paragraph, i) =>
-        paragraph.trim() ? (
-          <p key={i} className="mb-3 text-sm leading-relaxed text-foreground last:mb-0">
-            {paragraph}
-          </p>
-        ) : null,
-      )}
-    </div>
+    <div
+      className="rich-text text-sm text-foreground md:text-[15px]"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   );
 }
 
@@ -339,9 +345,7 @@ function ReviewsPanel({ product }: { product: Product }) {
       {submitted ? (
         <div className="flex items-center gap-2 rounded-lg bg-success/10 border border-success/20 px-4 py-3 text-sm text-success font-medium">
           <CheckCircle2 className="size-4 shrink-0" />
-          {rules.autoApprove
-            ? "Your review has been published. Thank you!"
-            : "Your review has been submitted and is awaiting moderation. Thank you!"}
+          Your review has been published. Thank you!
         </div>
       ) : rules.requireLogin && !user ? (
         <p className="text-sm text-muted-foreground">
@@ -463,6 +467,11 @@ function ReviewCard({ review }: { review: PublicReview }) {
             {review.isVerifiedPurchase && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-success bg-success/10 rounded px-1.5 py-0.5">
                 <CheckCircle2 className="size-2.5" /> Verified Purchase
+              </span>
+            )}
+            {review.isPinned && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                ★ Top review
               </span>
             )}
           </div>
@@ -682,9 +691,7 @@ function ReviewForm({
       )}
 
       <p className="text-xs text-muted-foreground">
-        {autoApprove
-          ? "Your review will be published right away."
-          : "Your review will be visible after moderation."}
+        Your review will be published right away.
       </p>
 
       <div className="flex gap-3">

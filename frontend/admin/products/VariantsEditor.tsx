@@ -10,6 +10,8 @@
  *    bulk-edit selected rows.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Copy, ImagePlus, Plus, Trash2, Wand2, X } from "lucide-react";
@@ -283,7 +285,17 @@ export function VariantsEditor({ form }: { form: Form }) {
               <button
                 type="button"
                 title="Remove option"
-                onClick={() => removeOption(ai)}
+                onClick={async () => {
+                  if (
+                    await confirmAction({
+                      title: `Remove the "${attr.name || "option"}" option?`,
+                      description:
+                        "All its values and the variants that use them will be removed when you save.",
+                      confirmLabel: "Remove option",
+                    })
+                  )
+                    removeOption(ai);
+                }}
                 className="ml-auto rounded-md p-1.5 hover:bg-destructive/10"
               >
                 <Trash2 className="size-4 text-muted-foreground" />
@@ -360,7 +372,21 @@ export function VariantsEditor({ form }: { form: Form }) {
                     <ImagePlus className="size-3.5" />
                     {val.imageUrls.length > 0 && val.imageUrls.length}
                   </button>
-                  <button type="button" title="Remove value" onClick={() => removeValue(ai, vi)}>
+                  <button
+                    type="button"
+                    title="Remove value"
+                    onClick={async () => {
+                      if (
+                        await confirmAction({
+                          title: "Remove this value?",
+                          itemName: val.label,
+                          description: "Variants with this value will be removed when you save.",
+                          confirmLabel: "Remove",
+                        })
+                      )
+                        removeValue(ai, vi);
+                    }}
+                  >
                     <X className="size-3.5 text-muted-foreground hover:text-destructive" />
                   </button>
                 </div>
@@ -492,7 +518,16 @@ export function VariantsEditor({ form }: { form: Form }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setVariants(variants.filter((_, i) => !selected.has(i)))}
+                    onClick={async () => {
+                      if (
+                        await confirmAction({
+                          title: `Delete ${selected.size} variant${selected.size === 1 ? "" : "s"}?`,
+                          description: "They will be removed from the product when you save.",
+                          confirmLabel: "Delete",
+                        })
+                      )
+                        setVariants(variants.filter((_, i) => !selected.has(i)));
+                    }}
                     className="rounded-md border border-destructive/40 px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10"
                   >
                     Delete selected
@@ -648,7 +683,7 @@ export function VariantsEditor({ form }: { form: Form }) {
                           >
                             {v.imageUrls[0] ? (
                               <img
-                                src={v.imageUrls[0]}
+                                src={imgUrl(v.imageUrls[0], 80)}
                                 alt=""
                                 className="size-6 rounded object-contain"
                               />
@@ -688,7 +723,17 @@ export function VariantsEditor({ form }: { form: Form }) {
                           <button
                             type="button"
                             title="Delete"
-                            onClick={() => setVariants(variants.filter((_, idx) => idx !== i))}
+                            onClick={async () => {
+                              if (
+                                await confirmAction({
+                                  title: "Delete this variant?",
+                                  itemName: Object.values(v.attributes).join(" / ") || null,
+                                  description: "It will be removed from the product when you save.",
+                                  confirmLabel: "Delete",
+                                })
+                              )
+                                setVariants(variants.filter((_, idx) => idx !== i));
+                            }}
                             className="rounded-md p-1 hover:bg-destructive/10"
                           >
                             <Trash2 className="size-3.5 text-muted-foreground" />
@@ -802,13 +847,22 @@ function ImagesDialog({
           {urls.map((url, i) => (
             <div key={url + i} className="group relative">
               <img
-                src={url}
+                src={imgUrl(url, 120)}
                 alt=""
                 className="h-28 w-full rounded-lg border border-border bg-muted/30 object-contain"
               />
               <button
                 type="button"
-                onClick={() => onChange(urls.filter((_, j) => j !== i))}
+                onClick={async () => {
+                  if (
+                    await confirmAction({
+                      title: "Remove this image?",
+                      confirmLabel: "Remove image",
+                      description: "It will be removed from this variant when you save.",
+                    })
+                  )
+                    onChange(urls.filter((_, j) => j !== i));
+                }}
                 className="absolute right-1.5 top-1.5 rounded-full bg-destructive p-1 text-destructive-foreground opacity-0 group-hover:opacity-100"
               >
                 <X className="size-3" />

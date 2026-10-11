@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag, Tag, Truck, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -92,7 +93,7 @@ export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrd
               <div className="relative shrink-0">
                 <div className="size-12 overflow-hidden rounded-lg border border-border bg-accent/30">
                   <img
-                    src={image}
+                    src={imgUrl(image, 80)}
                     alt={item.product.name}
                     width={48}
                     height={48}

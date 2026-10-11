@@ -24,13 +24,28 @@ export const getRouter = () => {
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError: handleAuthError }),
     mutationCache: new MutationCache({ onError: handleAuthError }),
+    defaultOptions: {
+      queries: {
+        // Every server call crosses to a distant database — reuse what we
+        // already have for a bit instead of refetching on each mount.
+        staleTime: 30_000,
+        gcTime: 10 * 60_000,
+        refetchOnWindowFocus: false,
+        retry: 1,
+      },
+    },
   });
 
   const router = createRouter({
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    defaultPreloadStaleTime: 0,
+    // Start loading a page when the user hovers / touches its link
+    defaultPreload: "intent",
+    defaultPreloadDelay: 50,
+    // Don't re-run route loaders (root bootstrap, homepage…) on every navigation
+    defaultStaleTime: 30_000,
+    defaultPreloadStaleTime: 30_000,
   });
 
   return router;

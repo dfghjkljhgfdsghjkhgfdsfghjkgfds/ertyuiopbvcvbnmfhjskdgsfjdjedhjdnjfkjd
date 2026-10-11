@@ -33,9 +33,14 @@ import * as schema from "@/lib/db/schema/index";
 
 // Supabase's session-mode pooler (port 5432) caps total clients (15 on the free
 // tier), so keep each process's pool small and close idle sockets quickly.
+//
+// Opening a connection to the (overseas) database costs several seconds, so
+// connections are kept open for a long time instead of being closed after a
+// few idle seconds — otherwise every page after a short pause paid that cost.
 const POOL_OPTIONS = {
-  max: Number(process.env["DATABASE_POOL_MAX"] ?? 5),
-  idle_timeout: 20,
+  max: Number(process.env["DATABASE_POOL_MAX"] ?? 6),
+  idle_timeout: 15 * 60, // seconds
+  max_lifetime: 60 * 60, // recycle hourly
   connect_timeout: 15,
 } as const;
 
@@ -74,8 +79,23 @@ function createConnection(): postgres.Sql {
 // Reuse one pool per process. Without this, every Vite hot-reload of this module
 // opened a fresh pool and leaked the old one until the pooler refused new clients.
 const globalForDb = globalThis as unknown as { __lightmartSql?: postgres.Sql };
+const isNewPool = !globalForDb.__lightmartSql;
 const queryClient = globalForDb.__lightmartSql ?? createConnection();
 globalForDb.__lightmartSql = queryClient;
+
+// Warm up: open a few connections in parallel at startup and keep one alive
+// with a light ping, so the first visitors don't wait for TLS handshakes.
+if (isNewPool && typeof window === "undefined" && process.env["DB_WARMUP"] !== "false") {
+  const warm = () =>
+    Promise.all([1, 2, 3].map(() => queryClient`select 1`)).catch(() => {
+      // database unreachable — real queries will report it
+    });
+  void warm();
+  const timer = setInterval(() => {
+    queryClient`select 1`.catch(() => {});
+  }, 4 * 60_000);
+  (timer as { unref?: () => void }).unref?.();
+}
 
 // ─── Drizzle instance ─────────────────────────────────────────────────────────
 

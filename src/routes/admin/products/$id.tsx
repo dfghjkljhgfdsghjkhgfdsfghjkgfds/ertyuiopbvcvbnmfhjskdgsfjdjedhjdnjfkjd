@@ -3,6 +3,9 @@
  * /admin/products/new (id = "new") | /admin/products/:id
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
+import { RichTextEditor } from "@frontend/admin/products/RichTextEditor";
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -241,7 +244,11 @@ export const upsertProduct = createServerFn({ method: "POST" })
       id: data.id,
       name: data.name,
       shortDescription: data.shortDescription || "",
-      longDescription: data.longDescription || "",
+      longDescription: data.longDescription
+        ? await (
+            await import("@/lib/rich-text.server")
+          ).prepareDescriptionHtml(data.longDescription)
+        : "",
       brandId: data.brandId || null,
       sku: data.sku || null,
       categoryId: data.categoryId,
@@ -927,11 +934,12 @@ function ProductFormPage() {
               />
             </Field>
             <Field label="Full description">
-              <textarea
-                {...form.register("longDescription")}
-                rows={6}
-                placeholder="Detailed product description"
-                className={inputCls(false) + " resize-none"}
+              <Controller
+                control={form.control}
+                name="longDescription"
+                render={({ field }) => (
+                  <RichTextEditor value={field.value ?? ""} onChange={field.onChange} />
+                )}
               />
             </Field>
             <Field label="Tags (comma-separated)">
@@ -1028,7 +1036,7 @@ function ProductFormPage() {
                       className={cn(
                         inputCls(false),
                         (form.watch("stockQty") ?? null) === 0 &&
-                          "border-destructive bg-destructive/5 text-destructive font-semibold"
+                          "border-destructive bg-destructive/5 text-destructive font-semibold",
                       )}
                     />
                     {(form.watch("stockQty") ?? null) === 0 && (
@@ -1103,13 +1111,22 @@ function ProductFormPage() {
                     {(field.value || []).map((url, i) => (
                       <div key={i} className="relative group">
                         <img
-                          src={url}
+                          src={imgUrl(url, 200)}
                           alt=""
                           className="w-full h-32 object-contain rounded-lg border border-border bg-muted/30"
                         />
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            if (
+                              !(await confirmAction({
+                                title: "Remove this image?",
+                                description:
+                                  "It will be removed from the product when you save. The file stays in the media library.",
+                                confirmLabel: "Remove image",
+                              }))
+                            )
+                              return;
                             const newArr = [...(field.value || [])];
                             newArr.splice(i, 1);
                             field.onChange(newArr);
@@ -1334,7 +1351,17 @@ function SpecificationsEditor({
     onChange([...specs, { groupName: "General", label: "", value: "" }]);
   }
 
-  function removeRow(i: number) {
+  async function removeRow(i: number) {
+    const row = specs[i];
+    if (
+      (row?.label || row?.value) &&
+      !(await confirmAction({
+        title: "Remove this specification?",
+        itemName: [row.label, row.value].filter(Boolean).join(": "),
+        confirmLabel: "Remove",
+      }))
+    )
+      return;
     onChange(specs.filter((_, idx) => idx !== i));
   }
 

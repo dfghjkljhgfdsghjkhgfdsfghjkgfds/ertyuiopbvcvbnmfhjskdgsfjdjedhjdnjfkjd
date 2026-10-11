@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -296,7 +297,7 @@ function Slide({ slide, isActive, idx, total, festive }: SlideProps) {
       {/* Image column */}
       <div className="relative overflow-hidden">
         <img
-          src={slide.image}
+          src={imgUrl(slide.image, 1400)}
           alt={slide.imageAlt}
           width={800}
           height={500}

@@ -26,8 +26,11 @@ const USE_DB = process.env["USE_DB"] !== "false";
 /** Store config as the server sees it — admin settings when USE_DB=true. */
 export async function getServerStoreConfig(): Promise<StoreConfig> {
   if (!USE_DB) return storeConfig;
-  const { dbGetStoreConfig } = await import("@/lib/db/repositories/settings.repo");
-  return dbGetStoreConfig(storeConfig);
+  const [{ dbGetStoreConfig }, { cached, TTL }] = await Promise.all([
+    import("@/lib/db/repositories/settings.repo"),
+    import("@/lib/server-cache"),
+  ]);
+  return cached("store-config", TTL.config, () => dbGetStoreConfig(storeConfig));
 }
 
 /** Authoritative product lookup — DB when USE_DB=true, else the static catalogue. */
@@ -484,10 +487,9 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     }
   }
 
-  const status =
-    payment!.isOffline && input.paymentMethodId === "cash_on_delivery"
-      ? "confirmed"
-      : "payment_pending";
+  // All orders start as "pending" — admin must confirm from the admin panel.
+  // Previously COD orders were auto-confirmed; that bypassed admin review.
+  const status: OrderStatus = "pending";
 
   // Persist order to database
   const { dbCreateOrder, OutOfStockError } = await import("@/lib/db/repositories/orders.repo");

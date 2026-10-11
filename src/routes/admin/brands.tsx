@@ -3,6 +3,7 @@
  * Full CRUD: list, create, edit, archive/delete.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -223,7 +224,7 @@ function BrandsPage() {
                 <div className="size-9 rounded-lg border border-border bg-muted/30 flex items-center justify-center overflow-hidden shrink-0">
                   {brand.logoUrl ? (
                     <img
-                      src={brand.logoUrl}
+                      src={imgUrl(brand.logoUrl, 80)}
                       alt={brand.name}
                       className="h-full w-full object-contain p-1"
                     />

@@ -1,5 +1,7 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { Heart, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
@@ -44,9 +46,14 @@ export function ProductCard({
   disableLink = false,
   className,
 }: ProductCardProps) {
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const { toggleItem, isWishlisted } = useWishlist();
-  const [quantity, setQuantity] = React.useState(0);
+  const navigate = useNavigate();
+  // Count shown on the "+" button = units of this product already in the cart
+  const quantity = items
+    .filter((i) => i.product.id === product.id)
+    .reduce((n, i) => n + i.quantity, 0);
+  const hasOptions = product.variants.length > 0;
 
   const image = getPrimaryImage(product);
   const discountPct = getDiscountPercent(product);
@@ -55,9 +62,17 @@ export function ProductCard({
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    const newQty = quantity + 1;
-    setQuantity(newQty);
-    addItem(product, null, 1);
+    // Products with options (colour, size…) need a choice first
+    if (hasOptions) {
+      toast.info("Please choose an option first");
+      void navigate({ to: "/product/$id", params: { id: product.id } });
+      return;
+    }
+    const result = addItem(product, null, 1);
+    if (result === "out_of_stock") toast.error("This item is out of stock.");
+    else if (result === "max_reached")
+      toast.info("You already have all available stock in your cart.");
+    else if (quantity === 0) toast.success("Added to cart");
   }
 
   function handleWishlist(e: React.MouseEvent) {
@@ -158,14 +173,21 @@ function DefaultLayout({
 
       {/* Product image */}
       <div className="relative mx-auto my-2 aspect-square w-full overflow-hidden rounded-lg bg-accent/30">
-        <img
-          src={image}
-          alt={product.images.find((i) => i.isPrimary)?.alt ?? product.name}
-          loading="lazy"
-          width={400}
-          height={400}
-          className="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
-        />
+        {image ? (
+          <img
+            src={imgUrl(image, 320)}
+            alt={product.images.find((i) => i.isPrimary)?.alt ?? product.name}
+            loading="lazy"
+            width={400}
+            height={400}
+            className="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <ShoppingBag
+            className="absolute inset-0 m-auto size-10 text-muted-foreground/40"
+            aria-hidden
+          />
+        )}
         <FestiveOfferBadge size="sm" className="absolute bottom-1 right-1" />
       </div>
 
@@ -226,14 +248,21 @@ function CompactLayout({
 
       {/* Image */}
       <div className="relative my-1.5 aspect-square w-full overflow-hidden rounded-md bg-accent/30">
-        <img
-          src={image}
-          alt={product.name}
-          loading="lazy"
-          width={200}
-          height={200}
-          className="size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
-        />
+        {image ? (
+          <img
+            src={imgUrl(image, 320)}
+            alt={product.name}
+            loading="lazy"
+            width={200}
+            height={200}
+            className="size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <ShoppingBag
+            className="absolute inset-0 m-auto size-10 text-muted-foreground/40"
+            aria-hidden
+          />
+        )}
         <FestiveOfferBadge size="xs" className="absolute bottom-0.5 right-0.5" />
       </div>
 
@@ -266,14 +295,21 @@ function HorizontalLayout({
     <>
       {/* Image */}
       <div className="relative w-28 shrink-0 overflow-hidden rounded-l-xl bg-accent/30 sm:w-36">
-        <img
-          src={image}
-          alt={product.name}
-          loading="lazy"
-          width={160}
-          height={160}
-          className="size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
-        />
+        {image ? (
+          <img
+            src={imgUrl(image, 320)}
+            alt={product.name}
+            loading="lazy"
+            width={160}
+            height={160}
+            className="size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <ShoppingBag
+            className="absolute inset-0 m-auto size-10 text-muted-foreground/40"
+            aria-hidden
+          />
+        )}
         <FestiveOfferBadge size="xs" className="absolute bottom-1 right-1" />
         {(product.badge || discountPct > 0) && (
           <div className="absolute left-2 top-2">
@@ -357,7 +393,9 @@ function AddToCartButton({
 }) {
   return (
     <button
-      aria-label={`Add ${label} to cart`}
+      aria-label={
+        quantity > 0 ? `Add one more ${label} (${quantity} in cart)` : `Add ${label} to cart`
+      }
       onClick={onClick}
       className={cn(
         "grid shrink-0 place-items-center rounded-full",
@@ -369,7 +407,12 @@ function AddToCartButton({
       )}
     >
       {quantity > 0 ? (
-        <span className="text-xs font-bold">{quantity}</span>
+        <>
+          <span className="text-xs font-bold tabular-nums">{quantity > 99 ? "99+" : quantity}</span>
+          <span className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-card text-primary shadow ring-1 ring-primary/30">
+            <Plus className="size-2.5" strokeWidth={3} />
+          </span>
+        </>
       ) : (
         <Plus className={compact ? "size-3.5" : "size-4"} strokeWidth={2.5} />
       )}

@@ -451,6 +451,7 @@ export async function cancelMyOrder(
 
   const { dbUpdateOrderStatus } = await import("@/lib/db/repositories/orders.repo");
   await dbUpdateOrderStatus(order.id, "cancelled", userId, `Cancelled by customer — ${input.reason}`);
+  (await import("@/lib/server-cache")).invalidateCache("sf:"); // stock went back
 
   await db.insert(orderRequests).values({
     id,

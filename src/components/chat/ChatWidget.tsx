@@ -26,7 +26,14 @@ function timeLabel(iso: string): string {
     : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-export function ChatWidget({ className }: { className?: string | undefined }) {
+export function ChatWidget({
+  className,
+  compact = false,
+}: {
+  className?: string | undefined;
+  /** Small round button raised above bottom action bars (product page) */
+  compact?: boolean;
+}) {
   const { user } = useAuth();
   const { name: storeName } = useStoreConfig();
   const logo = useStoreLogo();
@@ -74,15 +81,22 @@ export function ChatWidget({ className }: { className?: string | undefined }) {
             setView({ kind: "list" });
           }}
           className={cn(
-            "fixed bottom-20 right-3 z-40 flex items-center gap-2 rounded-t-lg rounded-bl-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold shadow-lg hover:bg-accent md:bottom-0 md:right-6 md:rounded-b-none md:px-8 md:py-3 md:text-base",
+            compact
+              ? "fixed bottom-24 right-3 z-40 grid size-12 place-items-center rounded-full border border-border bg-card shadow-lg hover:bg-accent md:bottom-28 md:right-6"
+              : "fixed bottom-20 right-3 z-40 flex items-center gap-2 rounded-t-lg rounded-bl-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold shadow-lg hover:bg-accent md:bottom-0 md:right-6 md:rounded-b-none md:px-8 md:py-3 md:text-base",
             className,
           )}
           aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
         >
           <MessageSquareText className="size-5" />
-          <span className="hidden sm:inline">Messages</span>
+          {!compact && <span className="hidden sm:inline">Messages</span>}
           {unread > 0 && (
-            <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+            <span
+              className={cn(
+                "grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground",
+                compact && "absolute -right-1 -top-1",
+              )}
+            >
               {unread}
             </span>
           )}
@@ -191,7 +205,12 @@ function ThreadList({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className={cn("truncate text-sm", t.unread > 0 ? "font-bold" : "font-medium")}>
+                      <span
+                        className={cn(
+                          "truncate text-sm",
+                          t.unread > 0 ? "font-bold" : "font-medium",
+                        )}
+                      >
                         {t.subject ?? "Conversation"}
                       </span>
                       <span className="shrink-0 text-[11px] text-muted-foreground">
@@ -249,7 +268,8 @@ function Conversation({
     refetchInterval: 4000,
   });
   const messages = data?.messages ?? [];
-  const title = data?.thread.subject ?? ctx.title ?? (ctx.orderId ? `Order ${ctx.orderId}` : "New message");
+  const title =
+    data?.thread.subject ?? ctx.title ?? (ctx.orderId ? `Order ${ctx.orderId}` : "New message");
 
   React.useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -353,7 +373,11 @@ function Conversation({
           aria-label="Send"
           className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50"
         >
-          {send.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          {send.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Send className="size-4" />
+          )}
         </button>
       </form>
     </div>

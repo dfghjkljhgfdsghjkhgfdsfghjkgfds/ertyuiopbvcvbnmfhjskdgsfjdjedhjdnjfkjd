@@ -57,7 +57,9 @@ const getStorefrontProduct = createServerFn({ method: "GET" })
       return getProduct(id) ?? null;
     }
     const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProduct(id);
+    return (await import("@/lib/server-cache")).cachedRead("dbGetProduct", [id], () =>
+      dbGetProduct(id),
+    );
   });
 
 const getStorefrontRelated = createServerFn({ method: "GET" })
@@ -71,7 +73,11 @@ const getStorefrontRelated = createServerFn({ method: "GET" })
         .slice(0, limit);
     }
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
-    const products = await dbGetProductsByCategory(categorySlug);
+    const products = await (
+      await import("@/lib/server-cache")
+    ).cachedRead("dbGetProductsByCategory", [categorySlug], () =>
+      dbGetProductsByCategory(categorySlug),
+    );
     return products.filter((p) => p.id !== productId).slice(0, limit);
   });
 
@@ -86,7 +92,9 @@ const getStorefrontByBrand = createServerFn({ method: "GET" })
         .slice(0, 4);
     }
     const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
-    const products = await dbGetProductsByBrand(brandId);
+    const products = await (
+      await import("@/lib/server-cache")
+    ).cachedRead("dbGetProductsByBrand", [brandId], () => dbGetProductsByBrand(brandId));
     return products.filter((p) => p.id !== productId).slice(0, 4);
   });
 
@@ -146,7 +154,9 @@ export const Route = createFileRoute("/product/$id")({
         jsonLdScript(
           breadcrumbJsonLd(config.siteUrl, [
             { name: "Home", path: "/" },
-            ...(cat ? [{ name: cat.label, path: `/shop?cat=${encodeURIComponent(cat.slug)}` }] : []),
+            ...(cat
+              ? [{ name: cat.label, path: `/shop?cat=${encodeURIComponent(cat.slug)}` }]
+              : []),
             { name: product.name, path: `/product/${product.id}` },
           ]),
         ),

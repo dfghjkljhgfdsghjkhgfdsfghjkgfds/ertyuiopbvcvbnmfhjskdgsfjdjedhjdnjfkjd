@@ -23,7 +23,10 @@ export const getFestivalDeals = createServerFn({ method: "GET" })
       const { getFestivalDeals: getFestivalDealsImpl } = await import(
         "@/lib/festival-deals.server"
       );
-      return getFestivalDealsImpl(data.festivalType);
+      const { cached, TTL } = await import("@/lib/server-cache");
+      return cached(`deals:${data.festivalType}`, TTL.config, () =>
+        getFestivalDealsImpl(data.festivalType),
+      );
     } catch (error) {
       console.error("[getFestivalDeals] Error:", error);
       return [];

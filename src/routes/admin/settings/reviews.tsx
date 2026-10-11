@@ -21,13 +21,6 @@ const SECTIONS: SettingsSection[] = [
         get: (c) => c.reviews.requirePurchase,
         help: "Only customers who ordered the product can review it.",
       },
-      {
-        key: "reviews.autoApprove",
-        label: "Publish reviews immediately",
-        type: "switch",
-        get: (c) => c.reviews.autoApprove,
-        help: "Off = every review waits in Admin → Reviews for approval.",
-      },
     ],
   },
   {

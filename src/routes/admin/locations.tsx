@@ -5,6 +5,7 @@
  * Districts with no areas let customers type their municipality instead.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -263,7 +264,17 @@ function AreasEditor({ districtId, canManage }: { districtId: string; canManage:
                   <button
                     type="button"
                     title="Remove"
-                    onClick={() => remove.mutate(a.id)}
+                    onClick={async () => {
+                      if (
+                        await confirmAction({
+                          title: "Remove this area?",
+                          itemName: a.name,
+                          description: "It will no longer appear in the address dropdowns.",
+                          confirmLabel: "Remove",
+                        })
+                      )
+                        remove.mutate(a.id);
+                    }}
                     className="rounded-md p-1 hover:bg-destructive/10"
                   >
                     <Trash2 className="size-3.5 text-destructive" />

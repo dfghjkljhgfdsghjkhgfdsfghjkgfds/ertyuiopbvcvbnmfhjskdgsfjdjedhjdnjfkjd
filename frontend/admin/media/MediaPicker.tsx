@@ -4,6 +4,8 @@
  * Supports: pick from library, upload new, clear.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Upload, Image as ImageIcon, X, Check, Search, Loader2 } from "lucide-react";
@@ -39,7 +41,7 @@ export function MediaPicker({ value, onChange, label, className }: MediaPickerPr
       {value ? (
         <div className="relative group w-32 h-32">
           <img
-            src={value}
+            src={imgUrl(value, 400)}
             alt="Selected"
             className="w-full h-full object-cover rounded-lg border border-border bg-muted/30"
           />
@@ -54,7 +56,17 @@ export function MediaPicker({ value, onChange, label, className }: MediaPickerPr
             </button>
             <button
               type="button"
-              onClick={() => onChange(null)}
+              onClick={async () => {
+                if (
+                  await confirmAction({
+                    title: "Remove this image?",
+                    description:
+                      "The image is unlinked here (it stays in the media library). Save to apply.",
+                    confirmLabel: "Remove image",
+                  })
+                )
+                  onChange(null);
+              }}
               className="rounded-md bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground"
               title="Remove image"
             >
@@ -195,7 +207,7 @@ function MediaLibraryModal({
                   title={file.originalName}
                 >
                   <img
-                    src={file.url}
+                    src={imgUrl(file.url, 200)}
                     alt={file.altText ?? file.originalName}
                     className="h-full w-full object-cover"
                   />

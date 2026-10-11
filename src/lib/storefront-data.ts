@@ -15,6 +15,23 @@ import { createServerFn } from "@tanstack/react-start";
 
 const USE_DB = process.env["USE_DB"] !== "false";
 
+/**
+ * Cache a storefront DB read (server memory, cleared on every admin save).
+ * Imported lazily so this client-safe module never bundles server code.
+ */
+async function sfCached<T>(
+  name: string,
+  args: unknown[],
+  load: () => Promise<T>,
+  ttl?: number,
+): Promise<T> {
+  const { cachedRead, TTL: T } = await import("@/lib/server-cache");
+  const isConfig =
+    /Banner|Section|Spotlight|Brand|bootstrap/.test(name) && name !== "dbGetSectionProducts";
+  return cachedRead(name, args, load, ttl ?? (isConfig ? T.config : T.products));
+}
+const TTL = { config: 5 * 60_000 } as const;
+
 // ─── Hero banners ─────────────────────────────────────────────────────────────
 
 export const getStorefrontHeroBanners = createServerFn({ method: "GET" }).handler(async () => {
@@ -37,7 +54,7 @@ export const getStorefrontHeroBanners = createServerFn({ method: "GET" }).handle
   }
 
   const { dbGetActiveHeroBanners } = await import("@/lib/db/repositories/homepage.repo");
-  const rows = await dbGetActiveHeroBanners();
+  const rows = await sfCached("dbGetActiveHeroBanners", [], () => dbGetActiveHeroBanners());
   const now = new Date().toISOString();
   return rows
     .filter((b) => (!b.startsAt || b.startsAt <= now) && (!b.endsAt || b.endsAt >= now))
@@ -67,7 +84,7 @@ export const getStorefrontFeaturedBrands = createServerFn({ method: "GET" }).han
     return getFeaturedBrands();
   }
   const { dbGetFeaturedBrands } = await import("@/lib/db/repositories/brands.repo");
-  return dbGetFeaturedBrands().then((rows) =>
+  return sfCached("dbGetFeaturedBrands", [], () => dbGetFeaturedBrands()).then((rows) =>
     rows.map((b) => ({
       id: b.id,
       name: b.name,
@@ -88,7 +105,7 @@ export const getStorefrontPromoBanners = createServerFn({ method: "GET" }).handl
     return promoBanners;
   }
   const { dbGetActivePromoBanners } = await import("@/lib/db/repositories/homepage.repo");
-  return dbGetActivePromoBanners();
+  return sfCached("dbGetActivePromoBanners", [], () => dbGetActivePromoBanners());
 });
 
 // ─── Featured sections ────────────────────────────────────────────────────────
@@ -110,7 +127,9 @@ export const getStorefrontFeaturedSections = createServerFn({ method: "GET" }).h
   }
 
   const { dbGetActiveFeaturedSections } = await import("@/lib/db/repositories/homepage.repo");
-  const rows = await dbGetActiveFeaturedSections();
+  const rows = await sfCached("dbGetActiveFeaturedSections", [], () =>
+    dbGetActiveFeaturedSections(),
+  );
   return rows.map((s) => ({
     id: s.id,
     heading: s.heading,
@@ -140,7 +159,9 @@ export const getStorefrontCategorySpotlights = createServerFn({ method: "GET" })
     }
 
     const { dbGetActiveCategorySpotlights } = await import("@/lib/db/repositories/homepage.repo");
-    const rows = await dbGetActiveCategorySpotlights();
+    const rows = await sfCached("dbGetActiveCategorySpotlights", [], () =>
+      dbGetActiveCategorySpotlights(),
+    );
     return rows.map((s) => ({
       categorySlug: s.categoryId,
       image: s.imageUrl ?? null,
@@ -160,7 +181,7 @@ export const getStorefrontPublishedProducts = createServerFn({ method: "GET" }).
       return getPublishedProducts();
     }
     const { dbGetPublishedProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetPublishedProducts();
+    return sfCached("dbGetPublishedProducts", [], () => dbGetPublishedProducts());
   },
 );
 
@@ -172,7 +193,7 @@ export const getStorefrontFeaturedProducts = createServerFn({ method: "GET" })
       return getFeaturedProducts(limit);
     }
     const { dbGetFeaturedProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetFeaturedProducts(limit);
+    return sfCached("dbGetFeaturedProducts", [limit], () => dbGetFeaturedProducts(limit));
   });
 
 export const getStorefrontBestSellingProducts = createServerFn({ method: "GET" })
@@ -183,7 +204,7 @@ export const getStorefrontBestSellingProducts = createServerFn({ method: "GET" }
       return getBestSellingProducts(limit);
     }
     const { dbGetBestSellingProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetBestSellingProducts(limit);
+    return sfCached("dbGetBestSellingProducts", [limit], () => dbGetBestSellingProducts(limit));
   });
 
 export const getStorefrontNewestProducts = createServerFn({ method: "GET" })
@@ -194,7 +215,7 @@ export const getStorefrontNewestProducts = createServerFn({ method: "GET" })
       return getNewestProducts(limit);
     }
     const { dbGetNewestProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetNewestProducts(limit);
+    return sfCached("dbGetNewestProducts", [limit], () => dbGetNewestProducts(limit));
   });
 
 export const getStorefrontOnSaleProducts = createServerFn({ method: "GET" })
@@ -205,7 +226,7 @@ export const getStorefrontOnSaleProducts = createServerFn({ method: "GET" })
       return getOnSaleProducts(limit);
     }
     const { dbGetOnSaleProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetOnSaleProducts(limit);
+    return sfCached("dbGetOnSaleProducts", [limit], () => dbGetOnSaleProducts(limit));
   });
 
 export const getStorefrontTopRatedProducts = createServerFn({ method: "GET" })
@@ -219,7 +240,7 @@ export const getStorefrontTopRatedProducts = createServerFn({ method: "GET" })
       return limit ? sorted.slice(0, limit) : sorted;
     }
     const { dbGetTopRatedProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetTopRatedProducts(limit);
+    return sfCached("dbGetTopRatedProducts", [limit], () => dbGetTopRatedProducts(limit));
   });
 
 export const getStorefrontProductsByCategory = createServerFn({ method: "GET" })
@@ -232,7 +253,9 @@ export const getStorefrontProductsByCategory = createServerFn({ method: "GET" })
     }
     // In DB mode, categorySlug is actually stored as categoryId
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
-    const products = await dbGetProductsByCategory(categorySlug);
+    const products = await sfCached("dbGetProductsByCategory", [categorySlug], () =>
+      dbGetProductsByCategory(categorySlug),
+    );
     return limit ? products.slice(0, limit) : products;
   });
 
@@ -244,7 +267,7 @@ export const getStorefrontProductById = createServerFn({ method: "GET" })
       return getProduct(id) ?? null;
     }
     const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProduct(id);
+    return sfCached("dbGetProduct", [id], () => dbGetProduct(id));
   });
 
 export const getStorefrontRelatedProducts = createServerFn({ method: "GET" })
@@ -257,7 +280,9 @@ export const getStorefrontRelatedProducts = createServerFn({ method: "GET" })
         .slice(0, limit);
     }
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
-    const products = await dbGetProductsByCategory(categorySlug);
+    const products = await sfCached("dbGetProductsByCategory", [categorySlug], () =>
+      dbGetProductsByCategory(categorySlug),
+    );
     return products.filter((p) => p.id !== productId).slice(0, limit);
   });
 
@@ -269,7 +294,7 @@ export const getStorefrontProductsByBrand = createServerFn({ method: "GET" })
       return getProductsByBrand(brandId);
     }
     const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProductsByBrand(brandId);
+    return sfCached("dbGetProductsByBrand", [brandId], () => dbGetProductsByBrand(brandId));
   });
 
 // ─── Bootstrap: store config + catalog meta ──────────────────────────────────
@@ -341,69 +366,75 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
       };
     }
 
-    const [{ dbGetStoreConfig }, { db }, schema, orm] = await Promise.all([
-      import("@/lib/db/repositories/settings.repo"),
-      import("@/lib/db/client"),
-      import("@/lib/db/schema/catalog"),
-      import("drizzle-orm"),
-    ]);
-    const { categories, subcategories, brands, products } = schema;
-    const { and, eq, isNull, asc, sql } = orm;
-
-    const [config, cats, subs, brandRows, counts] = await Promise.all([
-      dbGetStoreConfig(storeConfig),
-      db
-        .select()
-        .from(categories)
-        .where(and(eq(categories.isActive, true), isNull(categories.deletedAt)))
-        .orderBy(asc(categories.navOrder), asc(categories.label)),
-      db
-        .select()
-        .from(subcategories)
-        .where(and(eq(subcategories.isActive, true), isNull(subcategories.deletedAt)))
-        .orderBy(asc(subcategories.navOrder), asc(subcategories.label)),
-      db
-        .select()
-        .from(brands)
-        .where(and(eq(brands.isActive, true), isNull(brands.deletedAt)))
-        .orderBy(asc(brands.sortOrder), asc(brands.name)),
-      db
-        .select({ brandId: products.brandId, n: sql<number>`count(*)::int` })
-        .from(products)
-        .where(and(eq(products.isPublished, true), isNull(products.deletedAt)))
-        .groupBy(products.brandId),
-    ]);
-
-    const countByBrand = new Map(counts.map((c) => [c.brandId, c.n]));
-
-    return {
-      config,
-      categories: cats.map((c) => ({
-        id: c.id,
-        slug: c.slug,
-        label: c.label,
-        icon: c.icon,
-        image: c.imageUrl ?? null,
-        highlight: c.highlight,
-        navOrder: c.navOrder,
-        description: c.description ?? null,
-        subcategories: subs
-          .filter((s) => s.parentId === c.id)
-          .map((s) => ({ id: s.id, slug: s.slug, label: s.label, image: s.imageUrl ?? null })),
-      })),
-      brands: brandRows.map((b) => ({
-        id: b.id,
-        name: b.name,
-        logoUrl: b.logoUrl ?? null,
-        tagline: b.tagline ?? null,
-        // Older rows were saved with an empty "?brand=" — always derive a working link.
-        shopUrl: b.shopUrl && !/[?&]brand=$/.test(b.shopUrl) ? b.shopUrl : `/shop?brand=${b.id}`,
-        featured: b.featured,
-        productCount: countByBrand.get(b.id) ?? 0,
-      })),
-    };
+    return sfCached("bootstrap", [], () => loadBootstrapFromDb(storeConfig), TTL.config);
   },
 );
+
+async function loadBootstrapFromDb(
+  storeConfig: import("@/config/store").StoreConfig,
+): Promise<StorefrontBootstrap> {
+  const [{ dbGetStoreConfig }, { db }, schema, orm] = await Promise.all([
+    import("@/lib/db/repositories/settings.repo"),
+    import("@/lib/db/client"),
+    import("@/lib/db/schema/catalog"),
+    import("drizzle-orm"),
+  ]);
+  const { categories, subcategories, brands, products } = schema;
+  const { and, eq, isNull, asc, sql } = orm;
+
+  const [config, cats, subs, brandRows, counts] = await Promise.all([
+    dbGetStoreConfig(storeConfig),
+    db
+      .select()
+      .from(categories)
+      .where(and(eq(categories.isActive, true), isNull(categories.deletedAt)))
+      .orderBy(asc(categories.navOrder), asc(categories.label)),
+    db
+      .select()
+      .from(subcategories)
+      .where(and(eq(subcategories.isActive, true), isNull(subcategories.deletedAt)))
+      .orderBy(asc(subcategories.navOrder), asc(subcategories.label)),
+    db
+      .select()
+      .from(brands)
+      .where(and(eq(brands.isActive, true), isNull(brands.deletedAt)))
+      .orderBy(asc(brands.sortOrder), asc(brands.name)),
+    db
+      .select({ brandId: products.brandId, n: sql<number>`count(*)::int` })
+      .from(products)
+      .where(and(eq(products.isPublished, true), isNull(products.deletedAt)))
+      .groupBy(products.brandId),
+  ]);
+
+  const countByBrand = new Map(counts.map((c) => [c.brandId, c.n]));
+
+  return {
+    config,
+    categories: cats.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      label: c.label,
+      icon: c.icon,
+      image: c.imageUrl ?? null,
+      highlight: c.highlight,
+      navOrder: c.navOrder,
+      description: c.description ?? null,
+      subcategories: subs
+        .filter((s) => s.parentId === c.id)
+        .map((s) => ({ id: s.id, slug: s.slug, label: s.label, image: s.imageUrl ?? null })),
+    })),
+    brands: brandRows.map((b) => ({
+      id: b.id,
+      name: b.name,
+      logoUrl: b.logoUrl ?? null,
+      tagline: b.tagline ?? null,
+      // Older rows were saved with an empty "?brand=" — always derive a working link.
+      shopUrl: b.shopUrl && !/[?&]brand=$/.test(b.shopUrl) ? b.shopUrl : `/shop?brand=${b.id}`,
+      featured: b.featured,
+      productCount: countByBrand.get(b.id) ?? 0,
+    })),
+  };
+}
 
 // ─── Products by id (cart restore) ────────────────────────────────────────────
 
@@ -416,7 +447,7 @@ export const getStorefrontProductsByIds = createServerFn({ method: "GET" })
       return ids.map((id) => getProduct(id)).filter((p) => p !== undefined);
     }
     const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
-    return dbGetProductsByIds(ids);
+    return sfCached("dbGetProductsByIds", [ids], () => dbGetProductsByIds(ids));
   });
 
 // ─── Homepage section products ────────────────────────────────────────────────
@@ -480,5 +511,7 @@ export const getStorefrontSectionProducts = createServerFn({ method: "GET" })
       return [...pinned, ...candidates.slice(0, remaining)];
     }
     const { dbGetSectionProducts } = await import("@/lib/db/repositories/products.repo");
-    return dbGetSectionProducts({ ...data, limit });
+    return sfCached("dbGetSectionProducts", [{ ...data, limit }], () =>
+      dbGetSectionProducts({ ...data, limit }),
+    );
   });

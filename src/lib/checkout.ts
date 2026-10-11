@@ -216,6 +216,12 @@ export const placeOrder = createServerFn({ method: "POST" })
     const { placeOrderService } = await import("@/lib/orders");
     const result = await placeOrderService({ ...rest, promoCode: data.promoCode ?? null, userId });
 
+    if (result.success) {
+      // Stock and sold counts changed — refresh cached product data.
+      const { invalidateCache } = await import("@/lib/server-cache");
+      invalidateCache("sf:");
+    }
+
     if (result.success && saveAddress) {
       try {
         const { saveCustomerAddress } = await import("@/lib/addresses.server");

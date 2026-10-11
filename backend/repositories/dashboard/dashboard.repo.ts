@@ -103,26 +103,27 @@ export async function dbGetSalesKPIs(range: DateRange) {
 // ─── Order KPIs ───────────────────────────────────────────────────────────────
 
 export async function dbGetOrderKPIs(range: DateRange) {
-  const statusCounts = await db
-    .select({
-      status: orders.status,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(orders)
-    .where(and(isNull(orders.deletedAt)))
-    .groupBy(orders.status);
-
-  const rangeTotal = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(orders)
-    .where(
-      and(
-        isNull(orders.deletedAt),
-        gte(orders.createdAt, range.from),
-        lte(orders.createdAt, range.to),
-      ),
-    )
-    .then((rows) => rows[0]);
+  const [statusCounts, rangeTotal] = await Promise.all([
+    db
+      .select({
+        status: orders.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(orders)
+      .where(and(isNull(orders.deletedAt)))
+      .groupBy(orders.status),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(
+        and(
+          isNull(orders.deletedAt),
+          gte(orders.createdAt, range.from),
+          lte(orders.createdAt, range.to),
+        ),
+      )
+      .then((rows) => rows[0]),
+  ]);
 
   const byStatus: Record<string, number> = {};
   let total = 0;

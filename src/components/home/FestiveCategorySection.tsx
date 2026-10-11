@@ -8,6 +8,7 @@
  *  - Responsive layout
  */
 
+import { imgUrl } from "@/lib/image-url";
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import type { Category } from "@/config/categories";
@@ -72,7 +73,7 @@ function FestiveCategoryCard({ category, theme }: FestiveCategoryCardProps) {
         {/* Background Image */}
         {category.image && (
           <img
-            src={category.image}
+            src={imgUrl(category.image, 300)}
             alt={category.name}
             className={cn(
               "absolute inset-0 w-full h-full object-cover",

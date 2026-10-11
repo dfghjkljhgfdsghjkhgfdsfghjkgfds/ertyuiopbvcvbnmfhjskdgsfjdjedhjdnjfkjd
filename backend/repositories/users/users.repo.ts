@@ -24,7 +24,13 @@ export function generateTokenId(): string {
 
 // ─── User CRUD ────────────────────────────────────────────────────────────────
 
+/** Session checks look the user up on every request — keep it briefly in memory. */
 export async function dbGetUserById(id: string) {
+  const { cached, TTL } = await import("@/lib/server-cache");
+  return cached(`user:${id}`, TTL.session, () => loadUserById(id));
+}
+
+async function loadUserById(id: string) {
   try {
     const row = await db
       .select()
@@ -96,12 +102,15 @@ export async function dbUpdateUser(
   id: string,
   patch: Partial<Pick<NewUser, "name" | "email" | "phone" | "avatarUrl" | "isActive" | "gender" | "dateOfBirth">>,
 ) {
+  const { invalidateCache } = await import("@/lib/server-cache");
+  invalidateCache(`user:${id}`);
   try {
     const now = new Date().toISOString();
     await db
       .update(users)
       .set({ ...patch, updatedAt: now })
       .where(eq(users.id, id));
+    invalidateCache(`user:${id}`);
     return dbGetUserById(id);
   } catch (error) {
     console.error(
@@ -113,6 +122,8 @@ export async function dbUpdateUser(
 }
 
 export async function dbUpdatePasswordHash(id: string, passwordHash: string) {
+  const { invalidateCache } = await import("@/lib/server-cache");
+  invalidateCache(`user:${id}`);
   try {
     const now = new Date().toISOString();
     await db.update(users).set({ passwordHash, updatedAt: now }).where(eq(users.id, id));

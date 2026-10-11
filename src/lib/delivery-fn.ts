@@ -34,11 +34,8 @@ export const getLocationTree = createServerFn({ method: "GET" }).handler(
   },
 );
 
-const destinationSchema = z.object({
-  provinceId: z.string().max(80).nullable().optional(),
-  districtId: z.string().min(1).max(80),
-  areaId: z.string().max(160).nullable().optional(),
-});
+// Matches the Destination type: free-text city / area (see fulfilment.ts).
+const destinationSchema = z.object({ city: z.string().trim().min(2).max(100) });
 
 export const getProductDeliveryQuote = createServerFn({ method: "POST" })
   .validator(

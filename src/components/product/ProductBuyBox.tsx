@@ -149,8 +149,7 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
       "delivery-quote",
       product.id,
       variant?.id ?? null,
-      destination?.districtId,
-      destination?.areaId,
+      destination?.city ?? null,
     ],
     queryFn: () =>
       getProductDeliveryQuote({

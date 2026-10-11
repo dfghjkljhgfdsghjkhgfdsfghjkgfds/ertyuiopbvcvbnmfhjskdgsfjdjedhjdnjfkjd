@@ -21,7 +21,10 @@ export const fetchFestiveAnnouncements = createServerFn({ method: "GET" }).handl
   async (): Promise<string[]> => {
     try {
       // Fetch from DB
-      const announcements = await getActiveFestiveAnnouncements();
+      const { cached, TTL } = await import("@/lib/server-cache");
+      const announcements = await cached("announcements", TTL.config, () =>
+        getActiveFestiveAnnouncements(),
+      );
 
       // If we have announcements, extract messages
       if (announcements.length > 0) {

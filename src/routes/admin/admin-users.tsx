@@ -4,6 +4,7 @@
  * reset password, and per-person permission overrides.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -372,11 +373,15 @@ function ManageStaffSheet({
               <button
                 type="button"
                 disabled={isSelf || update.isPending}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
-                      `Remove admin access for ${staff.name}? They keep a normal customer account.`,
-                    )
+                    await confirmAction({
+                      title: "Remove admin access?",
+                      itemName: staff.name,
+                      description:
+                        "They keep a normal customer account but can no longer open the admin panel.",
+                      confirmLabel: "Remove access",
+                    })
                   ) {
                     update.mutate({ role: "customer" });
                   }

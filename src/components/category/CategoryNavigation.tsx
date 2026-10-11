@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -182,7 +183,7 @@ function NavItem({ to, search, label, icon, image, active }: NavItemProps) {
         )}
       >
         {image ? (
-          <img src={image} alt="" className="size-8 object-contain md:size-9" loading="lazy" />
+          <img src={imgUrl(image, 48)} alt="" className="size-8 object-contain md:size-9" loading="lazy" />
         ) : (
           <CategoryIcon icon={icon} className="size-8 md:size-9" />
         )}

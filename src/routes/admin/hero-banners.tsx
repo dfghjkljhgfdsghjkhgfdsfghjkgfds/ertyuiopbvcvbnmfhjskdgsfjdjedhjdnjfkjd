@@ -3,6 +3,7 @@
  * Create, edit, reorder, toggle active, archive hero carousel slides.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -217,7 +218,7 @@ function HeroBannersPage() {
               {/* Image preview */}
               <div className="size-20 rounded-lg overflow-hidden shrink-0 bg-muted/30">
                 <img
-                  src={b.imageUrl}
+                  src={imgUrl(b.imageUrl, 400)}
                   alt={b.imageAlt ?? ""}
                   className="h-full w-full object-cover"
                 />

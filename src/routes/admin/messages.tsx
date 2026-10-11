@@ -4,6 +4,7 @@
  * Replies appear in the customer's Messages widget within a few seconds.
  */
 
+import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,12 @@ function MessagesAdmin() {
         description={`Chat with customers${data?.unread ? ` · ${data.unread} unread` : ""}`}
       />
       <div className="grid h-[calc(100vh-200px)] min-h-[480px] overflow-hidden rounded-xl border border-border bg-card md:grid-cols-[320px_1fr]">
-        <div className={cn("flex min-h-0 flex-col border-r border-border", activeId && "hidden md:flex")}>
+        <div
+          className={cn(
+            "flex min-h-0 flex-col border-r border-border",
+            activeId && "hidden md:flex",
+          )}
+        >
           <label className="relative m-3 block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -61,7 +67,9 @@ function MessagesAdmin() {
             {isLoading ? (
               <li className="p-4 text-sm text-muted-foreground">Loading…</li>
             ) : threads.length === 0 ? (
-              <li className="p-6 text-center text-sm text-muted-foreground">No conversations yet.</li>
+              <li className="p-6 text-center text-sm text-muted-foreground">
+                No conversations yet.
+              </li>
             ) : (
               threads.map((t) => (
                 <li key={t.id}>
@@ -74,20 +82,29 @@ function MessagesAdmin() {
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className={cn("truncate text-sm", t.unread > 0 ? "font-bold" : "font-medium")}>
+                      <span
+                        className={cn(
+                          "truncate text-sm",
+                          t.unread > 0 ? "font-bold" : "font-medium",
+                        )}
+                      >
                         {t.customerName}
                       </span>
                       <span className="shrink-0 text-[11px] text-muted-foreground">
                         {timeLabel(t.lastMessageAt)}
                       </span>
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">{t.subject}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {t.subject}
+                    </span>
                     <span className="mt-0.5 flex items-center gap-2">
                       <span className="line-clamp-1 flex-1 text-xs text-muted-foreground">
                         {t.lastMessage}
                       </span>
                       {t.status === "closed" && (
-                        <span className="rounded bg-muted px-1.5 text-[10px] uppercase">closed</span>
+                        <span className="rounded bg-muted px-1.5 text-[10px] uppercase">
+                          closed
+                        </span>
                       )}
                       {t.unread > 0 && (
                         <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
@@ -181,7 +198,21 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         {t && (
           <button
             type="button"
-            onClick={() => status.mutate(t.status === "open" ? "closed" : "open")}
+            onClick={async () => {
+              if (
+                t.status === "open" &&
+                !(await confirmAction({
+                  title: "Close this conversation?",
+                  itemName: t.customerName ?? null,
+                  description:
+                    "It moves out of the open list. It reopens if the customer writes again.",
+                  confirmLabel: "Close",
+                  variant: "default",
+                }))
+              )
+                return;
+              status.mutate(t.status === "open" ? "closed" : "open");
+            }}
             className="rounded-lg border border-border px-2.5 py-1 text-xs"
           >
             {t.status === "open" ? "Close" : "Reopen"}
@@ -191,7 +222,10 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-muted/30 p-4">
         {isLoading && <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" />}
         {messages.map((m) => (
-          <div key={m.id} className={cn("flex", m.sender === "seller" ? "justify-end" : "justify-start")}>
+          <div
+            key={m.id}
+            className={cn("flex", m.sender === "seller" ? "justify-end" : "justify-start")}
+          >
             <div
               className={cn(
                 "max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm",
@@ -241,7 +275,11 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
           aria-label="Send"
           className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50"
         >
-          {send.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          {send.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Send className="size-4" />
+          )}
         </button>
       </form>
     </div>

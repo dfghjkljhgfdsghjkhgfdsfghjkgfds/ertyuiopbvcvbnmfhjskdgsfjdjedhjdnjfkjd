@@ -3,6 +3,7 @@
  * Shared list for My Returns and My Cancellations with a progress line per request.
  */
 
+import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Package, RotateCcw, Store, XCircle } from "lucide-react";
@@ -83,7 +84,7 @@ function RequestCard({ r }: { r: MyRequest }) {
           <li key={i.orderItemId} className="flex items-center gap-4 px-4 py-3">
             <span className="size-16 shrink-0 overflow-hidden rounded border border-border bg-muted">
               {i.imageUrl ? (
-                <img src={i.imageUrl} alt="" className="size-full object-contain" />
+                <img src={imgUrl(i.imageUrl, 100)} alt="" loading="lazy" className="size-full object-contain" />
               ) : (
                 <Package className="m-auto mt-4 size-6 text-muted-foreground" />
               )}

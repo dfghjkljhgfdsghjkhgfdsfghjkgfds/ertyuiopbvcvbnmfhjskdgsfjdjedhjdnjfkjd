@@ -322,7 +322,11 @@ export async function loadDeliveryContext(dest: Destination, productIds: string[
   const repo = await import("@/lib/db/repositories/shipping.repo");
   const [zones, rules] = await Promise.all([
     repo.dbGetActiveZones(),
-    repo.dbGetProductZoneRules(productIds),
+    (async () => {
+      const { cached, TTL } = await import("@/lib/server-cache");
+      const ids = [...new Set(productIds)].sort();
+      return cached(`zone-rules:${ids.join(",")}`, TTL.config, () => repo.dbGetProductZoneRules(ids));
+    })(),
   ]);
   const city = dest.city.trim();
   const resolved = city

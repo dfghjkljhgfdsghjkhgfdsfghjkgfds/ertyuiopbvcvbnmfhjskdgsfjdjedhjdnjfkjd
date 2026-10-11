@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import type { ProductAttribute, AttributeOption } from "@/lib/products";
 import type { OptionState } from "@/lib/variants";
@@ -179,7 +180,7 @@ function OptionButton({ option, state, isSelected, onSelect }: OptionButtonProps
           : "border-border bg-card text-foreground",
       )}
     >
-      {thumb && <img src={thumb} alt="" className="size-9 rounded-md bg-muted object-contain" />}
+      {thumb && <img src={imgUrl(thumb, 48)} alt="" className="size-9 rounded-md bg-muted object-contain" />}
       {option.label}
     </button>
   );

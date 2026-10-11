@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -254,7 +255,7 @@ function OrderDetails({ order }: { order: MyOrder }) {
                 className="size-20 shrink-0 overflow-hidden rounded border border-border bg-muted"
               >
                 {i.imageUrl ? (
-                  <img src={i.imageUrl} alt="" className="size-full object-contain" />
+                  <img src={imgUrl(i.imageUrl, 100)} alt="" loading="lazy" className="size-full object-contain" />
                 ) : (
                   <Package className="m-auto mt-6 size-7 text-muted-foreground" />
                 )}
@@ -897,7 +898,7 @@ function FormTitle({ order, title }: { order: MyOrder; title: string }) {
 function Thumb({ url }: { url: string | null }) {
   return (
     <span className="size-14 shrink-0 overflow-hidden rounded border border-border bg-muted">
-      {url ? <img src={url} alt="" className="size-full object-contain" /> : null}
+      {url ? <img src={imgUrl(url, 80)} alt="" className="size-full object-contain" /> : null}
     </span>
   );
 }
