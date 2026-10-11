@@ -1,5 +1,5 @@
 /**
- * ADDRESS DATA — LightMart Admin (/admin/locations)
+ * ADDRESS DATA — Battery Mandu Admin (/admin/locations)
  * Nepal's provinces and districts (fixed reference data) and the
  * municipalities / areas offered in each district's checkout dropdown.
  * Districts with no areas let customers type their municipality instead.
@@ -24,7 +24,7 @@ import {
 } from "@/lib/admin/shipping-fn";
 
 export const Route = createFileRoute("/admin/locations")({
-  head: () => ({ meta: [{ title: "Address Data — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Address Data — Battery Mandu Admin" }] }),
   component: LocationsPage,
 });
 

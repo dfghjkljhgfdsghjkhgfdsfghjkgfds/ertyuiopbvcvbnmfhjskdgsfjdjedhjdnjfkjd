@@ -8,7 +8,7 @@ import { SORT_KEYS, SORT_LABELS, countActiveFilters } from "@/lib/listingSchema"
 import { FilterSidebar } from "@/components/shop/FilterSidebar";
 
 /**
- * MOBILE FILTER BAR — LightMart Product Listing
+ * MOBILE FILTER BAR — Battery Mandu Product Listing
  * ─────────────────────────────────────────────────────────────────────────────
  * Sticky top bar with:
  *  • Sort dropdown (opens an inline select-style popover)

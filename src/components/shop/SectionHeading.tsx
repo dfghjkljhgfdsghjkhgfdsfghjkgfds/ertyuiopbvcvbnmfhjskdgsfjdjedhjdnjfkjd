@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * SECTION HEADING — LightMart Design System
+ * SECTION HEADING — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Reusable section title + optional "View all" link for homepage sections,
  * category rows, and any grouped content.

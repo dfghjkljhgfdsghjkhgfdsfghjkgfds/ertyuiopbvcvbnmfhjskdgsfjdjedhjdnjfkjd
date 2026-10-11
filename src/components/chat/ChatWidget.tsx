@@ -1,5 +1,5 @@
 /**
- * CHAT WIDGET — LightMart storefront
+ * CHAT WIDGET — Battery Mandu storefront
  * Daraz-style floating "Messages" button (bottom-right). Customers chat with
  * the seller about an order, a product or anything else; the store replies
  * from Admin → Messages. Polls for new messages while open.

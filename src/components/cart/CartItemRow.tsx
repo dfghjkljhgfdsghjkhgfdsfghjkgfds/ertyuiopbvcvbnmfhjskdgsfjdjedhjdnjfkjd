@@ -10,7 +10,7 @@ import { QuantitySelector } from "@/components/shop/QuantitySelector";
 import type { CartItem } from "@/lib/cart";
 
 /**
- * CART ITEM ROW — LightMart Cart
+ * CART ITEM ROW — Battery Mandu Cart
  * ─────────────────────────────────────────────────────────────────────────────
  * A single line item in the cart — used in both CartDrawer and CartPage.
  *

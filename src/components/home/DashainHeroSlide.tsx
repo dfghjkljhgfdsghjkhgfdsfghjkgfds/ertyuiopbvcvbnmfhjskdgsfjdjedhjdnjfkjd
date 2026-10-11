@@ -1,5 +1,5 @@
 /**
- * DASHAIN HERO SLIDE — LightMart
+ * DASHAIN HERO SLIDE — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Hand-built festive slide shown first in the hero carousel during the
  * Dashain / Tihar season. Pure CSS + inline SVG — only the right-hand photo is
@@ -88,7 +88,7 @@ export function DashainHeroSlide({
       {/* ── Copy ─────────────────────────────────────────────────────────── */}
       <div className="relative z-10 flex h-full max-w-[62%] flex-col justify-center pl-10 pr-2 sm:pl-14 md:max-w-[50%] md:pl-20 lg:pl-24">
         <span className="mb-1 hidden items-center gap-1.5 text-xs sm:inline-flex font-bold text-white/95 md:text-sm">
-          <span aria-hidden>💡</span> Light Mart
+          <span aria-hidden>💡</span> Battery Mandu
         </span>
         <p
           className="text-festive-gold text-base leading-tight sm:text-xl md:text-2xl lg:text-[1.9rem]"

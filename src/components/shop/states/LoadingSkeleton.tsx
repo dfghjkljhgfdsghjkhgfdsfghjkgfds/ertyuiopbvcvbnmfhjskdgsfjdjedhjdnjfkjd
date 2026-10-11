@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * LOADING SKELETONS — LightMart Design System
+ * LOADING SKELETONS — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Placeholder shimmer components that match the shape of real content.
  * Use these as the loading state before actual data is available.

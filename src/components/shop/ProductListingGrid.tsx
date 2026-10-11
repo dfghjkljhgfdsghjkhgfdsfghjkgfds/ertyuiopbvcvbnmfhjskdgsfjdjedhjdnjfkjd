@@ -7,7 +7,7 @@ import type { PaginatedResult } from "@/lib/listing";
 import type { ListingSearch } from "@/lib/listingSchema";
 
 /**
- * PRODUCT LISTING GRID — LightMart
+ * PRODUCT LISTING GRID — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Responsive product grid with:
  *  • Loading skeleton state

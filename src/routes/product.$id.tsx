@@ -25,7 +25,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Product } from "@/lib/products";
 
 /**
- * PRODUCT DETAIL PAGE — LightMart
+ * PRODUCT DETAIL PAGE — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Flipkart-inspired product page structure:
  *

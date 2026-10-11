@@ -70,7 +70,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/seo")({
-  head: () => ({ meta: [{ title: "SEO Settings — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "SEO Settings — Battery Mandu Admin" }] }),
   component: function SeoSettingsPage() {
     return (
       <div>

@@ -7,10 +7,10 @@ import { useWishlist } from "@/lib/wishlist";
 export const Route = createFileRoute("/pages")({
   head: () => ({
     meta: [
-      { title: "Wishlist — Light Mart" },
-      { name: "description", content: "Products you saved for later on Light Mart." },
-      { property: "og:title", content: "Wishlist — Light Mart" },
-      { property: "og:description", content: "Products you saved for later on Light Mart." },
+      { title: "Wishlist — Battery Mandu" },
+      { name: "description", content: "Products you saved for later on Battery Mandu." },
+      { property: "og:title", content: "Wishlist — Battery Mandu" },
+      { property: "og:description", content: "Products you saved for later on Battery Mandu." },
     ],
   }),
   component: Wishlist,

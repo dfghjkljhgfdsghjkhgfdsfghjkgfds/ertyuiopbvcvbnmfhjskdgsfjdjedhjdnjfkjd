@@ -20,7 +20,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { logoutUser } from "@/lib/auth-server";
 
 /**
- * PROFILE MENU — LightMart
+ * PROFILE MENU — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Guest  → Sign In / Register links → /auth
  * Logged → Avatar initials + name + account links + logout

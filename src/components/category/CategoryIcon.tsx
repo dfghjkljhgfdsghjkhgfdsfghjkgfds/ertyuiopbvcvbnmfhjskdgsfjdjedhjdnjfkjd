@@ -1,5 +1,5 @@
 /**
- * CATEGORY ICONS — LightMart
+ * CATEGORY ICONS — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Flipkart-style illustrated category icons (dark outline, yellow / grey
  * fills) drawn as inline SVG so they stay crisp at any size and need no

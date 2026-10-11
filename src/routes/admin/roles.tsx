@@ -1,5 +1,5 @@
 /**
- * ROLES & PERMISSIONS — LightMart Admin (/admin/roles)
+ * ROLES & PERMISSIONS — Battery Mandu Admin (/admin/roles)
  * View and edit which permissions each staff role has.
  */
 
@@ -16,7 +16,7 @@ import { PERMISSION_GROUPS } from "@/lib/admin/permission-labels";
 import { getRolesMatrix, saveRolePermissions } from "@/lib/admin/team-fn";
 
 export const Route = createFileRoute("/admin/roles")({
-  head: () => ({ meta: [{ title: "Roles & Permissions — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Roles & Permissions — Battery Mandu Admin" }] }),
   component: RolesPage,
 });
 

@@ -1,5 +1,5 @@
 /**
- * USERS — LightMart Admin (/admin/users)
+ * USERS — Battery Mandu Admin (/admin/users)
  * Every shopper account created through sign-up, with full profile detail:
  * contact info, addresses, orders, spend, logins, promo usage and reviews.
  */
@@ -265,7 +265,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/users")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Users — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Users — Battery Mandu Admin" }] }),
   component: UsersPage,
 });
 

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * INPUT — LightMart Design System
+ * INPUT — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Base text input. All colours reference semantic tokens.
  */

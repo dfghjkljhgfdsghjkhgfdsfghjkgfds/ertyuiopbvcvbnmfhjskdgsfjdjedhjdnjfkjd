@@ -1,5 +1,5 @@
 /**
- * MAIN SITEMAP ROUTE — LightMart
+ * MAIN SITEMAP ROUTE — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Generates main sitemap.xml for static pages
  */

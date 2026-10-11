@@ -63,7 +63,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Payment instructions",
         type: "textarea",
         get: (c) => c.payments.bankTransfer.instructions,
-        placeholder: "Bank: Nabil Bank\nAccount name: LightMart Pvt. Ltd.\nAccount no: 0000000000",
+        placeholder: "Bank: Nabil Bank\nAccount name: Battery Mandu Pvt. Ltd.\nAccount no: 0000000000",
         help: "Shown to the customer at checkout and on the order confirmation page.",
         showIf: "payments.bankTransfer.enabled",
       },
@@ -74,7 +74,7 @@ const SECTIONS: SettingsSection[] = [
 const GATEWAYS = ["eSewa", "Khalti", "ConnectIPS", "Card payments"];
 
 export const Route = createFileRoute("/admin/settings/payments")({
-  head: () => ({ meta: [{ title: "Payment Settings — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Payment Settings — Battery Mandu Admin" }] }),
   component: function PaymentSettingsPage() {
     return (
       <div>

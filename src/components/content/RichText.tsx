@@ -1,5 +1,5 @@
 /**
- * RICH TEXT — LightMart
+ * RICH TEXT — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders the simple formatting admins use for policy pages into React
  * elements (never raw HTML, so pasted text can't inject scripts):

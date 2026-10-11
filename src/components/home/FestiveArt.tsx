@@ -1,5 +1,5 @@
 /**
- * FESTIVE ART — LightMart
+ * FESTIVE ART — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Lightweight inline-SVG artwork for the Dashain / Tihar theme:
  * kites (changa), diyas, marigold garlands (sayapatri mala), pagoda-temple

@@ -1,5 +1,5 @@
 /**
- * SETTINGS PAGE — LightMart (/settings)
+ * SETTINGS PAGE — Battery Mandu (/settings)
  * ─────────────────────────────────────────────────────────────────────────────
  * Account management for authenticated users.
  * Redirects guests to /auth.

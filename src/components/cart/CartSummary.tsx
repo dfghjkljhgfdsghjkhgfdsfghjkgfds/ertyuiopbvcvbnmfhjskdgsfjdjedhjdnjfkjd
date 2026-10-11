@@ -10,7 +10,7 @@ import { useCartQuote } from "@/lib/use-cart-quote";
 import { openLocationPicker, toDestination, useDeliveryLocation } from "@/lib/delivery-location";
 
 /**
- * CART SUMMARY — LightMart Cart
+ * CART SUMMARY — Battery Mandu Cart
  * ─────────────────────────────────────────────────────────────────────────────
  * Order cost breakdown + checkout CTA.
  * All values come directly from CartContext (computed in cart.tsx) — no

@@ -1,5 +1,5 @@
 /**
- * INVENTORY — LightMart Admin (/admin/inventory)
+ * INVENTORY — Battery Mandu Admin (/admin/inventory)
  * Stock levels at a glance, quick adjustments, and the full movement log.
  */
 
@@ -46,7 +46,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/inventory")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Inventory — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Inventory — Battery Mandu Admin" }] }),
   component: InventoryPage,
 });
 

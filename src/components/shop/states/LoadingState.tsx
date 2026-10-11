@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * LOADING STATE — LightMart Design System
+ * LOADING STATE — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Full-section loading indicator for use when a whole page section is loading.
  * For inline loading within buttons use the Button `loading` prop.

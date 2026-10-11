@@ -1,5 +1,5 @@
 /**
- * PRODUCT BUY BOX — LightMart (Flipkart-style product page, right column)
+ * PRODUCT BUY BOX — Battery Mandu (Flipkart-style product page, right column)
  * ─────────────────────────────────────────────────────────────────────────────
  *   Title · rating pill
  *   ↓82%  ~~7,391~~  Rs. 1,300          ← price of the exact chosen variant

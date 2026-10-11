@@ -1,5 +1,5 @@
 /**
- * LOCATION FIELDS — LightMart
+ * LOCATION FIELDS — Battery Mandu
  * Cascading Province → District → Municipality/Area dropdowns backed by the
  * admin-managed reference data (Admin → Address Data). Choosing a province
  * only offers its districts; choosing a district only offers its areas. When a

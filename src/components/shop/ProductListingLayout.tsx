@@ -7,7 +7,7 @@ import type { FilterOptions, PaginatedResult } from "@/lib/listing";
 import type { ListingSearch } from "@/lib/listingSchema";
 
 /**
- * PRODUCT LISTING LAYOUT — LightMart
+ * PRODUCT LISTING LAYOUT — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Reusable two-panel layout used by ALL listing surfaces:
  *   /shop            — all products

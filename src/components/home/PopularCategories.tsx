@@ -31,7 +31,7 @@ import { categorySpotlights } from "@/config/banners";
 import type { CategorySpotlight } from "@/config/banners";
 
 /**
- * POPULAR CATEGORIES — LightMart Homepage
+ * POPULAR CATEGORIES — Battery Mandu Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders a horizontal scrollable slider of category cards.
  * Content is driven entirely by `categorySpotlights` in banners.ts —

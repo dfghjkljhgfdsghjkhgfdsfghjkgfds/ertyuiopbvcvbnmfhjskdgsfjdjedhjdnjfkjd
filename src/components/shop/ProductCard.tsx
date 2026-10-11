@@ -14,7 +14,7 @@ import { ProductBadge } from "@/components/shop/ProductBadge";
 import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
 
 /**
- * PRODUCT CARD — LightMart Design System
+ * PRODUCT CARD — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Reusable card for product grids. All sub-components (price, rating, badge)
  * are independent design-system pieces — swappable without changing this card.

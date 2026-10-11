@@ -1,5 +1,5 @@
 /**
- * ORDER STATUS UI — LightMart
+ * ORDER STATUS UI — Battery Mandu
  * Labels, badges and tracking steps shared by the customer order pages.
  */
 

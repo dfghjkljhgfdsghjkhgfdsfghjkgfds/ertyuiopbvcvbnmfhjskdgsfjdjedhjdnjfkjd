@@ -37,12 +37,24 @@ import * as schema from "@/lib/db/schema/index";
 // Opening a connection to the (overseas) database costs several seconds, so
 // connections are kept open for a long time instead of being closed after a
 // few idle seconds — otherwise every page after a short pause paid that cost.
+// On Vercel every function instance has its own pool, so keep it tiny there.
+const IS_SERVERLESS = Boolean(process.env["VERCEL"]);
+
 const POOL_OPTIONS = {
-  max: Number(process.env["DATABASE_POOL_MAX"] ?? 6),
+  max: Number(process.env["DATABASE_POOL_MAX"] ?? (IS_SERVERLESS ? 2 : 6)),
   idle_timeout: 15 * 60, // seconds
   max_lifetime: 60 * 60, // recycle hourly
   connect_timeout: 15,
 } as const;
+
+// Supabase's session-mode pooler (:5432) allows only 15 clients in total, which
+// serverless instances exhaust quickly ("max clients reached in session mode").
+// The transaction-mode pooler (:6543) is built for this, so route pooler
+// traffic there. Set DATABASE_POOL_MODE=session to opt out.
+function poolerPort(host: string, port: number): number {
+  if (process.env["DATABASE_POOL_MODE"] === "session") return port;
+  return host.endsWith(".pooler.supabase.com") && port === 5432 ? 6543 : port;
+}
 
 function createConnection(): postgres.Sql {
   // Option C: explicit params take priority (avoids URL-encoding issues)
@@ -50,7 +62,7 @@ function createConnection(): postgres.Sql {
   if (dbHost) {
     return postgres({
       host: dbHost,
-      port: Number(process.env["DATABASE_PORT"] ?? 5432),
+      port: poolerPort(dbHost, Number(process.env["DATABASE_PORT"] ?? 5432)),
       database: process.env["DATABASE_NAME"] ?? "postgres",
       username: process.env["DATABASE_USER"] ?? "postgres",
       password: process.env["DATABASE_PASSWORD"] ?? "",
@@ -69,7 +81,11 @@ function createConnection(): postgres.Sql {
     );
   }
 
-  return postgres(url, {
+  const parsed = new URL(url);
+  const port = poolerPort(parsed.hostname, Number(parsed.port || 5432));
+  if (String(port) !== (parsed.port || "5432")) parsed.port = String(port);
+
+  return postgres(parsed.toString(), {
     prepare: false, // required for PgBouncer / Supabase pooler
     ssl: process.env["NODE_ENV"] === "production" ? "require" : "prefer",
     ...POOL_OPTIONS,
@@ -85,7 +101,12 @@ globalForDb.__lightmartSql = queryClient;
 
 // Warm up: open a few connections in parallel at startup and keep one alive
 // with a light ping, so the first visitors don't wait for TLS handshakes.
-if (isNewPool && typeof window === "undefined" && process.env["DB_WARMUP"] !== "false") {
+if (
+  isNewPool &&
+  typeof window === "undefined" &&
+  !IS_SERVERLESS &&
+  process.env["DB_WARMUP"] !== "false"
+) {
   const warm = () =>
     Promise.all([1, 2, 3].map(() => queryClient`select 1`)).catch(() => {
       // database unreachable — real queries will report it

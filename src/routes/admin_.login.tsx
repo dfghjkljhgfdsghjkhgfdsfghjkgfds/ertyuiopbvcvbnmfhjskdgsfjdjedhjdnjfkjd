@@ -1,5 +1,5 @@
 /**
- * ADMIN LOGIN PAGE — LightMart (/admin/login)
+ * ADMIN LOGIN PAGE — Battery Mandu (/admin/login)
  * ─────────────────────────────────────────────────────────────────────────────
  * Standalone page — NOT inside the admin layout route.
  * Already-authenticated admins are redirected to /admin/dashboard.

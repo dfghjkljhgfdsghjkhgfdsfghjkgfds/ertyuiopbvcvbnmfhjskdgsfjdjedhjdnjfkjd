@@ -1,5 +1,5 @@
 ﻿/**
- * MEDIA LIBRARY — LightMart Admin (/admin/media)
+ * MEDIA LIBRARY — Battery Mandu Admin (/admin/media)
  */
 
 import { imgUrl } from "@/lib/image-url";
@@ -21,7 +21,7 @@ const searchSchema = z.object({ page: z.coerce.number().default(1), q: z.string(
 
 export const Route = createFileRoute("/admin/media")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Media Library — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Media Library — Battery Mandu Admin" }] }),
   component: MediaPage,
 });
 

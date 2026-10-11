@@ -1,5 +1,5 @@
 /**
- * FESTIVE OFFER BADGE — LightMart
+ * FESTIVE OFFER BADGE — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * "दशैं / FESTIVE OFFER" seal with a lit diya, pinned to the bottom-right of
  * product images during the Dashain season. Renders nothing off-season.

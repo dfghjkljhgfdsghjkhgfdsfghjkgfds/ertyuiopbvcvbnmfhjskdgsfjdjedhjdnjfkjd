@@ -3,7 +3,7 @@ import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { cn } from "@/lib/utils";
 
 /**
- * HEADER LOGO — LightMart
+ * HEADER LOGO — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders the brand logo image + store name as a home link.
  * Store name and logo are read from StoreConfig — zero hard-coding.

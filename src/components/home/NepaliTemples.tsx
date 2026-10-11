@@ -1,5 +1,5 @@
 /**
- * NEPALI TEMPLES — LightMart festive art
+ * NEPALI TEMPLES — Battery Mandu festive art
  * ─────────────────────────────────────────────────────────────────────────────
  * Detailed inline-SVG temples for the Dashain / Tihar theme:
  *  • NepaliPagoda — Newari multi-tier pagoda (Kathmandu Durbar Square style):

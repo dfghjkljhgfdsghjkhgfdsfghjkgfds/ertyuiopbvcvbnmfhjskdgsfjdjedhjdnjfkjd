@@ -5,7 +5,7 @@ import { useCatalog } from "@/providers/StoreProvider";
 import type { StorefrontBrand as Brand } from "@/lib/storefront-data";
 
 /**
- * BRANDS SECTION — LightMart Homepage
+ * BRANDS SECTION — Battery Mandu Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Infinite auto-scrolling marquee of brand logos, right → left.
  * Logos are duplicated so the loop is seamless.

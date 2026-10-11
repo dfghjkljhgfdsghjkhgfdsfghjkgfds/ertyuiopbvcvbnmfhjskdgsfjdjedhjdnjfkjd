@@ -200,7 +200,7 @@ export type StoreConfig = {
  * ─────────────────────────────────────────────────────────────────────────────
  */
 export const storeConfig: StoreConfig = {
-  name: "Light Mart",
+  name: "Battery Mandu",
   tagline: "Everyday deals on lighting & electrical products",
   slogan: "Brighten Every Home",
   /**
@@ -213,7 +213,7 @@ export const storeConfig: StoreConfig = {
   currencyCode: "NPR",
   currencySymbol: "Rs.",
   currencyPosition: "prefix",
-  siteUrl: "https://lightmart.com.np", // TODO: replace with actual production URL
+  siteUrl: "https://batterymandu.com",
   locale: "en-NP",
   timezone: "Asia/Kathmandu",
   contact: {

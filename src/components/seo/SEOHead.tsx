@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /**
- * SEO HEAD COMPONENT — LightMart
+ * SEO HEAD COMPONENT — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Manages SEO meta tags for better search engine optimization
  * Optimized for batteries, inverters, and lights e-commerce
@@ -26,9 +26,9 @@ type SEOHeadProps = {
   };
 };
 
-const DEFAULT_TITLE = "LightMart - Best Batteries, Inverters & Lights Online Store in Nepal";
+const DEFAULT_TITLE = "Battery Mandu - Best Batteries, Inverters & Lights Online Store in Nepal";
 const DEFAULT_DESCRIPTION =
-  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart. Smarten, Havells, Philips, Brilliant brands..";
+  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at Battery Mandu. Smarten, Havells, Philips, Brilliant brands..";
 const DEFAULT_KEYWORDS =
   "batteries online nepal, inverter price nepal, LED lights nepal, Smarten battery, ceiling lights, pendant lights, wall lights, flood lights, jhumar lights, electrical accessories, power backup, solar panels, Havells, Philips, Brilliant, home lighting, outdoor lights, smart lights";
 const SITE_URL = "https://lightmart.com";
@@ -42,7 +42,7 @@ export function SEOHead({
   ogType = "website",
   productSchema,
 }: SEOHeadProps) {
-  const fullTitle = title ? `${title} | LightMart` : DEFAULT_TITLE;
+  const fullTitle = title ? `${title} | Battery Mandu` : DEFAULT_TITLE;
   const canonicalUrl = canonical || SITE_URL;
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export function SEOHead({
     updateMetaTag("og:image", ogImage, "property");
     updateMetaTag("og:url", canonicalUrl, "property");
     updateMetaTag("og:type", ogType, "property");
-    updateMetaTag("og:site_name", "LightMart", "property");
+    updateMetaTag("og:site_name", "Battery Mandu", "property");
 
     // Twitter Card tags
     updateMetaTag("twitter:card", "summary_large_image");
@@ -136,7 +136,7 @@ function updateProductSchema(product: SEOHeadProps["productSchema"]) {
       availability: `https://schema.org/${product.availability}`,
       seller: {
         "@type": "Organization",
-        name: "LightMart",
+        name: "Battery Mandu",
       },
     },
   };
@@ -153,7 +153,7 @@ export function addOrganizationSchema() {
   const schema = {
     "@context": "https://schema.org",
     "@type": "OnlineStore",
-    name: "LightMart",
+    name: "Battery Mandu",
     description:
       "Best online store for batteries, inverters, LED lights, and electrical accessories in Nepal",
     url: SITE_URL,

@@ -4,7 +4,7 @@ import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 
 /**
- * CART BUTTON — LightMart
+ * CART BUTTON — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Cart icon button with a live item-count badge.
  * Opens the cart page (/cart).

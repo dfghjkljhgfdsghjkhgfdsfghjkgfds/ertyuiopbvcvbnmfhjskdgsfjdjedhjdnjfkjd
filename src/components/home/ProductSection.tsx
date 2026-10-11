@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getStorefrontSectionProducts } from "@/lib/storefront-data";
 
 /**
- * PRODUCT SECTION — LightMart Homepage
+ * PRODUCT SECTION — Battery Mandu Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Reusable section component that renders a heading + responsive product grid.
  *

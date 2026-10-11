@@ -25,7 +25,7 @@ const checkoutSearch = {
 };
 
 /**
- * CHECKOUT PAGE — LightMart (/checkout)
+ * CHECKOUT PAGE — Battery Mandu (/checkout)
  * ─────────────────────────────────────────────────────────────────────────────
  * Full checkout flow assembled from reusable components.
  *

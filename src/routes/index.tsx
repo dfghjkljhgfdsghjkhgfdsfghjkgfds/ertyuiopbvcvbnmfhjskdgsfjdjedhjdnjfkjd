@@ -12,7 +12,7 @@ import { loadBootstrap } from "@/lib/bootstrap-query";
 import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
 
 /**
- * HOMEPAGE — LightMart (with Festive Enhancements)
+ * HOMEPAGE — Battery Mandu (with Festive Enhancements)
  * ─────────────────────────────────────────────────────────────────────────────
  * Section order:
  *   1.  Header + category bar ← rendered by __root.tsx

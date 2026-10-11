@@ -9,7 +9,7 @@ import { formatPrice } from "@/config/store";
 import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
 
 /**
- * CHECKOUT ORDER SUMMARY — LightMart
+ * CHECKOUT ORDER SUMMARY — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Read-only sidebar shown on the checkout page.
  * Reads from CartContext — same source of truth as the cart page.

@@ -14,7 +14,7 @@ import {
 } from "@/lib/listingSchema";
 
 /**
- * FILTER SIDEBAR — LightMart Product Listing
+ * FILTER SIDEBAR — Battery Mandu Product Listing
  * ─────────────────────────────────────────────────────────────────────────────
  * Desktop left-panel filter sidebar.
  * All changes update the URL search params via useNavigate — no local state

@@ -11,7 +11,7 @@ import { DashainHeroSlide } from "./DashainHeroSlide";
 import { MarigoldStrand } from "./FestiveArt";
 
 /**
- * HERO CAROUSEL — LightMart Homepage
+ * HERO CAROUSEL — Battery Mandu Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Features:
  *  • Slides come from the DB via getStorefrontHeroBanners (USE_DB=true)

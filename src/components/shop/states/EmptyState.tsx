@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 
 /**
- * EMPTY STATE — LightMart Design System
+ * EMPTY STATE — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Used when a list, search, or page section has no content to show.
  * Provides a clear visual with optional icon, message, and action CTA.

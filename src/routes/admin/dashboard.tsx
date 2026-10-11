@@ -1,5 +1,5 @@
 /**
- * ADMIN DASHBOARD — LightMart (/admin/dashboard)
+ * ADMIN DASHBOARD — Battery Mandu (/admin/dashboard)
  * All metrics come from real DB queries via getDashboardData server function.
  * No hardcoded statistics anywhere in this file.
  */
@@ -53,7 +53,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/dashboard")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Dashboard — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Battery Mandu Admin" }] }),
   component: DashboardPage,
 });
 

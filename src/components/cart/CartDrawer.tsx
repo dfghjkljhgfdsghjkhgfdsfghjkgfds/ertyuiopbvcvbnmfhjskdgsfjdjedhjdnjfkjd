@@ -7,7 +7,7 @@ import { CartItemRow } from "@/components/cart/CartItemRow";
 import { CartSummary } from "@/components/cart/CartSummary";
 
 /**
- * CART DRAWER — LightMart Cart
+ * CART DRAWER — Battery Mandu Cart
  * ─────────────────────────────────────────────────────────────────────────────
  * Slide-in panel from the right. Renders inside __root.tsx so it's available
  * on every page. Controlled by useCart().isOpen / openCart / closeCart.

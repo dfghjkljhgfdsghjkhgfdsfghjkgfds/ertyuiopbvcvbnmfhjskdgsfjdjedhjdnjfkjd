@@ -2,7 +2,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * ERROR STATE — LightMart Design System
+ * ERROR STATE — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Displayed when a data fetch or action fails. Provides a clear error message
  * and optional retry button. Never exposes raw error stack traces to users.

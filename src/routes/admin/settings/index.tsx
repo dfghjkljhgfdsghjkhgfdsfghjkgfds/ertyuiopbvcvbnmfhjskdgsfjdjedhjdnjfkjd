@@ -146,7 +146,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/")({
-  head: () => ({ meta: [{ title: "Settings — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Settings — Battery Mandu Admin" }] }),
   component: GeneralSettingsPage,
 });
 

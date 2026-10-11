@@ -23,7 +23,7 @@ import { Diya, Kite, MarigoldStrand } from "./FestiveArt";
 import { NepaliPagoda, NepaliStupa } from "./NepaliTemples";
 
 /**
- * HOMEPAGE FOOTER — LightMart (Dashain / Tihar / Chhath theme)
+ * HOMEPAGE FOOTER — Battery Mandu (Dashain / Tihar / Chhath theme)
  * ─────────────────────────────────────────────────────────────────────────────
  * Cream panel framed by a Himalaya + temple skyline, marigold garlands and
  * diyas; a festive greeting scene on the right; maroon trust band and a

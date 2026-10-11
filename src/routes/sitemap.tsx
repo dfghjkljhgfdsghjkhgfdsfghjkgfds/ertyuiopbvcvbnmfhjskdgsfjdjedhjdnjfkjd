@@ -5,10 +5,10 @@ import { useCatalog } from "@/providers/StoreProvider";
 export const Route = createFileRoute("/sitemap")({
   head: () => ({
     meta: [
-      { title: "Sitemap - LightMart" },
+      { title: "Sitemap - Battery Mandu" },
       {
         name: "description",
-        content: "Complete site navigation and page directory for LightMart website.",
+        content: "Complete site navigation and page directory for Battery Mandu website.",
       },
     ],
   }),
@@ -24,7 +24,7 @@ function Sitemap() {
         label: "Home",
         href: "/",
         icon: Home,
-        description: "LightMart homepage with featured products",
+        description: "Battery Mandu homepage with featured products",
       },
       {
         label: "Shop",
@@ -121,7 +121,7 @@ function Sitemap() {
             </div>
           </div>
           <p className="text-lg text-muted-foreground max-w-3xl">
-            Find all pages and sections of the LightMart website organized by category. Use this
+            Find all pages and sections of the Battery Mandu website organized by category. Use this
             sitemap to quickly navigate to any part of our site.
           </p>
         </div>
@@ -171,7 +171,7 @@ function Sitemap() {
 
             <div className="bg-card rounded-lg border border-border p-6">
               <p className="text-muted-foreground mb-6">
-                All product categories available on LightMart. Click any category to browse
+                All product categories available on Battery Mandu. Click any category to browse
                 products.
               </p>
 

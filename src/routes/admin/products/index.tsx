@@ -1,5 +1,5 @@
 /**
- * PRODUCTS LIST — LightMart Admin (/admin/products)
+ * PRODUCTS LIST — Battery Mandu Admin (/admin/products)
  * Search, filter by category/brand/status, bulk actions.
  */
 
@@ -166,7 +166,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/products/")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Products — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Products — Battery Mandu Admin" }] }),
   component: ProductsPage,
 });
 

@@ -1,5 +1,5 @@
 /**
- * PRODUCT GALLERY — LightMart (Flipkart-style)
+ * PRODUCT GALLERY — Battery Mandu (Flipkart-style)
  * ─────────────────────────────────────────────────────────────────────────────
  * Desktop: images in a two-column grid of rounded grey tiles (a single image
  * spans the full width); wishlist + share float on the first tile.

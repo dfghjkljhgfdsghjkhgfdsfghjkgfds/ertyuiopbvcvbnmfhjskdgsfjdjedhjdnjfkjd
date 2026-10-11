@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import type { ProductBadge as ProductBadgeType } from "@/lib/products";
 
 /**
- * PRODUCT BADGE — LightMart Design System
+ * PRODUCT BADGE — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders product label badges: Sale, New, Hot, % Off.
  * Badge colours are driven entirely by CSS tokens — no raw colour values here.

@@ -2,7 +2,7 @@ import { Star, StarHalf } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * RATING STARS — LightMart Design System
+ * RATING STARS — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Displays a 1–5 star rating. Supports:
  *   - Full stars only (default, fast render)

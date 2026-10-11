@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getSearchSuggestions } from "@/lib/search-suggestions";
 
 /**
- * HEADER SEARCH BAR — LightMart
+ * HEADER SEARCH BAR — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Prominent marketplace-style search bar supporting:
  *   • Free-text product search

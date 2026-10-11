@@ -11,7 +11,7 @@ import { absoluteUrl } from "@/lib/seo";
 import type { Product } from "@/lib/products";
 
 /**
- * SHOP / LISTING ROUTE — LightMart
+ * SHOP / LISTING ROUTE — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Single route that powers ALL product listing surfaces:
  *

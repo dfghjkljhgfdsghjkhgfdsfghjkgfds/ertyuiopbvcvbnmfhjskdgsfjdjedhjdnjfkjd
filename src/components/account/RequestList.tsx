@@ -1,5 +1,5 @@
 /**
- * REQUEST LIST — LightMart
+ * REQUEST LIST — Battery Mandu
  * Shared list for My Returns and My Cancellations with a progress line per request.
  */
 

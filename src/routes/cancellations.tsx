@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth-server";
 import { AccountLayout } from "@/components/account/AccountLayout";
 import { RequestList } from "@/components/account/RequestList";
 
-/** MY CANCELLATIONS — LightMart (/cancellations) */
+/** MY CANCELLATIONS — Battery Mandu (/cancellations) */
 export const Route = createFileRoute("/cancellations")({
   head: () => ({
     meta: [{ title: `My Cancellations — ${storeConfig.name}` }, { name: "robots", content: "noindex" }],

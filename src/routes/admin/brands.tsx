@@ -1,5 +1,5 @@
 ﻿/**
- * BRANDS — LightMart Admin (/admin/brands)
+ * BRANDS — Battery Mandu Admin (/admin/brands)
  * Full CRUD: list, create, edit, archive/delete.
  */
 
@@ -137,7 +137,7 @@ export const archiveBrand = createServerFn({ method: "POST" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/brands")({
-  head: () => ({ meta: [{ title: "Brands — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Brands — Battery Mandu Admin" }] }),
   component: BrandsPage,
 });
 

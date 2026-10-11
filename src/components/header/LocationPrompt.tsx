@@ -1,5 +1,5 @@
 /**
- * LOCATION PROMPT — LightMart
+ * LOCATION PROMPT — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * First-visit card asking the shopper to share their current location.
  *  • Shown once (until answered) when no delivery location is saved

@@ -51,7 +51,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/festive")({
-  head: () => ({ meta: [{ title: "Festive Overlay — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Festive Overlay — Battery Mandu Admin" }] }),
   component: FestiveSettingsPage,
 });
 

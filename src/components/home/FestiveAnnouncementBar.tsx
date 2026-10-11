@@ -1,5 +1,5 @@
 /**
- * FESTIVE ANNOUNCEMENT BAR — LightMart
+ * FESTIVE ANNOUNCEMENT BAR — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Slim red greeting bar above the header:
  *   temples + Himalayas + kites │ Devanagari greeting + marigolds │ diyas +

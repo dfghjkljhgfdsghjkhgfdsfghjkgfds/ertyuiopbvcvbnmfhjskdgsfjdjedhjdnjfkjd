@@ -1,5 +1,5 @@
 /**
- * AUTH PAGE — LightMart (/auth)
+ * AUTH PAGE — Battery Mandu (/auth)
  * ─────────────────────────────────────────────────────────────────────────────
  * Unified Sign In / Register page with tab switcher.
  * Redirects to `redirect` search param (or `/`) after success.
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: `Sign In — ${storeConfig.name}` },
-      { name: "description", content: "Sign in or create your LightMart account." },
+      { name: "description", content: "Sign in or create your Battery Mandu account." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -97,7 +97,7 @@ function AuthPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {activeTab === "login"
               ? "Sign in to your account to continue shopping"
-              : "Join LightMart and start shopping today"}
+              : "Join Battery Mandu and start shopping today"}
           </p>
         </div>
 

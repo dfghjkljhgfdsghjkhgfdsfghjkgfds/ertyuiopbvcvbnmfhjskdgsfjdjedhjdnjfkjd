@@ -1,5 +1,5 @@
 /**
- * PROMO STRIP — LightMart Homepage
+ * PROMO STRIP — Battery Mandu Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Clickable promotional offer banner below the hero carousel.
  * Image comes from admin → Offers (display.offerImageUrl); the old default GIF

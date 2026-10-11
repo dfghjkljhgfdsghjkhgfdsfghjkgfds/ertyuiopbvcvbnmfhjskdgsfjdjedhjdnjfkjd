@@ -1,5 +1,5 @@
 /**
- * FESTIVE WELCOME OVERLAY — LightMart
+ * FESTIVE WELCOME OVERLAY — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Lightweight, dismissible welcome card shown on first visit
  * Reads configuration from store settings (admin panel)

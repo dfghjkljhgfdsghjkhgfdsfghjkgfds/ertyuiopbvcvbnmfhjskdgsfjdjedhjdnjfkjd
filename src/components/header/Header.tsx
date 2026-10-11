@@ -11,7 +11,7 @@ import { LocationSelector } from "@/components/header/LocationSelector";
 import { CategoryNavigation } from "@/components/category/CategoryNavigation";
 
 /**
- * HEADER — LightMart
+ * HEADER — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Responsive sticky header + category navigation bar.
  *

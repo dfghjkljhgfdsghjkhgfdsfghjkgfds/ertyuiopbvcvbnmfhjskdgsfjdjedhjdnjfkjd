@@ -14,7 +14,7 @@ import { useCartQuote } from "@/lib/use-cart-quote";
 import { toDestination, useDeliveryLocation } from "@/lib/delivery-location";
 
 /**
- * CART PAGE — LightMart (/cart), Daraz-style
+ * CART PAGE — Battery Mandu (/cart), Daraz-style
  * ─────────────────────────────────────────────────────────────────────────────
  *   [☐ SELECT ALL (n ITEMS)]                          [🗑 DELETE]
  *   [☐ Store name]

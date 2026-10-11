@@ -17,10 +17,10 @@ import { getCustomerNotifications, type CustomerNotification } from "@/lib/notif
 export const Route = createFileRoute("/notifications")({
   head: () => ({
     meta: [
-      { title: "Notifications - LightMart" },
+      { title: "Notifications - Battery Mandu" },
       {
         name: "description",
-        content: "View your LightMart order, offer, and stock updates.",
+        content: "View your Battery Mandu order, offer, and stock updates.",
       },
     ],
   }),

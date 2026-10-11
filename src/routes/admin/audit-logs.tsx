@@ -1,5 +1,5 @@
 /**
- * AUDIT LOGS — LightMart Admin (/admin/audit-logs)
+ * AUDIT LOGS — Battery Mandu Admin (/admin/audit-logs)
  * Read-only viewer of the audit_logs table. Requires audit_logs.view permission.
  */
 
@@ -90,7 +90,7 @@ export const getAuditLogs = createServerFn({ method: "GET" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/audit-logs")({
-  head: () => ({ meta: [{ title: "Audit Logs — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Audit Logs — Battery Mandu Admin" }] }),
   component: AuditLogsPage,
 });
 

@@ -1,5 +1,5 @@
 /**
- * FESTIVE PRODUCT CARD ENHANCEMENT — LightMart
+ * FESTIVE PRODUCT CARD ENHANCEMENT — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Wraps existing ProductCard with festive visual enhancements:
  *  - Festive corner badges for eligible products

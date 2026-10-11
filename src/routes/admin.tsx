@@ -1,5 +1,5 @@
 /**
- * ADMIN LAYOUT ROUTE — LightMart (/admin)
+ * ADMIN LAYOUT ROUTE — Battery Mandu (/admin)
  * ─────────────────────────────────────────────────────────────────────────────
  * Parent layout for all /admin/* routes.
  * beforeLoad performs server-side session check — unauthenticated requests

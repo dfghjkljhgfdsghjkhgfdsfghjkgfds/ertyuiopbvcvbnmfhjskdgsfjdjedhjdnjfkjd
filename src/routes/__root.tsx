@@ -86,9 +86,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-const FALLBACK_TITLE = "LightMart - Best Batteries, Inverters & Lights Online Store in Nepal";
+const FALLBACK_TITLE = "Battery Mandu - Best Batteries, Inverters & Lights Online Store in Nepal";
 const FALLBACK_DESCRIPTION =
-  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at LightMart..";
+  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at Battery Mandu..";
 const FALLBACK_KEYWORDS =
   "batteries online nepal, inverter price nepal, LED lights nepal, ceiling lights, pendant lights, wall lights, electrical accessories, power backup, solar panels";
 

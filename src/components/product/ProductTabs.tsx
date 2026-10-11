@@ -16,7 +16,7 @@ import { getProductReviews, submitReview } from "@/lib/reviews.server";
 import type { PublicReview, GetReviewsResult } from "@/lib/reviews.server";
 
 /**
- * PRODUCT TABS — LightMart Product Detail Page
+ * PRODUCT TABS — Battery Mandu Product Detail Page
  * ─────────────────────────────────────────────────────────────────────────────
  * Tabbed panel below the product hero containing:
  *   1. Highlights  — marketing bullet points from shortDescription + tags

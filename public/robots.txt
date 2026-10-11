@@ -1,5 +1,5 @@
-# LightMart - Robots.txt
-# Website: https://lightmart.com
+# Battery Mandu - Robots.txt
+# Website: https://batterymandu.com
 # Best Batteries, Inverters, and Lights Store
 
 User-agent: *
@@ -16,9 +16,9 @@ Disallow: /settings
 Disallow: /notifications
 
 # Sitemaps
-Sitemap: https://lightmart.com/sitemap.xml
-Sitemap: https://lightmart.com/sitemap-products.xml
-Sitemap: https://lightmart.com/sitemap-categories.xml
+Sitemap: https://batterymandu.com/sitemap.xml
+Sitemap: https://batterymandu.com/sitemap-products.xml
+Sitemap: https://batterymandu.com/sitemap-categories.xml
 
 # Crawl-delay
 Crawl-delay: 1

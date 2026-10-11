@@ -1,5 +1,5 @@
 /**
- * PRODUCT CREATE / EDIT FORM — LightMart Admin
+ * PRODUCT CREATE / EDIT FORM — Battery Mandu Admin
  * /admin/products/new (id = "new") | /admin/products/:id
  */
 
@@ -467,7 +467,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
 
 export const Route = createFileRoute("/admin/products/$id")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.id === "new" ? "New Product" : "Edit Product"} — LightMart Admin` }],
+    meta: [{ title: `${params.id === "new" ? "New Product" : "Edit Product"} — Battery Mandu Admin` }],
   }),
   component: ProductFormPage,
 });

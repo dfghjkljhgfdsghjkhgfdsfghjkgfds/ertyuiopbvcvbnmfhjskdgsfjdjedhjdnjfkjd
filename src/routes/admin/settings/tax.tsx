@@ -44,7 +44,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/tax")({
-  head: () => ({ meta: [{ title: "Tax Settings — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Tax Settings — Battery Mandu Admin" }] }),
   component: function TaxSettingsPage() {
     return (
       <div>

@@ -1,5 +1,5 @@
 /**
- * FESTIVE CATEGORY SECTION — LightMart
+ * FESTIVE CATEGORY SECTION — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Enhanced category display with festive visual touches:
  *  - Festive gradient overlays

@@ -1,5 +1,5 @@
 /**
- * RETURN POLICIES — LightMart Admin (/admin/return-policies)
+ * RETURN POLICIES — Battery Mandu Admin (/admin/return-policies)
  * Reusable policies ("No Returns", "7 Days Return", "30 Days Return"…).
  * Product → its own choice; else category policy; else the default policy.
  */
@@ -28,7 +28,7 @@ import {
 } from "@/lib/admin/shipping-fn";
 
 export const Route = createFileRoute("/admin/return-policies")({
-  head: () => ({ meta: [{ title: "Return Policies — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Return Policies — Battery Mandu Admin" }] }),
   component: ReturnPoliciesPage,
 });
 

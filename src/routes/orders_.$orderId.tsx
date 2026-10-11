@@ -43,7 +43,7 @@ import {
 import { openSellerChat } from "@/components/chat/chat-events";
 
 /**
- * ORDER DETAILS & TRACKING — LightMart (/orders/:orderId)
+ * ORDER DETAILS & TRACKING — Battery Mandu (/orders/:orderId)
  * ─────────────────────────────────────────────────────────────────────────────
  *   ?placed=1     → celebration right after checkout (shown once, then removed)
  *   ?view=cancel  → Request Cancellation form

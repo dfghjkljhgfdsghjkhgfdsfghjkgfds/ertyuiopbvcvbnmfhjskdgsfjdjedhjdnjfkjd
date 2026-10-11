@@ -6,7 +6,7 @@ import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
 
 /**
- * DESKTOP NAV — LightMart Design System
+ * DESKTOP NAV — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Sticky top navigation for md+ viewports.
  * - Store name + logo from StoreConfig context (no hard-coding)

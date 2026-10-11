@@ -1,5 +1,5 @@
 /**
- * DELIVERY ZONES — LightMart Admin (/admin/delivery-zones)
+ * DELIVERY ZONES — Battery Mandu Admin (/admin/delivery-zones)
  * Groups of provinces / districts / areas with their own delivery window and
  * standard charge (e.g. Kathmandu Valley 1–2 days Rs. 100, Outside Valley 3–7
  * days). Products can override both per zone in their Delivery & Shipping tab.
@@ -30,7 +30,7 @@ import {
 } from "@/lib/admin/shipping-fn";
 
 export const Route = createFileRoute("/admin/delivery-zones")({
-  head: () => ({ meta: [{ title: "Delivery Zones — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Delivery Zones — Battery Mandu Admin" }] }),
   component: DeliveryZonesPage,
 });
 

@@ -1,5 +1,5 @@
 /**
- * FESTIVE DECORATIONS — LightMart
+ * FESTIVE DECORATIONS — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Subtle floating decorative elements:
  *  - Glowing diyas (lamps)

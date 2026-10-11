@@ -1,5 +1,5 @@
 /**
- * CHAT EVENTS — LightMart
+ * CHAT EVENTS — Battery Mandu
  * Open the "Chat with Seller" widget from anywhere (order page, product page…).
  */
 

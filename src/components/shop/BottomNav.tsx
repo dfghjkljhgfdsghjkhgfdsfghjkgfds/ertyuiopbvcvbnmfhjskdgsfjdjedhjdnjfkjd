@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
 /**
- * BOTTOM NAV — LightMart Design System
+ * BOTTOM NAV — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Mobile fixed bottom navigation. Hidden on md+ (DesktopNav takes over).
  * - Live cart + wishlist badges

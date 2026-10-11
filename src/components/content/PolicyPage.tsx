@@ -1,5 +1,5 @@
 /**
- * POLICY PAGE — LightMart
+ * POLICY PAGE — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Shared layout for Shipping / Return / Privacy / Terms pages. Content comes
  * from Admin → Settings → Pages. `policyHead` builds the SEO tags.

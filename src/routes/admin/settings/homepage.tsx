@@ -45,7 +45,7 @@ const SECTIONS: SettingsSection[] = TRUST_BAR_SLOTS.map((n) => ({
 }));
 
 export const Route = createFileRoute("/admin/settings/homepage")({
-  head: () => ({ meta: [{ title: "Homepage Settings — LightMart Admin" }] }),
+  head: () => ({ meta: [{ title: "Homepage Settings — Battery Mandu Admin" }] }),
   component: HomepageSettingsPage,
 });
 

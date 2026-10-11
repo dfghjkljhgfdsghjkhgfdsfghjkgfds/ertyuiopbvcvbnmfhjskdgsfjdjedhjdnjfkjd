@@ -1,5 +1,5 @@
 /**
- * FESTIVE TRUST BAR — LightMart Homepage
+ * FESTIVE TRUST BAR — Battery Mandu Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Service promises shown under the hero, with warm festive icon chips.
  * Badges (on/off, icon, title, subtitle) are edited in Admin → Settings → Homepage.

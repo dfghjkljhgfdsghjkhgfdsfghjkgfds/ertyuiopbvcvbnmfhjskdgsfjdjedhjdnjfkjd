@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth-server";
 import { AccountLayout } from "@/components/account/AccountLayout";
 import { RequestList } from "@/components/account/RequestList";
 
-/** MY RETURNS — LightMart (/returns) */
+/** MY RETURNS — Battery Mandu (/returns) */
 export const Route = createFileRoute("/returns")({
   head: () => ({
     meta: [{ title: `My Returns — ${storeConfig.name}` }, { name: "robots", content: "noindex" }],

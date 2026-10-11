@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * BUTTON — LightMart Design System
+ * BUTTON — Battery Mandu Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * All colours reference semantic CSS tokens — never raw values.
  * Changing --primary in styles.css updates every primary button automatically.

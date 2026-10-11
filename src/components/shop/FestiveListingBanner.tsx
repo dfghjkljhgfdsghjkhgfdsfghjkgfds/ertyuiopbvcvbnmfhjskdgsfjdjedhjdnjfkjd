@@ -1,5 +1,5 @@
 /**
- * FESTIVE LISTING BANNER — LightMart
+ * FESTIVE LISTING BANNER — Battery Mandu
  * ─────────────────────────────────────────────────────────────────────────────
  * Category / search / brand page header in the Dashain–Tihar theme:
  *   marigold garland │ title + subtitle │ Himalayas, kites,
