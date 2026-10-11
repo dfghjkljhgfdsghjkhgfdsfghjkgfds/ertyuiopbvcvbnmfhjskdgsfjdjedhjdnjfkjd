@@ -259,7 +259,13 @@ export async function calculateOrderTotals(
 
     // Stock check
     if (product.trackInventory && !product.fulfilment?.allowBackorder) {
-      const available = variant ? variant.stockQty : product.stockQty;
+      // Product-level 0 = admin marked the whole product out of stock
+      const available =
+        product.stockQty !== null && product.stockQty <= 0
+          ? 0
+          : variant
+            ? variant.stockQty
+            : product.stockQty;
       const effective = available ?? Infinity;
       if (effective < cartItem.quantity) {
         errors.push({

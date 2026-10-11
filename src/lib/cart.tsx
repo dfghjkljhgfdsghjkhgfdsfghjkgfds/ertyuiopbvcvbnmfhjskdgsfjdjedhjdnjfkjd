@@ -133,6 +133,7 @@ function maxStock(product: Product, variant: ProductVariant | null): number | nu
   const allowBackorder = product.fulfilment?.allowBackorder ?? false;
   
   if (!trackInventory || allowBackorder) return null;
+  if (product.stockQty !== null && product.stockQty !== undefined && product.stockQty <= 0) return 0;
   return variant ? variant.stockQty : product.stockQty;
 }
 

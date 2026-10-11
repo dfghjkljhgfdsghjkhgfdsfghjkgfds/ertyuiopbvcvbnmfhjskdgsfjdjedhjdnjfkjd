@@ -101,6 +101,8 @@ const activeVariants = (p: Product) => p.variants.filter((v) => v.isActive !== f
 
 function inStock(p: Product): boolean {
   const variants = activeVariants(p);
+  if (p.trackInventory && !p.fulfilment?.allowBackorder && p.stockQty !== null && p.stockQty <= 0)
+    return false;
   if (variants.length > 0) return variants.some((v) => v.stockQty === null || v.stockQty > 0);
   return (
     !p.trackInventory || p.stockQty === null || p.stockQty > 0 || !!p.fulfilment?.allowBackorder

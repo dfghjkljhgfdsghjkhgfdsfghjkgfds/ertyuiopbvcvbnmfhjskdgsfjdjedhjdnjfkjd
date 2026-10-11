@@ -6,6 +6,7 @@ import { Heart, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
 import { cn } from "@/lib/utils";
+import { isProductOutOfStock } from "@/lib/variants";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { PriceDisplay } from "@/components/shop/PriceDisplay";
@@ -54,6 +55,7 @@ export function ProductCard({
     .filter((i) => i.product.id === product.id)
     .reduce((n, i) => n + i.quantity, 0);
   const hasOptions = product.variants.length > 0;
+  const soldOut = isProductOutOfStock(product);
 
   const image = getPrimaryImage(product);
   const discountPct = getDiscountPercent(product);
@@ -62,6 +64,10 @@ export function ProductCard({
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+    if (soldOut) {
+      toast.error("This item is out of stock.");
+      return;
+    }
     // Products with options (colour, size…) need a choice first
     if (hasOptions) {
       toast.info("Please choose an option first");
@@ -91,6 +97,7 @@ export function ProductCard({
         onAddToCart={handleAddToCart}
         onWishlist={handleWishlist}
         quantity={quantity}
+        soldOut={soldOut}
       />
     ) : variant === "compact" ? (
       <CompactLayout
@@ -101,6 +108,7 @@ export function ProductCard({
         onAddToCart={handleAddToCart}
         onWishlist={handleWishlist}
         quantity={quantity}
+        soldOut={soldOut}
       />
     ) : (
       <DefaultLayout
@@ -111,6 +119,7 @@ export function ProductCard({
         onAddToCart={handleAddToCart}
         onWishlist={handleWishlist}
         quantity={quantity}
+        soldOut={soldOut}
       />
     );
 
@@ -150,6 +159,7 @@ type LayoutProps = {
   onAddToCart: (e: React.MouseEvent) => void;
   onWishlist: (e: React.MouseEvent) => void;
   quantity?: number;
+  soldOut?: boolean;
 };
 
 function DefaultLayout({
@@ -160,6 +170,7 @@ function DefaultLayout({
   onAddToCart,
   onWishlist,
   quantity = 0,
+  soldOut = false,
 }: LayoutProps) {
   return (
     <div className="flex flex-col h-full p-3">
@@ -180,7 +191,7 @@ function DefaultLayout({
             loading="lazy"
             width={400}
             height={400}
-            className="size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+            className={cn("size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-50 grayscale")}
           />
         ) : (
           <ShoppingBag
@@ -189,6 +200,7 @@ function DefaultLayout({
           />
         )}
         <FestiveOfferBadge size="sm" className="absolute bottom-1 right-1" />
+        {soldOut && <OutOfStockOverlay />}
       </div>
 
       {/* Info */}
@@ -218,7 +230,7 @@ function DefaultLayout({
             size="sm"
             showDiscount={true}
           />
-          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} />
+          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} disabled={soldOut} />
         </div>
       </div>
     </div>
@@ -235,6 +247,7 @@ function CompactLayout({
   onAddToCart,
   onWishlist,
   quantity = 0,
+  soldOut = false,
 }: LayoutProps) {
   return (
     <div className="flex flex-col h-full p-2">
@@ -255,7 +268,7 @@ function CompactLayout({
             loading="lazy"
             width={200}
             height={200}
-            className="size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+            className={cn("size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-50 grayscale")}
           />
         ) : (
           <ShoppingBag
@@ -264,6 +277,7 @@ function CompactLayout({
           />
         )}
         <FestiveOfferBadge size="xs" className="absolute bottom-0.5 right-0.5" />
+        {soldOut && <OutOfStockOverlay />}
       </div>
 
       {/* Name */}
@@ -274,7 +288,7 @@ function CompactLayout({
       {/* Price */}
       <div className="mt-1 flex items-center justify-between">
         <PriceDisplay price={product.price} size="sm" />
-        <AddToCartButton onClick={onAddToCart} label={product.name} compact quantity={quantity} />
+        <AddToCartButton onClick={onAddToCart} label={product.name} compact quantity={quantity} disabled={soldOut} />
       </div>
     </div>
   );
@@ -290,6 +304,7 @@ function HorizontalLayout({
   onAddToCart,
   onWishlist,
   quantity = 0,
+  soldOut = false,
 }: LayoutProps) {
   return (
     <>
@@ -302,7 +317,7 @@ function HorizontalLayout({
             loading="lazy"
             width={160}
             height={160}
-            className="size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+            className={cn("size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-50 grayscale")}
           />
         ) : (
           <ShoppingBag
@@ -311,6 +326,7 @@ function HorizontalLayout({
           />
         )}
         <FestiveOfferBadge size="xs" className="absolute bottom-1 right-1" />
+        {soldOut && <OutOfStockOverlay />}
         {(product.badge || discountPct > 0) && (
           <div className="absolute left-2 top-2">
             <ProductBadge badge={product.badge} discountPercent={discountPct} size="sm" />
@@ -340,7 +356,7 @@ function HorizontalLayout({
 
         <div className="flex items-center justify-between gap-3">
           <PriceDisplay price={product.price} compareAtPrice={product.compareAtPrice} size="sm" />
-          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} />
+          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} disabled={soldOut} />
         </div>
       </div>
     </>
@@ -385,12 +401,29 @@ function AddToCartButton({
   label,
   compact = false,
   quantity = 0,
+  disabled = false,
 }: {
   onClick: (e: React.MouseEvent) => void;
   label: string;
   compact?: boolean;
   quantity?: number;
+  disabled?: boolean;
 }) {
+  if (disabled) {
+    return (
+      <button
+        aria-label={`${label} is out of stock`}
+        title="Out of stock"
+        onClick={onClick}
+        className={cn(
+          "grid shrink-0 cursor-not-allowed place-items-center rounded-full bg-muted text-muted-foreground",
+          compact ? "size-7" : "size-8",
+        )}
+      >
+        <Plus className={compact ? "size-3.5" : "size-4"} strokeWidth={2.5} />
+      </button>
+    );
+  }
   return (
     <button
       aria-label={
@@ -417,5 +450,13 @@ function AddToCartButton({
         <Plus className={compact ? "size-3.5" : "size-4"} strokeWidth={2.5} />
       )}
     </button>
+  );
+}
+
+function OutOfStockOverlay() {
+  return (
+    <span className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-full bg-foreground/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-background">
+      Out of stock
+    </span>
   );
 }

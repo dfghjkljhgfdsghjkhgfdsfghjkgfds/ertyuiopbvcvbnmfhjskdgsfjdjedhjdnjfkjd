@@ -14,9 +14,32 @@ export function hasVariants(product: Product): boolean {
   return product.attributes.length > 0 && product.variants.some((v) => v.isActive !== false);
 }
 
+/**
+ * Admin "Out of Stock" on the product itself (stock 0 with inventory tracked)
+ * is a master switch: the whole product is sold out, whatever its variants say.
+ */
+export function isMarkedOutOfStock(product: Product): boolean {
+  return (
+    !!product.trackInventory &&
+    !product.fulfilment?.allowBackorder &&
+    product.stockQty !== null &&
+    product.stockQty !== undefined &&
+    product.stockQty <= 0
+  );
+}
+
 function inStock(product: Product, v: ProductVariant): boolean {
   if (!product.trackInventory || product.fulfilment?.allowBackorder) return true;
+  if (isMarkedOutOfStock(product)) return false;
   return v.stockQty === null || v.stockQty > 0;
+}
+
+/** Nothing of this product can be bought right now. */
+export function isProductOutOfStock(product: Product): boolean {
+  if (isMarkedOutOfStock(product)) return true;
+  const active = product.variants.filter((v) => v.isActive !== false);
+  if (product.attributes.length === 0 || active.length === 0) return false;
+  return active.every((v) => !inStock(product, v));
 }
 
 /** The exact variant for a full selection (null if incomplete or not offered). */

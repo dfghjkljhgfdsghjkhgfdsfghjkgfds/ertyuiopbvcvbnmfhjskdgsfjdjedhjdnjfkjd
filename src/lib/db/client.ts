@@ -34,13 +34,16 @@ import * as schema from "@/lib/db/schema/index";
 // Supabase's session-mode pooler (port 5432) caps total clients (15 on the free
 // tier), so keep each process's pool small and close idle sockets quickly.
 //
-// Opening a connection to the (overseas) database costs several seconds, so
-// connections are kept open for a long time instead of being closed after a
-// few idle seconds — otherwise every page after a short pause paid that cost.
+// Opening a connection to the (overseas) database costs several seconds, so a
+// long-running server keeps a few open for a while (one stays warm via the
+// ping below). Serverless instances (Vercel) are many and short-lived, so they
+// hold at most 2 and release them quickly — otherwise they use up all 15 slots
+// and every other server gets "max clients reached".
+const serverless = !!process.env["VERCEL"];
 const POOL_OPTIONS = {
-  max: Number(process.env["DATABASE_POOL_MAX"] ?? 6),
-  idle_timeout: 15 * 60, // seconds
-  max_lifetime: 60 * 60, // recycle hourly
+  max: Number(process.env["DATABASE_POOL_MAX"] ?? (serverless ? 2 : 3)),
+  idle_timeout: serverless ? 20 : 5 * 60, // seconds
+  max_lifetime: 30 * 60,
   connect_timeout: 15,
 } as const;
 
@@ -85,9 +88,14 @@ globalForDb.__lightmartSql = queryClient;
 
 // Warm up: open a few connections in parallel at startup and keep one alive
 // with a light ping, so the first visitors don't wait for TLS handshakes.
-if (isNewPool && typeof window === "undefined" && process.env["DB_WARMUP"] !== "false") {
+if (
+  isNewPool &&
+  !serverless &&
+  typeof window === "undefined" &&
+  process.env["DB_WARMUP"] !== "false"
+) {
   const warm = () =>
-    Promise.all([1, 2, 3].map(() => queryClient`select 1`)).catch(() => {
+    Promise.all([1, 2].map(() => queryClient`select 1`)).catch(() => {
       // database unreachable — real queries will report it
     });
   void warm();

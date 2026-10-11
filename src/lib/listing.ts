@@ -13,6 +13,7 @@
 
 import type { Product } from "@/lib/products";
 import { getDiscountPercent } from "@/lib/products";
+import { isProductOutOfStock } from "@/lib/variants";
 import {
   type ListingSearch,
   type SortKey,
@@ -72,6 +73,7 @@ export function filterProducts(products: Product[], search: ListingSearch): Prod
     // ── In stock ──────────────────────────────────────────────────────────────
     if (search.inStock === "true") {
       // Treat null stockQty as "unlimited" (always in stock)
+      if (isProductOutOfStock(p)) return false;
       if (p.trackInventory && p.stockQty !== null && p.stockQty <= 0) return false;
     }
 
