@@ -220,6 +220,19 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       allowIndexing: get("seo.allowIndexing", fallback.seo.allowIndexing),
       googleVerification: get("seo.googleVerification", fallback.seo.googleVerification),
     },
+    contactButtons: {
+      whatsapp: {
+        enabled: get("contactButtons.whatsapp.enabled", fallback.contactButtons.whatsapp.enabled),
+        number: get("contactButtons.whatsapp.number", fallback.contactButtons.whatsapp.number),
+        label: get("contactButtons.whatsapp.label", fallback.contactButtons.whatsapp.label),
+        message: get("contactButtons.whatsapp.message", fallback.contactButtons.whatsapp.message),
+      },
+      call: {
+        enabled: get("contactButtons.call.enabled", fallback.contactButtons.call.enabled),
+        number: get("contactButtons.call.number", fallback.contactButtons.call.number),
+        label: get("contactButtons.call.label", fallback.contactButtons.call.label),
+      },
+    },
     payments: {
       cod: {
         enabled: get("payments.cod.enabled", fallback.payments.cod.enabled),

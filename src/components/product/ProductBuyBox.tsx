@@ -37,7 +37,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
-import { formatPrice } from "@/config/store";
+import { formatPrice, storeConfig } from "@/config/store";
 import { ProductVariantSelector } from "@/components/product/ProductVariantSelector";
 import {
   locationLabel,
@@ -147,12 +147,7 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
   // Delivery quote (server) for the shopper's location
   const destination = toDestination(location);
   const deliveryQuery = useQuery({
-    queryKey: [
-      "delivery-quote",
-      product.id,
-      variant?.id ?? null,
-      destination?.city ?? null,
-    ],
+    queryKey: ["delivery-quote", product.id, variant?.id ?? null, destination?.city ?? null],
     queryFn: () =>
       getProductDeliveryQuote({
         data: { productId: product.id, variantId: variant?.id ?? null, destination: destination! },
@@ -490,29 +485,15 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
         </section>
       )}
 
-      {/* ── WhatsApp & Call Now ────────────────────────────────────────── */}
-      <div className="mt-5 space-y-2">
-        <a
-          href="https://wa.me/977971452816"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-base font-semibold text-white transition-all hover:bg-[#1FA855] active:scale-95"
-        >
-          <svg className="size-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M17.6915026,13.4744748 C17.5909842,13.4744748 16.2591014,12.8068592 16.0151766,12.7178423 C15.7946707,12.6348696 15.5672532,12.6968959 15.4467941,12.8579618 C15.0151221,13.4513722 14.6563168,14.0800155 14.2274881,14.5111255 C14.0561122,14.6928274 13.7998501,14.6968959 13.5968359,14.5111255 L12.5625659,13.7632095 C11.0152737,12.5761896 9.88863473,11.2911961 9.02853568,9.74257032 L8.34887973,8.74820533 C8.22652816,8.54369926 8.23040751,8.27926756 8.41170166,8.10791803 L9.11356238,7.39848606 C9.28025876,7.2274913 9.34503205,7.01326022 9.26265649,6.81722809 C8.67661161,5.48604725 8.09062848,4.14963179 7.54312428,2.81358725 C7.45411405,2.58826506 7.24408574,2.45804346 7.04359351,2.45804346 C6.88032035,2.45804346 6.72635696,2.53998804 6.62524862,2.6682891 L5.62103649,3.98649846 C5.39965211,4.30788726 5.26945708,4.70217193 5.26945708,5.04910383 C5.26945708,9.34865853 8.65375098,12.7328931 12.9533238,12.7328931 C13.3009861,12.7328931 13.6948108,12.6028581 14.0153077,12.3842396 L15.3342566,11.3542394 C15.4656621,11.2616968 15.6385503,11.2528778 15.7738779,11.3485161 C17.1057606,12.0008974 18.4375433,12.6532788 19.7693261,13.307294 C19.9697743,13.4034844 20.0743359,13.6229816 19.9723993,13.8213495 L18.9384147,15.1405449 C18.8375031,15.3122474 18.6646149,15.4142522 18.4637145,15.4142522 C18.4056054,15.4142522 18.3488274,15.4094275 18.2903174,15.3998381 L17.6915026,13.4744748 Z" />
-          </svg>
-          Order on WhatsApp
-        </a>
-        <a
-          href="tel:+977971452816"
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#DC2626] py-3 text-base font-semibold text-white transition-all hover:bg-[#B91C1C] active:scale-95"
-        >
-          <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-          </svg>
-          Call Now • +977 971-452816
-        </a>
-      </div>
+      {/* ── WhatsApp & Call Now (Admin → Settings → General) ───────────── */}
+      <ContactButtons
+        productName={
+          variant
+            ? `${product.name} (${Object.values(variant.attributes).join(" / ")})`
+            : product.name
+        }
+        productId={product.id}
+      />
 
       {/* ── All details ────────────────────────────────────────────────── */}
       <a href="#product-details" className="mt-6 flex items-center justify-between rounded-xl py-1">
@@ -683,6 +664,72 @@ function WeightRow({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+// ─── WhatsApp / Call buttons ──────────────────────────────────────────────────
+
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+    </svg>
+  );
+}
+
+function ContactButtons({ productName, productId }: { productName: string; productId: string }) {
+  const config = useStoreConfig();
+  // Older cached configs don't have this block yet — fall back to the defaults.
+  const buttons = config.contactButtons ?? storeConfig.contactButtons;
+  const wa = { ...storeConfig.contactButtons.whatsapp, ...buttons.whatsapp };
+  const call = { ...storeConfig.contactButtons.call, ...buttons.call };
+  const siteUrl = config.siteUrl;
+  const waDigits = wa.number.replace(/\D/g, "");
+  const callNumber = call.number.replace(/[^\d+]/g, "");
+  const showWa = wa.enabled && waDigits.length >= 7;
+  const showCall = call.enabled && callNumber.replace(/\D/g, "").length >= 7;
+  if (!showWa && !showCall) return null;
+
+  const url = `${siteUrl.replace(/\/$/, "")}/product/${encodeURIComponent(productId)}`;
+  const text = (wa.message || "Hi! I want to order {product}. {url}")
+    .replaceAll("{product}", productName)
+    .replaceAll("{url}", url)
+    .trim();
+
+  return (
+    <div className="mt-5 space-y-2.5">
+      {showWa && (
+        <a
+          href={`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] py-3 text-base font-semibold text-white shadow-sm transition-all hover:bg-[#1EBE5A] hover:shadow-md active:scale-[0.98]"
+        >
+          <WhatsAppIcon className="size-[22px] shrink-0" />
+          {wa.label}
+        </a>
+      )}
+      {showCall && (
+        <a
+          href={`tel:${callNumber}`}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#DC2626] py-3 text-base font-semibold text-white shadow-sm transition-all hover:bg-[#B91C1C] hover:shadow-md active:scale-[0.98]"
+        >
+          <svg
+            className="size-5 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span>
+            {call.label} <span className="opacity-90">• {call.number}</span>
+          </span>
+        </a>
+      )}
     </div>
   );
 }

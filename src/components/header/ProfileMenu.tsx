@@ -28,9 +28,13 @@ import { logoutUser } from "@/lib/auth-server";
 
 type ProfileMenuProps = {
   className?: string;
+  /** "bottomNav": mobile tab (avatar + "Profile"), menu opens upwards */
+  variant?: "header" | "bottomNav";
+  active?: boolean;
 };
 
-export function ProfileMenu({ className }: ProfileMenuProps) {
+export function ProfileMenu({ className, variant = "header", active = false }: ProfileMenuProps) {
+  const isTab = variant === "bottomNav";
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
@@ -81,62 +85,112 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
   return (
     <div ref={menuRef} className={cn("relative", className)}>
       {/* Trigger */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Profile and account"
-        className={cn(
-          "flex items-center gap-1.5 rounded-lg px-2.5 py-2 md:px-2.5 md:py-2",
-          "text-sm font-semibold transition-all duration-150",
-          open
-            ? "bg-accent text-foreground"
-            : "text-muted-foreground hover:bg-accent hover:text-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        )}
-      >
-        {/* Icon / avatar */}
-        {user?.avatarUrl ? (
-          <img
-            src={user.avatarUrl}
-            alt={user.name}
-            className={cn(
-              "size-8 md:size-7 shrink-0 rounded-full object-cover",
-              open && "ring-2 ring-primary",
-            )}
-          />
-        ) : (
+      {isTab ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label="Profile and account"
+          className="flex w-full flex-col items-center gap-0.5 px-1 py-2.5"
+        >
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt=""
+              className={cn(
+                "size-6 rounded-full object-cover",
+                (open || active) && "ring-2 ring-primary",
+              )}
+            />
+          ) : user ? (
+            <span
+              className={cn(
+                "grid size-6 place-items-center rounded-full text-[9px] font-bold",
+                open || active
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-primary/15 text-primary",
+              )}
+            >
+              {initials}
+            </span>
+          ) : (
+            <User
+              className={cn(
+                "size-5 transition-colors",
+                open || active ? "text-primary" : "text-muted-foreground",
+              )}
+              strokeWidth={open || active ? 2.5 : 2}
+            />
+          )}
           <span
             className={cn(
-              "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
-              user
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary border border-border text-muted-foreground",
-              open && !user && "bg-primary/10 text-primary border-primary/20",
+              "text-[10px] font-semibold transition-colors",
+              open || active ? "text-primary" : "text-muted-foreground",
             )}
           >
-            {initials ?? <User className="size-4 md:size-3.5" />}
+            Profile
           </span>
-        )}
-
-        {/* Label */}
-        <span className="hidden lg:inline-block leading-tight">
-          <span className="block text-xs text-muted-foreground font-normal">
-            {user ? "Hello," : "Hello,"}
-          </span>
-          <span className="block text-sm font-semibold text-foreground leading-none">
-            {user ? user.name.split(" ")[0] : "Sign in"}
-          </span>
-        </span>
-        <ChevronDown
+        </button>
+      ) : (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label="Profile and account"
           className={cn(
-            "hidden lg:block size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
-            open && "rotate-180",
+            "flex items-center gap-1.5 rounded-lg px-2.5 py-2 md:px-2.5 md:py-2",
+            "text-sm font-semibold transition-all duration-150",
+            open
+              ? "bg-accent text-foreground"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           )}
-        />
-      </button>
+        >
+          {/* Icon / avatar */}
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user.name}
+              className={cn(
+                "size-8 md:size-7 shrink-0 rounded-full object-cover",
+                open && "ring-2 ring-primary",
+              )}
+            />
+          ) : (
+            <span
+              className={cn(
+                "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
+                user
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary border border-border text-muted-foreground",
+                open && !user && "bg-primary/10 text-primary border-primary/20",
+              )}
+            >
+              {initials ?? <User className="size-4 md:size-3.5" />}
+            </span>
+          )}
+
+          {/* Label */}
+          <span className="hidden lg:inline-block leading-tight">
+            <span className="block text-xs text-muted-foreground font-normal">
+              {user ? "Hello," : "Hello,"}
+            </span>
+            <span className="block text-sm font-semibold text-foreground leading-none">
+              {user ? user.name.split(" ")[0] : "Sign in"}
+            </span>
+          </span>
+          <ChevronDown
+            className={cn(
+              "hidden lg:block size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      )}
 
       {/* Dropdown */}
       {open && (
@@ -144,7 +198,9 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
           role="menu"
           aria-label="Account menu"
           className={cn(
-            "absolute right-0 top-full z-50 mt-2",
+            isTab
+              ? "absolute bottom-full left-1 z-50 mb-3 max-h-[70dvh] overflow-y-auto"
+              : "absolute right-0 top-full z-50 mt-2",
             "w-64 md:w-56 rounded-xl border border-border bg-card",
             "shadow-[var(--shadow-lg)] overflow-hidden py-1.5",
             "animate-in fade-in-0 zoom-in-95 duration-150",

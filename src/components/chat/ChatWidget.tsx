@@ -39,8 +39,10 @@ export function ChatWidget({
   const { user } = useAuth();
   const {
     name: storeName,
-    display: { chatWidgetEnabled },
+    display,
   } = useStoreConfig();
+  // Missing from older cached configs → on by default
+  const chatWidgetEnabled = display.chatWidgetEnabled ?? true;
   const logo = useStoreLogo();
   const qc = useQueryClient();
   const [open, setOpen] = React.useState(false);

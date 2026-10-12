@@ -102,8 +102,8 @@ export function Header() {
               <div className="absolute -right-1 -top-1 size-3 rounded-full bg-red-500 border-2 border-card" />
             </Link>
 
-            {/* Profile menu */}
-            <ProfileMenu />
+            {/* Profile menu — on phones it lives in the bottom nav instead */}
+            <ProfileMenu className="hidden md:block" />
 
             {/* Cart — pill on desktop, icon on mobile */}
             <div className="hidden md:block">

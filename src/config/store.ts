@@ -160,6 +160,11 @@ export type StoreConfig = {
     allowIndexing: boolean;
     googleVerification: string | null;
   };
+  /** Product page contact buttons (Admin → Settings → General) */
+  contactButtons: {
+    whatsapp: { enabled: boolean; number: string; label: string; message: string };
+    call: { enabled: boolean; number: string; label: string };
+  };
   /** Checkout payment methods. Only offline methods can be switched on without a gateway. */
   payments: {
     cod: { enabled: boolean; label: string; description: string };
@@ -284,6 +289,15 @@ export const storeConfig: StoreConfig = {
       description: "Transfer the order amount to our bank account.",
       instructions: "",
     },
+  },
+  contactButtons: {
+    whatsapp: {
+      enabled: true,
+      number: "+977 971452816",
+      label: "Order on WhatsApp",
+      message: "Hi! I want to order {product}. {url}",
+    },
+    call: { enabled: true, number: "+977 971452816", label: "Call Now" },
   },
   display: {
     productsPerPage: 20,

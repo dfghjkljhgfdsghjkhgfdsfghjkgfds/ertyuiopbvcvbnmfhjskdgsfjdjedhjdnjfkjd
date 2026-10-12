@@ -1,5 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Home, Bell, ShoppingBag, Heart, Settings } from "lucide-react";
+import { Home, User, ShoppingBag, Heart, Settings } from "lucide-react";
+import { ProfileMenu } from "@/components/header/ProfileMenu";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,8 @@ import type { LucideIcon } from "lucide-react";
 
 type NavItem =
   | { type: "link"; to: string; label: string; icon: LucideIcon; exact?: boolean }
-  | { type: "action"; label: string; icon: LucideIcon };
+  | { type: "action"; label: string; icon: LucideIcon }
+  | { type: "profile"; label: string; icon: LucideIcon };
 
 export function BottomNav() {
   const { totalQty } = useCart();
@@ -28,7 +30,8 @@ export function BottomNav() {
 
   const items: NavItem[] = [
     { type: "link", to: "/", label: "Home", icon: Home, exact: true },
-    { type: "link", to: "/notifications", label: "Updates", icon: Bell, exact: false },
+    // Profile (avatar + account menu) — moved here from the mobile header
+    { type: "profile", label: "Profile", icon: User },
     { type: "action", label: "Cart", icon: ShoppingBag },
     { type: "link", to: "/pages", label: "Wishlist", icon: Heart, exact: false },
     { type: "link", to: "/settings", label: "Account", icon: Settings, exact: false },
@@ -45,6 +48,20 @@ export function BottomNav() {
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {items.map((item) => {
             const Icon = item.icon;
+
+            // Profile tab — opens the account menu upwards
+            if (item.type === "profile") {
+              return (
+                <li key={item.label}>
+                  <ProfileMenu
+                    variant="bottomNav"
+                    active={["/orders", "/returns", "/cancellations", "/notifications"].some((p) =>
+                      location.startsWith(p),
+                    )}
+                  />
+                </li>
+              );
+            }
 
             // Cart action tab
             if (item.type === "action") {

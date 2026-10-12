@@ -25,6 +25,15 @@ const cloudinaryUrl = z
   .nullable();
 const money = z.number().min(0).max(10_000_000).nullable();
 const days = z.number().int().min(0).max(60);
+// Phone / WhatsApp number with country code, e.g. +977 9714528160
+const phoneNumber = z
+  .string()
+  .trim()
+  .max(25)
+  .refine(
+    (v) => v === "" || /^\+?[0-9][0-9\s-]{6,20}$/.test(v),
+    "Use digits only, e.g. +977 9800000000",
+  );
 
 type TrustBarKey =
   `trustBar.${(typeof TRUST_BAR_SLOTS)[number]}.${"enabled" | "icon" | "title" | "sub"}`;
@@ -64,7 +73,10 @@ const FOOTER_LINKS_SCHEMA = Object.fromEntries(
         .string()
         .trim()
         .max(500)
-        .refine((v) => v === "" || /^(https?:\/\/|\/|mailto:|tel:)/.test(v), "Use /page, https://…, mailto: or tel:"),
+        .refine(
+          (v) => v === "" || /^(https?:\/\/|\/|mailto:|tel:)/.test(v),
+          "Use /page, https://…, mailto: or tel:",
+        ),
     ],
   ]),
 ) as unknown as Record<FooterLinkKey, z.ZodTypeAny>;
@@ -152,6 +164,14 @@ export const SETTINGS_SCHEMA = {
   "display.offerLinkUrl": url,
   // Display - Festive Welcome Overlay
   "display.chatWidgetEnabled": z.boolean(),
+  // Product page "Order on WhatsApp" / "Call Now" buttons
+  "contactButtons.whatsapp.enabled": z.boolean(),
+  "contactButtons.whatsapp.number": phoneNumber,
+  "contactButtons.whatsapp.label": z.string().trim().min(1, "Button text is required").max(40),
+  "contactButtons.whatsapp.message": z.string().trim().max(300),
+  "contactButtons.call.enabled": z.boolean(),
+  "contactButtons.call.number": phoneNumber,
+  "contactButtons.call.label": z.string().trim().min(1, "Button text is required").max(40),
   "display.festiveOverlayEnabled": z.boolean(),
   "display.festiveOverlayImageUrl": cloudinaryUrl,
   "display.festiveOverlayHeading": text(100),
