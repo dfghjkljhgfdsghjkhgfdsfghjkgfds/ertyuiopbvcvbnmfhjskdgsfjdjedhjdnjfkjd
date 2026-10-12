@@ -20,16 +20,14 @@ export function useCartQuote(
   opts: {
     promoCode?: string | null | undefined;
     destination?: Destination | null | undefined;
+    /** "I will pick up at the store" — no delivery charge */
+    pickup?: boolean | undefined;
   } = {},
 ) {
   const dest = opts.destination ?? null;
+  const destKey = opts.pickup ? "pickup" : destinationKey(dest);
   const query = useQuery({
-    queryKey: [
-      "cart-quote",
-      cartSignature(items),
-      opts.promoCode ?? null,
-      destinationKey(dest),
-    ],
+    queryKey: ["cart-quote", cartSignature(items), opts.promoCode ?? null, destKey],
     queryFn: (): Promise<CartQuote> =>
       quoteCart({
         data: {
@@ -39,17 +37,15 @@ export function useCartQuote(
             quantity: i.quantity,
           })),
           code: opts.promoCode ?? null,
-          destination: dest,
+          destination: opts.pickup ? null : dest,
+          pickup: !!opts.pickup,
         },
       }),
     enabled: items.length > 0,
     // Keep showing the old totals while quantities change, but never across
     // destinations (a different key for the destination forces a fresh state).
     placeholderData: (prev, prevQuery) =>
-      prevQuery &&
-      prevQuery.queryKey[3] === destinationKey(dest)
-        ? keepPreviousData(prev)
-        : undefined,
+      prevQuery && prevQuery.queryKey[3] === destKey ? keepPreviousData(prev) : undefined,
     staleTime: 15_000,
   });
   return {

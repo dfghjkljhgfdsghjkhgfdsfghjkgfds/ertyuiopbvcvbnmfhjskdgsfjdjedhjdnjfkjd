@@ -81,6 +81,20 @@ const SECTIONS: SettingsSection[] = [
       },
     ],
   },
+  {
+    title: "Store pickup",
+    description:
+      "Lets customers tick “I will pick up at the store” at checkout — no delivery charge and no delivery address needed. The store address and hours from Settings → General are shown to them.",
+    fields: [
+      {
+        key: "shipping.pickupEnabled",
+        label: "Offer store pickup at checkout",
+        type: "switch",
+        get: (c) => c.shipping.pickupEnabled ?? true,
+        wide: true,
+      },
+    ],
+  },
 ];
 
 export const Route = createFileRoute("/admin/settings/shipping")({

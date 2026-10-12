@@ -139,6 +139,7 @@ export const SETTINGS_SCHEMA = {
     .max(366),
   "shipping.estimateDisplay": z.enum(["range", "date"]),
   "shipping.cartRule": z.enum(["highest", "sum", "per_item"]),
+  "shipping.pickupEnabled": z.boolean(),
   // Returns & exchange terms (one point per line)
   "returns.policyText": z.string().trim().max(4000).nullable(),
   "returns.refundTerms": z.string().trim().max(4000).nullable(),

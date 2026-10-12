@@ -172,6 +172,8 @@ export type PlaceOrderInput = {
   shippingAddress: CheckoutAddressInput;
   paymentMethodId: PaymentMethodId;
   shippingMethodId: string;
+  /** "pickup" = customer collects from the store: no delivery charge */
+  fulfilment?: "delivery" | "pickup" | undefined;
   promoCode?: string | null | undefined;
   notes: string | null;
   userId?: string | null;
@@ -179,6 +181,41 @@ export type PlaceOrderInput = {
 
 export type PlaceOrderResult =
   { success: true; order: Order } | { success: false; errors: OrderValidationError[] };
+
+// ─── Store pickup ─────────────────────────────────────────────────────────────
+
+/** Delivery record for "I will pick up at the store" orders (no charge). */
+function pickupDelivery(config: StoreConfig): OrderDelivery {
+  let today = new Date().toISOString().slice(0, 10);
+  try {
+    today = new Intl.DateTimeFormat("en-CA", { timeZone: config.timezone }).format(new Date());
+  } catch {
+    // unknown time zone — UTC date is fine
+  }
+  return {
+    zoneId: "pickup",
+    zoneName: "Store pickup",
+    estimate: {
+      zoneId: "pickup",
+      zoneName: "Store pickup",
+      minDays: 0,
+      maxDays: 1,
+      estimatedFrom: today,
+      estimatedTo: today,
+      label: "Pick up at the store — we'll call you when it's ready",
+    },
+    freeByThreshold: false,
+    freeShippingAbove: null,
+    location: {
+      provinceId: "",
+      province: "",
+      districtId: "",
+      district: "",
+      areaId: null,
+      area: null,
+    },
+  };
+}
 
 // ─── Server-side price calculator ─────────────────────────────────────────────
 
@@ -191,6 +228,7 @@ export async function calculateOrderTotals(
   promoCode?: string | null,
   customer: { userId?: string | null; email?: string | null } = {},
   destination?: Destination | null,
+  opts: { pickup?: boolean } = {},
 ): Promise<{
   orderItems: OrderItem[];
   subtotal: number;
@@ -223,8 +261,9 @@ export async function calculateOrderTotals(
 
   const productIds = [...new Set(items.map((i) => i.productId))];
   // Delivery zones only need the product IDs, so load them alongside the products.
+  const pickup = !!opts.pickup;
   const deliveryCtx =
-    destination && items.length > 0
+    !pickup && destination && items.length > 0
       ? import("@/lib/delivery.server").then((m) => m.loadDeliveryContext(destination, productIds))
       : null;
   deliveryCtx?.catch(() => {}); // awaited below; avoid an unhandled rejection meanwhile
@@ -332,8 +371,17 @@ export async function calculateOrderTotals(
   // Shipping (server-authoritative): zone + product rules for the destination.
   let shippingCost = 0;
   let delivery: OrderDelivery | null = null;
-  let resolvedLocation: import("@/lib/db/repositories/shipping.repo").ResolvedLocation | null = null;
-  const shippingPending = !destination && orderItems.length > 0;
+  let resolvedLocation: import("@/lib/db/repositories/shipping.repo").ResolvedLocation | null =
+    null;
+  const shippingPending = !pickup && !destination && orderItems.length > 0;
+  // Store pickup: no delivery charge, ready at the store
+  if (pickup && orderItems.length > 0) {
+    if (config.shipping.pickupEnabled === false) {
+      errors.push({ code: "ADDRESS_INVALID", message: "Store pickup isn't available right now." });
+    } else {
+      delivery = pickupDelivery(config);
+    }
+  }
   if (deliveryCtx && orderItems.length > 0) {
     const { quoteCartShipping } = await import("@/lib/delivery.server");
     const ctx = await deliveryCtx;
@@ -455,16 +503,20 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
   }
 
   const addr = input.shippingAddress;
+  const pickup = input.fulfilment === "pickup";
   const totals = await calculateOrderTotals(
     input.cartItems,
     input.promoCode,
     { userId: input.userId ?? null, email: addr.email },
-    {
-      city: addr.city,
-      provinceId: addr.provinceId ?? null,
-      districtId: addr.districtId ?? null,
-      areaId: addr.areaId ?? null,
-    },
+    pickup
+      ? null
+      : {
+          city: addr.city,
+          provinceId: addr.provinceId ?? null,
+          districtId: addr.districtId ?? null,
+          areaId: addr.areaId ?? null,
+        },
+    { pickup },
   );
   const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, config } =
     totals;
@@ -484,7 +536,7 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
   }
 
   const delivery = totals.delivery;
-  const areaName = addr.city.trim();
+  const areaName = pickup ? "Store pickup" : addr.city.trim();
   if (delivery && !areaName) {
     errors.push({ code: "ADDRESS_INVALID", message: "Please enter your municipality / area." });
   }
@@ -529,7 +581,7 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
       orderTotal,
       discountTotal,
       paymentMethod: input.paymentMethodId,
-      shippingMethod: input.shippingMethodId,
+      shippingMethod: pickup ? "pickup" : input.shippingMethodId,
       notes:
         [input.notes, totals.promoApplied ? `Promo: ${totals.promoApplied}` : null]
           .filter(Boolean)
@@ -538,7 +590,12 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
       fullName: addr.fullName.trim(),
       phone: addr.phone.trim(),
       email: addr.email.trim(),
-      address: addr.address.trim(),
+      address: pickup
+        ? `Pick up at the store${config.contact.address ? ` — ${config.contact.address}` : ""}`.slice(
+            0,
+            250,
+          )
+        : addr.address.trim(),
       apartment: null,
       city: areaName,
       // Names come from reference data (resolved on the server), never the client

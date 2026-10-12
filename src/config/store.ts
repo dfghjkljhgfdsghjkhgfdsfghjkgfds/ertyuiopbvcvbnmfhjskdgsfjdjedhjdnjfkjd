@@ -112,6 +112,8 @@ export type StoreConfig = {
     processingDays: number;
     /** Orders placed at/after this hour (0–23, store time) start processing next day. null = off */
     cutoffHour: number | null;
+    /** Customers may tick "I will pick up at the store" (no delivery charge) */
+    pickupEnabled: boolean;
     /** Weekdays with no dispatch/delivery (0 = Sunday … 6 = Saturday) */
     nonWorkingDays: number[];
     /** Holiday dates (YYYY-MM-DD) skipped in delivery estimates */
@@ -267,6 +269,7 @@ export const storeConfig: StoreConfig = {
     freeShippingThreshold: 5000, // Free delivery on orders of Rs. 5,000+ (Admin → Settings → Shipping)
     processingDays: 1,
     cutoffHour: null,
+    pickupEnabled: true,
     nonWorkingDays: [6], // Saturday
     holidays: [],
     estimateDisplay: "range",

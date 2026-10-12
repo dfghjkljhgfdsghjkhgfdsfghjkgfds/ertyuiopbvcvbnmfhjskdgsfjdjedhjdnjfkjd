@@ -30,12 +30,13 @@ const cartItemsSchema = z
   .max(100);
 
 // Matches the Destination type (see fulfilment.ts): label + dropdown ids.
-const destinationSchema = z.object({
-  city: z.string().trim().min(2).max(100),
-  provinceId: z.string().max(80).nullable().optional(),
-  districtId: z.string().max(80).nullable().optional(),
-  areaId: z.string().max(160).nullable().optional(),
-})
+const destinationSchema = z
+  .object({
+    city: z.string().trim().min(2).max(100),
+    provinceId: z.string().max(80).nullable().optional(),
+    districtId: z.string().max(80).nullable().optional(),
+    areaId: z.string().max(160).nullable().optional(),
+  })
   .nullable()
   .optional();
 
@@ -75,6 +76,7 @@ async function buildQuote(data: {
   cartItems: z.infer<typeof cartItemsSchema>;
   code?: string | null | undefined;
   destination?: z.infer<typeof destinationSchema>;
+  pickup?: boolean | undefined;
 }): Promise<CartQuote> {
   const customer = await currentCustomer();
   const { calculateOrderTotals } = await import("@/lib/orders");
@@ -86,7 +88,8 @@ async function buildQuote(data: {
     })),
     data.code || null,
     customer,
-    data.destination ?? null,
+    data.pickup ? null : (data.destination ?? null),
+    { pickup: !!data.pickup },
   );
   return {
     subtotal: totals.subtotal,
@@ -100,9 +103,11 @@ async function buildQuote(data: {
           estimate: totals.delivery.estimate,
           freeByThreshold: totals.delivery.freeByThreshold,
           freeShippingAbove: totals.delivery.freeShippingAbove,
-          destinationLabel: [totals.delivery.location.area, totals.delivery.location.district]
-            .filter(Boolean)
-            .join(", "),
+          destinationLabel: data.pickup
+            ? "Store pickup"
+            : [totals.delivery.location.area, totals.delivery.location.district]
+                .filter(Boolean)
+                .join(", "),
         }
       : null,
     issues: totals.errors,
@@ -125,6 +130,7 @@ export const quoteCart = createServerFn({ method: "POST" })
       cartItems: cartItemsSchema,
       code: z.string().max(40).nullable().optional(),
       destination: destinationSchema,
+      pickup: z.boolean().optional(),
     }),
   )
   .handler(async ({ data }) => buildQuote(data));
@@ -176,37 +182,56 @@ const addressSchema = z.object({
     .transform((v) => v.replace(/[\s()-]/g, ""))
     .refine((v) => NEPAL_PHONE.test(v), "Enter a valid Nepal phone number"),
   email: z.string().trim().email("Valid email address is required").max(160),
-  city: z.string().trim().min(2, "City or area is required").max(100),
+  // Required for delivery orders (checked below); empty for store pickup
+  city: z.string().trim().max(100),
   provinceId: z.string().max(80).nullable().optional(),
   districtId: z.string().max(80).nullable().optional(),
   areaId: z.string().max(160).nullable().optional(),
-  address: z.string().trim().min(5, "Full delivery address is required").max(250),
+  address: z.string().trim().max(250),
   ward: z.string().trim().max(20).nullable(),
   landmark: z.string().trim().max(120).nullable(),
 });
 
-const placeOrderInputSchema = z.object({
-  cartItems: z
-    .array(
-      z.object({
-        productId: z.string().min(1),
-        variantId: z.string().nullable(),
-        quantity: z.number().int().min(1).max(999),
-      }),
-    )
-    .min(1, "Cart cannot be empty")
-    .max(100),
-  shippingAddress: addressSchema,
-  /** Saves the address to the customer's address book after a successful order */
-  saveAddress: z
-    .object({ label: z.string().trim().max(30).nullable(), makeDefault: z.boolean() })
-    .nullable()
-    .optional(),
-  paymentMethodId: z.enum(["cash_on_delivery", "bank_transfer", "online_payment"]),
-  shippingMethodId: z.string().min(1),
-  promoCode: z.string().nullable().optional(),
-  notes: z.string().max(500).nullable(),
-});
+const placeOrderInputSchema = z
+  .object({
+    cartItems: z
+      .array(
+        z.object({
+          productId: z.string().min(1),
+          variantId: z.string().nullable(),
+          quantity: z.number().int().min(1).max(999),
+        }),
+      )
+      .min(1, "Cart cannot be empty")
+      .max(100),
+    shippingAddress: addressSchema,
+    /** Saves the address to the customer's address book after a successful order */
+    saveAddress: z
+      .object({ label: z.string().trim().max(30).nullable(), makeDefault: z.boolean() })
+      .nullable()
+      .optional(),
+    paymentMethodId: z.enum(["cash_on_delivery", "bank_transfer", "online_payment"]),
+    shippingMethodId: z.string().min(1),
+    /** "pickup" = I will pick up at the store (no delivery charge) */
+    fulfilment: z.enum(["delivery", "pickup"]).default("delivery"),
+    promoCode: z.string().nullable().optional(),
+    notes: z.string().max(500).nullable(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.fulfilment === "pickup") return;
+    if (d.shippingAddress.city.length < 2)
+      ctx.addIssue({
+        code: "custom",
+        path: ["shippingAddress", "city"],
+        message: "City or area is required",
+      });
+    if (d.shippingAddress.address.length < 5)
+      ctx.addIssue({
+        code: "custom",
+        path: ["shippingAddress", "address"],
+        message: "Full delivery address is required",
+      });
+  });
 
 export const placeOrder = createServerFn({ method: "POST" })
   .validator(placeOrderInputSchema)

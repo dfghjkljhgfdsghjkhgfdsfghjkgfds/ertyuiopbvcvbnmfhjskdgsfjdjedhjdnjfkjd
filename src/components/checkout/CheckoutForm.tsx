@@ -46,6 +46,12 @@ export const checkoutFormSchema = z.object({
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
+
+/** Store pickup: contact details only — no delivery address needed. */
+const pickupFormSchema = checkoutFormSchema.extend({
+  city: z.string().trim().max(100),
+  address: z.string().trim().max(250),
+});
 export type CheckoutSubmitMeta = {
   savedAddressId: string | null;
   editingAddressId: string | null;
@@ -59,6 +65,13 @@ type CheckoutFormProps = {
   disabled?: boolean;
   onDestinationChange?: (destination: Destination | null) => void;
   defaultContact?: { name?: string; email?: string; phone?: string | null };
+  /** Store pickup: shown when the store allows it */
+  pickupAvailable?: boolean;
+  pickup?: boolean;
+  onPickupChange?: (pickup: boolean) => void;
+  /** Store address + hours shown for pickup */
+  storeAddress?: string | null;
+  storeHours?: string | null;
 };
 
 export function CheckoutForm({
@@ -67,9 +80,18 @@ export function CheckoutForm({
   disabled = false,
   onDestinationChange,
   defaultContact,
+  pickupAvailable = false,
+  pickup = false,
+  onPickupChange,
+  storeAddress,
+  storeHours,
 }: CheckoutFormProps) {
+  // Pickup orders don't need a delivery address
+  const pickupRef = React.useRef(pickup);
+  pickupRef.current = pickup;
   const form = useForm<CheckoutFormValues>({
-    resolver: zodResolver(checkoutFormSchema),
+    resolver: (values, ctx, options) =>
+      zodResolver(pickupRef.current ? pickupFormSchema : checkoutFormSchema)(values, ctx, options),
     defaultValues: {
       fullName: defaultContact?.name ?? "",
       phone: defaultContact?.phone ?? "",
@@ -214,18 +236,24 @@ export function CheckoutForm({
     <form
       ref={formRef as React.RefObject<HTMLFormElement>}
       onSubmit={(e) => {
-        if (!loc.districtId) {
+        if (!pickup && !loc.districtId) {
           e.preventDefault();
           setLocError("Please choose your district — the delivery charge and days depend on it.");
           void form.trigger();
-          document.getElementById("checkout-district-anchor")?.scrollIntoView({ block: "center", behavior: "smooth" });
+          document
+            .getElementById("checkout-district-anchor")
+            ?.scrollIntoView({ block: "center", behavior: "smooth" });
           return;
         }
         void handleSubmit((values) =>
           onValidSubmit(values, {
             savedAddressId: selectedAddressId,
             editingAddressId: null,
-            location: { provinceId: loc.provinceId, districtId: loc.districtId, areaId: loc.areaId },
+            location: {
+              provinceId: loc.provinceId,
+              districtId: loc.districtId,
+              areaId: loc.areaId,
+            },
           }),
         )(e);
       }}
@@ -279,149 +307,203 @@ export function CheckoutForm({
       </FormSection>
 
       <FormSection title="Delivery address" icon={<MapPin className="size-4 text-primary" />}>
-        {savedAddresses.length > 0 && (
-          <div className="mb-5 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-foreground">Saved addresses</p>
-              <Link to="/settings" className="text-xs font-semibold text-primary hover:underline">
-                Manage
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {savedAddresses.map((a) => {
-                const active = selectedAddressId === a.id;
-                return (
+        {pickupAvailable && (
+          <label
+            className={cn(
+              "mb-5 flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors",
+              pickup ? "border-primary bg-primary/5" : "border-border hover:border-primary/40",
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={pickup}
+              disabled={disabled}
+              onChange={(e) => onPickupChange?.(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-foreground">
+                I will pick up at the store
+                <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">
+                  No delivery charge
+                </span>
+              </span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                Collect your order yourself — we'll call you when it's ready.
+              </span>
+              {pickup && (storeAddress || storeHours) && (
+                <span className="mt-2 block rounded-lg bg-card px-3 py-2 text-xs text-foreground shadow-sm">
+                  {storeAddress && (
+                    <span className="block">
+                      <b>Pickup from:</b> {storeAddress}
+                    </span>
+                  )}
+                  {storeHours && (
+                    <span className="block text-muted-foreground">Open: {storeHours}</span>
+                  )}
+                </span>
+              )}
+            </span>
+          </label>
+        )}
+        {!pickup && (
+          <>
+            {savedAddresses.length > 0 && (
+              <div className="mb-5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-foreground">Saved addresses</p>
+                  <Link
+                    to="/settings"
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    Manage
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {savedAddresses.map((a) => {
+                    const active = selectedAddressId === a.id;
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => applyAddress(a)}
+                        aria-pressed={active}
+                        className={cn(
+                          "relative rounded-lg border p-3 text-left text-sm transition-colors",
+                          active
+                            ? "border-primary bg-primary/5 ring-1 ring-primary"
+                            : "border-border hover:border-primary/40",
+                        )}
+                      >
+                        {active && (
+                          <CheckCircle2 className="absolute right-2.5 top-2.5 size-4 text-primary" />
+                        )}
+                        <span className="flex flex-wrap items-center gap-1.5 pr-6 font-semibold">
+                          {a.label || "Address"}
+                          {a.isDefault && (
+                            <span className="rounded bg-primary/10 px-1.5 text-[10px] font-bold uppercase text-primary">
+                              Default
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {a.fullName} · {a.phone}
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
+                          {[a.address, a.ward && `Ward ${a.ward}`, a.area, a.district]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                      </button>
+                    );
+                  })}
                   <button
-                    key={a.id}
                     type="button"
                     disabled={disabled}
-                    onClick={() => applyAddress(a)}
-                    aria-pressed={active}
+                    onClick={() => applyAddress(null)}
+                    aria-pressed={selectedAddressId === null}
                     className={cn(
-                      "relative rounded-lg border p-3 text-left text-sm transition-colors",
-                      active
-                        ? "border-primary bg-primary/5 ring-1 ring-primary"
-                        : "border-border hover:border-primary/40",
+                      "flex items-center justify-center gap-1.5 rounded-lg border border-dashed p-3 text-sm font-semibold",
+                      selectedAddressId === null
+                        ? "border-primary text-primary"
+                        : "border-border text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {active && (
-                      <CheckCircle2 className="absolute right-2.5 top-2.5 size-4 text-primary" />
-                    )}
-                    <span className="flex flex-wrap items-center gap-1.5 pr-6 font-semibold">
-                      {a.label || "Address"}
-                      {a.isDefault && (
-                        <span className="rounded bg-primary/10 px-1.5 text-[10px] font-bold uppercase text-primary">
-                          Default
-                        </span>
-                      )}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {a.fullName} · {a.phone}
-                    </span>
-                    <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
-                      {[a.address, a.ward && `Ward ${a.ward}`, a.area, a.district]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </span>
+                    <Plus className="size-4" /> Use a different address
                   </button>
-                );
-              })}
+                </div>
+              </div>
+            )}
+            <div className="mb-4">
               <button
                 type="button"
-                disabled={disabled}
-                onClick={() => applyAddress(null)}
-                aria-pressed={selectedAddressId === null}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-lg border border-dashed p-3 text-sm font-semibold",
-                  selectedAddressId === null
-                    ? "border-primary text-primary"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
+                onClick={useCurrentLocation}
+                disabled={disabled || locating}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-60 sm:w-auto"
               >
-                <Plus className="size-4" /> Use a different address
+                {locating ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Crosshair className="size-4" />
+                )}
+                {locating ? "Finding your location…" : "Use my current location"}
               </button>
+              {locateError ? (
+                <p className="mt-2 text-xs text-destructive" role="alert">
+                  {locateError}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Fills in your area and address from GPS. Check it and add house / tole details.
+                </p>
+              )}
             </div>
-          </div>
+            <div id="checkout-district-anchor" className="mb-4 scroll-mt-28">
+              <LocationFields
+                value={loc}
+                onChange={(v) => {
+                  setLoc(v);
+                  setLocError("");
+                  setSelectedAddressId(null);
+                }}
+                disabled={disabled}
+                errors={{
+                  districtId:
+                    locError ||
+                    (loc.districtId
+                      ? undefined
+                      : errors.city
+                        ? "Please choose your district"
+                        : undefined),
+                }}
+                areaOptional
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label="Ward Number" error={errors.ward?.message} hint="Optional">
+                <input
+                  {...register("ward")}
+                  placeholder="e.g. 10"
+                  disabled={disabled}
+                  className={inputCn(!!errors.ward, disabled)}
+                />
+              </FormField>
+              <FormField
+                label="Full Address"
+                error={errors.address?.message}
+                required
+                className="sm:col-span-2"
+              >
+                <textarea
+                  {...register("address")}
+                  rows={3}
+                  autoComplete="street-address"
+                  placeholder="Tole, street, house/building name"
+                  disabled={disabled}
+                  className={cn(inputCn(!!errors.address, disabled), "h-auto resize-none py-2.5")}
+                />
+              </FormField>
+              <FormField
+                label="Nearby Landmark"
+                error={errors.landmark?.message}
+                hint="Optional"
+                className="sm:col-span-2"
+              >
+                <input
+                  {...register("landmark")}
+                  placeholder="e.g. Near Bhatbhateni"
+                  disabled={disabled}
+                  className={inputCn(!!errors.landmark, disabled)}
+                />
+              </FormField>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Choose your district — the delivery charge and days update to match it. Then enter the
+              address where the rider can reach you.
+            </p>
+          </>
         )}
-        <div className="mb-4">
-          <button
-            type="button"
-            onClick={useCurrentLocation}
-            disabled={disabled || locating}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-60 sm:w-auto"
-          >
-            {locating ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Crosshair className="size-4" />
-            )}
-            {locating ? "Finding your location…" : "Use my current location"}
-          </button>
-          {locateError ? (
-            <p className="mt-2 text-xs text-destructive" role="alert">
-              {locateError}
-            </p>
-          ) : (
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Fills in your area and address from GPS. Check it and add house / tole details.
-            </p>
-          )}
-        </div>
-        <div id="checkout-district-anchor" className="mb-4 scroll-mt-28">
-          <LocationFields
-            value={loc}
-            onChange={(v) => {
-              setLoc(v);
-              setLocError("");
-              setSelectedAddressId(null);
-            }}
-            disabled={disabled}
-            errors={{ districtId: locError || (loc.districtId ? undefined : errors.city ? "Please choose your district" : undefined) }}
-            areaOptional
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="Ward Number" error={errors.ward?.message} hint="Optional">
-            <input
-              {...register("ward")}
-              placeholder="e.g. 10"
-              disabled={disabled}
-              className={inputCn(!!errors.ward, disabled)}
-            />
-          </FormField>
-          <FormField
-            label="Full Address"
-            error={errors.address?.message}
-            required
-            className="sm:col-span-2"
-          >
-            <textarea
-              {...register("address")}
-              rows={3}
-              autoComplete="street-address"
-              placeholder="Tole, street, house/building name"
-              disabled={disabled}
-              className={cn(inputCn(!!errors.address, disabled), "h-auto resize-none py-2.5")}
-            />
-          </FormField>
-          <FormField
-            label="Nearby Landmark"
-            error={errors.landmark?.message}
-            hint="Optional"
-            className="sm:col-span-2"
-          >
-            <input
-              {...register("landmark")}
-              placeholder="e.g. Near Bhatbhateni"
-              disabled={disabled}
-              className={inputCn(!!errors.landmark, disabled)}
-            />
-          </FormField>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Choose your district — the delivery charge and days update to match it. Then enter the
-          address where the rider can reach you.
-        </p>
       </FormSection>
 
       <FormSection title="Order Notes" hint="Optional">

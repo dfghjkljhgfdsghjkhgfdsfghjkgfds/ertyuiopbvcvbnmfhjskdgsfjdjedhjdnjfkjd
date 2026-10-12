@@ -95,7 +95,16 @@ function CheckoutPage() {
   const onDestinationChange = React.useCallback((d: Destination | null) => {
     setDestination(d);
   }, []);
-  const { quote, isFetching: quoting } = useCartQuote(items, { promoCode, destination });
+  // "I will pick up at the store" (Admin → Settings → Shipping can switch it off)
+  const storeCfg = useStoreConfig();
+  const pickupAvailable = storeCfg.shipping.pickupEnabled ?? true;
+  const [pickup, setPickup] = React.useState(false);
+  const usePickup = pickup && pickupAvailable;
+  const { quote, isFetching: quoting } = useCartQuote(items, {
+    promoCode,
+    destination,
+    pickup: usePickup,
+  });
   const promo = quote?.promo ?? null;
   const blockingIssue = quote?.issues.find(
     (i) => i.code === "NOT_DELIVERABLE" || i.code === "ADDRESS_INVALID",
@@ -140,7 +149,8 @@ function CheckoutPage() {
           shippingAddress: address,
           saveAddress: null,
           paymentMethodId,
-          shippingMethodId: "standard",
+          shippingMethodId: usePickup ? "pickup" : "standard",
+          fulfilment: usePickup ? "pickup" : "delivery",
           promoCode: promo && !promo.isValid ? null : (promoCode ?? null),
           notes: formValues.notes ?? null,
         },
@@ -266,6 +276,11 @@ function CheckoutPage() {
             onValidSubmit={handleValidForm}
             onDestinationChange={onDestinationChange}
             disabled={isSubmitting}
+            pickupAvailable={pickupAvailable}
+            pickup={usePickup}
+            onPickupChange={setPickup}
+            storeAddress={storeCfg.contact.address}
+            storeHours={storeCfg.contact.hours}
             defaultContact={{
               name: user?.name ?? "",
               email: user?.email ?? "",
