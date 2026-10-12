@@ -8,6 +8,7 @@
  *   const { user, setUser, logout } = useAuth();
  */
 
+import { isAdminBrowserPath } from "@/lib/admin-path";
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
 import { getSession, logoutUser } from "@/lib/auth-server";
 import type { PublicUser } from "@/lib/auth-types";
@@ -40,7 +41,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   // httpOnly cookie, so only the server can tell us who it is).
   useEffect(() => {
     // Admin pages use their own (separate) admin session.
-    if (initialUser || window.location.pathname.startsWith("/admin")) return;
+    if (initialUser || isAdminBrowserPath(window.location.pathname)) return;
     getSession()
       .then((res) => {
         if (res.user) setUserState((current) => current ?? res.user);

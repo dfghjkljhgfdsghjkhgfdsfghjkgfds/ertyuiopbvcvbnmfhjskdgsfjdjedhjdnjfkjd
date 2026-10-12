@@ -9,6 +9,7 @@
  * It does NOT render the storefront Header, BottomNav, or CartDrawer.
  */
 
+import { toPublicAdminPath } from "@/lib/admin-path";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAdminSessionFn } from "@/lib/admin/session";
 import { AdminLayout } from "@/components/admin/layout/AdminLayout";
@@ -37,7 +38,8 @@ export const Route = createFileRoute("/admin")({
         throw redirect({
           to: "/admin/login",
           search: {
-            redirect: location.href !== "/admin/login" ? location.href : undefined,
+            redirect:
+              location.href !== "/admin/login" ? toPublicAdminPath(location.href) : undefined,
           },
         });
       }
@@ -57,7 +59,8 @@ export const Route = createFileRoute("/admin")({
       throw redirect({
         to: "/admin/login",
         search: {
-          redirect: location.href !== "/admin/login" ? location.href : undefined,
+          redirect:
+            location.href !== "/admin/login" ? toPublicAdminPath(location.href) : undefined,
         },
       });
     }

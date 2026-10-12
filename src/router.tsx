@@ -1,3 +1,4 @@
+import { ADMIN_PUBLIC_PATH, adminPathRewrite, isAdminBrowserPath } from "@/lib/admin-path";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
@@ -11,12 +12,12 @@ function handleAuthError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const path = window.location.pathname;
   if (
-    path.startsWith("/admin") &&
-    !path.startsWith("/admin/login") &&
+    isAdminBrowserPath(path) &&
+    !path.startsWith(`${ADMIN_PUBLIC_PATH}/login`) &&
     /Authentication required/i.test(message)
   ) {
     const back = encodeURIComponent(path + window.location.search);
-    window.location.assign(`/admin/login?redirect=${back}`);
+    window.location.assign(`${ADMIN_PUBLIC_PATH}/login?redirect=${back}`);
   }
 }
 
@@ -39,6 +40,8 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
+    // Admin panel is served at /p1c2 (see lib/admin-path.ts)
+    rewrite: adminPathRewrite,
     scrollRestoration: true,
     // Start loading a page when the user hovers / touches its link
     defaultPreload: "intent",

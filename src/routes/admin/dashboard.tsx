@@ -5,7 +5,7 @@
  */
 
 import * as React from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import {
@@ -529,9 +529,9 @@ function SectionCard({
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        <a href={href} className="text-xs font-medium text-primary hover:underline">
+        <Link to={href as "/admin"} className="text-xs font-medium text-primary hover:underline">
           View all →
-        </a>
+        </Link>
       </div>
       {children}
     </div>

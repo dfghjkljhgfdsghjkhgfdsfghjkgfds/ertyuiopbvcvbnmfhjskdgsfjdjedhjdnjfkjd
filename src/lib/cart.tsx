@@ -28,6 +28,7 @@
  *   the product/variant stockQty (when trackInventory is true).
  */
 
+import { isAdminBrowserPath } from "@/lib/admin-path";
 import {
   createContext,
   useContext,
@@ -127,13 +128,14 @@ function linePrice(item: Omit<CartItem, "quantity">): number {
 /** Maximum addable qty for a product/variant (null = unlimited). */
 function maxStock(product: Product, variant: ProductVariant | null): number | null {
   if (variant && variant.isActive === false) return 0;
-  
+
   // Get safe values with defaults
   const trackInventory = product.trackInventory ?? true;
   const allowBackorder = product.fulfilment?.allowBackorder ?? false;
-  
+
   if (!trackInventory || allowBackorder) return null;
-  if (product.stockQty !== null && product.stockQty !== undefined && product.stockQty <= 0) return 0;
+  if (product.stockQty !== null && product.stockQty !== undefined && product.stockQty <= 0)
+    return 0;
   return variant ? variant.stockQty : product.stockQty;
 }
 
@@ -255,7 +257,10 @@ export function CartProvider({
     try {
       // Only remember keys that are still in the cart
       const keys = new Set(items.map((i) => lineKey(i.product.id, i.variant?.id)));
-      localStorage.setItem(UNSELECTED_KEY, JSON.stringify([...unselected].filter((k) => keys.has(k))));
+      localStorage.setItem(
+        UNSELECTED_KEY,
+        JSON.stringify([...unselected].filter((k) => keys.has(k))),
+      );
     } catch {
       // ignore
     }
@@ -266,7 +271,7 @@ export function CartProvider({
   // products are current (the static catalogue doesn't know about DB products).
   useEffect(() => {
     // The admin panel never shows the cart — don't fetch products for it there.
-    if (window.location.pathname.startsWith("/admin")) return;
+    if (isAdminBrowserPath(window.location.pathname)) return;
     const saved = loadCart();
     if (saved.length === 0) {
       setHydrated(true);
@@ -382,7 +387,8 @@ export function CartProvider({
   const unselectedRef = useRef(unselected);
   unselectedRef.current = unselected;
   const isSelected = useCallback(
-    (productId: string, variantId?: string | null) => !unselected.has(lineKey(productId, variantId)),
+    (productId: string, variantId?: string | null) =>
+      !unselected.has(lineKey(productId, variantId)),
     [unselected],
   );
   const toggleSelected = useCallback((productId: string, variantId?: string | null) => {
@@ -410,7 +416,9 @@ export function CartProvider({
     );
   }, []);
   const removeSelected = useCallback(() => {
-    setItems((prev) => prev.filter((i) => unselectedRef.current.has(lineKey(i.product.id, i.variant?.id))));
+    setItems((prev) =>
+      prev.filter((i) => unselectedRef.current.has(lineKey(i.product.id, i.variant?.id))),
+    );
   }, []);
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);

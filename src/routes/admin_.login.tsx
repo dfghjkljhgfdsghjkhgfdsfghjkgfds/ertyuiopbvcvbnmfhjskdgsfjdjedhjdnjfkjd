@@ -6,6 +6,7 @@
  * Festive Dashain–Tihar backdrop: sunset Himalayas, pagodas, garlands, diyas.
  */
 
+import { toPublicAdminPath } from "@/lib/admin-path";
 import * as React from "react";
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
@@ -97,7 +98,7 @@ function AdminLoginPage() {
       console.log("[AdminLogin] onSuccess result:", result);
       if (result.success) {
         // Hard navigation ensures the SSR beforeLoad picks up the new session cookie.
-        const dest = redirectTo ?? "/admin/dashboard";
+        const dest = toPublicAdminPath(redirectTo ?? "/admin/dashboard");
         console.log("[AdminLogin] Navigating to:", dest);
         window.location.href = dest;
       } else {
