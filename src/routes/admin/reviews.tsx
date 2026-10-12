@@ -325,171 +325,177 @@ function ReviewsPage() {
 
       {isError && <AdminErrorState onRetry={() => refetch()} />}
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-[1.5fr_1fr_2fr_80px_80px_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
-          {["Product", "Reviewer", "Review", "Rating", "Status", "Actions"].map((h) => (
-            <span
-              key={h}
-              className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
-            >
-              {h}
-            </span>
-          ))}
-        </div>
-
-        {isLoading ? (
-          <div className="p-4">
-            <AdminTableSkeleton rows={8} cols={6} />
-          </div>
-        ) : !data || data.rows.length === 0 ? (
-          <AdminEmptyState
-            title="No reviews found"
-            description="Wait for customers to leave reviews."
-            icon={MessageSquare}
-          />
-        ) : (
-          <div className="divide-y divide-border">
-            {data.rows.map((review) => (
-              <div
-                key={review.id}
-                className="grid grid-cols-[1.5fr_1fr_2fr_80px_80px_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors"
+      {/* Scrolls sideways on phones instead of cutting off columns */}
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="min-w-[720px]">
+          <div className="grid grid-cols-[1.5fr_1fr_2fr_80px_80px_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
+            {["Product", "Reviewer", "Review", "Rating", "Status", "Actions"].map((h) => (
+              <span
+                key={h}
+                className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
               >
-                <div>
-                  <p className="text-sm font-medium text-foreground truncate">
-                    {review.productName}
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground truncate">{review.reviewerName}</p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {review.customerEmail ?? review.legacyEmail ?? "Guest"}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {new Date(review.createdAt).toLocaleDateString()}
-                    {review.isVerifiedPurchase && (
-                      <span className="ml-1 text-success">· Verified buyer</span>
-                    )}
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{review.title}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-3">{review.body}</p>
-                  {review.photos.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {review.photos.map((ph) => (
-                        <div key={ph.id} className="group relative">
-                          <a href={ph.url} target="_blank" rel="noreferrer">
-                            <img
-                              src={imgUrl(ph.url, 120)}
-                              alt=""
-                              className="size-12 rounded-md border border-border object-cover"
-                            />
-                          </a>
-                          <button
-                            type="button"
-                            title="Remove this photo"
-                            onClick={async () => {
-                              if (
-                                await confirmAction({
-                                  title: "Remove this photo?",
-                                  description:
-                                    "The photo will be removed from the review and deleted from storage.",
-                                  confirmLabel: "Remove photo",
-                                })
-                              )
-                                photoMutation.mutate(ph.id);
-                            }}
-                            className="absolute -right-1 -top-1 hidden rounded-full bg-destructive p-0.5 text-white group-hover:block"
-                          >
-                            <X className="size-2.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-sm font-medium">{review.rating}</span>
-                  <Star className="size-3.5 fill-warning text-warning" />
-                </div>
-                <div>
-                  {review.isPinned ? (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-300 bg-amber-50 text-[10px] text-amber-700"
-                    >
-                      📌 Pinned
-                    </Badge>
-                  ) : review.status === "approved" ? (
-                    <Badge
-                      variant="outline"
-                      className="border-success/20 bg-success/10 text-[10px] text-success"
-                    >
-                      Live
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                      Hidden
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex gap-1.5">
-                  {review.status !== "approved" && !review.isPinned && (
-                    <button
-                      onClick={() => mutation.mutate({ id: review.id, action: "approve" })}
-                      disabled={mutation.isPending}
-                      className="rounded-lg border border-border p-1.5 hover:bg-success/10 transition-colors"
-                      title="Publish (show on the website)"
-                    >
-                      <Check className="size-3.5 text-success" />
-                    </button>
-                  )}
-                  <button
-                    onClick={() =>
-                      mutation.mutate({ id: review.id, action: review.isPinned ? "unpin" : "pin" })
-                    }
-                    disabled={mutation.isPending}
-                    className={`rounded-lg border p-1.5 transition-colors ${
-                      review.isPinned
-                        ? "border-amber-300 bg-amber-50 hover:bg-amber-100"
-                        : "border-border hover:bg-amber-50"
-                    }`}
-                    title={
-                      review.isPinned
-                        ? "Unpin (stop showing it first)"
-                        : "Pin to the top of this product's reviews"
-                    }
-                  >
-                    {review.isPinned ? (
-                      <PinOff className="size-3.5 text-amber-600" />
-                    ) : (
-                      <Pin className="size-3.5 text-amber-600" />
-                    )}
-                  </button>
-                  <button
-                    onClick={async () => {
-                      if (
-                        await confirmAction({
-                          title: "Delete this review?",
-                          itemName:
-                            review.title || review.body?.slice(0, 80) || review.reviewerName,
-                          description: `By ${review.reviewerName} on ${review.productName ?? "a product"}. The review and its photos will be removed from the website. This can't be undone.`,
-                          confirmLabel: "Delete review",
-                        })
-                      )
-                        mutation.mutate({ id: review.id, action: "delete" });
-                    }}
-                    disabled={mutation.isPending}
-                    className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
-                    title="Delete"
-                  >
-                    <Trash2 className="size-3.5 text-destructive" />
-                  </button>
-                </div>
-              </div>
+                {h}
+              </span>
             ))}
           </div>
-        )}
+
+          {isLoading ? (
+            <div className="p-4">
+              <AdminTableSkeleton rows={8} cols={6} />
+            </div>
+          ) : !data || data.rows.length === 0 ? (
+            <AdminEmptyState
+              title="No reviews found"
+              description="Wait for customers to leave reviews."
+              icon={MessageSquare}
+            />
+          ) : (
+            <div className="divide-y divide-border">
+              {data.rows.map((review) => (
+                <div
+                  key={review.id}
+                  className="grid grid-cols-[1.5fr_1fr_2fr_80px_80px_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {review.productName}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm text-foreground truncate">{review.reviewerName}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      {review.customerEmail ?? review.legacyEmail ?? "Guest"}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {new Date(review.createdAt).toLocaleDateString()}
+                      {review.isVerifiedPurchase && (
+                        <span className="ml-1 text-success">· Verified buyer</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{review.title}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-3">{review.body}</p>
+                    {review.photos.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {review.photos.map((ph) => (
+                          <div key={ph.id} className="group relative">
+                            <a href={ph.url} target="_blank" rel="noreferrer">
+                              <img
+                                src={imgUrl(ph.url, 120)}
+                                alt=""
+                                className="size-12 rounded-md border border-border object-cover"
+                              />
+                            </a>
+                            <button
+                              type="button"
+                              title="Remove this photo"
+                              onClick={async () => {
+                                if (
+                                  await confirmAction({
+                                    title: "Remove this photo?",
+                                    description:
+                                      "The photo will be removed from the review and deleted from storage.",
+                                    confirmLabel: "Remove photo",
+                                  })
+                                )
+                                  photoMutation.mutate(ph.id);
+                              }}
+                              className="absolute -right-1 -top-1 hidden rounded-full bg-destructive p-0.5 text-white group-hover:block"
+                            >
+                              <X className="size-2.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-medium">{review.rating}</span>
+                    <Star className="size-3.5 fill-warning text-warning" />
+                  </div>
+                  <div>
+                    {review.isPinned ? (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-300 bg-amber-50 text-[10px] text-amber-700"
+                      >
+                        📌 Pinned
+                      </Badge>
+                    ) : review.status === "approved" ? (
+                      <Badge
+                        variant="outline"
+                        className="border-success/20 bg-success/10 text-[10px] text-success"
+                      >
+                        Live
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                        Hidden
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex gap-1.5">
+                    {review.status !== "approved" && !review.isPinned && (
+                      <button
+                        onClick={() => mutation.mutate({ id: review.id, action: "approve" })}
+                        disabled={mutation.isPending}
+                        className="rounded-lg border border-border p-1.5 hover:bg-success/10 transition-colors"
+                        title="Publish (show on the website)"
+                      >
+                        <Check className="size-3.5 text-success" />
+                      </button>
+                    )}
+                    <button
+                      onClick={() =>
+                        mutation.mutate({
+                          id: review.id,
+                          action: review.isPinned ? "unpin" : "pin",
+                        })
+                      }
+                      disabled={mutation.isPending}
+                      className={`rounded-lg border p-1.5 transition-colors ${
+                        review.isPinned
+                          ? "border-amber-300 bg-amber-50 hover:bg-amber-100"
+                          : "border-border hover:bg-amber-50"
+                      }`}
+                      title={
+                        review.isPinned
+                          ? "Unpin (stop showing it first)"
+                          : "Pin to the top of this product's reviews"
+                      }
+                    >
+                      {review.isPinned ? (
+                        <PinOff className="size-3.5 text-amber-600" />
+                      ) : (
+                        <Pin className="size-3.5 text-amber-600" />
+                      )}
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (
+                          await confirmAction({
+                            title: "Delete this review?",
+                            itemName:
+                              review.title || review.body?.slice(0, 80) || review.reviewerName,
+                            description: `By ${review.reviewerName} on ${review.productName ?? "a product"}. The review and its photos will be removed from the website. This can't be undone.`,
+                            confirmLabel: "Delete review",
+                          })
+                        )
+                          mutation.mutate({ id: review.id, action: "delete" });
+                      }}
+                      disabled={mutation.isPending}
+                      className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
+                      title="Delete"
+                    >
+                      <Trash2 className="size-3.5 text-destructive" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {totalPages > 1 && (

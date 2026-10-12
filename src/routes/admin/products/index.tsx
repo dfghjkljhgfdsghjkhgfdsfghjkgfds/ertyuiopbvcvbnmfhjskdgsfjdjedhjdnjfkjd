@@ -365,144 +365,147 @@ function ProductsPage() {
       {isError && <AdminErrorState onRetry={() => refetch()} />}
 
       {/* Table */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
-          <input
-            type="checkbox"
-            checked={selected.size > 0 && selected.size === data?.rows.length}
-            onChange={toggleAll}
-            className="rounded"
-          />
-          {["Image", "Product", "Price", "Stock", "Published", "Featured", "Actions"].map((h) => (
-            <span
-              key={h}
-              className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
-            >
-              {h}
-            </span>
-          ))}
-        </div>
-
-        {isLoading ? (
-          <div className="p-4">
-            <AdminTableSkeleton rows={8} cols={7} />
-          </div>
-        ) : !data || data.rows.length === 0 ? (
-          <AdminEmptyState
-            title="No products found"
-            description="Add your first product or adjust your filters."
-            icon={Package}
-            action={
-              <Link
-                to="/admin/products/$id"
-                params={{ id: "new" }}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+      {/* Scrolls sideways on phones instead of cutting off columns */}
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="min-w-[760px]">
+          <div className="grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
+            <input
+              type="checkbox"
+              checked={selected.size > 0 && selected.size === data?.rows.length}
+              onChange={toggleAll}
+              className="rounded"
+            />
+            {["Image", "Product", "Price", "Stock", "Published", "Featured", "Actions"].map((h) => (
+              <span
+                key={h}
+                className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
               >
-                Add Product
-              </Link>
-            }
-          />
-        ) : (
-          <div className="divide-y divide-border">
-            {data.rows.map((p) => {
-              const discount =
-                p.compareAtPrice && p.compareAtPrice > p.price
-                  ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100)
-                  : null;
-
-              return (
-                <div
-                  key={p.id}
-                  className={cn(
-                    "grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors",
-                    selected.has(p.id) && "bg-primary/5",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.has(p.id)}
-                    onChange={() => toggleSelect(p.id)}
-                    className="rounded"
-                  />
-
-                  {/* Image placeholder */}
-                  <div className="size-10 rounded-lg bg-muted/30 flex items-center justify-center shrink-0 border border-border overflow-hidden">
-                    <Package className="size-4 text-muted-foreground" />
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {p.sku && <span className="font-mono mr-2">{p.sku}</span>}
-                      {p.categoryLabel} {p.brandName && `· ${p.brandName}`}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-price tabular-nums">
-                      {formatPrice(p.price, storeConfig)}
-                    </p>
-                    {p.compareAtPrice && (
-                      <p className="text-xs text-compare line-through tabular-nums">
-                        {formatPrice(p.compareAtPrice, storeConfig)}
-                      </p>
-                    )}
-                    {discount && (
-                      <span className="text-[10px] font-bold text-sale">-{discount}%</span>
-                    )}
-                  </div>
-
-                  <p
-                    className={cn(
-                      "text-sm tabular-nums px-2 py-1 rounded",
-                      p.stockQty === 0
-                        ? "text-destructive font-semibold bg-destructive/10 border border-destructive/30"
-                        : (p.stockQty ?? 0) <= 5
-                          ? "text-warning font-semibold bg-warning/10 border border-warning/30"
-                          : "text-foreground",
-                    )}
-                  >
-                    {p.stockQty ?? "∞"}
-                  </p>
-
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "text-[10px] w-fit",
-                      p.isPublished
-                        ? "text-success border-success/30 bg-success/8"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {p.isPublished ? "Live" : "Draft"}
-                  </Badge>
-
-                  {p.isFeatured ? (
-                    <Star className="size-4 text-warning fill-warning" />
-                  ) : (
-                    <span className="text-muted-foreground text-xs">—</span>
-                  )}
-
-                  <div className="flex gap-1.5">
-                    <Link
-                      to={`/admin/products/$id`}
-                      params={{ id: p.id }}
-                      className="rounded-lg border border-border p-1.5 hover:bg-accent transition-colors"
-                    >
-                      <Pencil className="size-3.5 text-muted-foreground" />
-                    </Link>
-                    <button
-                      onClick={() => setArchiveId(p.id)}
-                      className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
-                    >
-                      <Archive className="size-3.5 text-muted-foreground" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                {h}
+              </span>
+            ))}
           </div>
-        )}
+
+          {isLoading ? (
+            <div className="p-4">
+              <AdminTableSkeleton rows={8} cols={7} />
+            </div>
+          ) : !data || data.rows.length === 0 ? (
+            <AdminEmptyState
+              title="No products found"
+              description="Add your first product or adjust your filters."
+              icon={Package}
+              action={
+                <Link
+                  to="/admin/products/$id"
+                  params={{ id: "new" }}
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                >
+                  Add Product
+                </Link>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-border">
+              {data.rows.map((p) => {
+                const discount =
+                  p.compareAtPrice && p.compareAtPrice > p.price
+                    ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100)
+                    : null;
+
+                return (
+                  <div
+                    key={p.id}
+                    className={cn(
+                      "grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors",
+                      selected.has(p.id) && "bg-primary/5",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected.has(p.id)}
+                      onChange={() => toggleSelect(p.id)}
+                      className="rounded"
+                    />
+
+                    {/* Image placeholder */}
+                    <div className="size-10 rounded-lg bg-muted/30 flex items-center justify-center shrink-0 border border-border overflow-hidden">
+                      <Package className="size-4 text-muted-foreground" />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {p.sku && <span className="font-mono mr-2">{p.sku}</span>}
+                        {p.categoryLabel} {p.brandName && `· ${p.brandName}`}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-semibold text-price tabular-nums">
+                        {formatPrice(p.price, storeConfig)}
+                      </p>
+                      {p.compareAtPrice && (
+                        <p className="text-xs text-compare line-through tabular-nums">
+                          {formatPrice(p.compareAtPrice, storeConfig)}
+                        </p>
+                      )}
+                      {discount && (
+                        <span className="text-[10px] font-bold text-sale">-{discount}%</span>
+                      )}
+                    </div>
+
+                    <p
+                      className={cn(
+                        "text-sm tabular-nums px-2 py-1 rounded",
+                        p.stockQty === 0
+                          ? "text-destructive font-semibold bg-destructive/10 border border-destructive/30"
+                          : (p.stockQty ?? 0) <= 5
+                            ? "text-warning font-semibold bg-warning/10 border border-warning/30"
+                            : "text-foreground",
+                      )}
+                    >
+                      {p.stockQty ?? "∞"}
+                    </p>
+
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "text-[10px] w-fit",
+                        p.isPublished
+                          ? "text-success border-success/30 bg-success/8"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {p.isPublished ? "Live" : "Draft"}
+                    </Badge>
+
+                    {p.isFeatured ? (
+                      <Star className="size-4 text-warning fill-warning" />
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+
+                    <div className="flex gap-1.5">
+                      <Link
+                        to={`/admin/products/$id`}
+                        params={{ id: p.id }}
+                        className="rounded-lg border border-border p-1.5 hover:bg-accent transition-colors"
+                      >
+                        <Pencil className="size-3.5 text-muted-foreground" />
+                      </Link>
+                      <button
+                        onClick={() => setArchiveId(p.id)}
+                        className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
+                      >
+                        <Archive className="size-3.5 text-muted-foreground" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Pagination */}

@@ -14,12 +14,18 @@ type AdminPageHeaderProps = {
 
 export function AdminPageHeader({ title, description, action, className }: AdminPageHeaderProps) {
   return (
-    <div className={cn("flex items-start justify-between gap-4 mb-6", className)}>
-      <div className="min-w-0">
+    // Phones: title on top, actions below (full width). sm+: side by side.
+    <div
+      className={cn(
+        "mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4",
+        className,
+      )}
+    >
+      <div className="min-w-0 flex-1">
         <h1 className="text-xl font-extrabold text-foreground tracking-tight truncate">{title}</h1>
         {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="min-w-0 max-w-full sm:max-w-[65%] sm:shrink-0">{action}</div>}
     </div>
   );
 }

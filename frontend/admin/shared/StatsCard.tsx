@@ -34,9 +34,11 @@ export function StatsCard({
   if (isLoading) return <StatsCardSkeleton />;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-muted-foreground leading-tight">{title}</p>
+        <p className="min-w-0 text-xs font-medium leading-tight text-muted-foreground sm:text-sm">
+          {title}
+        </p>
         <div
           className={cn(
             "size-8 rounded-lg bg-current/10 flex items-center justify-center shrink-0",
@@ -48,7 +50,10 @@ export function StatsCard({
       </div>
 
       <div>
-        <p className="text-2xl font-extrabold text-foreground tabular-nums leading-none">{value}</p>
+        {/* Smaller on phones so "Rs. 1,95,500" stays on one line in a half-width card */}
+        <p className="break-words text-lg font-extrabold leading-tight text-foreground tabular-nums sm:text-2xl sm:leading-none">
+          {value}
+        </p>
         {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
       </div>
 
@@ -75,7 +80,7 @@ export function StatsCard({
 
 function StatsCardSkeleton() {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="flex items-start justify-between gap-2">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="size-8 rounded-lg" />

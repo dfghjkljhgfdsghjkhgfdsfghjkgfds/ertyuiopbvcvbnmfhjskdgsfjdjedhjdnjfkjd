@@ -108,13 +108,13 @@ function DashboardPage() {
         title="Dashboard"
         description="Real-time overview of your store performance."
         action={
-          <div className="flex flex-wrap gap-1">
+          <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:justify-end sm:overflow-visible sm:px-0 sm:pb-0">
             {DATE_PRESETS.filter((p) => p !== "custom").map((p) => (
               <button
                 key={p}
                 onClick={() => handlePreset(p)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                  "shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                   preset === p
                     ? "bg-primary text-primary-foreground"
                     : "border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
