@@ -4,6 +4,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, Search, X, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
+import { useUnreadNotificationCount } from "@/lib/notification-read";
 import { HeaderLogo } from "@/components/header/HeaderLogo";
 import { HeaderSearchBar } from "@/components/header/HeaderSearchBar";
 import { ProfileMenu } from "@/components/header/ProfileMenu";
@@ -41,6 +42,8 @@ import { CategoryNavigation } from "@/components/category/CategoryNavigation";
 // ─── Main Header ─────────────────────────────────────────────────────────────
 
 export function Header() {
+  const { user: signedInUser } = useAuth();
+  const unreadNotifications = useUnreadNotificationCount(!!signedInUser);
   const isHome = useRouterState({ select: (st) => st.location.pathname === "/" });
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -91,7 +94,11 @@ export function Header() {
             {/* Notification Bell - Simple Icon */}
             <Link
               to="/notifications"
-              aria-label="Notifications"
+              aria-label={
+                unreadNotifications > 0
+                  ? `Notifications, ${unreadNotifications} unread`
+                  : "Notifications"
+              }
               className={cn(
                 "relative grid size-10 place-items-center rounded-lg",
                 "text-muted-foreground hover:bg-accent hover:text-foreground active:scale-95",
@@ -99,8 +106,12 @@ export function Header() {
               )}
             >
               <Bell className="size-5" />
-              {/* Red dot for new notifications */}
-              <div className="absolute -right-1 -top-1 size-3 rounded-full bg-red-500 border-2 border-card" />
+              {/* Unread count — hidden when everything has been read */}
+              {unreadNotifications > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-card bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                  {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                </span>
+              )}
             </Link>
 
             {/* Profile menu — on phones it lives in the bottom nav instead */}

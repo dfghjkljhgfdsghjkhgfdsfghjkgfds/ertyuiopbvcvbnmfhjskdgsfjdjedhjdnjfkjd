@@ -12,7 +12,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getCustomerNotifications, type CustomerNotification } from "@/lib/notifications";
+import { type CustomerNotification } from "@/lib/notifications";
+import {
+  DISMISSED_KEY,
+  READ_KEY,
+  notificationsQuery,
+  readIds,
+  writeIds,
+} from "@/lib/notification-read";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
@@ -37,23 +44,12 @@ type Notification = {
   orderId: string;
 };
 
-const READ_KEY = "lm_read_notifications";
-const DISMISSED_KEY = "lm_dismissed_notifications";
-
 function relativeTime(value: string) {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
   if (seconds < 60) return "now";
   if (seconds < 3600) return Math.floor(seconds / 60) + "m";
   if (seconds < 86400) return Math.floor(seconds / 3600) + "h";
   return Math.floor(seconds / 86400) + "d";
-}
-
-function readIds(key: string) {
-  try {
-    return new Set<string>(JSON.parse(localStorage.getItem(key) ?? "[]"));
-  } catch {
-    return new Set<string>();
-  }
 }
 
 const styles = {
@@ -75,12 +71,7 @@ const styles = {
 } as const;
 
 function Notifications() {
-  const { data = [], isLoading } = useQuery<CustomerNotification[]>({
-    queryKey: ["customer-notifications"],
-    queryFn: () => getCustomerNotifications(),
-    staleTime: 15_000,
-    refetchInterval: 30_000,
-  });
+  const { data = [], isLoading } = useQuery<CustomerNotification[]>(notificationsQuery);
   const [items, setItems] = React.useState<Notification[]>([]);
 
   React.useEffect(() => {
@@ -103,7 +94,7 @@ function Notifications() {
   const unread = items.filter((item) => !item.read).length;
 
   const markAllRead = () => {
-    localStorage.setItem(READ_KEY, JSON.stringify(items.map((item) => item.id)));
+    writeIds(READ_KEY, [...readIds(READ_KEY), ...items.map((item) => item.id)]);
     setItems((current) => current.map((item) => ({ ...item, read: true })));
   };
   const markRead = (id: string) =>
@@ -112,14 +103,14 @@ function Notifications() {
         if (item.id !== id) return item;
         const read = readIds(READ_KEY);
         read.add(id);
-        localStorage.setItem(READ_KEY, JSON.stringify([...read]));
+        writeIds(READ_KEY, read);
         return { ...item, read: true };
       }),
     );
   const dismiss = (id: string) => {
     const dismissed = readIds(DISMISSED_KEY);
     dismissed.add(id);
-    localStorage.setItem(DISMISSED_KEY, JSON.stringify([...dismissed]));
+    writeIds(DISMISSED_KEY, dismissed);
     setItems((current) => current.filter((item) => item.id !== id));
   };
 
