@@ -143,71 +143,119 @@ export function ChatWidget({
       )}
 
       {open && (
-        <div className="fixed inset-x-0 bottom-0 z-50 flex h-[85vh] flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-6 sm:h-[540px] sm:w-[380px] sm:rounded-2xl">
-          {/* Header */}
-          <div className="flex items-center gap-2 border-b border-border bg-primary px-3 py-3 text-primary-foreground">
-            {view.kind !== "list" && (
+        <>
+          {/* Dim the page behind on phones; tap outside to close */}
+          <button
+            type="button"
+            aria-label="Close messages"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[60] bg-black/40 sm:hidden"
+          />
+          <div
+            role="dialog"
+            aria-label="Messages"
+            className={cn(
+              "fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden border border-border bg-card shadow-2xl",
+              "h-[min(85dvh,640px)] rounded-t-2xl",
+              // Laptop / desktop: a card that always fits the window, never cut off at the top
+              "sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(380px,calc(100vw-2rem))] sm:rounded-2xl lg:right-6",
+              "sm:h-[min(580px,calc(100dvh-2rem))]",
+              "animate-in fade-in slide-in-from-bottom-4 duration-200",
+            )}
+          >
+            {/* Header */}
+            <div className="flex shrink-0 items-center gap-2.5 bg-gradient-to-r from-primary to-primary/85 px-3 py-2.5 text-primary-foreground">
+              {view.kind !== "list" && (
+                <button
+                  type="button"
+                  onClick={() => setView({ kind: "list" })}
+                  aria-label="Back to conversations"
+                  className="grid size-8 place-items-center rounded-lg hover:bg-white/15"
+                >
+                  <ArrowLeft className="size-4" />
+                </button>
+              )}
+              <span className="relative shrink-0">
+                <img
+                  src={logo}
+                  alt=""
+                  className="size-9 rounded-full bg-white object-contain p-0.5 ring-2 ring-white/40"
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-primary bg-emerald-400" />
+              </span>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-sm font-bold">{storeName}</p>
+                <p className="truncate text-[11px] opacity-85">
+                  Usually replies within a few hours
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setView({ kind: "list" })}
-                aria-label="Back to conversations"
+                onClick={() => setOpen(false)}
+                aria-label="Close messages"
                 className="grid size-8 place-items-center rounded-lg hover:bg-white/15"
               >
-                <ArrowLeft className="size-4" />
+                <X className="size-4" />
               </button>
-            )}
-            <img src={logo} alt="" className="size-8 rounded-full bg-white object-contain p-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">{storeName}</p>
-              <p className="text-[11px] opacity-85">Usually replies within a few hours</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close messages"
-              className="grid size-8 place-items-center rounded-lg hover:bg-white/15"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
 
-          {!user ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-              <Store className="size-10 text-muted-foreground" />
-              <p className="font-semibold">Sign in to chat with the seller</p>
-              <p className="text-sm text-muted-foreground">
-                Ask about products, your orders, delivery or returns.
-              </p>
-              <Link
-                to="/auth"
-                search={{ tab: "login" }}
-                onClick={() => setOpen(false)}
-                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
-              >
-                Sign in
-              </Link>
-            </div>
-          ) : view.kind === "list" ? (
-            <ThreadList
-              threads={threads}
-              onOpen={(id) => setView({ kind: "thread", id })}
-              onNew={() => setView({ kind: "new", ctx: {} })}
-            />
-          ) : (
-            <Conversation
-              key={view.kind === "thread" ? view.id : "new"}
-              threadId={view.kind === "thread" ? view.id : null}
-              ctx={view.kind === "new" ? view.ctx : {}}
-              onCreated={(id) => {
-                setView({ kind: "thread", id });
-                void qc.invalidateQueries({ queryKey: ["my-chats"] });
-              }}
-            />
-          )}
-        </div>
+            {!user ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                <Store className="size-10 text-muted-foreground" />
+                <p className="font-semibold">Sign in to chat with the seller</p>
+                <p className="text-sm text-muted-foreground">
+                  Ask about products, your orders, delivery or returns.
+                </p>
+                <Link
+                  to="/auth"
+                  search={{ tab: "login" }}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+                >
+                  Sign in
+                </Link>
+              </div>
+            ) : view.kind === "list" ? (
+              <ThreadList
+                threads={threads}
+                onOpen={(id) => setView({ kind: "thread", id })}
+                onNew={() => setView({ kind: "new", ctx: {} })}
+              />
+            ) : (
+              <Conversation
+                key={view.kind === "thread" ? view.id : "new"}
+                threadId={view.kind === "thread" ? view.id : null}
+                ctx={view.kind === "new" ? view.ctx : {}}
+                onCreated={(id) => {
+                  setView({ kind: "thread", id });
+                  void qc.invalidateQueries({ queryKey: ["my-chats"] });
+                }}
+              />
+            )}
+          </div>
+        </>
       )}
     </>
   );
+}
+
+/** "Today", "Yesterday" or "12 Oct 2026", shown between messages from different days. */
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function clockLabel(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 function ThreadList({
@@ -221,7 +269,7 @@ function ThreadList({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         {threads.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
             <MessageSquareText className="size-10 text-muted-foreground" />
@@ -346,10 +394,10 @@ function Conversation({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-border px-4 py-2 text-xs font-semibold text-muted-foreground">
+      <div className="shrink-0 truncate border-b border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground">
         {title}
       </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-muted/30 px-3 py-3">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain bg-muted/40 px-3 py-3 [scrollbar-width:thin]">
         {isLoading && <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" />}
         {!threadId && (
           <p className="mx-auto max-w-[85%] rounded-lg bg-card px-3 py-2 text-center text-xs text-muted-foreground shadow-sm">
@@ -357,36 +405,50 @@ function Conversation({
             do.
           </p>
         )}
-        {messages.map((m) => (
-          <div
-            key={m.id}
-            className={cn("flex", m.sender === "customer" ? "justify-end" : "justify-start")}
-          >
-            <div
-              className={cn(
-                "max-w-[80%] rounded-2xl px-3 py-2 text-sm shadow-sm",
-                m.sender === "customer"
-                  ? "rounded-br-sm bg-primary text-primary-foreground"
-                  : "rounded-bl-sm bg-card",
+        {messages.map((m, i) => {
+          const prev = messages[i - 1];
+          const newDay = !prev || dayLabel(prev.createdAt) !== dayLabel(m.createdAt);
+          const mine = m.sender === "customer";
+          const grouped = !newDay && prev?.sender === m.sender;
+          return (
+            <React.Fragment key={m.id}>
+              {newDay && (
+                <div className="flex justify-center py-1.5">
+                  <span className="rounded-full bg-card px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground shadow-sm">
+                    {dayLabel(m.createdAt)}
+                  </span>
+                </div>
               )}
-            >
-              <p className="whitespace-pre-wrap break-words">{m.body}</p>
-              <p
-                className={cn(
-                  "mt-0.5 text-right text-[10px]",
-                  m.sender === "customer" ? "text-primary-foreground/75" : "text-muted-foreground",
-                )}
+              <div
+                className={cn("flex", mine ? "justify-end" : "justify-start", !grouped && "pt-1")}
               >
-                {timeLabel(m.createdAt)}
-              </p>
-            </div>
-          </div>
-        ))}
+                <div
+                  className={cn(
+                    "max-w-[78%] rounded-2xl px-3 py-1.5 text-sm shadow-sm",
+                    mine
+                      ? "rounded-br-md bg-primary text-primary-foreground"
+                      : "rounded-bl-md border border-border/60 bg-card text-foreground",
+                  )}
+                >
+                  <p className="whitespace-pre-wrap break-words leading-snug">{m.body}</p>
+                  <p
+                    className={cn(
+                      "mt-0.5 text-right text-[10px] leading-none",
+                      mine ? "text-primary-foreground/70" : "text-muted-foreground",
+                    )}
+                  >
+                    {clockLabel(m.createdAt)}
+                  </p>
+                </div>
+              </div>
+            </React.Fragment>
+          );
+        })}
         <div ref={endRef} />
       </div>
       {error && <p className="px-3 pt-2 text-xs text-destructive">{error}</p>}
       <form
-        className="flex items-end gap-2 border-t border-border p-3"
+        className="flex shrink-0 items-end gap-2 border-t border-border bg-card p-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -404,13 +466,13 @@ function Conversation({
           rows={1}
           maxLength={2000}
           placeholder="Type a message…"
-          className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="max-h-28 min-h-10 flex-1 resize-none rounded-full border border-input bg-muted/40 px-4 py-2.5 text-sm [scrollbar-width:none] focus:bg-background focus:outline-none focus:ring-2 focus:ring-ring"
         />
         <button
           type="submit"
           disabled={!text.trim() || send.isPending}
           aria-label="Send"
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:opacity-40"
         >
           {send.isPending ? (
             <Loader2 className="size-4 animate-spin" />
