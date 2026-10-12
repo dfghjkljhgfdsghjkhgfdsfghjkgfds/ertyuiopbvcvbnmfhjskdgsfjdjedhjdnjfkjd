@@ -118,8 +118,24 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     const { dbUpdateOrderStatus } = await import("@/lib/db/repositories/orders.repo");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
 
+    const { getOrder, getServerStoreConfig } = await import("@/lib/orders");
+    const before = await getOrder(id);
+
     // Records status history and restocks items on cancel/refund.
     await dbUpdateOrderStatus(id, status, admin.id, note);
+
+    // Email the customer about the new status (never fails the update).
+    if (before && before.status !== status) {
+      try {
+        const [{ sendOrderStatusEmail }, { name }] = await Promise.all([
+          import("@/lib/order-email.server"),
+          getServerStoreConfig(),
+        ]);
+        await sendOrderStatusEmail({ ...before, status }, name);
+      } catch (err) {
+        console.error("[updateOrderStatus] status email", err);
+      }
+    }
 
     await writeAuditLog({
       userId: admin.id,

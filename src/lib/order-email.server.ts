@@ -176,3 +176,93 @@ export async function sendOrderEmails(order: Order, storeName: string): Promise<
     }
   });
 }
+
+// ─── Status updates ──────────────────────────────────────────────────────────
+
+const STATUS_COPY: Record<Order["status"], { label: string; color: string; message: string }> = {
+  pending: {
+    label: "Order received",
+    color: "#6b7280",
+    message: "We've received your order and will review it shortly.",
+  },
+  payment_pending: {
+    label: "Awaiting payment",
+    color: "#d97706",
+    message: "We're waiting for your payment. Your order will be processed once it's received.",
+  },
+  confirmed: {
+    label: "Confirmed",
+    color: "#2563eb",
+    message: "Good news — your order is confirmed and will be packed soon.",
+  },
+  processing: {
+    label: "Processing",
+    color: "#2563eb",
+    message: "Your order is being packed and prepared for shipping.",
+  },
+  shipped: {
+    label: "Shipped",
+    color: "#7c3aed",
+    message: "Your order has been shipped and is on its way to you.",
+  },
+  out_for_delivery: {
+    label: "Out for delivery",
+    color: "#ea580c",
+    message: "Your order is out for delivery and will reach you today. Please keep your phone reachable.",
+  },
+  delivered: {
+    label: "Delivered",
+    color: "#16a34a",
+    message: "Your order has been delivered. Thank you for shopping with us!",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "#dc2626",
+    message: "Your order has been cancelled. If you didn't request this, please reply to this email.",
+  },
+  refunded: {
+    label: "Refunded",
+    color: "#dc2626",
+    message: "Your order has been refunded. The amount will reach you through your original payment method.",
+  },
+};
+
+/** Tell the customer their order moved to a new status. Never throws. */
+export async function sendOrderStatusEmail(
+  order: Order,
+  storeName: string,
+  note?: string | null,
+): Promise<void> {
+  const t = getTransporter();
+  if (!t) {
+    console.warn("[order-email] SMTP_USER / SMTP_PASS not set — skipping status email");
+    return;
+  }
+  const copy = STATUS_COPY[order.status];
+  if (!copy || !order.shippingAddress.email) return;
+  const storeInbox = process.env["ORDER_NOTIFY_EMAIL"] || process.env["SMTP_USER"]!;
+
+  try {
+    await withTimeout(
+      t.sendMail({
+        from: `"${storeName.replace(/"/g, "")}" <${process.env["SMTP_USER"]}>`,
+        to: order.shippingAddress.email,
+        replyTo: storeInbox,
+        subject: `Order ${order.id}: ${copy.label} — ${storeName}`,
+        html: layout(
+          storeName,
+          `<p style="margin:0 0 8px;font-size:14px">Hi ${esc(order.shippingAddress.fullName)},</p>
+           <div style="display:inline-block;background:${copy.color};color:#fff;padding:6px 14px;border-radius:999px;font-weight:bold;font-size:14px">${esc(copy.label)}</div>
+           <p style="font-size:15px;margin:14px 0">${esc(copy.message)}</p>
+           ${note ? `<p style="font-size:14px;background:#f6f6f6;padding:10px;border-radius:6px"><b>Note from the store:</b> ${esc(note)}</p>` : ""}
+           ${details(order)}
+           <h3 style="margin:16px 0 6px">Items</h3>
+           ${orderTable(order)}
+           <p style="font-size:13px;color:#777;margin-top:20px">Questions? Just reply to this email.</p>`,
+        ),
+      }),
+    );
+  } catch (err) {
+    console.error(`[order-email] status email (${order.status}) failed`, err);
+  }
+}
