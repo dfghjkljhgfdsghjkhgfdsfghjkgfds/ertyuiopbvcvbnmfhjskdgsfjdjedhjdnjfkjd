@@ -17,9 +17,9 @@ import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
  * Section order:
  *   1.  Header + category bar ← rendered by __root.tsx
  *   2.  Hero banner carousel   (admin → Hero Banners)
- *   3.  Promo strip            (offer banner)
- *   4.  Product sections       (admin → Homepage Sections, by sort order)
- *       Popular Brands is slotted in after the second product section.
+ *   3.  Product sections       (admin → Homepage Sections, by sort order)
+ *       The offer banner (promo strip) sits between the first and second
+ *       section; Popular Brands is slotted in after the second.
  *   5.  Trust bar              (service promises)
  *   6.  Footer
  */
@@ -59,6 +59,7 @@ export const Route = createFileRoute("/")({
 // All sections use the same vertical gap so changing it once updates the whole page.
 const SECTION_GAP = "mt-8";
 const BRANDS_AFTER = 2;
+const PROMO_AFTER = 1;
 
 function Index() {
   const sections = (Route.useLoaderData()?.sections ?? []) as FeaturedSection[];
@@ -70,11 +71,14 @@ function Index() {
           <HeroCarousel />
         </section>
 
-        <PromoStrip className="mt-4" />
+        {/* No product sections yet → the offer banner sits under the hero */}
+        {sections.length === 0 && <PromoStrip className={SECTION_GAP} />}
 
         {sections.map((section, i) => (
           <div key={section.id}>
             <ProductSection config={section} className={SECTION_GAP} />
+            {/* Offer banner between the first and second product sections */}
+            {i === PROMO_AFTER - 1 && <PromoStrip className={SECTION_GAP} />}
             {i === Math.min(BRANDS_AFTER, sections.length) - 1 && (
               <BrandsSection className={SECTION_GAP} />
             )}
