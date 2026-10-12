@@ -8,6 +8,7 @@
 
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
@@ -190,17 +191,22 @@ export function ProductGallery({
         </div>
       )}
 
-      {viewer !== null && (
-        <Lightbox
-          images={imgs}
-          start={viewer}
-          name={productName}
-          onClose={(i) => {
-            setActive(i);
-            setViewer(null);
-          }}
-        />
-      )}
+      {/* Portal: the gallery is sticky (its own stacking context), so a fixed
+          overlay inside it would sit under the header and buy box. */}
+      {viewer !== null &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <Lightbox
+            images={imgs}
+            start={viewer}
+            name={productName}
+            onClose={(i) => {
+              setActive(i);
+              setViewer(null);
+            }}
+          />,
+          document.body,
+        )}
     </div>
   );
 }
@@ -327,7 +333,11 @@ function Lightbox({
               )}
             >
               {im.url && (
-                <img src={imgUrl(im.url, 100)} alt="" className="size-full object-contain mix-blend-multiply" />
+                <img
+                  src={imgUrl(im.url, 100)}
+                  alt=""
+                  className="size-full object-contain mix-blend-multiply"
+                />
               )}
             </button>
           ))}
