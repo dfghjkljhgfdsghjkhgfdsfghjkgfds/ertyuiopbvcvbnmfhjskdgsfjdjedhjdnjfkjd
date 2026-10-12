@@ -7,6 +7,7 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import type { Permission } from "@/lib/db/schema/roles";
 import {
   LayoutDashboard,
@@ -332,6 +333,8 @@ export function AdminSidebar({
     active?.scrollIntoView({ block: "nearest" });
   }, [activeHref]);
 
+  const { name: storeName } = useStoreConfig();
+
   // Called as a function (not rendered as <Component />) so the nav keeps its
   // DOM — and its scroll position — across re-renders
   const renderContent = (isMobile: boolean) => (
@@ -344,7 +347,7 @@ export function AdminSidebar({
           </div>
           {(!isCollapsed || isMobile) && (
             <span className="text-sm font-bold text-sidebar-foreground truncate">
-              LightMart Admin
+              {storeName} Admin
             </span>
           )}
         </div>
