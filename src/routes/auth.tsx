@@ -11,7 +11,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
-import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, ShoppingBag } from "lucide-react";
+import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { loginUser, registerUser } from "@/lib/auth-server";
 import type { PublicUser } from "@/lib/auth-types";
@@ -87,10 +87,6 @@ function AuthPage() {
       <div className="w-full max-w-md">
         {/* Logo + heading */}
         <div className="mb-8 text-center">
-          <Link to="/" className="inline-flex items-center gap-2 text-primary mb-4">
-            <ShoppingBag className="size-7" />
-            <span className="text-xl font-extrabold text-foreground">{storeConfig.name}</span>
-          </Link>
           <h1 className="text-2xl font-extrabold text-foreground">
             {activeTab === "login" ? "Welcome back" : "Create your account"}
           </h1>
