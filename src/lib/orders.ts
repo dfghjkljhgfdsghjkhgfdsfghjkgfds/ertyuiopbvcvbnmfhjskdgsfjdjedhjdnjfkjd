@@ -107,7 +107,12 @@ export type CheckoutAddressInput = {
   provinceId?: string | null | undefined;
   districtId?: string | null | undefined;
   areaId?: string | null | undefined;
+  /** Legacy free-text ward; wardNumber wins when both are sent */
   ward: string | null;
+  wardNumber?: number | null | undefined;
+  /** Listed tole / village, or what the customer typed when it is not listed */
+  localityId?: string | null | undefined;
+  localityName?: string | null | undefined;
   address: string;
   landmark: string | null;
 };
@@ -515,6 +520,9 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
           provinceId: addr.provinceId ?? null,
           districtId: addr.districtId ?? null,
           areaId: addr.areaId ?? null,
+          wardNumber: addr.wardNumber ?? legacyWard(addr.ward),
+          localityId: addr.localityId ?? null,
+          localityName: addr.localityName ?? null,
         },
     { pickup },
   );
@@ -536,7 +544,27 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
   }
 
   const delivery = totals.delivery;
-  const areaName = pickup ? "Store pickup" : addr.city.trim();
+  const resolved = totals.resolvedLocation;
+  // Every official local level is listed, so a delivery needs one (checked here, not only in the browser)
+  if (!pickup && resolved && !resolved.areaId) {
+    const { getLocationReference } = await import("@/lib/db/repositories/locations.repo");
+    const ref = await getLocationReference();
+    if (ref.areas.some((a) => a.isActive && a.districtId === resolved.districtId)) {
+      errors.push({
+        code: "ADDRESS_INVALID",
+        message: "Please choose your municipality / rural municipality.",
+      });
+    }
+  }
+  // Readable snapshot for every order view: "Maitidevi, Kathmandu Metropolitan City"
+  const areaName = pickup
+    ? "Store pickup"
+    : resolved?.area || resolved?.locality
+      ? [resolved.locality, resolved.area ?? resolved.district]
+          .filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
+          .join(", ")
+          .slice(0, 100)
+      : addr.city.trim();
   if (delivery && !areaName) {
     errors.push({ code: "ADDRESS_INVALID", message: "Please enter your municipality / area." });
   }
@@ -606,7 +634,7 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
       districtId: totals.resolvedLocation?.districtId || null,
       areaId: totals.resolvedLocation?.areaId ?? null,
       district: totals.resolvedLocation?.district || null,
-      ward: addr.ward?.trim() || null,
+      ward: resolved?.wardNumber ? String(resolved.wardNumber) : addr.ward?.trim() || null,
       landmark: addr.landmark?.trim() || null,
       // Delivery promise at purchase time
       deliveryZoneId: delivery.zoneId,
@@ -651,7 +679,92 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     await recordPromoRedemption(voucherId, dbOrder.id, input.userId ?? null, totals.promoDiscount);
   }
 
+  if (!pickup && resolved?.detail) {
+    await saveOrderAddressSnapshot(dbOrder.id, resolved.detail, {
+      address: addr.address.trim(),
+      landmark: addr.landmark?.trim() || null,
+      name: addr.fullName.trim(),
+      phone: addr.phone.trim(),
+      userId: input.userId ?? null,
+    });
+  }
+
   return { success: true, order: mapDbOrder(dbOrder) };
+}
+
+/** "Ward 4" / "4" (old free-text ward) → 4 */
+function legacyWard(ward: string | null | undefined): number | null {
+  const m = ward?.match(/^\D*(\d{1,2})\D*$/);
+  const n = m ? Number(m[1]) : NaN;
+  return n >= 1 && n <= 99 ? n : null;
+}
+
+/** Plain-data copy of the address at purchase time (names + official codes). */
+export function buildAddressSnapshot(
+  a: import("@/lib/db/repositories/locations.repo").ResolvedAddress,
+  extra: { address: string; landmark: string | null; name: string; phone: string },
+): import("@/lib/db/schema/commerce").OrderAddressSnapshot {
+  return {
+    country: "Nepal",
+    province: { id: a.provinceId, name: a.province, code: a.provinceCode },
+    district: { id: a.districtId, name: a.district, code: a.districtCode },
+    localLevel: a.areaId
+      ? { id: a.areaId, name: a.area ?? "", code: a.areaCode, type: a.areaType }
+      : null,
+    ward: a.wardNumber,
+    locality: a.locality ? { id: a.localityId, name: a.locality, custom: a.localityCustom } : null,
+    address: extra.address,
+    landmark: extra.landmark,
+    recipient: { name: extra.name, phone: extra.phone },
+  };
+}
+
+/**
+ * Freeze the address as it was at purchase time (names + official codes), so
+ * later edits to Admin → Address Data never change a past order. A tole the
+ * customer typed is also queued for review (Admin → Address Data → Suggestions).
+ * Needs migration 0013; never fails the order.
+ */
+async function saveOrderAddressSnapshot(
+  orderId: string,
+  a: import("@/lib/db/repositories/locations.repo").ResolvedAddress,
+  extra: {
+    address: string;
+    landmark: string | null;
+    name: string;
+    phone: string;
+    userId: string | null;
+  },
+): Promise<void> {
+  try {
+    const repo = await import("@/lib/db/repositories/locations.repo");
+    if (!(await repo.addressSchemaReady())) return;
+    const [{ db }, { orderAddressExt }, { eq }] = await Promise.all([
+      import("@/lib/db/client"),
+      import("@/lib/db/schema/index"),
+      import("drizzle-orm"),
+    ]);
+    await db
+      .update(orderAddressExt)
+      .set({
+        localityId: a.localityId,
+        locality: a.locality,
+        addressSnapshot: buildAddressSnapshot(a, extra),
+      })
+      .where(eq(orderAddressExt.id, orderId));
+    if (a.localityCustom && a.locality) {
+      await repo.recordLocalitySuggestion({
+        name: a.locality,
+        districtId: a.districtId,
+        areaId: a.areaId,
+        wardNumber: a.wardNumber,
+        userId: extra.userId,
+        orderId,
+      });
+    }
+  } catch (err) {
+    console.error("[placeOrder] address snapshot", err instanceof Error ? err.message : err);
+  }
 }
 
 // ─── Legacy sync helpers (kept for compatibility) ─────────────────────────────

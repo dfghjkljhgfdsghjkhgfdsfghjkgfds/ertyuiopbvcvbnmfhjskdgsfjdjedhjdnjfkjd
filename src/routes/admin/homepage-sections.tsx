@@ -161,6 +161,8 @@ export const saveSection = createServerFn({ method: "POST" })
       resourceId: sectionId,
       newValue: data,
     });
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache("sf:");
     return { success: true };
   });
 
@@ -188,6 +190,8 @@ export const patchSection = createServerFn({ method: "POST" })
       resourceId: data.id,
       newValue: data,
     });
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache("sf:");
     return { success: true };
   });
 
@@ -216,6 +220,8 @@ export const reorderSections = createServerFn({ method: "POST" })
       resourceId: "order",
       newValue: { order: data.ids },
     });
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache("sf:");
     return { success: true };
   });
 
@@ -238,6 +244,8 @@ export const deleteSection = createServerFn({ method: "POST" })
       resource: "featured_sections",
       resourceId: data.id,
     });
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache("sf:");
     return { success: true };
   });
 
@@ -887,8 +895,8 @@ function PinsSheet({
                     disabled={pinned}
                     onClick={() =>
                       setList((l) => [
-                        ...l,
                         { id: r.id, name: r.name, image: null, available: true },
+                        ...l,
                       ])
                     }
                     className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-40"

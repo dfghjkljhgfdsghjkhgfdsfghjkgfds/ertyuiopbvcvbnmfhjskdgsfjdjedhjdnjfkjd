@@ -2,6 +2,7 @@ import {
   EMPTY_LOCATION,
   LocationFields,
   describeLocation,
+  formatLocation,
   type LocationValue,
 } from "@/components/location/LocationFields";
 import { matchLocation } from "@/lib/location-match";
@@ -56,7 +57,16 @@ export type CheckoutSubmitMeta = {
   savedAddressId: string | null;
   editingAddressId: string | null;
   /** Province → District → Area chosen in the form (decides the delivery zone) */
-  location: { provinceId: string; districtId: string; areaId: string | null };
+  location: {
+    provinceId: string;
+    districtId: string;
+    areaId: string | null;
+    wardNumber: number | null;
+    localityId: string | null;
+    localityName: string | null;
+  };
+  /** Save to the address book after the order (label Home / Office / Other) */
+  saveAddress: { label: string } | null;
 };
 
 type CheckoutFormProps = {
@@ -115,6 +125,9 @@ export function CheckoutForm({
   const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
   const [loc, setLoc] = React.useState<LocationValue>(EMPTY_LOCATION);
   const [locError, setLocError] = React.useState("");
+  const [areaError, setAreaError] = React.useState("");
+  const [saveLabel, setSaveLabel] = React.useState<string | null>(null);
+  const [outdatedNote, setOutdatedNote] = React.useState<string | null>(null);
 
   // City / Area suggestions from Admin → Address Data (active areas + districts)
   const { data: locationTree } = useQuery({
@@ -128,16 +141,21 @@ export function CheckoutForm({
     (a: SavedAddress | null) => {
       setSelectedAddressId(a?.id ?? null);
       setLocError("");
+      setAreaError("");
+      setOutdatedNote(a?.outdated ?? null);
       if (a?.districtId) {
         setLoc({
           provinceId: a.provinceId ?? "",
           districtId: a.districtId,
           areaId: a.areaId,
-          areaName: a.areaId ? "" : a.area,
+          areaName: "",
+          wardNumber: a.areaId ? a.wardNumber : null,
+          localityId: a.localityId,
+          localityName: a.locality ?? "",
         });
       } else if (a && locationTree) {
         const ids = matchLocation(locationTree, addressCity(a));
-        setLoc(ids ? { ...ids, areaName: "" } : EMPTY_LOCATION);
+        setLoc(ids ? { ...EMPTY_LOCATION, ...ids } : EMPTY_LOCATION);
       } else {
         setLoc(EMPTY_LOCATION);
       }
@@ -152,8 +170,10 @@ export function CheckoutForm({
         ward: a?.ward ?? "",
         landmark: a?.landmark ?? "",
       });
+      // New addresses can be saved to the address book; saved ones already are
+      setSaveLabel(a ? null : savedAddresses.length === 0 ? "Home" : null);
     },
-    [form, locationTree],
+    [form, locationTree, savedAddresses.length],
   );
 
   React.useEffect(() => {
@@ -188,7 +208,12 @@ export function CheckoutForm({
           })
         : null;
       if (ids) {
-        setLoc({ ...ids, areaName: ids.areaId ? "" : (place.area ?? "") });
+        setLoc({
+          ...EMPTY_LOCATION,
+          ...ids,
+          // GPS knows the neighbourhood name — offered as the tole (customer can change it)
+          localityName: place.area ?? "",
+        });
         setLocError("");
       } else {
         setLocateError("We couldn't match your position to a district — please choose it below.");
@@ -229,16 +254,32 @@ export function CheckoutForm({
       provinceId: loc.provinceId || null,
       districtId: loc.districtId,
       areaId: loc.areaId,
+      wardNumber: loc.wardNumber ?? null,
+      localityId: loc.localityId ?? null,
     });
-  }, [loc.provinceId, loc.districtId, loc.areaId, locLabel, onDestinationChange, form]);
+  }, [
+    loc.provinceId,
+    loc.districtId,
+    loc.areaId,
+    loc.wardNumber,
+    loc.localityId,
+    locLabel,
+    onDestinationChange,
+    form,
+  ]);
+  const districtHasAreas = !!locationTree?.areas.some((a) => a.districtId === loc.districtId);
 
   return (
     <form
       ref={formRef as React.RefObject<HTMLFormElement>}
       onSubmit={(e) => {
-        if (!pickup && !loc.districtId) {
+        const missingDistrict = !loc.districtId;
+        const missingArea = !missingDistrict && districtHasAreas && !loc.areaId;
+        if (!pickup && (missingDistrict || missingArea)) {
           e.preventDefault();
-          setLocError("Please choose your district — the delivery charge and days depend on it.");
+          if (missingDistrict)
+            setLocError("Please choose your district — the delivery charge and days depend on it.");
+          if (missingArea) setAreaError("Please choose your municipality / rural municipality.");
           void form.trigger();
           document
             .getElementById("checkout-district-anchor")
@@ -246,15 +287,22 @@ export function CheckoutForm({
           return;
         }
         void handleSubmit((values) =>
-          onValidSubmit(values, {
-            savedAddressId: selectedAddressId,
-            editingAddressId: null,
-            location: {
-              provinceId: loc.provinceId,
-              districtId: loc.districtId,
-              areaId: loc.areaId,
+          onValidSubmit(
+            { ...values, ward: loc.wardNumber ? String(loc.wardNumber) : "" },
+            {
+              savedAddressId: selectedAddressId,
+              editingAddressId: null,
+              location: {
+                provinceId: loc.provinceId,
+                districtId: loc.districtId,
+                areaId: loc.areaId,
+                wardNumber: loc.wardNumber ?? null,
+                localityId: loc.localityId ?? null,
+                localityName: loc.localityId ? null : loc.localityName?.trim() || null,
+              },
+              saveAddress: !selectedAddressId && saveLabel ? { label: saveLabel } : null,
             },
-          }),
+          ),
         )(e);
       }}
       noValidate
@@ -391,10 +439,15 @@ export function CheckoutForm({
                           {a.fullName} · {a.phone}
                         </span>
                         <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">
-                          {[a.address, a.ward && `Ward ${a.ward}`, a.area, a.district]
+                          {[a.address, a.locality, a.ward && `Ward ${a.ward}`, a.area, a.district]
                             .filter(Boolean)
                             .join(", ")}
                         </span>
+                        {a.outdated && (
+                          <span className="mt-1 block text-[11px] font-medium text-amber-600">
+                            Needs updating
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -439,13 +492,27 @@ export function CheckoutForm({
                 </p>
               )}
             </div>
+            {outdatedNote && (
+              <p
+                className="mb-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
+                role="status"
+              >
+                {outdatedNote}
+              </p>
+            )}
             <div id="checkout-district-anchor" className="mb-4 scroll-mt-28">
               <LocationFields
+                idPrefix="checkout"
                 value={loc}
                 onChange={(v) => {
                   setLoc(v);
                   setLocError("");
-                  setSelectedAddressId(null);
+                  setAreaError("");
+                  setOutdatedNote(null);
+                  if (selectedAddressId) {
+                    setSelectedAddressId(null);
+                    setSaveLabel(null);
+                  }
                 }}
                 disabled={disabled}
                 errors={{
@@ -456,21 +523,15 @@ export function CheckoutForm({
                       : errors.city
                         ? "Please choose your district"
                         : undefined),
+                  area: areaError || undefined,
                 }}
-                areaOptional
+                showWardAndLocality
+                showQuickSearch={!selectedAddressId}
               />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="Ward Number" error={errors.ward?.message} hint="Optional">
-                <input
-                  {...register("ward")}
-                  placeholder="e.g. 10"
-                  disabled={disabled}
-                  className={inputCn(!!errors.ward, disabled)}
-                />
-              </FormField>
               <FormField
-                label="Full Address"
+                label="House no. / Street / Detailed address"
                 error={errors.address?.message}
                 required
                 className="sm:col-span-2"
@@ -479,7 +540,7 @@ export function CheckoutForm({
                   {...register("address")}
                   rows={3}
                   autoComplete="street-address"
-                  placeholder="Tole, street, house/building name"
+                  placeholder="House or building name, street, how to find it"
                   disabled={disabled}
                   className={cn(inputCn(!!errors.address, disabled), "h-auto resize-none py-2.5")}
                 />
@@ -498,10 +559,58 @@ export function CheckoutForm({
                 />
               </FormField>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Choose your district — the delivery charge and days update to match it. Then enter the
-              address where the rider can reach you.
+            {loc.districtId && (
+              <p
+                className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-xs text-foreground"
+                aria-live="polite"
+              >
+                <span className="font-semibold">Delivering to: </span>
+                {formatLocation(locationTree, loc)}
+              </p>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              The delivery charge and days update to match your municipality. Can&apos;t find your
+              tole? Type it — we&apos;ll still deliver to the address you enter.
             </p>
+            {!selectedAddressId && (
+              <div className="mt-4 rounded-lg border border-border p-3">
+                <label className="flex items-center gap-2 text-sm font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={!!saveLabel}
+                    disabled={disabled}
+                    onChange={(e) => setSaveLabel(e.target.checked ? "Home" : null)}
+                    className="size-4 accent-primary"
+                  />
+                  Save this address to my address book
+                </label>
+                {saveLabel && (
+                  <div
+                    className="mt-2 flex gap-2 pl-6"
+                    role="radiogroup"
+                    aria-label="Address label"
+                  >
+                    {["Home", "Office", "Other"].map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        role="radio"
+                        aria-checked={saveLabel === l}
+                        onClick={() => setSaveLabel(l)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs font-semibold",
+                          saveLabel === l
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border",
+                        )}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </FormSection>

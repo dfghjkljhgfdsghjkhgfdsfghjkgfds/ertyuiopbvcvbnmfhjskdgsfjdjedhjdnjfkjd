@@ -5,6 +5,9 @@
  * (only sort order is refreshed so Bagmati / Kathmandu stay on top).
  *
  *   npm run db:seed-locations
+ *
+ * The full official dataset (753 local levels with codes, wards, toles) is
+ * loaded by `npm run db:import-locations` instead — see database/seeds/nepal/SOURCES.md.
  */
 
 import { sql } from "drizzle-orm";

@@ -5,7 +5,15 @@
  */
 
 import { sql } from "drizzle-orm";
-import { text, boolean, integer, doublePrecision, index, pgTable } from "drizzle-orm/pg-core";
+import {
+  text,
+  boolean,
+  integer,
+  doublePrecision,
+  index,
+  jsonb,
+  pgTable,
+} from "drizzle-orm/pg-core";
 import { users } from "./users";
 import { products, productVariants } from "./catalog";
 import { locationAreas, locationDistricts, locationProvinces } from "./shipping";
@@ -209,6 +217,36 @@ export const customerAddresses = pgTable(
   },
   (t) => [index("idx_addresses_user").on(t.userId)],
 );
+
+// ─── Address columns added by migration 0013 ─────────────────────────────────
+// Separate table objects (same tables) so existing select() queries keep
+// working before the migration runs — see locationAreaMeta in shipping.ts.
+
+/** Frozen address on an order: names + official codes at purchase time */
+export type OrderAddressSnapshot = {
+  country: "Nepal";
+  province: { id: string; name: string; code: string | null };
+  district: { id: string; name: string; code: string | null };
+  localLevel: { id: string; name: string; code: string | null; type: string | null } | null;
+  ward: number | null;
+  locality: { id: string | null; name: string; custom: boolean } | null;
+  address: string;
+  landmark: string | null;
+  recipient: { name: string; phone: string };
+};
+
+export const orderAddressExt = pgTable("orders", {
+  id: text("id").primaryKey(),
+  localityId: text("locality_id"),
+  locality: text("locality"),
+  addressSnapshot: jsonb("address_snapshot").$type<OrderAddressSnapshot>(),
+});
+
+export const customerAddressExt = pgTable("customer_addresses", {
+  id: text("id").primaryKey(),
+  localityId: text("locality_id"),
+  locality: text("locality"),
+});
 
 // ─── Inferred types ───────────────────────────────────────────────────────────
 

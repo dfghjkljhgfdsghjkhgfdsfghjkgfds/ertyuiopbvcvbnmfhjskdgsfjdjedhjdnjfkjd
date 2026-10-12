@@ -1,0 +1,1021 @@
+{
+ "meta": {
+  "dataset": "osm-nepal-places-2026-10-12",
+  "source": "OpenStreetMap contributors (Overpass API)",
+  "license": "ODbL 1.0 — © OpenStreetMap contributors",
+  "generatedAt": "2026-10-12",
+  "count": 19114,
+  "localLevelAssignment": "geoBoundaries NPL ADM3 (MoFAGA / Open Data Nepal, CC BY-SA 4.0) point-in-polygon",
+  "wardAssignment": "none (ward boundaries unavailable at build time)"
+ },
+ "adm3": {
+  "features": 774,
+  "assigned": 733,
+  "unassignedNames": [
+   "Budhiganga",
+   "Dudhkaushika",
+   "Dudhkoshi",
+   "Mukhiyapatti Musarmiya",
+   "Bagmati",
+   "Mahalaxmi",
+   "Meghang",
+   "Netrawati",
+   "Kaligandagi",
+   "Narphu",
+   "Neshyang",
+   "Painyu",
+   "Ruru",
+   "Duikholi",
+   "Sukidaha",
+   "Suwarnabati",
+   "Aathbiskot",
+   "Tribeni",
+   "Tribeni Nalagad",
+   "Bungdikali"
+  ],
+  "officialCodesWithoutPolygon": [
+   "10304",
+   "10305",
+   "11213",
+   "20318",
+   "30405",
+   "30506",
+   "30801",
+   "30806",
+   "40201",
+   "40202",
+   "40803",
+   "40911",
+   "41007",
+   "50203",
+   "50204",
+   "50209",
+   "50412",
+   "60707",
+   "60801",
+   "60805"
+  ],
+  "matchLog": {
+   "park": [
+    "Koshi Tappu Wildlife Reserve",
+    "Koshi Tappu Wildlife Reserve",
+    "Koshi Tappu Wildlife Reserve",
+    "Shivapuri Watershed and Wildlife Reserve",
+    "Langtang National Park",
+    "Parsa Wildlife Reserve",
+    "Chitawan National Park",
+    "Parsa Wildlife Reserve",
+    "Chitwan National Park",
+    "Chitawan National Park",
+    "Dhorpatan Hunting Reserve",
+    "Dhorpatan Hunting Reserve",
+    "Lumbini Sanskritik Development Area",
+    "Bardiya National Park",
+    "Khaptad National Park",
+    "Khaptad National Park",
+    "Khaptad National Park",
+    "Khaptad National Park",
+    "Shuklaphanta National Park",
+    "Chitawan National Park",
+    "Dhorpatan Hunting Reserve"
+   ],
+   "district_shapes_labelled": 71,
+   "ambiguous_by_geography": [
+    [
+     "Miklajung",
+     "Miklajung Rural Municipality",
+     "panchthar"
+    ],
+    [
+     "Budhiganga",
+     "Budhiganga Rural Municipality",
+     "morang"
+    ],
+    [
+     "Miklajung",
+     "Miklajung Rural Municipality",
+     "morang"
+    ],
+    [
+     "Mahalaxmi",
+     "Mahalaxmi Municipality",
+     "dhankuta"
+    ],
+    [
+     "Madi",
+     "Madi Municipality",
+     "sankhuwasabha"
+    ],
+    [
+     "Likhu",
+     "Likhu Rural Municipality",
+     "okhaldhunga"
+    ],
+    [
+     "Sunkoshi",
+     "Sunkoshi Rural Municipality",
+     "okhaldhunga"
+    ],
+    [
+     "Sunkoshi",
+     "Sunkoshi Rural Municipality",
+     "okhaldhunga"
+    ],
+    [
+     "Bishnupur",
+     "Bishnupur Rural Municipality",
+     "saptari"
+    ],
+    [
+     "Aurahi",
+     "Aurahi Rural Municipality",
+     "siraha"
+    ],
+    [
+     "Bishnupur",
+     "Bishnupur Rural Municipality",
+     "siraha"
+    ],
+    [
+     "Aaurahi",
+     "Aurahi Rural Municipality",
+     "dhanusha"
+    ],
+    [
+     "Aurahi",
+     "Aurahi Municipality",
+     "mahottari"
+    ],
+    [
+     "Bagmati",
+     "Bagmati Municipality",
+     "sarlahi"
+    ],
+    [
+     "Sunkoshi",
+     "Sunkoshi Rural Municipality",
+     "sindhuli"
+    ],
+    [
+     "Likhu",
+     "Likhu Rural Municipality",
+     "okhaldhunga"
+    ],
+    [
+     "Sunkoshi",
+     "Sunkoshi Rural Municipality",
+     "sindhupalchok"
+    ],
+    [
+     "Tripurasundari",
+     "Tripurasundari Rural Municipality",
+     "sindhupalchok"
+    ],
+    [
+     "Bagmati",
+     "Bagmati Rural Municipality",
+     "makwanpur"
+    ],
+    [
+     "Godawari",
+     "Godawari Municipality",
+     "lalitpur"
+    ],
+    [
+     "Mahalaxmi",
+     "Mahalaxmi Municipality",
+     "lalitpur"
+    ],
+    [
+     "Tarakeshwor",
+     "Tarakeshwor Municipality",
+     "kathmandu"
+    ],
+    [
+     "Likhu",
+     "Likhu Rural Municipality",
+     "nuwakot"
+    ],
+    [
+     "Kalika",
+     "Kalika Rural Municipality",
+     "rasuwa"
+    ],
+    [
+     "Tripura Sundari",
+     "Tripurasundari Rural Municipality",
+     "dhading"
+    ],
+    [
+     "Bagmati",
+     "Bagmati Rural Municipality",
+     "makwanpur"
+    ],
+    [
+     "Rajpur",
+     "Rajpur Municipality",
+     "rautahat"
+    ],
+    [
+     "Kalika",
+     "Kalika Municipality",
+     "chitwan"
+    ],
+    [
+     "Madi",
+     "Madi Municipality",
+     "chitwan"
+    ],
+    [
+     "Rapti",
+     "Rapti Municipality",
+     "chitwan"
+    ],
+    [
+     "Byas",
+     "Byas Municipality",
+     "tanahun"
+    ],
+    [
+     "Annapurna",
+     "Annapurna Rural Municipality",
+     "kaski"
+    ],
+    [
+     "Madi",
+     "Madi Rural Municipality",
+     "kaski"
+    ],
+    [
+     "Annapurna",
+     "Annapurna Rural Municipality",
+     "myagdi"
+    ],
+    [
+     "Malika",
+     "Malika Rural Municipality",
+     "myagdi"
+    ],
+    [
+     "Kaligandaki",
+     "Kali Gandaki Rural Municipality",
+     "gulmi"
+    ],
+    [
+     "Malika",
+     "Malika Rural Municipality",
+     "gulmi"
+    ],
+    [
+     "Musikot",
+     "Musikot Municipality",
+     "gulmi"
+    ],
+    [
+     "Mayadevi",
+     "Mayadevi Rural Municipality",
+     "rupandehi"
+    ],
+    [
+     "Sudhdhodhan",
+     "Suddhodhan Rural Municipality",
+     "rupandehi"
+    ],
+    [
+     "Mayadevi",
+     "Mayadevi Rural Municipality",
+     "kapilvastu"
+    ],
+    [
+     "Suddhodhan",
+     "Shuddhodhan Rural Municipality",
+     "kapilvastu"
+    ],
+    [
+     "Malarani",
+     "Malarani Rural Municipality",
+     "arghakhanchi"
+    ],
+    [
+     "Mallarani",
+     "Mallarani Rural Municipality",
+     "pyuthan"
+    ],
+    [
+     "Madi",
+     "Madi Rural Municipality",
+     "rolpa"
+    ],
+    [
+     "Tribeni",
+     "Tribeni Rural Municipality",
+     "rolpa"
+    ],
+    [
+     "Musikot",
+     "Musikot Municipality",
+     "rukum-west"
+    ],
+    [
+     "Tribeni",
+     "Tribeni Rural Municipality",
+     "salyan"
+    ],
+    [
+     "Tribeni",
+     "Tribeni Rural Municipality",
+     "salyan"
+    ],
+    [
+     "Rajpur",
+     "Rajpur Rural Municipality",
+     "dang"
+    ],
+    [
+     "Rapti",
+     "Rapti Rural Municipality",
+     "dang"
+    ],
+    [
+     "Tripurasundari",
+     "Tripurasundari Municipality",
+     "dolpa"
+    ],
+    [
+     "Kalika",
+     "Kalika Rural Municipality",
+     "rasuwa"
+    ],
+    [
+     "Budhiganga",
+     "Budhiganga Municipality",
+     "bajura"
+    ],
+    [
+     "Tribeni",
+     "Tribeni Municipality",
+     "bajura"
+    ],
+    [
+     "Godawari",
+     "Godawari Municipality",
+     "kailali"
+    ],
+    [
+     "Janaki",
+     "Janaki Rural Municipality",
+     "kailali"
+    ],
+    [
+     "Mahakali",
+     "Dodhara Chadani Municipality",
+     "kanchanpur"
+    ],
+    [
+     "Byas",
+     "Byas Rural Municipality",
+     "darchula"
+    ],
+    [
+     "Mahakali",
+     "Mahakali Municipality",
+     "darchula"
+    ]
+   ],
+   "released_duplicate": [
+    [
+     "Yangwarak",
+     "Yangbarak Rural Municipality"
+    ],
+    [
+     "Likhu",
+     "Likhu Rural Municipality"
+    ],
+    [
+     "Sunkoshi",
+     "Sunkoshi Rural Municipality"
+    ],
+    [
+     "Bagmati",
+     "Bagmati Rural Municipality"
+    ],
+    [
+     "Kalika",
+     "Kalika Rural Municipality"
+    ],
+    [
+     "Tribeni",
+     "Tribeni Rural Municipality"
+    ]
+   ],
+   "spelling": [
+    [
+     "Yangwarak",
+     "Pathivara Yangwarak Rural Municipality",
+     "taplejung",
+     0.88
+    ],
+    [
+     "Shivasataxi",
+     "Shivasatakshi Municipality",
+     "jhapa",
+     0.86
+    ],
+    [
+     "Patahrishanishchare",
+     "Pathari Shanishchare Municipality",
+     "morang",
+     0.97
+    ],
+    [
+     "Uralabari",
+     "Urlabari Municipality",
+     "morang",
+     0.94
+    ],
+    [
+     "Barah",
+     "Barahachhetra Municipality",
+     "sunsari",
+     0.9
+    ],
+    [
+     "Bhokraha",
+     "Bhokraha Narsingh Rural Municipality",
+     "sunsari",
+     0.9
+    ],
+    [
+     "Dewanganj",
+     "Dewangunj Rural Municipality",
+     "sunsari",
+     0.89
+    ],
+    [
+     "Harinagara",
+     "Harinagar Rural Municipality",
+     "sunsari",
+     0.9
+    ],
+    [
+     "Khalsa Chhintang Shahidbhumi",
+     "Shahidbhumi Rural Municipality",
+     "dhankuta",
+     0.88
+    ],
+    [
+     "Menchayam",
+     "Menchhayayem Rural Municipality",
+     "terhathum",
+     0.89
+    ],
+    [
+     "Tyamkemaiyung",
+     "Temkemaiyum Rural Municipality",
+     "bhojpur",
+     0.87
+    ],
+    [
+     "Khumbupasanglahmu",
+     "Khumbu Pasanglhamu Rural Municipality",
+     "solukhumbu",
+     0.94
+    ],
+    [
+     "Ainselukhark",
+     "Aiselukharka Rural Municipality",
+     "khotang",
+     0.91
+    ],
+    [
+     "Diprung",
+     "Diprung Chuichumma Rural Municipality",
+     "khotang",
+     0.9
+    ],
+    [
+     "Kepilasagadhi",
+     "Kepilasgadhi Rural Municipality",
+     "khotang",
+     0.96
+    ],
+    [
+     "Rupakot Majhuwagadhi",
+     "Diktel Rupakot Majhuwagadhi Municipality",
+     "khotang",
+     0.88
+    ],
+    [
+     "Janakpur",
+     "Janakpurdham Sub-Metropolitan City",
+     "dhanusha",
+     0.9
+    ],
+    [
+     "Balwa",
+     "Balawa Municipality",
+     "mahottari",
+     0.91
+    ],
+    [
+     "Ekdanra",
+     "Ekadara Rural Municipality",
+     "mahottari",
+     0.92
+    ],
+    [
+     "Manra Siswa",
+     "Manara Shisawa Municipality",
+     "mahottari",
+     0.95
+    ],
+    [
+     "Pipra",
+     "Pipara Rural Municipality",
+     "mahottari",
+     0.91
+    ],
+    [
+     "Bramhapuri",
+     "Brahmapuri Rural Municipality",
+     "sarlahi",
+     0.9
+    ],
+    [
+     "Ghanglekh",
+     "Ghyanglekha Rural Municipality",
+     "sindhuli",
+     0.93
+    ],
+    [
+     "Khadadevi",
+     "Khandadevi Rural Municipality",
+     "ramechhap",
+     0.94
+    ],
+    [
+     "Likhu",
+     "Likhu Tamakoshi Rural Municipality",
+     "ramechhap",
+     0.9
+    ],
+    [
+     "Barhabise",
+     "Bahrabise Municipality",
+     "sindhupalchok",
+     0.89
+    ],
+    [
+     "Chautara SangachokGadhi",
+     "Choutara Sangachowkgadhi Municipality",
+     "sindhupalchok",
+     0.97
+    ],
+    [
+     "Lisangkhu Pakhar",
+     "Lisankhu Pakhar Rural Municipality",
+     "sindhupalchok",
+     0.96
+    ],
+    [
+     "Budhanilakantha",
+     "Budhanilkhantha Municipality",
+     "kathmandu",
+     0.96
+    ],
+    [
+     "Kageshwori Manahora",
+     "Kageshwori Manahara Municipality",
+     "kathmandu",
+     0.94
+    ],
+    [
+     "Nilakantha",
+     "Nilkhantha Municipality",
+     "dhading",
+     0.94
+    ],
+    [
+     "Yemunamai",
+     "Yamunamai Rural Municipality",
+     "rautahat",
+     0.89
+    ],
+    [
+     "Bahudaramai",
+     "Bahudarmai Municipality",
+     "parsa",
+     0.95
+    ],
+    [
+     "Ichchhyakamana",
+     "Ichchha Kamana Rural Municipality",
+     "chitwan",
+     0.95
+    ],
+    [
+     "Bhimsen",
+     "Bhimsenthapa Rural Municipality",
+     "gorkha",
+     0.9
+    ],
+    [
+     "Siranchok",
+     "Siranchowk Rural Municipality",
+     "gorkha",
+     0.94
+    ],
+    [
+     "Pokhara Lekhnath",
+     "Pokhara Metropolitan City",
+     "kaski",
+     0.9
+    ],
+    [
+     "Nashong",
+     "Nason Rural Municipality",
+     "manang",
+     0.9
+    ],
+    [
+     "Barhagaun Muktikhsetra",
+     "Varagung Muktichhetra Rural Municipality",
+     "mustang",
+     0.92
+    ],
+    [
+     "Gharapjhong",
+     "Gharpajhong Rural Municipality",
+     "mustang",
+     0.89
+    ],
+    [
+     "Kanthekhola",
+     "Kathekhola Rural Municipality",
+     "baglung",
+     0.94
+    ],
+    [
+     "Bhumekasthan",
+     "Bhumikasthan Municipality",
+     "arghakhanchi",
+     0.9
+    ],
+    [
+     "Kumakhmalika",
+     "Kumakh Rural Municipality",
+     "salyan",
+     0.9
+    ],
+    [
+     "Janki",
+     "Janaki Rural Municipality",
+     "banke",
+     0.91
+    ],
+    [
+     "Bansagadhi",
+     "Bansgadhi Municipality",
+     "bardiya",
+     0.94
+    ],
+    [
+     "Barahtal",
+     "Barahatal Rural Municipality",
+     "surkhet",
+     0.94
+    ],
+    [
+     "Panchpuri",
+     "Panchapuri Municipality",
+     "surkhet",
+     0.94
+    ],
+    [
+     "Patrasi",
+     "Patarasi Rural Municipality",
+     "jumla",
+     0.93
+    ],
+    [
+     "Kalika",
+     "Shuva Kalika Rural Municipality",
+     "kalikot",
+     0.88
+    ],
+    [
+     "Chhededaha",
+     "Khaptad Chhededaha Rural Municipality",
+     "bajura",
+     0.88
+    ],
+    [
+     "Swami Kartik",
+     "Swamikartik Khapar Rural Municipality",
+     "bajura",
+     0.9
+    ],
+    [
+     "JayaPrithivi",
+     "Jayaprithbi Municipality",
+     "bajhang",
+     0.95
+    ],
+    [
+     "Kedarseu",
+     "Kedarsyun Rural Municipality",
+     "bajhang",
+     0.88
+    ],
+    [
+     "Turmakhad",
+     "Turmakhand Rural Municipality",
+     "achham",
+     0.94
+    ],
+    [
+     "Ganayapdhura",
+     "Ganyapdhura Rural Municipality",
+     "dadeldhura",
+     0.95
+    ],
+    [
+     "Dasharathchanda",
+     "Dasharathchand Municipality",
+     "baitadi",
+     0.96
+    ],
+    [
+     "Dunhu",
+     "Duhun Rural Municipality",
+     "darchula",
+     0.8
+    ]
+   ],
+   "elimination": [
+    [
+     "Lamidanda",
+     "Rawa Besi Rural Municipality",
+     "khotang"
+    ],
+    [
+     "Sunkoshi",
+     "Limchunbung Rural Municipality",
+     "udayapur"
+    ],
+    [
+     "Belhi Chapena",
+     "Rajgadh Rural Municipality",
+     "saptari"
+    ],
+    [
+     "Dalome",
+     "Lo Ghekar Damodarkunda Rural Municipality",
+     "mustang"
+    ],
+    [
+     "Dhorchaur",
+     "Siddha Kumakh Rural Municipality",
+     "salyan"
+    ],
+    [
+     "Pandav Gupha",
+     "Jagannath Rural Municipality",
+     "bajura"
+    ],
+    [
+     "Kanda",
+     "Saipal Rural Municipality",
+     "bajhang"
+    ],
+    [
+     "Bogtan",
+     "Bogatan Phudsil Rural Municipality",
+     "doti"
+    ]
+   ],
+   "elimination_skipped": [
+    [
+     "Painyu",
+     "Kaligandaki Rural Municipality",
+     "syangja"
+    ],
+    [
+     "Painyu",
+     "Kaligandaki Rural Municipality",
+     "syangja"
+    ]
+   ],
+   "rejected_district_mismatch": [
+    [
+     "Budhiganga",
+     "Budhiganga Rural Municipality",
+     "sunsari"
+    ],
+    [
+     "Mahalaxmi",
+     "Mahalaxmi Municipality",
+     "bhaktapur"
+    ]
+   ],
+   "unassigned": [
+    "Budhiganga",
+    "Dudhkaushika",
+    "Dudhkoshi",
+    "Mukhiyapatti Musarmiya",
+    "Bagmati",
+    "Mahalaxmi",
+    "Meghang",
+    "Netrawati",
+    "Kaligandagi",
+    "Narphu",
+    "Neshyang",
+    "Painyu",
+    "Ruru",
+    "Duikholi",
+    "Sukidaha",
+    "Suwarnabati",
+    "Aathbiskot",
+    "Tribeni",
+    "Tribeni Nalagad",
+    "Bungdikali"
+   ],
+   "codes_without_polygon": [
+    "10304",
+    "10305",
+    "11213",
+    "20318",
+    "30405",
+    "30506",
+    "30801",
+    "30806",
+    "40201",
+    "40202",
+    "40803",
+    "40911",
+    "41007",
+    "50203",
+    "50204",
+    "50209",
+    "50412",
+    "60707",
+    "60801",
+    "60805"
+   ]
+  }
+ },
+ "places": {
+  "district_only": 592,
+  "snapped": 136,
+  "outside_any_district_shape": 87,
+  "duplicate_dropped": 148
+ },
+ "types": {
+  "city": 28,
+  "neighbourhood": 1137,
+  "locality": 1133,
+  "village": 3365,
+  "hamlet": 12428,
+  "suburb": 442,
+  "town": 262,
+  "settlement": 467
+ },
+ "withWard": 0,
+ "localLevelsWithLocalities": 699,
+ "localLevelsWithout": [
+  "10304",
+  "10305",
+  "11213",
+  "20318",
+  "30405",
+  "30506",
+  "30801",
+  "30806",
+  "40201",
+  "40202",
+  "40601",
+  "40707",
+  "40803",
+  "40911",
+  "41005",
+  "41007",
+  "41102",
+  "41103",
+  "41106",
+  "41108",
+  "41110",
+  "50203",
+  "50204",
+  "50209",
+  "50301",
+  "50302",
+  "50303",
+  "50308",
+  "50402",
+  "50405",
+  "50408",
+  "50412",
+  "50503",
+  "50505",
+  "50602",
+  "50604",
+  "50707",
+  "50804",
+  "50806",
+  "50812",
+  "50814",
+  "50815",
+  "50816",
+  "50906",
+  "51202",
+  "60604",
+  "60705",
+  "60707",
+  "60801",
+  "60805",
+  "60904",
+  "61001",
+  "70501",
+  "70812"
+ ],
+ "districtsWithLocalities": 77,
+ "perDistrict": {
+  "achham": 727,
+  "arghakhanchi": 15,
+  "baglung": 16,
+  "baitadi": 238,
+  "bajhang": 626,
+  "bajura": 384,
+  "banke": 270,
+  "bara": 57,
+  "bardiya": 72,
+  "bhaktapur": 272,
+  "bhojpur": 30,
+  "chitwan": 187,
+  "dadeldhura": 168,
+  "dailekh": 661,
+  "dang": 1367,
+  "darchula": 569,
+  "dhading": 292,
+  "dhankuta": 149,
+  "dhanusha": 194,
+  "dolakha": 110,
+  "dolpa": 185,
+  "doti": 416,
+  "gorkha": 193,
+  "gulmi": 129,
+  "humla": 273,
+  "ilam": 82,
+  "jajarkot": 196,
+  "jhapa": 123,
+  "jumla": 110,
+  "kailali": 529,
+  "kalikot": 162,
+  "kanchanpur": 150,
+  "kapilvastu": 163,
+  "kaski": 805,
+  "kathmandu": 397,
+  "kavrepalanchok": 321,
+  "khotang": 68,
+  "lalitpur": 300,
+  "lamjung": 92,
+  "mahottari": 324,
+  "makwanpur": 189,
+  "manang": 63,
+  "morang": 118,
+  "mugu": 179,
+  "mustang": 94,
+  "myagdi": 66,
+  "nawalpur-(nawalparasi-east)": 69,
+  "nuwakot": 214,
+  "okhaldhunga": 32,
+  "palpa": 54,
+  "panchthar": 115,
+  "parasi-(nawalparasi-west)": 33,
+  "parbat": 120,
+  "parsa": 32,
+  "pyuthan": 112,
+  "ramechhap": 39,
+  "rasuwa": 113,
+  "rautahat": 39,
+  "rolpa": 1785,
+  "rukum-east": 12,
+  "rukum-west": 162,
+  "rupandehi": 158,
+  "salyan": 262,
+  "sankhuwasabha": 309,
+  "saptari": 135,
+  "sarlahi": 269,
+  "sindhuli": 286,
+  "sindhupalchok": 245,
+  "siraha": 36,
+  "solukhumbu": 234,
+  "sunsari": 209,
+  "surkhet": 1005,
+  "syangja": 130,
+  "tanahun": 82,
+  "taplejung": 531,
+  "terhathum": 118,
+  "udayapur": 43
+ }
+}

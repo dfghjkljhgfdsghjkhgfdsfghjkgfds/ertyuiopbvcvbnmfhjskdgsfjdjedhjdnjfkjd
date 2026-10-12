@@ -794,7 +794,7 @@ export async function dbSetProductSections(productId: string, sectionIds: string
         ids = [];
       }
       const has = ids.includes(productId);
-      if (want.has(row.id) && !has) ids = [...ids, productId];
+      if (want.has(row.id) && !has) ids = [productId, ...ids];
       else if (!want.has(row.id) && has) ids = ids.filter((id) => id !== productId);
       else continue;
       await tx
@@ -805,7 +805,7 @@ export async function dbSetProductSections(productId: string, sectionIds: string
   });
 }
 
-/** Add many products to one section (bulk action), keeping existing pins first. */
+/** Add many products to one section (bulk action), placing newly added products first. */
 export async function dbAddProductsToSection(
   sectionId: string,
   productIds: string[],
@@ -823,7 +823,8 @@ export async function dbAddProductsToSection(
   } catch {
     ids = [];
   }
-  const merged = [...ids, ...productIds.filter((id) => !ids.includes(id))];
+  const toAdd = productIds.filter((id) => !ids.includes(id));
+  const merged = [...toAdd, ...ids];
   await db
     .update(featuredSections)
     .set({ productIds: JSON.stringify(merged), updatedAt: nowIso() })

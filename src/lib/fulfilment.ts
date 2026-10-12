@@ -16,11 +16,25 @@ export type Destination = {
   provinceId?: string | null | undefined;
   districtId?: string | null | undefined;
   areaId?: string | null | undefined;
+  /** Ward / tole — only zones with ward or tole rules use them */
+  wardNumber?: number | null | undefined;
+  localityId?: string | null | undefined;
+  /** Tole typed by the customer when it is not listed */
+  localityName?: string | null | undefined;
 };
 
 /** Stable cache key for a destination (label + zone-deciding ids). */
 export function destinationKey(d: Destination | null | undefined): string | null {
-  return d ? [d.city, d.provinceId ?? "", d.districtId ?? "", d.areaId ?? ""].join("|") : null;
+  return d
+    ? [
+        d.city,
+        d.provinceId ?? "",
+        d.districtId ?? "",
+        d.areaId ?? "",
+        d.wardNumber ?? "",
+        d.localityId ?? "",
+      ].join("|")
+    : null;
 }
 
 // ─── Delivery estimate ───────────────────────────────────────────────────────

@@ -198,11 +198,12 @@ export function sortProducts(products: Product[], sortKey: SortKey, query?: stri
           return b.soldCount - a.soldCount;
         });
       }
-      // No query — featured first, then best-selling
+      // No query — newest first so freshly added products appear at the top
       return arr.sort((a, b) => {
         if (a.isFeatured && !b.isFeatured) return -1;
         if (!a.isFeatured && b.isFeatured) return 1;
-        return b.soldCount - a.soldCount;
+        // Within the same featured tier, newest product wins
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
   }
 }

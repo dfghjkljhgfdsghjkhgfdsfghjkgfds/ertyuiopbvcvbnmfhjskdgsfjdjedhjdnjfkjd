@@ -36,6 +36,9 @@ const destinationSchema = z
     provinceId: z.string().max(80).nullable().optional(),
     districtId: z.string().max(80).nullable().optional(),
     areaId: z.string().max(160).nullable().optional(),
+    wardNumber: z.number().int().min(1).max(99).nullable().optional(),
+    localityId: z.string().max(160).nullable().optional(),
+    localityName: z.string().trim().max(120).nullable().optional(),
   })
   .nullable()
   .optional();
@@ -187,6 +190,9 @@ const addressSchema = z.object({
   provinceId: z.string().max(80).nullable().optional(),
   districtId: z.string().max(80).nullable().optional(),
   areaId: z.string().max(160).nullable().optional(),
+  wardNumber: z.number().int().min(1).max(99).nullable().optional(),
+  localityId: z.string().max(160).nullable().optional(),
+  localityName: z.string().trim().max(120).nullable().optional(),
   address: z.string().trim().max(250),
   ward: z.string().trim().max(20).nullable(),
   landmark: z.string().trim().max(120).nullable(),
@@ -269,11 +275,26 @@ export const placeOrder = createServerFn({ method: "POST" })
     if (result.success && saveAddress) {
       try {
         const { saveCustomerAddress } = await import("@/lib/addresses.server");
-        await saveCustomerAddress(userId, null, {
-          ...data.shippingAddress,
-          label: saveAddress.label,
-          isDefault: saveAddress.makeDefault,
-        });
+        const a = data.shippingAddress;
+        if (a.districtId) {
+          await saveCustomerAddress(userId, null, {
+            label: saveAddress.label,
+            fullName: a.fullName,
+            phone: a.phone,
+            email: a.email,
+            provinceId: a.provinceId ?? "",
+            districtId: a.districtId,
+            areaId: a.areaId ?? null,
+            areaName: null,
+            ward: a.ward,
+            wardNumber: a.wardNumber ?? null,
+            localityId: a.localityId ?? null,
+            localityName: a.localityName ?? null,
+            address: a.address,
+            landmark: a.landmark,
+            isDefault: saveAddress.makeDefault,
+          });
+        }
       } catch (err) {
         // The order is placed; failing to save the address book entry isn't fatal.
         console.error("[placeOrder] save address", err);

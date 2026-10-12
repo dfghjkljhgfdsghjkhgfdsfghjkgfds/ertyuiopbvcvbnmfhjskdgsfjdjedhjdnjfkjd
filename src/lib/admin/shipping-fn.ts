@@ -33,7 +33,17 @@ export const listDeliveryZones = createServerFn({ method: "GET" }).handler(async
   await guard("shipping.view");
   const repo = await import("@/lib/db/repositories/shipping.repo");
   const [zones, tree] = await Promise.all([repo.dbListZones(), repo.dbGetLocationTree()]);
-  return { zones, tree };
+  // Names for tole rules (zone rows only store the id)
+  const { getLocality } = await import("@/lib/db/repositories/locations.repo");
+  const ids = [
+    ...new Set(zones.flatMap((z) => z.locations.map((l) => l.localityId)).filter(Boolean)),
+  ];
+  const localityNames: Record<string, string> = {};
+  for (const id of ids as string[]) {
+    const l = await getLocality(id);
+    localityNames[id] = l ? l.name : `${id} (removed)`;
+  }
+  return { zones, tree, localityNames };
 });
 
 const locationRef = z
@@ -41,10 +51,18 @@ const locationRef = z
     provinceId: z.string().max(80).nullable(),
     districtId: z.string().max(80).nullable(),
     areaId: z.string().max(160).nullable(),
+    /** With areaId: one ward of that municipality */
+    wardNumber: z.number().int().min(1).max(99).nullable().optional(),
+    /** Alone: one tole / village */
+    localityId: z.string().max(160).nullable().optional(),
   })
   .refine(
-    (l) => [l.provinceId, l.districtId, l.areaId].filter(Boolean).length === 1,
-    "Each location must be a province, a district or an area",
+    (l) =>
+      l.localityId
+        ? !l.provinceId && !l.districtId && !l.areaId && !l.wardNumber
+        : [l.provinceId, l.districtId, l.areaId].filter(Boolean).length === 1 &&
+          (!l.wardNumber || !!l.areaId),
+    "Each rule must be a province, a district, a municipality, a ward of a municipality or a tole",
   );
 
 const zoneSchema = z

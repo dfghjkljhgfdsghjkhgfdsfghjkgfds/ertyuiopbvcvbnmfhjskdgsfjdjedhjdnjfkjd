@@ -55,7 +55,11 @@ function toDraft(a: SavedAddress): Draft {
       provinceId: a.provinceId ?? "",
       districtId: a.districtId ?? "",
       areaId: a.areaId,
-      areaName: a.areaId ? "" : a.area,
+      // Outdated / unmatched municipality → choose again (old text stays on the card)
+      areaName: "",
+      wardNumber: a.areaId ? a.wardNumber : null,
+      localityId: a.localityId,
+      localityName: a.locality ?? "",
     },
     ward: a.ward ?? "",
     address: a.address,
@@ -103,7 +107,12 @@ export function AddressBook({
             districtId: e.draft.location.districtId,
             areaId: e.draft.location.areaId,
             areaName: e.draft.location.areaId ? null : e.draft.location.areaName.trim() || null,
-            ward: e.draft.ward || null,
+            ward: e.draft.location.wardNumber ? String(e.draft.location.wardNumber) : null,
+            wardNumber: e.draft.location.wardNumber ?? null,
+            localityId: e.draft.location.localityId ?? null,
+            localityName: e.draft.location.localityId
+              ? null
+              : e.draft.location.localityName?.trim() || null,
             address: e.draft.address,
             landmark: e.draft.landmark || null,
             isDefault: e.draft.isDefault,
@@ -142,6 +151,8 @@ export function AddressBook({
           e.preventDefault();
           setError("");
           if (!d.location.districtId) return setError("Please choose your province and district.");
+          if (!d.location.areaId && !d.location.areaName.trim())
+            return setError("Please choose your municipality / rural municipality.");
           save.mutate(editing);
         }}
       >
@@ -174,21 +185,20 @@ export function AddressBook({
             className={input}
           />
         </div>
-        <LocationFields value={d.location} onChange={(location) => set({ location })} />
-        <div className="grid gap-3 sm:grid-cols-[100px_1fr]">
-          <input
-            value={d.ward}
-            onChange={(e) => set({ ward: e.target.value })}
-            placeholder="Ward"
-            className={input}
-          />
-          <input
-            value={d.address}
-            onChange={(e) => set({ address: e.target.value })}
-            placeholder="Full address (tole, street, house) *"
-            className={input}
-          />
-        </div>
+        <LocationFields
+          idPrefix="address-book"
+          value={d.location}
+          onChange={(location) => set({ location })}
+          showWardAndLocality
+          showQuickSearch={!editing.id}
+        />
+        <input
+          value={d.address}
+          onChange={(e) => set({ address: e.target.value })}
+          placeholder="House no. / street / detailed address *"
+          aria-label="House number, street and detailed address"
+          className={input}
+        />
         <input
           value={d.landmark}
           onChange={(e) => set({ landmark: e.target.value })}
@@ -259,11 +269,21 @@ export function AddressBook({
                 </p>
                 <p className="text-muted-foreground">{a.phone}</p>
                 <p className="text-muted-foreground">
-                  {[a.address, a.ward && `Ward ${a.ward}`, a.area, a.district, a.province]
+                  {[
+                    a.address,
+                    a.locality,
+                    a.ward && `Ward ${a.ward}`,
+                    a.area,
+                    a.district,
+                    a.province,
+                  ]
                     .filter(Boolean)
                     .join(", ")}
                   {a.landmark && ` (near ${a.landmark})`}
                 </p>
+                {a.outdated && (
+                  <p className="mt-1 text-xs font-medium text-amber-600">{a.outdated}</p>
+                )}
               </div>
             </div>
             <div className="mt-2 flex gap-3 pl-6 text-xs font-semibold">

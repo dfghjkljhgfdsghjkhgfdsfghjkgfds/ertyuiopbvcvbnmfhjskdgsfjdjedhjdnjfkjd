@@ -17,9 +17,10 @@
  *             holiday. So "5–80 days" shows as 5–80 (at most a day or two more),
  *             never inflated by processing time or skipped weekends in between.
  *
- * ZONE MATCH
- *   area match > district match > province match; ties → higher priority.
- *   No match → the active fallback zone; none → not deliverable.
+ * ZONE MATCH (most specific wins; ties → higher zone priority)
+ *   tole / locality > ward of a local level > local level (municipality) >
+ *   district > province. No match → the active fallback zone; no fallback
+ *   zone → "We don't deliver to … yet" (no fee or date is invented).
  */
 
 import type { StoreConfig } from "@/config/store";
@@ -82,14 +83,19 @@ function calendarOf(config: StoreConfig): Calendar {
 
 export function resolveZone(
   zones: ZoneWithLocations[],
-  loc: Pick<ResolvedLocation, "provinceId" | "districtId" | "areaId">,
+  loc: Pick<ResolvedLocation, "provinceId" | "districtId" | "areaId"> &
+    Partial<Pick<ResolvedLocation, "wardNumber" | "localityId">>,
 ): ZoneWithLocations | null {
   let best: { zone: ZoneWithLocations; score: number } | null = null;
   for (const zone of zones) {
     if (!zone.isActive || zone.deletedAt) continue;
     let score = 0;
     for (const l of zone.locations) {
-      if (l.areaId && loc.areaId && l.areaId === loc.areaId) score = Math.max(score, 3);
+      if (l.localityId) {
+        if (loc.localityId && l.localityId === loc.localityId) score = Math.max(score, 5);
+      } else if (l.areaId && l.wardNumber) {
+        if (l.areaId === loc.areaId && l.wardNumber === loc.wardNumber) score = Math.max(score, 4);
+      } else if (l.areaId && loc.areaId && l.areaId === loc.areaId) score = Math.max(score, 3);
       else if (l.districtId && l.districtId === loc.districtId) score = Math.max(score, 2);
       else if (l.provinceId && l.provinceId === loc.provinceId) score = Math.max(score, 1);
     }
@@ -346,6 +352,9 @@ async function resolveDestination(
       provinceId: dest.provinceId ?? null,
       districtId: dest.districtId,
       areaId: dest.areaId ?? null,
+      wardNumber: dest.wardNumber ?? null,
+      localityId: dest.localityId ?? null,
+      localityName: dest.localityName ?? null,
     });
   }
   const city = dest.city?.trim() ?? "";

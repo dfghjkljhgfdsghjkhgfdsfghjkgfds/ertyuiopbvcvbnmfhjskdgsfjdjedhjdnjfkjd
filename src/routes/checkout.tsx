@@ -133,6 +133,9 @@ function CheckoutPage() {
       provinceId: meta.location.provinceId || null,
       districtId: meta.location.districtId,
       areaId: meta.location.areaId,
+      wardNumber: meta.location.wardNumber,
+      localityId: meta.location.localityId,
+      localityName: meta.location.localityName,
       address: formValues.address,
       ward: formValues.ward?.trim() || null,
       landmark: formValues.landmark?.trim() || null,
@@ -147,7 +150,9 @@ function CheckoutPage() {
             quantity: item.quantity,
           })),
           shippingAddress: address,
-          saveAddress: null,
+          saveAddress: meta.saveAddress
+            ? { label: meta.saveAddress.label, makeDefault: false }
+            : null,
           paymentMethodId,
           shippingMethodId: usePickup ? "pickup" : "standard",
           fulfilment: usePickup ? "pickup" : "delivery",

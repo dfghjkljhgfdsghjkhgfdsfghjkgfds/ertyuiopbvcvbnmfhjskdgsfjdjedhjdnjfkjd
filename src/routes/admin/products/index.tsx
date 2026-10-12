@@ -151,6 +151,8 @@ export const addProductsToSection = createServerFn({ method: "POST" })
     await requirePermission(admin, "products.update");
     const { dbAddProductsToSection } = await import("@/lib/db/repositories/catalog-write.repo");
     await dbAddProductsToSection(data.sectionId, data.ids);
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache("sf:");
     return { success: true };
   });
 

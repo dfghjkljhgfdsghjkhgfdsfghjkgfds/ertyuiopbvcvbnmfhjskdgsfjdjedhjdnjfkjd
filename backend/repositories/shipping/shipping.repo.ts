@@ -23,7 +23,15 @@ import {
   type LocationProvince,
   type ProductZoneRule,
   type ReturnPolicy,
+  deliveryZoneLocationExt,
 } from "@/lib/db/schema/index";
+import {
+  addressSchemaReady,
+  getLocationReference,
+  invalidateLocationCache,
+  resolveAddress,
+  type ResolvedAddress,
+} from "@backend/repositories/locations/locations.repo";
 
 const genId = (prefix: string) =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -38,75 +46,62 @@ let locationCache: { at: number; tree: LocationTree } | null = null;
 export function invalidateShippingCache(): void {
   zoneCache = null;
   locationCache = null;
+  invalidateLocationCache();
 }
 
 // ─── Locations ────────────────────────────────────────────────────────────────
+// Master data lives in backend/repositories/locations (official codes, wards,
+// localities, bundled-dataset fallback). This is the compact dropdown view.
 
 export type LocationTree = {
-  provinces: Pick<LocationProvince, "id" | "name" | "code">[];
-  districts: Pick<LocationDistrict, "id" | "provinceId" | "name">[];
-  areas: Pick<LocationArea, "id" | "districtId" | "name" | "type">[];
+  provinces: (Pick<LocationProvince, "id" | "name" | "code"> & { nameNe?: string | null })[];
+  districts: (Pick<LocationDistrict, "id" | "provinceId" | "name"> & {
+    code?: string | null;
+    nameNe?: string | null;
+  })[];
+  areas: (Pick<LocationArea, "id" | "districtId" | "name" | "type"> & {
+    code?: string | null;
+    nameNe?: string | null;
+    aliases?: string[];
+    /** Valid wards are 1…wardCount except inactiveWards; null/undefined = unknown */
+    wardCount?: number | null;
+    inactiveWards?: number[];
+  })[];
 };
 
-/** Active provinces, districts and areas (ordered for dropdowns). */
+/** Active provinces, districts and local levels (ordered for dropdowns). */
 export async function dbGetLocationTree(): Promise<LocationTree> {
   if (locationCache && Date.now() - locationCache.at < CACHE_MS) return locationCache.tree;
-  try {
-    const [provinces, districts, areas] = await Promise.all([
-      db
-        .select({
-          id: locationProvinces.id,
-          name: locationProvinces.name,
-          code: locationProvinces.code,
-        })
-        .from(locationProvinces)
-        .where(eq(locationProvinces.isActive, true))
-        .orderBy(asc(locationProvinces.sortOrder)),
-      db
-        .select({
-          id: locationDistricts.id,
-          provinceId: locationDistricts.provinceId,
-          name: locationDistricts.name,
-        })
-        .from(locationDistricts)
-        .where(eq(locationDistricts.isActive, true))
-        .orderBy(asc(locationDistricts.sortOrder), asc(locationDistricts.name)),
-      db
-        .select({
-          id: locationAreas.id,
-          districtId: locationAreas.districtId,
-          name: locationAreas.name,
-          type: locationAreas.type,
-        })
-        .from(locationAreas)
-        .where(eq(locationAreas.isActive, true))
-        .orderBy(asc(locationAreas.sortOrder), asc(locationAreas.name)),
-    ]);
-    if (provinces.length === 0 || districts.length === 0) {
-      // Reference tables not seeded yet — use the bundled Nepal data so the
-      // dropdowns still work (run `npm run db:seed-locations` to fill them).
-      throw new Error("location tables are empty");
-    }
-    const tree = { provinces, districts, areas };
-    locationCache = { at: Date.now(), tree };
-    return tree;
-  } catch (error) {
-    console.error(
-      "[dbGetLocationTree] Database query failed, falling back to static data:",
-      error instanceof Error ? error.message : error,
-    );
-    // Fallback to static data if DB query fails (during migration period)
-    const { NEPAL_LOCATIONS } = await import("@shared/constants/nepal-locations");
-    const tree: LocationTree = {
-      provinces: [...NEPAL_LOCATIONS.provinces].sort((a, b) => a.sortOrder - b.sortOrder),
-      districts: [...NEPAL_LOCATIONS.districts].sort(
-        (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
-      ),
-      areas: NEPAL_LOCATIONS.areas,
-    };
-    locationCache = { at: Date.now(), tree };
-    return tree;
-  }
+  const ref = await getLocationReference();
+  const provinces = ref.provinces.filter((p) => p.isActive);
+  const provinceIds = new Set(provinces.map((p) => p.id));
+  const districts = ref.districts.filter((d) => d.isActive && provinceIds.has(d.provinceId));
+  const districtIds = new Set(districts.map((d) => d.id));
+  const tree: LocationTree = {
+    provinces: provinces.map((p) => ({ id: p.id, name: p.name, code: p.code, nameNe: p.nameNe })),
+    districts: districts.map((d) => ({
+      id: d.id,
+      provinceId: d.provinceId,
+      name: d.name,
+      code: d.code,
+      nameNe: d.nameNe,
+    })),
+    areas: ref.areas
+      .filter((a) => a.isActive && districtIds.has(a.districtId))
+      .map((a) => ({
+        id: a.id,
+        districtId: a.districtId,
+        name: a.name,
+        type: a.type as LocationArea["type"],
+        code: a.code,
+        nameNe: a.nameNe,
+        aliases: a.aliases,
+        wardCount: a.wardCount,
+        ...(a.inactiveWards.length ? { inactiveWards: a.inactiveWards } : {}),
+      })),
+  };
+  locationCache = { at: Date.now(), tree };
+  return tree;
 }
 
 export type ResolvedLocation = {
@@ -116,45 +111,43 @@ export type ResolvedLocation = {
   district: string;
   areaId: string | null;
   area: string | null;
+  /** Ward / tole — present when the shopper chose them (checkout, address book) */
+  wardNumber?: number | null;
+  localityId?: string | null;
+  locality?: string | null;
+  /** Full detail for order snapshots */
+  detail?: ResolvedAddress;
 };
 
 /**
- * Validate a destination against reference data. The district must exist, the
- * province (if given) must be the district's province, and the area (if given)
- * must belong to the district. Names always come from the database.
+ * Validate a destination against reference data on the server: district ∈
+ * province, local level ∈ district, ward valid for the local level, locality
+ * inside them. Names always come from reference data, never the client.
  */
 export async function dbResolveLocation(dest: {
   provinceId?: string | null | undefined;
   districtId: string;
   areaId?: string | null | undefined;
+  wardNumber?: number | null | undefined;
+  localityId?: string | null | undefined;
+  localityName?: string | null | undefined;
 }): Promise<{ ok: true; location: ResolvedLocation } | { ok: false; error: string }> {
-  const tree = await dbGetLocationTree();
-  const district = tree.districts.find((d) => d.id === dest.districtId);
-  if (!district) return { ok: false, error: "Please choose a valid district." };
-  if (dest.provinceId && dest.provinceId !== district.provinceId) {
-    return { ok: false, error: "The district does not belong to the selected province." };
-  }
-  const province = tree.provinces.find((p) => p.id === district.provinceId);
-  if (!province) return { ok: false, error: "Please choose a valid province." };
-  let area: (typeof tree.areas)[number] | undefined;
-  if (dest.areaId) {
-    area = tree.areas.find((a) => a.id === dest.areaId);
-    if (!area || area.districtId !== district.id) {
-      return {
-        ok: false,
-        error: "The municipality / area does not belong to the selected district.",
-      };
-    }
-  }
+  const r = await resolveAddress(dest);
+  if (!r.ok) return r;
+  const a = r.address;
   return {
     ok: true,
     location: {
-      provinceId: province.id,
-      province: province.name,
-      districtId: district.id,
-      district: district.name,
-      areaId: area?.id ?? null,
-      area: area?.name ?? null,
+      provinceId: a.provinceId,
+      province: a.province,
+      districtId: a.districtId,
+      district: a.district,
+      areaId: a.areaId,
+      area: a.area,
+      wardNumber: a.wardNumber,
+      localityId: a.localityId,
+      locality: a.locality,
+      detail: a,
     },
   };
 }
@@ -165,6 +158,10 @@ export type ZoneLocationRef = {
   provinceId: string | null;
   districtId: string | null;
   areaId: string | null;
+  /** With areaId: only this ward of the local level */
+  wardNumber?: number | null | undefined;
+  /** A single tole / locality */
+  localityId?: string | null | undefined;
 };
 
 export type ZoneWithLocations = DeliveryZone & { locations: ZoneLocationRef[] };
@@ -231,10 +228,30 @@ export async function dbListZones(
           zones.map((z) => z.id),
         ),
       );
+    // Ward / locality rules (migration 0013)
+    const ext = (await addressSchemaReady())
+      ? await db
+          .select()
+          .from(deliveryZoneLocationExt)
+          .where(
+            inArray(
+              deliveryZoneLocationExt.zoneId,
+              zones.map((z) => z.id),
+            ),
+          )
+      : [];
+    const extById = new Map(ext.map((e) => [e.id, e]));
     const byZone = new Map<string, ZoneLocationRef[]>();
     for (const l of locs) {
       const list = byZone.get(l.zoneId) ?? [];
-      list.push({ provinceId: l.provinceId, districtId: l.districtId, areaId: l.areaId });
+      const e = extById.get(l.id);
+      list.push({
+        provinceId: l.provinceId,
+        districtId: l.districtId,
+        areaId: l.areaId,
+        wardNumber: e?.wardNumber ?? null,
+        localityId: e?.localityId ?? null,
+      });
       byZone.set(l.zoneId, list);
     }
     return zones.map((z) => ({ ...z, locations: byZone.get(z.id) ?? [] }));
@@ -266,6 +283,37 @@ export async function dbSaveZone(id: string | null, input: ZoneInput): Promise<s
   const zoneId = id ?? genId("zone");
   const now = nowIso();
   const { locations, ...fields } = input;
+  const ready = await addressSchemaReady();
+  if (!ready && locations.some((l) => l.wardNumber || l.localityId)) {
+    throw new Error(
+      "Ward and tole rules need the address database upgrade (migration 0013). Use province, district or municipality rules for now.",
+    );
+  }
+  // Rules may point at official local levels that are still only in the
+  // bundled dataset — write those to the database first so the FK holds.
+  const ref = await getLocationReference();
+  const pending = ref.areas.filter((a) => !a.stored && locations.some((l) => l.areaId === a.id));
+  if (pending.length > 0) {
+    if (!ready) {
+      throw new Error(
+        `${pending.map((a) => a.name).join(", ")} ${pending.length > 1 ? "are" : "is"} not imported yet. Run the address import (Admin → Address Data) first.`,
+      );
+    }
+    const { saveLocalLevel } = await import("@backend/repositories/locations/locations.repo");
+    for (const a of pending) {
+      await saveLocalLevel(a.id, {
+        districtId: a.districtId,
+        name: a.name,
+        nameNe: a.nameNe,
+        type: a.type as "municipality",
+        code: a.code,
+        aliases: a.aliases,
+        wardCount: a.wardCount,
+        isActive: a.isActive,
+        verification: a.verification === "verified" ? "verified" : "unverified",
+      });
+    }
+  }
   await db.transaction(async (tx) => {
     // Only one catch-all zone: switching one on switches the others off.
     if (fields.isFallback) {
@@ -286,15 +334,25 @@ export async function dbSaveZone(id: string | null, input: ZoneInput): Promise<s
         .values({ ...fields, id: zoneId, createdAt: now, updatedAt: now });
     }
     if (locations.length > 0) {
-      await tx.insert(deliveryZoneLocations).values(
-        locations.map((l) => ({
-          id: genId("zl"),
-          zoneId,
-          provinceId: l.provinceId,
-          districtId: l.districtId,
-          areaId: l.areaId,
-        })),
-      );
+      const rows = locations.map((l) => ({
+        id: genId("zl"),
+        zoneId,
+        provinceId: l.provinceId,
+        districtId: l.districtId,
+        areaId: l.areaId,
+        wardNumber: l.wardNumber ?? null,
+        localityId: l.localityId ?? null,
+      }));
+      await tx
+        .insert(deliveryZoneLocations)
+        .values(rows.map(({ wardNumber: _w, localityId: _l, ...r }) => r));
+      for (const r of rows) {
+        if (!r.wardNumber && !r.localityId) continue;
+        await tx
+          .update(deliveryZoneLocationExt)
+          .set({ wardNumber: r.wardNumber, localityId: r.localityId })
+          .where(eq(deliveryZoneLocationExt.id, r.id));
+      }
     }
   });
   invalidateShippingCache();

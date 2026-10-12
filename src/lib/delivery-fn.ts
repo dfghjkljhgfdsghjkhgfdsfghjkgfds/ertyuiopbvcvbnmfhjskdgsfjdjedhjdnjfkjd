@@ -40,6 +40,9 @@ const destinationSchema = z.object({
   provinceId: z.string().max(80).nullable().optional(),
   districtId: z.string().max(80).nullable().optional(),
   areaId: z.string().max(160).nullable().optional(),
+  wardNumber: z.number().int().min(1).max(99).nullable().optional(),
+  localityId: z.string().max(160).nullable().optional(),
+  localityName: z.string().trim().max(120).nullable().optional(),
 });
 
 export const getProductDeliveryQuote = createServerFn({ method: "POST" })
@@ -197,6 +200,9 @@ export const addressInputSchema = z.object({
   areaId: z.string().max(160).nullable(),
   areaName: z.string().trim().max(120).nullable(),
   ward: z.string().trim().max(10).nullable(),
+  wardNumber: z.number().int().min(1).max(99).nullable().optional(),
+  localityId: z.string().max(160).nullable().optional(),
+  localityName: z.string().trim().max(120).nullable().optional(),
   address: z.string().trim().min(3, "Full address is required").max(300),
   landmark: z.string().trim().max(160).nullable(),
   isDefault: z.boolean().optional(),

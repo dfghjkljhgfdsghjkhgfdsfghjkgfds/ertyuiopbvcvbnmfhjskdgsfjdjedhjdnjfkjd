@@ -426,6 +426,8 @@ export const upsertProduct = createServerFn({ method: "POST" })
         }
       }
       await saveExtrasSafe(created.id);
+      const { invalidateCache } = await import("@/lib/server-cache");
+      invalidateCache("sf:");
       await writeAuditLog({
         userId: admin.id,
         action: "create",
@@ -465,6 +467,8 @@ export const upsertProduct = createServerFn({ method: "POST" })
       }
     }
     await saveExtrasSafe(data.id);
+    const { invalidateCache } = await import("@/lib/server-cache");
+    invalidateCache("sf:");
     await writeAuditLog({
       userId: admin.id,
       action: "update",
@@ -794,9 +798,46 @@ function ProductFormPage() {
   // Live pricing preview
   const watchPrice = form.watch("price");
   const watchCompare = form.watch("compareAtPrice");
-  const discountAmt = watchCompare && watchCompare > watchPrice ? watchCompare - watchPrice : null;
+  const discountAmt =
+    watchCompare && watchPrice && watchPrice > 0 && watchCompare > watchPrice
+      ? watchCompare - watchPrice
+      : null;
   const discountPct =
     discountAmt && watchCompare ? Math.round((discountAmt / watchCompare) * 100) : null;
+
+  // Discount % input — lets admin type a % and auto-fill the selling price
+  const [discountPctInput, setDiscountPctInput] = React.useState<string>("");
+  // Keep the % input in sync when the user edits prices directly
+  React.useEffect(() => {
+    if (discountPct != null) {
+      setDiscountPctInput(String(discountPct));
+    } else {
+      setDiscountPctInput("");
+    }
+  }, [discountPct]);
+
+  function handleDiscountPctChange(raw: string) {
+    setDiscountPctInput(raw);
+    if (!raw.trim()) return;
+    const pct = parseFloat(raw);
+    if (!isNaN(pct) && pct > 0 && pct < 100) {
+      const mrp = watchCompare ?? watchPrice;
+      if (mrp && mrp > 0) {
+        // If MRP (compare-at) is set, derive selling price from it
+        // If not, set the selling price = current price, and set compare-at accordingly
+        if (watchCompare && watchCompare > 0) {
+          const newPrice = Math.round(watchCompare * (1 - pct / 100));
+          form.setValue("price", newPrice, { shouldValidate: true, shouldDirty: true });
+        } else if (watchPrice && watchPrice > 0) {
+          // No compare-at set: treat current price as MRP, derive new selling price
+          const newCompare = watchPrice;
+          const newPrice = Math.round(newCompare * (1 - pct / 100));
+          form.setValue("compareAtPrice", newCompare, { shouldDirty: true });
+          form.setValue("price", newPrice, { shouldValidate: true, shouldDirty: true });
+        }
+      }
+    }
+  }
 
   const watchCat = form.watch("categoryId");
   const filteredSubs = opts?.subcategories.filter((s) => s.parentId === watchCat) ?? [];
@@ -1031,8 +1072,8 @@ function ProductFormPage() {
 
           {/* ── Pricing ────────────────────────────────────────────── */}
           <TabsContent value="pricing" className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Field label="Original / compare-at price (Rs.)">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <Field label="Original / compare-at price (Rs.) — MRP">
                 <input
                   type="number"
                   step="0.01"
@@ -1049,6 +1090,26 @@ function ProductFormPage() {
                   placeholder="850"
                   className={inputCls(!!form.formState.errors.price)}
                 />
+              </Field>
+              <Field label="Discount (%) — auto-calculates selling price">
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="1"
+                    max="99"
+                    step="1"
+                    value={discountPctInput}
+                    onChange={(e) => handleDiscountPctChange(e.target.value)}
+                    placeholder="e.g. 20"
+                    className={inputCls(false)}
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium pointer-events-none">
+                    %
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Enter % to auto-set selling price from MRP
+                </p>
               </Field>
             </div>
 

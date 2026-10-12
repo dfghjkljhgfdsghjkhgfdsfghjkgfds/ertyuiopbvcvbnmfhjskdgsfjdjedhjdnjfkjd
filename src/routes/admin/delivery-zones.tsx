@@ -8,7 +8,7 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, MapPinned, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Loader2, MapPinned, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
@@ -28,6 +28,7 @@ import {
   saveDeliveryZone,
   type ZoneFormValues,
 } from "@/lib/admin/shipping-fn";
+import { searchLocalitiesAdmin } from "@/lib/admin/locations-fn";
 
 export const Route = createFileRoute("/admin/delivery-zones")({
   head: () => ({ meta: [{ title: "Delivery Zones — Battery Mandu Admin" }] }),
@@ -147,7 +148,7 @@ function DeliveryZonesPage() {
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">
                 <span className="font-semibold text-foreground">Covers: </span>
-                {describeCoverage(z, data.tree)}
+                {describeCoverage(z, data.tree, data.localityNames)}
               </p>
             </div>
           ))}
@@ -158,6 +159,7 @@ function DeliveryZonesPage() {
         <ZoneSheet
           zone={editing === "new" ? null : editing}
           tree={data.tree}
+          localityNames={data.localityNames}
           onClose={() => setEditing(null)}
         />
       )}
@@ -185,15 +187,19 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function describeCoverage(z: Zone, tree: Tree): string {
+function describeCoverage(z: Zone, tree: Tree, localityNames: Record<string, string> = {}): string {
   if (z.locations.length === 0)
     return z.isFallback ? "Everywhere not covered by another zone" : "Nothing yet";
   const names = z.locations.map((l) =>
-    l.areaId
-      ? (tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId)
-      : l.districtId
-        ? (tree.districts.find((d) => d.id === l.districtId)?.name ?? l.districtId)
-        : `${tree.provinces.find((p) => p.id === l.provinceId)?.name ?? l.provinceId} Province`,
+    l.localityId
+      ? `Tole: ${localityNames[l.localityId] ?? l.localityId}`
+      : l.areaId && l.wardNumber
+        ? `${tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId} ward ${l.wardNumber}`
+        : l.areaId
+          ? (tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId)
+          : l.districtId
+            ? (tree.districts.find((d) => d.id === l.districtId)?.name ?? l.districtId)
+            : `${tree.provinces.find((p) => p.id === l.provinceId)?.name ?? l.provinceId} Province`,
   );
   return names.length > 8
     ? `${names.slice(0, 8).join(", ")} +${names.length - 8} more`
@@ -203,17 +209,25 @@ function describeCoverage(z: Zone, tree: Tree): string {
 // ─── Editor ───────────────────────────────────────────────────────────────────
 
 type Loc = ZoneFormValues["locations"][number];
-const locKey = (l: Loc) => l.areaId ?? l.districtId ?? l.provinceId ?? "";
+const locKey = (l: Loc) =>
+  l.localityId
+    ? `tole:${l.localityId}`
+    : l.areaId && l.wardNumber
+      ? `${l.areaId}#${l.wardNumber}`
+      : (l.areaId ?? l.districtId ?? l.provinceId ?? "");
 
 function ZoneSheet({
   zone,
   tree,
+  localityNames: initialNames,
   onClose,
 }: {
   zone: Zone | null;
   tree: Tree;
+  localityNames: Record<string, string>;
   onClose: () => void;
 }) {
+  const [localityNames, setLocalityNames] = React.useState(initialNames);
   const qc = useQueryClient();
   const [v, setV] = React.useState<ZoneFormValues>(() =>
     zone
@@ -503,6 +517,22 @@ function ZoneSheet({
             </div>
           </div>
 
+          <WardAndToleRules
+            tree={tree}
+            locations={v.locations}
+            localityNames={localityNames}
+            onAdd={(l, name) => {
+              if (l.localityId && name) setLocalityNames((m) => ({ ...m, [l.localityId!]: name }));
+              if (!selected.has(locKey(l))) set("locations", [...v.locations, l]);
+            }}
+            onRemove={(l) =>
+              set(
+                "locations",
+                v.locations.filter((x) => locKey(x) !== locKey(l)),
+              )
+            }
+          />
+
           {error && (
             <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
           )}
@@ -547,5 +577,162 @@ function Field({
       </span>
       {children}
     </label>
+  );
+}
+
+// ─── Ward / tole rules ────────────────────────────────────────────────────────
+
+/**
+ * Rules finer than a municipality: one ward of a municipality, or one tole /
+ * village. They win over municipality, district and province rules.
+ */
+function WardAndToleRules({
+  tree,
+  locations,
+  localityNames,
+  onAdd,
+  onRemove,
+}: {
+  tree: Tree;
+  locations: Loc[];
+  localityNames: Record<string, string>;
+  onAdd: (l: Loc, name?: string) => void;
+  onRemove: (l: Loc) => void;
+}) {
+  const [districtId, setDistrictId] = React.useState("");
+  const [areaId, setAreaId] = React.useState("");
+  const [q, setQ] = React.useState("");
+  const area = tree.areas.find((a) => a.id === areaId);
+  const { data: hits = [], isFetching } = useQuery({
+    queryKey: ["admin", "zone-tole-search", q, districtId, areaId],
+    queryFn: () =>
+      searchLocalitiesAdmin({
+        data: { q, districtId: districtId || null, areaId: areaId || null },
+      }),
+    enabled: q.trim().length >= 2,
+  });
+  const fine = locations.filter((l) => l.localityId || (l.areaId && l.wardNumber));
+  const sel =
+    "w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring";
+  return (
+    <div>
+      <p className="text-sm font-semibold">Specific wards or toles</p>
+      <p className="mb-2 text-xs text-muted-foreground">
+        Most specific wins: tole → ward → municipality → district → province → fallback zone.
+      </p>
+      {fine.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {fine.map((l) => (
+            <span
+              key={l.localityId ?? `${l.areaId}#${l.wardNumber}`}
+              className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary"
+            >
+              {l.localityId
+                ? `Tole: ${localityNames[l.localityId] ?? l.localityId}`
+                : `${tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId} · ward ${l.wardNumber}`}
+              <button type="button" aria-label="Remove rule" onClick={() => onRemove(l)}>
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            value={districtId}
+            onChange={(e) => {
+              setDistrictId(e.target.value);
+              setAreaId("");
+            }}
+            aria-label="District"
+            className={sel}
+          >
+            <option value="">District…</option>
+            {tree.districts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={areaId}
+            disabled={!districtId}
+            onChange={(e) => setAreaId(e.target.value)}
+            aria-label="Municipality"
+            className={sel}
+          >
+            <option value="">Municipality…</option>
+            {tree.areas
+              .filter((a) => a.districtId === districtId)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </select>
+        </div>
+        {area?.wardCount ? (
+          <div>
+            <p className="mb-1 text-xs text-muted-foreground">Add a ward of {area.name}:</p>
+            <div className="flex flex-wrap gap-1">
+              {Array.from({ length: area.wardCount }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() =>
+                    onAdd({
+                      provinceId: null,
+                      districtId: null,
+                      areaId: area.id,
+                      wardNumber: n,
+                      localityId: null,
+                    })
+                  }
+                  className="min-w-8 rounded border border-border px-1.5 py-0.5 text-xs tabular-nums hover:border-primary"
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <div>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search a tole / village to add…"
+            className={sel}
+          />
+          {isFetching && <Loader2 className="mt-1 size-4 animate-spin" />}
+          {hits.length > 0 && (
+            <ul className="mt-1 max-h-40 divide-y divide-border overflow-y-auto rounded border border-border">
+              {hits.map((h) => (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAdd(
+                        {
+                          provinceId: null,
+                          districtId: null,
+                          areaId: null,
+                          wardNumber: null,
+                          localityId: h.id,
+                        },
+                        h.name,
+                      )
+                    }
+                    className="block w-full px-2 py-1.5 text-left text-xs hover:bg-accent"
+                  >
+                    <b>{h.name}</b> <span className="text-muted-foreground">{h.parentLabel}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
