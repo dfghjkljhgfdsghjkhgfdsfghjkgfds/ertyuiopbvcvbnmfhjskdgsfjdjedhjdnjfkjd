@@ -290,10 +290,10 @@ function ColumnHeading({
   );
 }
 
-const supportLinkClass = "text-sm text-slate-600 transition-colors hover:text-[#b3141b]";
+const supportLinkClass = "text-sm text-slate-600 dark:text-slate-300 transition-colors hover:text-[#b3141b]";
 
 const linkClass =
-  "group flex items-center justify-between gap-2 text-sm text-slate-600 transition-colors hover:text-[#b3141b]";
+  "group flex items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300 transition-colors hover:text-[#b3141b]";
 
 export function HomepageFooter({ className }: HomepageFooterProps) {
   const config = useStoreConfig();
@@ -386,11 +386,11 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
               </span>
             </Link>
 
-            <p className="mb-5 max-w-[280px] text-sm leading-relaxed text-slate-600">
+            <p className="mb-5 max-w-[280px] text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {config.tagline}
             </p>
 
-            <ul className="mb-6 space-y-3 text-sm text-slate-700">
+            <ul className="mb-6 space-y-3 text-sm text-slate-700 dark:text-slate-200">
               {email && (
                 <li className="flex items-center gap-3">
                   <Mail className="size-4 shrink-0 text-primary" />

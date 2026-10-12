@@ -624,3 +624,10 @@ html[data-theme="holi"] {
 @media (prefers-reduced-motion: reduce) {
   .animate-holi-drift { animation: none; }
 }
+
+/* Dark mode (Settings → Appearance): theme surfaces that are light by default */
+html.dark,
+html.dark[data-theme] {
+  --theme-footer-bg: oklch(0.17 0.02 var(--brand-hue));
+  --theme-footer-divide: rgb(255 255 255 / 0.1);
+}

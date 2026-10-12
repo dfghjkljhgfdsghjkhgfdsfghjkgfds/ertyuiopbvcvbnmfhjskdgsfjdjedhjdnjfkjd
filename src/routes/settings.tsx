@@ -10,6 +10,7 @@
  *   • Log out
  */
 
+import { useColorMode, type ColorMode } from "@/lib/color-mode";
 import { confirmLogout } from "@/lib/confirm-logout";
 import { AddressBook } from "@/components/account/AddressBook";
 import * as React from "react";
@@ -38,6 +39,9 @@ import {
   Phone,
   Mail,
   CalendarDays,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shop/PageHeader";
@@ -198,6 +202,9 @@ function SettingsPage() {
           </section>
         ))}
 
+        {/* Appearance — light / dark / system */}
+        <AppearanceSection />
+
         {/* Security section */}
         <section className="mt-6">
           <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
@@ -279,6 +286,56 @@ function SettingsPage() {
         </SlidePanel>
       )}
     </>
+  );
+}
+
+// ─── Appearance ───────────────────────────────────────────────────────────────
+
+const COLOR_MODES: { mode: ColorMode; label: string; icon: typeof Sun; hint: string }[] = [
+  { mode: "light", label: "Light", icon: Sun, hint: "Always light" },
+  { mode: "dark", label: "Dark", icon: Moon, hint: "Easier on the eyes at night" },
+  { mode: "system", label: "System", icon: Monitor, hint: "Follow my phone / computer" },
+];
+
+function AppearanceSection() {
+  const [mode, setMode] = useColorMode();
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
+        Appearance
+      </h2>
+      <div className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
+        <p className="mb-3 flex items-center gap-2 font-semibold">
+          <Moon className="size-5 text-primary" /> Dark mode
+        </p>
+        <div role="radiogroup" aria-label="Dark mode" className="grid grid-cols-3 gap-2">
+          {COLOR_MODES.map(({ mode: m, label, icon: Icon }) => {
+            const active = mode === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setMode(m)}
+                className={cn(
+                  "flex flex-col items-center gap-1.5 rounded-xl border-2 px-2 py-3 text-sm font-semibold transition-colors",
+                  active
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                <Icon className="size-5" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {COLOR_MODES.find((c) => c.mode === mode)?.hint}. Saved on this device.
+        </p>
+      </div>
+    </section>
   );
 }
 

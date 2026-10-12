@@ -1,3 +1,4 @@
+import { COLOR_MODE_SCRIPT, useApplyColorMode } from "@/lib/color-mode";
 import { ConfirmHost } from "@frontend/admin/shared/ConfirmHost";
 import { normalizeTheme } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -153,8 +154,10 @@ function RootShell({ children }: { children: ReactNode }) {
     },
   });
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
+        {/* Dark mode before first paint (Settings → Appearance) */}
+        <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -170,6 +173,8 @@ function RootComponent() {
   const bootstrap = Route.useLoaderData();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
+  // Shopper's light / dark choice; the admin panel always stays light
+  useApplyColorMode(isAdminRoute);
 
   return (
     <QueryClientProvider client={queryClient}>
