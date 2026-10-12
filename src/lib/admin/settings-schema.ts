@@ -149,6 +149,7 @@ export const SETTINGS_SCHEMA = {
   // Display - Promo Banner
   "display.offerImageUrl": cloudinaryUrl,
   // Display - Festive Welcome Overlay
+  "display.chatWidgetEnabled": z.boolean(),
   "display.festiveOverlayEnabled": z.boolean(),
   "display.festiveOverlayImageUrl": cloudinaryUrl,
   "display.festiveOverlayHeading": text(100),

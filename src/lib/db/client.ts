@@ -108,6 +108,30 @@ const isNewPool = !globalForDb.__lightmartSql;
 const queryClient = globalForDb.__lightmartSql ?? createConnection();
 globalForDb.__lightmartSql = queryClient;
 
+// postgres.js's sql.begin() only pins its connection while pipelining is
+// allowed, so with max_pipeline: 0 (above) every BEGIN failed with
+// "UNSAFE_TRANSACTION" and db.transaction() — placing orders, saving
+// addresses, admin bulk edits — always threw. Run transactions on a reserved
+// connection instead; it still sends one query at a time.
+(queryClient as unknown as { begin: unknown }).begin = async <T>(
+  fn: (tx: postgres.Sql) => T | Promise<T>,
+): Promise<T> => {
+  const conn = await queryClient.reserve();
+  try {
+    await conn`begin`;
+    try {
+      const result = await fn(conn);
+      await conn`commit`;
+      return result;
+    } catch (err) {
+      await conn`rollback`.catch(() => {});
+      throw err;
+    }
+  } finally {
+    conn.release();
+  }
+};
+
 // Warm up: open a few connections in parallel at startup and keep one alive
 // with a light ping, so the first visitors don't wait for TLS handshakes.
 if (

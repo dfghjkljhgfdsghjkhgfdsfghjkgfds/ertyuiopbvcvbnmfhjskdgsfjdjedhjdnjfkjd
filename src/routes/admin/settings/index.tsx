@@ -143,6 +143,20 @@ const SECTIONS: SettingsSection[] = [
       },
     ],
   },
+  {
+    title: "Customer chat",
+    description: "The floating Messages button customers use to chat with the store.",
+    fields: [
+      {
+        key: "display.chatWidgetEnabled",
+        label: "Show the Messages chat button",
+        type: "switch",
+        get: (c) => c.display.chatWidgetEnabled,
+        help: "Turn off to hide it on every storefront page. Existing chats stay in Admin → Messages.",
+        wide: true,
+      },
+    ],
+  },
 ];
 
 export const Route = createFileRoute("/admin/settings/")({

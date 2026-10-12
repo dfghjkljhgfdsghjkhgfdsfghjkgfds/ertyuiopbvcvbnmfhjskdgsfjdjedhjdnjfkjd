@@ -24,7 +24,6 @@ import { loadBootstrap } from "@/lib/bootstrap-query";
 import { FestiveAnnouncementBar } from "@/components/home/FestiveAnnouncementBar";
 import { FestiveDecorations } from "@/components/home/FestiveDecorations";
 import { FestiveWelcomeOverlay } from "@/components/home/FestiveWelcomeOverlay";
-import { FestiveMusic } from "@/components/home/FestiveMusic";
 
 function NotFoundComponent() {
   return (
@@ -200,8 +199,6 @@ function RootComponent() {
               {/* Festive Welcome Overlay (first visit only) */}
               <FestiveWelcomeOverlay />
 
-              {/* Soft Tihar / Dipawali / Chhath background music (starts on first interaction) */}
-              <FestiveMusic />
 
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

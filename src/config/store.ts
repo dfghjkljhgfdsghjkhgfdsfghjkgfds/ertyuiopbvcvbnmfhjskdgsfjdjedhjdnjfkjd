@@ -175,6 +175,8 @@ export type StoreConfig = {
     lowStockThreshold: number | null;
     /** URL to the offer/promo banner image (displayed on homepage) */
     offerImageUrl: string | null;
+    /** Show the floating "Messages" chat button on the storefront */
+    chatWidgetEnabled: boolean;
     /** Festive Welcome Overlay configuration */
     festiveOverlay: {
       /** Whether to show the overlay */
@@ -286,6 +288,7 @@ export const storeConfig: StoreConfig = {
     relatedProductsCount: 4,
     lowStockThreshold: 5,
     offerImageUrl: "/offers/battery-mandu-dashain.png",
+    chatWidgetEnabled: true,
     festiveOverlay: {
       enabled: true,
       imageUrl: null,

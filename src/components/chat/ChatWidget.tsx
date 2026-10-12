@@ -35,7 +35,10 @@ export function ChatWidget({
   compact?: boolean;
 }) {
   const { user } = useAuth();
-  const { name: storeName } = useStoreConfig();
+  const {
+    name: storeName,
+    display: { chatWidgetEnabled },
+  } = useStoreConfig();
   const logo = useStoreLogo();
   const qc = useQueryClient();
   const [open, setOpen] = React.useState(false);
@@ -73,7 +76,8 @@ export function ChatWidget({
 
   return (
     <>
-      {!open && (
+      {/* Launcher can be hidden from Admin → Settings; "Chat with Seller" buttons still open the panel */}
+      {!open && chatWidgetEnabled && (
         <button
           type="button"
           onClick={() => {
