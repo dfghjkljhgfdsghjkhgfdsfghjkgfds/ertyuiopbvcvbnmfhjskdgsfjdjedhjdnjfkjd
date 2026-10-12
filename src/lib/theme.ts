@@ -10,6 +10,7 @@
  * festival art read useSiteTheme().
  */
 
+import * as React from "react";
 import { useStoreConfig } from "@/providers/StoreProvider";
 
 export const SITE_THEMES = [
@@ -44,4 +45,18 @@ export function normalizeTheme(value: unknown): SiteTheme {
 /** Active storefront theme (older cached configs without the setting → default). */
 export function useSiteTheme(): SiteTheme {
   return normalizeTheme(useStoreConfig().display.theme);
+}
+
+/** Forces Tihar artwork (diyas, marigolds…) on inside, whatever the theme. */
+const TiharArtForced = React.createContext(false);
+
+export function TiharArtScope({ children }: { children: React.ReactNode }) {
+  return React.createElement(TiharArtForced.Provider, { value: true }, children);
+}
+
+/** True when Tihar artwork should draw here. */
+export function useTiharArt(): boolean {
+  const forced = React.useContext(TiharArtForced);
+  const theme = useSiteTheme();
+  return forced || theme === "tihar";
 }

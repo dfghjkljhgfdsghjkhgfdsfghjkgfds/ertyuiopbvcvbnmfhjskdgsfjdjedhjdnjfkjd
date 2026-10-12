@@ -122,11 +122,19 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
   const backorder = !!product.fulfilment?.allowBackorder;
   const stock = variant ? variant.stockQty : hasVariants ? null : product.stockQty;
   const tracked = product.trackInventory && !backorder;
-  const outOfStock =
-    variantInactive ||
-    comboMissing ||
-    (tracked && stock !== null && stock <= 0) ||
-    (hasVariants && activeVariants.every((v) => optionStateOf(product, v) === "out"));
+  // Admin "Out of stock" sets the product's own stock to 0 — that covers every variant.
+  const productMarkedOut =
+    product.trackInventory && product.stockQty !== null && product.stockQty <= 0;
+  const noStock =
+    productMarkedOut ||
+    (product.trackInventory && stock !== null && stock <= 0) ||
+    (hasVariants &&
+      activeVariants.length > 0 &&
+      activeVariants.every((v) => variantNoStock(product, v)));
+  const unavailable = variantInactive || comboMissing;
+  // Out of stock but "Allow pre-orders" is on → sell it as a pre-order
+  const preorder = backorder && noStock && !unavailable;
+  const outOfStock = unavailable || (noStock && !backorder);
   const lowThreshold =
     variant?.lowStockThreshold ??
     product.fulfilment?.lowStockThreshold ??
@@ -305,8 +313,10 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                 : `Hurry, only ${stock} left!`}
           </p>
         )}
-        {backorder && product.trackInventory && stock !== null && stock <= 0 && (
-          <p className="mt-2 text-sm font-semibold text-[#2A55E5]">Available on pre-order</p>
+        {preorder && (
+          <p className="mt-2 text-sm font-semibold text-[#2A55E5]">
+            Out of stock — available on pre-order. We'll deliver as soon as it's back.
+          </p>
         )}
       </div>
 
@@ -545,6 +555,8 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
               <>
                 <Check className="size-[18px]" /> Added to cart
               </>
+            ) : preorder ? (
+              "Pre-order to cart"
             ) : (
               "Add to cart"
             )}
@@ -554,7 +566,12 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
           type="button"
           onClick={() => add("buy")}
           disabled={outOfStock || adding !== null}
-          className="flex flex-col items-center justify-center rounded-xl bg-[#FFD43B] py-1.5 font-semibold leading-tight text-foreground transition-colors hover:bg-[#FFC800] active:scale-[0.99] disabled:opacity-50"
+          className={cn(
+            "flex flex-col items-center justify-center rounded-xl py-1.5 font-semibold leading-tight transition-colors active:scale-[0.99] disabled:opacity-50",
+            preorder
+              ? "bg-[#2A55E5] text-white hover:bg-[#2347C4]"
+              : "bg-[#FFD43B] text-foreground hover:bg-[#FFC800]",
+          )}
         >
           {adding === "buy" ? (
             <Loader2 className="size-5 animate-spin" />
@@ -564,7 +581,7 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
             </span>
           ) : (
             <>
-              <span className="text-base">Buy now</span>
+              <span className="text-base">{preorder ? "Pre-order now" : "Buy now"}</span>
               <span className="text-xs font-medium">at {formatPrice(price, config)}</span>
             </>
           )}
@@ -572,6 +589,13 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
       </div>
     </div>
   );
+}
+
+/** Stock only (ignores pre-orders): is this variant sold out? */
+function variantNoStock(product: Product, v: ProductVariant): boolean {
+  if (!product.trackInventory) return false;
+  if (product.stockQty !== null && product.stockQty <= 0) return true;
+  return v.stockQty !== null && v.stockQty <= 0;
 }
 
 function optionStateOf(product: Product, v: ProductVariant): "in" | "out" {

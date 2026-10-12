@@ -157,6 +157,16 @@ function AreasEditor({ districtId, canManage }: { districtId: string; canManage:
   });
   const [name, setName] = React.useState("");
   const [type, setType] = React.useState<AreaType>("municipality");
+  // Newly added area: highlighted and scrolled into view (the list is A–Z,
+  // so it can land far down the list)
+  const [justAdded, setJustAdded] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!justAdded) return;
+    const el = document.querySelector<HTMLElement>(`[data-area-id="${CSS.escape(justAdded)}"]`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const t = setTimeout(() => setJustAdded(null), 4000);
+    return () => clearTimeout(t);
+  }, [justAdded, areas]);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["admin", "areas", districtId] });
     qc.invalidateQueries({ queryKey: ["admin", "locations"] });
@@ -168,11 +178,20 @@ function AreasEditor({ districtId, canManage }: { districtId: string; canManage:
       saveArea({
         data: { id: v.id, area: { districtId, name: v.name, type: v.type, isActive: v.isActive } },
       }),
-    onSuccess: () => {
-      setName("");
+    onSuccess: (r, v) => {
+      if (!v.id) {
+        toast.success(`Added “${v.name}”. It now shows in the address dropdowns.`);
+        setName("");
+        setJustAdded(r.id);
+      }
       refresh();
     },
-    onError: (e: Error) => toast.error(readableError(e.message)),
+    onError: (e: Error) =>
+      toast.error(
+        /Invalid server function/i.test(e.message)
+          ? "The admin page is out of date — refresh the page and try again."
+          : readableError(e.message) || "Could not save the area.",
+      ),
   });
   const remove = useMutation({
     mutationFn: (id: string) => deleteArea({ data: { id } }),
@@ -192,8 +211,16 @@ function AreasEditor({ districtId, canManage }: { districtId: string; canManage:
           className="flex flex-wrap gap-2 border-b border-border p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (name.trim().length < 2) return;
-            save.mutate({ id: null, name: name.trim(), type, isActive: true });
+            const clean = name.trim();
+            if (clean.length < 2) {
+              toast.error("Enter the municipality / area name (at least 2 letters).");
+              return;
+            }
+            if (areas.some((a) => a.name.toLowerCase() === clean.toLowerCase())) {
+              toast.error(`“${clean}” is already in this district.`);
+              return;
+            }
+            save.mutate({ id: null, name: clean, type, isActive: true });
           }}
         >
           <input
@@ -236,7 +263,14 @@ function AreasEditor({ districtId, canManage }: { districtId: string; canManage:
       ) : (
         <ul className="divide-y divide-border">
           {areas.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <li
+              key={a.id}
+              data-area-id={a.id}
+              className={cn(
+                "flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-700",
+                justAdded === a.id && "bg-success/15",
+              )}
+            >
               <span className={cn("flex-1", !a.isActive && "text-muted-foreground line-through")}>
                 {a.name}
               </span>

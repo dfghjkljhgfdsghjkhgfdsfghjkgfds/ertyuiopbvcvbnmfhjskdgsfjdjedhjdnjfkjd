@@ -7,7 +7,7 @@ import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import { RichTextEditor } from "@frontend/admin/products/RichTextEditor";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
-import { parseVideoLines, youtubeThumb } from "@/lib/youtube";
+import { parseVideoLines, youtubeThumb, youtubeWatchUrl } from "@/lib/youtube";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
@@ -1774,45 +1774,130 @@ function ProductVideosField({
   error?: string | undefined;
   onChange: (v: string) => void;
 }) {
-  const { ids, invalid } = parseVideoLines(value);
+  // Stored as one link per line; the line order is the gallery order.
+  const { ids } = parseVideoLines(value);
+  const [draft, setDraft] = React.useState("");
+  const [draftError, setDraftError] = React.useState("");
+  const write = (next: string[]) => onChange(next.map(youtubeWatchUrl).join("\n"));
+
+  const add = () => {
+    const found = parseVideoLines(draft);
+    if (found.invalid.length > 0) {
+      setDraftError(`Not a YouTube link: ${found.invalid[0]}`);
+      return;
+    }
+    const fresh = found.ids.filter((id) => !ids.includes(id));
+    if (fresh.length === 0) {
+      setDraftError(found.ids.length ? "That video is already added." : "Paste a YouTube link.");
+      return;
+    }
+    write([...ids, ...fresh]);
+    setDraft("");
+    setDraftError("");
+  };
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    const next = [...ids];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    write(next);
+  };
+
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
-      <label className="block text-sm font-semibold text-foreground" htmlFor="product-videos">
-        YouTube videos
-      </label>
-      <p className="text-xs text-muted-foreground">
-        Paste one YouTube link per line (watch, youtu.be, Shorts or live links all work). Videos
-        appear after the photos in the product gallery.
-      </p>
-      <textarea
-        id="product-videos"
-        rows={3}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={"https://www.youtube.com/watch?v=…\nhttps://youtu.be/…"}
-        className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-ring"
-      />
-      {(error || invalid.length > 0) && (
-        <p className="text-xs text-destructive">{error ?? `Not a YouTube link: ${invalid[0]}`}</p>
-      )}
-      {ids.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {ids.map((id) => (
-            <a
+    <div className="space-y-3 rounded-lg border border-border p-3">
+      <div>
+        <label className="block text-sm font-semibold text-foreground" htmlFor="product-video-add">
+          YouTube videos
+        </label>
+        <p className="text-xs text-muted-foreground">
+          Paste a YouTube link (watch, youtu.be, Shorts or live) and click Add. Videos show after
+          the photos in the gallery, in the order below — use the arrows to reorder.
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <input
+          id="product-video-add"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setDraftError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder="https://www.youtube.com/watch?v=…"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+        />
+        <button
+          type="button"
+          onClick={add}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          Add
+        </button>
+      </div>
+      {(draftError || error) && <p className="text-xs text-destructive">{draftError || error}</p>}
+      {ids.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No videos yet.</p>
+      ) : (
+        <ol className="space-y-2">
+          {ids.map((id, i) => (
+            <li
               key={id}
-              href={`https://www.youtube.com/watch?v=${id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative block h-16 w-28 overflow-hidden rounded-md border border-border"
-              title="Open on YouTube"
+              className="flex items-center gap-3 rounded-lg border border-border bg-card p-2"
             >
-              <img src={youtubeThumb(id, "mq")} alt="" className="size-full object-cover" />
-              <span className="absolute inset-0 grid place-items-center bg-black/25 text-lg text-white">
-                ▶
+              <span className="w-5 text-center text-xs font-bold text-muted-foreground">
+                {i + 1}
               </span>
-            </a>
+              <a
+                href={`https://www.youtube.com/watch?v=${id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative block h-12 w-20 shrink-0 overflow-hidden rounded-md border border-border"
+                title="Open on YouTube"
+              >
+                <img src={youtubeThumb(id, "mq")} alt="" className="size-full object-cover" />
+                <span className="absolute inset-0 grid place-items-center bg-black/25 text-sm text-white">
+                  ▶
+                </span>
+              </a>
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+                youtu.be/{id}
+              </span>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => move(i, -1)}
+                  disabled={i === 0}
+                  aria-label="Move video up"
+                  className="rounded border border-border px-1.5 py-1 text-xs hover:bg-accent disabled:opacity-30"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(i, 1)}
+                  disabled={i === ids.length - 1}
+                  aria-label="Move video down"
+                  className="rounded border border-border px-1.5 py-1 text-xs hover:bg-accent disabled:opacity-30"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() => write(ids.filter((x) => x !== id))}
+                  aria-label="Remove video"
+                  className="rounded border border-border p-1 text-destructive hover:bg-destructive/10"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
     </div>
   );

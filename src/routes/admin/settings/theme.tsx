@@ -69,6 +69,20 @@ function ThemeSettingsPage() {
   const [picked, setPicked] = React.useState<SiteTheme | null>(null);
   const current = picked ?? saved;
 
+  const slideOn = data?.display.festiveHeroSlide ?? true;
+  const slideMutation = useMutation({
+    mutationFn: async (on: boolean) => {
+      const r = await saveAdminSettings({ data: { values: { "display.festiveHeroSlide": on } } });
+      if (!r.success) throw new Error(Object.values(r.errors)[0] ?? "Could not save.");
+      return on;
+    },
+    onSuccess: (on) => {
+      toast.success(on ? "Festival slide is back in the hero slider." : "Festival slide hidden.");
+      qc.invalidateQueries({ queryKey: ["admin", "store-config"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const save = useMutation({
     mutationFn: async (theme: SiteTheme) => {
       const r = await saveAdminSettings({ data: { values: { "display.theme": theme } } });
@@ -179,6 +193,28 @@ function ThemeSettingsPage() {
               );
             })}
           </div>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
+            <input
+              type="checkbox"
+              checked={slideOn}
+              disabled={slideMutation.isPending}
+              onChange={(e) => slideMutation.mutate(e.target.checked)}
+              className="mt-0.5 size-4 accent-primary"
+            />
+            <span className="flex-1">
+              <span className="block text-sm font-semibold text-foreground">
+                Built-in festival slide
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                The red Dashain / Tihar slide (“Shop Festival Deals”) shown first in the homepage
+                hero slider. Works with every theme.
+              </span>
+            </span>
+            {slideMutation.isPending && (
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            )}
+          </label>
 
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
             <Palette className="size-5 text-primary" />

@@ -193,6 +193,7 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       offerLinkUrl: get("display.offerLinkUrl", fallback.display.offerLinkUrl),
       offerPosition: get("display.offerPosition", fallback.display.offerPosition),
       theme: get("display.theme", fallback.display.theme),
+      festiveHeroSlide: get("display.festiveHeroSlide", fallback.display.festiveHeroSlide),
       chatWidgetEnabled: get("display.chatWidgetEnabled", fallback.display.chatWidgetEnabled),
       festiveOverlay: {
         enabled: get("display.festiveOverlayEnabled", fallback.display.festiveOverlay.enabled),

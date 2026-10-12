@@ -7,7 +7,7 @@
  */
 
 import { cn } from "@/lib/utils";
-import { useSiteTheme } from "@/lib/theme";
+import { useTiharArt } from "@/lib/theme";
 
 // ─── Kite (changa) ──────────────────────────────────────────────────────────
 
@@ -20,7 +20,7 @@ export function Kite({
   colors?: [string, string];
   delay?: number;
 }) {
-  if (useSiteTheme() !== "tihar") return null;
+  if (!useTiharArt()) return null;
   return (
     <svg
       viewBox="0 0 40 70"
@@ -47,7 +47,7 @@ export function Kite({
 // ─── Diya (oil lamp) ─────────────────────────────────────────────────────────
 
 export function Diya({ className, delay = 0 }: { className?: string; delay?: number }) {
-  if (useSiteTheme() !== "tihar") return null;
+  if (!useTiharArt()) return null;
   return (
     <svg viewBox="0 0 60 50" className={className} aria-hidden>
       <defs>
@@ -94,7 +94,7 @@ function Marigold({ cx, cy, r, color }: { cx: number; cy: number; r: number; col
 
 /** Vertical marigold strand — hang it from the top edge of a container. */
 export function MarigoldStrand({ className, count = 9 }: { className?: string; count?: number }) {
-  if (useSiteTheme() !== "tihar") return null;
+  if (!useTiharArt()) return null;
   const r = 7;
   const gap = 13;
   const h = count * gap + 12;
@@ -122,7 +122,7 @@ export function MarigoldStrand({ className, count = 9 }: { className?: string; c
 
 /** Horizontal swag garland (toran) across the top of a container. */
 export function MarigoldToran({ className }: { className?: string }) {
-  if (useSiteTheme() !== "tihar") return null;
+  if (!useTiharArt()) return null;
   const swags = 6;
   const w = 600;
   const seg = w / swags;
@@ -153,7 +153,7 @@ export function MarigoldToran({ className }: { className?: string }) {
 // ─── Himalaya + pagoda-temple skyline ───────────────────────────────────────
 
 export function TempleSkyline({ className }: { className?: string }) {
-  if (useSiteTheme() !== "tihar") return null;
+  if (!useTiharArt()) return null;
   return (
     <svg
       viewBox="0 0 600 200"
@@ -194,7 +194,7 @@ export function TempleSkyline({ className }: { className?: string }) {
 // ─── String lights ─────────────────────────────────────────────────────────
 
 export function StringLights({ className, bulbs = 18 }: { className?: string; bulbs?: number }) {
-  if (useSiteTheme() !== "tihar") return null;
+  if (!useTiharArt()) return null;
   const w = 600;
   const step = w / (bulbs - 1);
   return (

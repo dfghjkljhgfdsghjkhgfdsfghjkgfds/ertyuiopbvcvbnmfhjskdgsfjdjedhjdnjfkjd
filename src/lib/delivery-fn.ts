@@ -128,7 +128,13 @@ export const checkCartLine = createServerFn({ method: "POST" })
         if (!trackInventory || allowBackorder)
           return { ok: true, maxQty: null };
         
-        const stock = variant ? variant.stockQty : product.stockQty;
+        // Product-level 0 = admin marked the whole product out of stock
+        const stock =
+          product.stockQty !== null && product.stockQty <= 0
+            ? 0
+            : variant
+              ? variant.stockQty
+              : product.stockQty;
         
         if (stock === null) return { ok: true, maxQty: null };
         if (stock <= 0) return { ok: false, error: "This item is out of stock.", maxQty: 0 };

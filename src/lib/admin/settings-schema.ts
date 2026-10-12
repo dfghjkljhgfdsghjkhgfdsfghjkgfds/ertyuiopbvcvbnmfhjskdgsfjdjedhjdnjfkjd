@@ -167,6 +167,7 @@ export const SETTINGS_SCHEMA = {
   // Display - Festive Welcome Overlay
   "display.chatWidgetEnabled": z.boolean(),
   "display.theme": z.enum(["normal", "tihar", "holi"]),
+  "display.festiveHeroSlide": z.boolean(),
   // Product page "Order on WhatsApp" / "Call Now" buttons
   "contactButtons.whatsapp.enabled": z.boolean(),
   "contactButtons.whatsapp.number": phoneNumber,

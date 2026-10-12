@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import { accentStyle, isCssColor } from "@/lib/banner-colors";
 import { getStorefrontHeroBanners } from "@/lib/storefront-data";
 import type { HeroBanner } from "@/config/banners";
-import { getCurrentFestival } from "@/lib/festive";
-import { useSiteTheme } from "@/lib/theme";
+import { TiharArtScope, useSiteTheme } from "@/lib/theme";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import { DashainHeroSlide } from "./DashainHeroSlide";
 import { MarigoldStrand } from "./FestiveArt";
 
@@ -26,7 +26,8 @@ import { MarigoldStrand } from "./FestiveArt";
  *  • Keyboard: ArrowLeft / ArrowRight to navigate
  *  • Respects prefers-reduced-motion (disables auto-advance + transition)
  *  • Responsive: square image on mobile, wide two-column on md+
- *  • Dashain season: a hand-built festive slide is prepended to the DB slides
+ *  • A hand-built Dashain / Tihar slide is prepended to the DB slides
+ *    (Admin → Settings → Theme → "Built-in festival slide")
  */
 
 const AUTOPLAY_INTERVAL_MS = 5000;
@@ -40,6 +41,8 @@ function CarouselSkeleton() {
 
 export function HeroCarousel() {
   const theme = useSiteTheme();
+  // Admin → Settings → Theme → "Built-in festival slide" (on unless switched off)
+  const festiveSlideOn = useStoreConfig().display.festiveHeroSlide ?? true;
   const { data: slides = [], isLoading } = useQuery<HeroBanner[]>({
     queryKey: ["banners", "hero"],
     queryFn: () => getStorefrontHeroBanners() as Promise<HeroBanner[]>,
@@ -47,13 +50,14 @@ export function HeroCarousel() {
   });
 
   if (isLoading) return <CarouselSkeleton />;
-  const festive = theme === "tihar" && getCurrentFestival() === "dashain";
+  const festive = festiveSlideOn;
   if (slides.length === 0 && !festive) return null;
 
   return <Carousel slides={slides} festive={festive} />;
 }
 
 function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean }) {
+  const theme = useSiteTheme();
   const lead = festive ? 1 : 0;
   const count = slides.length + lead;
 
@@ -120,7 +124,11 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >
-        {festive && <DashainHeroSlide isActive={current === 0} idx={0} total={count} />}
+        {festive && (
+          <TiharArtScope>
+            <DashainHeroSlide isActive={current === 0} idx={0} total={count} />
+          </TiharArtScope>
+        )}
         {slides.map((slide, i) => (
           <Slide
             key={slide.id}
@@ -128,7 +136,7 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
             isActive={i + lead === current}
             idx={i + lead}
             total={count}
-            festive={festive}
+            festive={festive && theme === "tihar"}
           />
         ))}
       </div>

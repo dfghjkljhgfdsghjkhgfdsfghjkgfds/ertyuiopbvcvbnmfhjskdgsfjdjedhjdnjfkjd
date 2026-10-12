@@ -10,7 +10,13 @@
  *
  * Every admin write clears the cache (see requireAdmin / writeAuditLog), so
  * changes in the admin panel show up immediately. The TTL is only a backstop
- * for changes made elsewhere (other server instances, direct SQL).
+ * for changes made elsewhere (direct SQL).
+ *
+ * Serverless hosting runs several instances, each with its own memory, so an
+ * admin save on one instance used to leave the others serving old data for
+ * minutes. Every invalidation therefore also bumps a version number in the
+ * database (store_settings "_cache.version"); each instance checks it at most
+ * every few seconds and drops its cache when it changed.
  */
 
 type Entry = { value: unknown; expires: number; epoch: number };
@@ -26,7 +32,76 @@ store.__lmEpoch ??= 0;
 
 const MAX_ENTRIES = 2000;
 
+// ─── Cross-instance invalidation ─────────────────────────────────────────────
+
+const VERSION_KEY = "_cache.version";
+const VERSION_CHECK_MS = 4_000;
+const sync = globalThis as unknown as {
+  __lmVersion?: string | null;
+  __lmVersionAt?: number;
+  __lmVersionCheck?: Promise<void> | null;
+};
+
+async function readVersion(): Promise<string | null> {
+  const [{ db }, { storeSettings }, { eq }] = await Promise.all([
+    import("@/lib/db/client"),
+    import("@/lib/db/schema/store"),
+    import("drizzle-orm"),
+  ]);
+  const rows = await db
+    .select({ value: storeSettings.value })
+    .from(storeSettings)
+    .where(eq(storeSettings.key, VERSION_KEY))
+    .limit(1);
+  return rows[0]?.value ?? null;
+}
+
+/** Drop this instance's cache if another instance saved something since we last looked. */
+function syncVersion(): Promise<void> {
+  if (Date.now() - (sync.__lmVersionAt ?? 0) < VERSION_CHECK_MS) return Promise.resolve();
+  sync.__lmVersionCheck ??= readVersion()
+    .then((v) => {
+      if (sync.__lmVersion !== undefined && v !== sync.__lmVersion) clearLocal();
+      sync.__lmVersion = v;
+    })
+    .catch(() => {
+      // database unreachable — keep serving what we have
+    })
+    .finally(() => {
+      sync.__lmVersionAt = Date.now();
+      sync.__lmVersionCheck = null;
+    });
+  // Never hold a request up for long on the check
+  return Promise.race([
+    sync.__lmVersionCheck,
+    new Promise<void>((r) => setTimeout(r, 1_500)),
+  ]);
+}
+
+/** Tell every other instance to drop its cache (fire and forget). */
+function bumpVersion(): void {
+  const version = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  sync.__lmVersion = JSON.stringify(version); // we already cleared our own cache
+  sync.__lmVersionAt = Date.now();
+  const write = (async () => {
+    const [{ db }, { storeSettings }] = await Promise.all([
+      import("@/lib/db/client"),
+      import("@/lib/db/schema/store"),
+    ]);
+    const now = new Date().toISOString();
+    await db
+      .insert(storeSettings)
+      .values({ key: VERSION_KEY, value: JSON.stringify(version), updatedAt: now })
+      .onConflictDoUpdate({
+        target: storeSettings.key,
+        set: { value: JSON.stringify(version), updatedAt: now },
+      });
+  })().catch((err) => console.error("[cache] version bump failed", err));
+  vercelWaitUntil()?.(write);
+}
+
 export async function cached<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
+  if (typeof window === "undefined" && process.env["USE_DB"] !== "false") await syncVersion();
   const now = Date.now();
   const hit = entries.get(key);
   const fresh = hit && hit.epoch === store.__lmEpoch;
@@ -77,11 +152,16 @@ function vercelWaitUntil(): ((p: Promise<unknown>) => void) | undefined {
   return ctx?.get?.()?.waitUntil;
 }
 
+function clearLocal(): void {
+  store.__lmEpoch = store.__lmEpoch! + 1;
+  entries.clear();
+  inflight.clear();
+}
+
 export function invalidateCache(prefix?: string): void {
   if (!prefix) {
-    store.__lmEpoch = store.__lmEpoch! + 1;
-    entries.clear();
-    inflight.clear();
+    clearLocal();
+    bumpVersion();
     return;
   }
   for (const key of [...entries.keys()]) if (key.startsWith(prefix)) entries.delete(key);

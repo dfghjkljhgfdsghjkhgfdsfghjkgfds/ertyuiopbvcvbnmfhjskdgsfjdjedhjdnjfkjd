@@ -186,6 +186,8 @@ export type StoreConfig = {
     offerPosition: "below_hero" | "below_section_1";
     /** Storefront theme: normal / tihar / holi (Admin → Settings → Theme) */
     theme: "normal" | "tihar" | "holi";
+    /** Show the built-in Dashain / Tihar slide first in the hero slider */
+    festiveHeroSlide: boolean;
     /** Show the floating "Messages" chat button on the storefront */
     chatWidgetEnabled: boolean;
     /** Festive Welcome Overlay configuration */
@@ -311,6 +313,7 @@ export const storeConfig: StoreConfig = {
     offerLinkUrl: "/shop?q=battery",
     offerPosition: "below_hero",
     theme: "tihar",
+    festiveHeroSlide: true,
     chatWidgetEnabled: true,
     festiveOverlay: {
       enabled: true,
