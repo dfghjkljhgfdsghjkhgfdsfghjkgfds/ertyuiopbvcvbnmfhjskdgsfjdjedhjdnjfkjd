@@ -11,9 +11,11 @@
  * Shipping: processing days, cut-off hour, non-working days, holidays, cart rule).
  *
  * ESTIMATE
- *   start    = today in store time (next day if past the cut-off hour)
- *   dispatch = start + processing days   (working days only)
- *   from/to  = dispatch + zone/product min/max transit days (working days only)
+ *   start   = today in store time (next day if past the cut-off hour)
+ *   from/to = start + the zone's / product's min/max days (calendar days), then
+ *             moved to the next working day if that day is a non-working day or
+ *             holiday. So "5–80 days" shows as 5–80 (at most a day or two more),
+ *             never inflated by processing time or skipped weekends in between.
  *
  * ZONE MATCH
  *   area match > district match > province match; ties → higher priority.
@@ -69,13 +71,6 @@ function nextWorkingDay(ymd: string, cal: Calendar): string {
   return d;
 }
 
-/** Move forward `n` working days (n = 0 → same day if it's a working day, else the next one). */
-function addWorkingDays(ymd: string, n: number, cal: Calendar): string {
-  let d = nextWorkingDay(ymd, cal);
-  for (let i = 0; i < n; i++) d = nextWorkingDay(addDays(d, 1), cal);
-  return d;
-}
-
 function calendarOf(config: StoreConfig): Calendar {
   const nonWorking = new Set(config.shipping.nonWorkingDays.filter((n) => n >= 0 && n <= 6));
   // Guard against a misconfiguration that would make every day non-working.
@@ -112,11 +107,10 @@ export function resolveZone(
 
 // ─── Estimates ────────────────────────────────────────────────────────────────
 
-/** Delivery window for given processing + transit days, counted from now. */
+/** Delivery window for the given min/max delivery days, counted from now. */
 export function estimateWindow(
   config: StoreConfig,
   zone: { id: string; name: string },
-  processingDays: number,
   minDays: number,
   maxDays: number,
   now: Date = new Date(),
@@ -125,9 +119,11 @@ export function estimateWindow(
   const { today, hour } = storeNow(config.timezone, now);
   const pastCutoff = config.shipping.cutoffHour !== null && hour >= config.shipping.cutoffHour;
   const start = pastCutoff ? addDays(today, 1) : today;
-  const dispatch = addWorkingDays(start, Math.max(0, processingDays), cal);
-  const from = addWorkingDays(dispatch, Math.max(0, minDays), cal);
-  const to = addWorkingDays(dispatch, Math.max(minDays, maxDays), cal);
+  const lo = Math.max(0, minDays);
+  const hi = Math.max(lo, maxDays);
+  const from = nextWorkingDay(addDays(start, lo), cal);
+  let to = nextWorkingDay(addDays(start, hi), cal);
+  if (to < from) to = from;
   const span = (ymd: string) =>
     Math.round((toDate(ymd).getTime() - toDate(today).getTime()) / 86_400_000);
   return {
@@ -156,7 +152,6 @@ export function productTerms(
 ):
   | {
       available: true;
-      processingDays: number;
       minDays: number;
       maxDays: number;
       charge: number;
@@ -166,7 +161,11 @@ export function productTerms(
   const rule = rules.find((r) => r.productId === product.id && r.zoneId === zone.id);
   if (rule && !rule.isAvailable) return { available: false };
 
-  const custom = product.fulfilment?.deliveryMode === "custom" && rule?.minDays != null;
+  // Custom days apply only to Custom / Free delivery — Standard uses the zone's days
+  const custom =
+    product.fulfilment?.deliveryMode === "custom" &&
+    chargeTypeOf(product) !== "standard" &&
+    rule?.minDays != null;
   const minDays = custom ? rule!.minDays! : zone.minDays;
   const maxDays = custom ? Math.max(rule!.maxDays ?? rule!.minDays!, rule!.minDays!) : zone.maxDays;
 
@@ -180,7 +179,6 @@ export function productTerms(
 
   return {
     available: true,
-    processingDays: product.fulfilment?.processingDays ?? config.shipping.processingDays,
     minDays,
     maxDays,
     charge,
@@ -224,7 +222,7 @@ export function quoteProduct(
   const charge = freeShippingAbove !== null && unitPrice >= freeShippingAbove ? 0 : terms.charge;
   return {
     available: true,
-    estimate: estimateWindow(config, zone, terms.processingDays, terms.minDays, terms.maxDays, now),
+    estimate: estimateWindow(config, zone, terms.minDays, terms.maxDays, now),
     chargeType: terms.chargeType,
     charge,
     freeShippingAbove,
@@ -307,10 +305,9 @@ export function quoteCartShipping(
   const shippingCost = perLine.reduce((s, c) => s + c, 0);
 
   // The order arrives when its slowest item does.
-  const processingDays = Math.max(...ok.map((t) => t.processingDays));
   const minDays = Math.max(...ok.map((t) => t.minDays));
   const maxDays = Math.max(...ok.map((t) => t.maxDays));
-  const estimate = estimateWindow(config, zone, processingDays, minDays, maxDays, now);
+  const estimate = estimateWindow(config, zone, minDays, maxDays, now);
 
   return { ok: true, zone, shippingCost, perLine, freeByThreshold, freeShippingAbove, estimate };
 }

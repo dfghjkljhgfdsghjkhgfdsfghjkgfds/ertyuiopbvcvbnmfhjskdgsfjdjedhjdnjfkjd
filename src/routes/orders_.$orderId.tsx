@@ -644,6 +644,19 @@ function ReturnForm({ order }: { order: MyOrder }) {
   const [reason, setReason] = React.useState<(typeof RETURN_REASONS)[number] | "">("");
   const [details, setDetails] = React.useState("");
   const [refundMethod, setRefundMethod] = React.useState<(typeof REFUND_METHODS)[number]["value"]>("esewa");
+  // Refund / exchange — only what every picked item allows
+  const pickedItems = returnable.filter((i) => (picked[i.id] ?? 0) > 0);
+  const choices = (["refund", "exchange"] as const).filter((c) =>
+    (pickedItems.length > 0 ? pickedItems : returnable).every(
+      (i) => i.returnResolution === "both" || i.returnResolution === c,
+    ),
+  );
+  const [resolution, setResolution] = React.useState<"refund" | "exchange">(
+    () => (returnable.every((i) => i.returnResolution === "exchange") ? "exchange" : "refund"),
+  );
+  React.useEffect(() => {
+    if (choices.length > 0 && !choices.includes(resolution)) setResolution(choices[0]!);
+  }, [choices, resolution]);
   const [photos, setPhotos] = React.useState<string[]>([]);
   const [accepted, setAccepted] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -661,7 +674,8 @@ function ReturnForm({ order }: { order: MyOrder }) {
             .map(([orderItemId, quantity]) => ({ orderItemId, quantity })),
           reason: reason as (typeof RETURN_REASONS)[number],
           details,
-          refundMethod,
+          resolution,
+          refundMethod: resolution === "refund" ? refundMethod : null,
           photos,
         },
       }),
@@ -725,6 +739,10 @@ function ReturnForm({ order }: { order: MyOrder }) {
     e.preventDefault();
     setError("");
     if (!Object.values(picked).some((q) => q > 0)) return setError("Choose the item(s) you want to return.");
+    if (choices.length === 0)
+      return setError(
+        "These items can't be returned together (one is refund-only, another exchange-only). Return them separately.",
+      );
     if (!reason) return setError("Please choose a return reason.");
     if (details.trim().length < 10) return setError("Please describe the problem (at least 10 characters).");
     if (!accepted) return setError("Please accept the return policy.");
@@ -757,7 +775,11 @@ function ReturnForm({ order }: { order: MyOrder }) {
                 <span className="min-w-0 flex-1 text-sm">
                   {i.productName}
                   <span className="block text-xs text-muted-foreground">
-                    {can ? i.returnLabel : i.returnedQty > 0 ? "Already in return" : "Not returnable"}
+                    {can
+                      ? `${i.returnLabel} · ${i.returnResolution === "refund" ? "Refund only" : i.returnResolution === "exchange" ? "Exchange only" : "Refund or Exchange"}`
+                      : i.returnedQty > 0
+                        ? "Already in return"
+                        : "Not returnable"}
                   </span>
                 </span>
                 <span className="text-sm">{formatPrice(i.unitPrice, config)}</span>
@@ -783,6 +805,41 @@ function ReturnForm({ order }: { order: MyOrder }) {
         </ul>
       </section>
 
+      <section className="rounded-md bg-card p-4 shadow-sm">
+        <h2 className="mb-2 text-sm font-medium">What would you like?</h2>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {(["refund", "exchange"] as const).map((c) => {
+            const allowed = choices.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                disabled={!allowed}
+                onClick={() => setResolution(c)}
+                aria-pressed={resolution === c}
+                className={cn(
+                  "flex flex-1 flex-col items-start rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  resolution === c && allowed
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-accent/50",
+                )}
+              >
+                <span className="text-sm font-semibold">
+                  {c === "refund" ? "Refund" : "Exchange"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {!allowed
+                    ? "Not offered for this item"
+                    : c === "refund"
+                      ? "Get your money back"
+                      : "Get a replacement item"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="grid gap-3 rounded-md bg-card p-4 shadow-sm sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Reason for return
@@ -799,6 +856,7 @@ function ReturnForm({ order }: { order: MyOrder }) {
             ))}
           </select>
         </label>
+        {resolution === "refund" && (
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Refund to
           <select
@@ -813,6 +871,7 @@ function ReturnForm({ order }: { order: MyOrder }) {
             ))}
           </select>
         </label>
+        )}
       </section>
 
       <Details
@@ -820,7 +879,11 @@ function ReturnForm({ order }: { order: MyOrder }) {
         onChange={setDetails}
         max={500}
         label="Describe the problem (mandatory)"
-        placeholder="What's wrong with the item? Include your eSewa/Khalti number or bank details for the refund."
+        placeholder={
+          resolution === "exchange"
+            ? "What's wrong with the item? Mention the size / colour you want instead, if different."
+            : "What's wrong with the item? Include your eSewa/Khalti number or bank details for the refund."
+        }
       />
 
       <section className="rounded-md bg-card p-4 shadow-sm">
@@ -865,7 +928,7 @@ function ReturnForm({ order }: { order: MyOrder }) {
 
       <Policy title="Return Policy" lines={RETURN_POLICY} accepted={accepted} onAccept={setAccepted} label="I have read and accepted the Return Policy." />
 
-      {refund > 0 && (
+      {refund > 0 && resolution === "refund" && (
         <p className="text-right text-sm">
           Estimated refund: <b className="text-primary">{formatPrice(refund, config)}</b>
         </p>

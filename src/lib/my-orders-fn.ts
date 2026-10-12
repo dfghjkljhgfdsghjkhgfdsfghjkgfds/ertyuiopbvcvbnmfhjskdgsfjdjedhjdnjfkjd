@@ -103,6 +103,7 @@ export const getMyOrder = createServerFn({ method: "GET" })
           returnedQty: 0,
           returnableQty: 0,
           returnLabel: "No returns in dev mode",
+          returnResolution: "both" as const,
           reviewed: false,
         })),
         shippingAddress: order.shippingAddress,
@@ -179,7 +180,8 @@ export const requestReturn = createServerFn({ method: "POST" })
         .max(50),
       reason: z.enum(RETURN_REASONS),
       details: z.string().trim().min(10, "Describe the problem (10+ characters)").max(500),
-      refundMethod: z.enum(["esewa", "khalti", "bank", "store_credit"]),
+      resolution: z.enum(["refund", "exchange"]).default("refund"),
+      refundMethod: z.enum(["esewa", "khalti", "bank", "store_credit"]).nullable().optional(),
       photos: z.array(z.string().max(8_000_000)).max(3).default([]),
     }),
   )

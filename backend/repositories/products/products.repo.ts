@@ -37,6 +37,8 @@ import {
 } from "@/lib/fulfilment";
 import type { ReturnPolicy } from "@/lib/db/schema/index";
 
+const PRESET_BADGE_LABEL = { sale: "Sale", new: "New", off: "Off", hot: "Hot" } as const;
+
 const parseList = (raw: string | null | undefined): string[] => {
   try {
     const v = JSON.parse(raw ?? "[]") as unknown;
@@ -81,6 +83,7 @@ function resolvePolicies(
   } else if (storeDefault) {
     returns = returnTermsFromPolicy(storeDefault, "store");
   }
+  returns = { ...returns, resolution: p.returnResolution ?? "both" };
 
   return {
     returns,
@@ -193,10 +196,17 @@ function normalizeProduct(p: DBAssembled): Product {
     rating: p.rating,
     ratingsCount: p.ratingsCount,
     soldCount: p.soldCount,
-    badge:
-      p.badgeLabel && p.badgeTone
-        ? { label: p.badgeLabel, tone: p.badgeTone as "sale" | "new" | "off" | "hot" }
-        : null,
+    badge: p.badgeTone
+      ? p.badgeTone === "custom"
+        ? p.badgeLabel?.trim()
+          ? { label: p.badgeLabel.trim(), tone: "custom", color: p.badgeColor ?? null }
+          : null
+        : {
+            // A preset badge with no text shows its own name ("Sale", "New", "Hot")
+            label: p.badgeLabel?.trim() || PRESET_BADGE_LABEL[p.badgeTone],
+            tone: p.badgeTone,
+          }
+      : null,
     isPublished: p.isPublished,
     isFeatured: p.isFeatured,
     seo: {
@@ -206,6 +216,7 @@ function normalizeProduct(p: DBAssembled): Product {
     },
     shipping: {
       weightKg: p.weightKg ?? null,
+      packageWeightKg: p.packageWeightKg ?? null,
       freeShipping: p.shippingChargeType === "free",
     },
     fulfilment: {

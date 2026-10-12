@@ -30,6 +30,8 @@ export type PublicReview = {
 export type GetReviewsResult = {
   reviews: PublicReview[];
   total: number;
+  /** Reviews matching the star filter (= total when not filtered) */
+  matching: number;
   avgRating: number;
   ratingCounts: Record<1 | 2 | 3 | 4 | 5, number>;
 };
@@ -40,6 +42,8 @@ const getReviewsSchema = z.object({
   productId: z.string().min(1),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(50).default(10),
+  /** Only reviews with exactly this many stars (the summary stays for all) */
+  rating: z.coerce.number().int().min(1).max(5).optional(),
 });
 
 export const getProductReviews = createServerFn({ method: "GET" })
@@ -55,6 +59,7 @@ export const getProductReviews = createServerFn({ method: "GET" })
       eq(reviews.status, "approved"),
       isNull(reviews.deletedAt),
     );
+    const listWhere = data.rating ? and(where, eq(reviews.rating, data.rating)) : where;
     const offset = (data.page - 1) * data.limit;
 
     const [rows, countResult, ratingResult] = await Promise.all([
@@ -71,7 +76,7 @@ export const getProductReviews = createServerFn({ method: "GET" })
           createdAt: reviews.createdAt,
         })
         .from(reviews)
-        .where(where)
+        .where(listWhere)
         // Admin-pinned reviews first (latest pin on top), then newest
         .orderBy(desc(reviews.isPinned), desc(reviews.pinnedAt), desc(reviews.createdAt))
         .limit(data.limit)
@@ -79,7 +84,7 @@ export const getProductReviews = createServerFn({ method: "GET" })
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(reviews)
-        .where(where),
+        .where(listWhere),
       db
         .select({ rating: reviews.rating, count: sql<number>`count(*)::int` })
         .from(reviews)
@@ -120,7 +125,8 @@ export const getProductReviews = createServerFn({ method: "GET" })
 
     return {
       reviews: rows.map((r) => ({ ...r, photos: byReview.get(r.id) ?? [] })),
-      total: countResult[0]?.count ?? 0,
+      total: data.rating ? totalRatings : (countResult[0]?.count ?? 0),
+      matching: countResult[0]?.count ?? 0,
       avgRating: totalRatings > 0 ? weightedSum / totalRatings : 0,
       ratingCounts,
     };

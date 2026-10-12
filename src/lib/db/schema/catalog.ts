@@ -150,11 +150,16 @@ export const products = pgTable(
     soldCount: integer("sold_count").notNull().default(0),
     // Display
     badgeLabel: text("badge_label"),
-    badgeTone: text("badge_tone", { enum: ["sale", "new", "off", "hot"] }),
+    badgeTone: text("badge_tone", { enum: ["sale", "new", "off", "hot", "custom"] }),
+    /** Background colour of a "custom" badge (#hex) */
+    badgeColor: text("badge_color"),
     isPublished: boolean("is_published").notNull().default(false),
     isFeatured: boolean("is_featured").notNull().default(false),
     // Shipping
+    /** Weight of one unit (kg) — used for shipping */
     weightKg: doublePrecision("weight_kg"),
+    /** Weight of the whole product / pack (kg), shown to customers */
+    packageWeightKg: doublePrecision("package_weight_kg"),
     /** Mirrors shipping_charge_type = "free" (kept for older readers) */
     freeShipping: boolean("free_shipping").notNull().default(false),
     /** standard = zone's standard charge · custom = product_zone_rules.charge · free */
@@ -176,6 +181,10 @@ export const products = pgTable(
     }),
     returnCustomDays: integer("return_custom_days"),
     returnCustomNote: text("return_custom_note"),
+    /** What the customer can get for a return */
+    returnResolution: text("return_resolution", { enum: ["refund", "exchange", "both"] })
+      .notNull()
+      .default("both"),
     // Warranty (separate from returns)
     warrantyType: text("warranty_type", { enum: ["none", "seller", "brand", "custom"] })
       .notNull()

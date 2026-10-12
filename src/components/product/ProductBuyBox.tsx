@@ -31,6 +31,7 @@ import {
   CalendarClock,
   RotateCcw,
   BadgeCheck,
+  Weight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ import {
   type Selections,
 } from "@/lib/variants";
 import type { Product, ProductImage, ProductVariant } from "@/lib/products";
+import { RESOLUTION_LABEL, formatWeight } from "@/lib/fulfilment";
 
 type Props = {
   product: Product;
@@ -392,6 +394,12 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
             </div>
           )}
 
+          <WeightRow
+            unitKg={product.shipping.weightKg}
+            packageKg={product.shipping.packageWeightKg ?? null}
+            quantity={inCart?.quantity ?? 0}
+          />
+
           <div className="flex items-center gap-2.5 rounded-lg bg-[#F5F6F8] px-3 py-3 text-sm">
             <Store className="size-[18px] shrink-0" />
             <span className="min-w-0 flex-1">
@@ -431,12 +439,19 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                 icon={<RotateCcw className="size-[18px]" />}
                 title="Return"
                 value={
-                  policies.returns.returnable ? policies.returns.short : "Not eligible for return"
+                  policies.returns.returnable
+                    ? `${policies.returns.short} · ${RESOLUTION_LABEL[policies.returns.resolution ?? "both"]}`
+                    : "Not eligible for return"
                 }
                 muted={!policies.returns.returnable}
                 details={
                   policies.returns.returnable
                     ? [
+                        policies.returns.resolution === "refund"
+                          ? "You get a refund for the returned item."
+                          : policies.returns.resolution === "exchange"
+                            ? "You get a replacement (exchange) — no cash refund."
+                            : "Choose a refund or an exchange when you request the return.",
                         policies.returns.reasons.length > 0 &&
                           `Accepted reasons: ${policies.returns.reasons.join(", ")}.`,
                         policies.returns.conditions.length > 0 &&
@@ -632,5 +647,42 @@ function PolicyRow({
         </div>
       )}
     </details>
+  );
+}
+
+/** Per-unit weight, whole-product weight and the total for the quantity in the cart. */
+function WeightRow({
+  unitKg,
+  packageKg,
+  quantity,
+}: {
+  unitKg: number | null;
+  packageKg: number | null;
+  quantity: number;
+}) {
+  const unit = unitKg && unitKg > 0 ? unitKg : null;
+  const pack = packageKg && packageKg > 0 ? packageKg : null;
+  if (!unit && !pack) return null;
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg bg-[#F5F6F8] px-3 py-3 text-sm">
+      <Weight className="mt-0.5 size-[18px] shrink-0" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        {unit && (
+          <p>
+            Weight per unit: <span className="font-semibold">{formatWeight(unit)}</span>
+          </p>
+        )}
+        {pack && (
+          <p>
+            Whole product weight: <span className="font-semibold">{formatWeight(pack)}</span>
+          </p>
+        )}
+        {unit && quantity > 1 && (
+          <p className="text-xs text-muted-foreground">
+            {quantity} in your cart = {formatWeight(unit * quantity)} total
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

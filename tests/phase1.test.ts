@@ -180,7 +180,9 @@ test("2. Outside valley → fallback zone 5–7 days", () => {
 });
 
 test("3. Custom product delivery override per zone", () => {
-  const p = product({ fulfilment: { ...product().fulfilment!, deliveryMode: "custom" } });
+  const p = product({
+    fulfilment: { ...product().fulfilment!, chargeType: "custom", deliveryMode: "custom" },
+  });
   const rules = [
     {
       id: "r",
@@ -195,6 +197,12 @@ test("3. Custom product delivery override per zone", () => {
   const q = quoteProduct(cfg(), p, null, KTM, ZONES, rules, NOW);
   assert.ok(q.available);
   assert.equal(q.estimate.label, "Likely delivered tomorrow");
+
+  // Standard delivery always uses the zone's own days, even if old custom days exist
+  const std = product({ fulfilment: { ...product().fulfilment!, deliveryMode: "custom" } });
+  const s = quoteProduct(cfg(), std, null, KTM, ZONES, rules, NOW);
+  assert.ok(s.available);
+  assert.equal(s.estimate.label, "Likely delivered in 2–3 days");
 });
 
 test("4. Changing destination changes zone, days and charge", () => {
@@ -208,26 +216,31 @@ test("4. Changing destination changes zone, days and charge", () => {
 
 test("5. Estimate is computed from configuration, never a fixed date", () => {
   const later = new Date("2026-11-20T03:15:00Z");
-  const a = estimateWindow(cfg(), VALLEY, 0, 2, 3, NOW);
-  const b = estimateWindow(cfg(), VALLEY, 0, 2, 3, later);
+  const a = estimateWindow(cfg(), VALLEY, 2, 3, NOW);
+  const b = estimateWindow(cfg(), VALLEY, 2, 3, later);
   assert.equal(a.estimatedFrom, "2026-10-09");
   assert.equal(b.estimatedFrom, "2026-11-22");
 });
 
-test("Processing days, non-working days, holidays and cut-off are respected", () => {
-  // Saturday off, Fri 9 Oct holiday, 1 processing day
+test("Delivery days stay as entered; holidays and cut-off only nudge the end dates", () => {
+  // Saturday off, Fri 9 Oct holiday. Wed 7 + 2 = Fri 9 (holiday) → Sat (off) → Sun 11;
+  // Wed 7 + 3 = Sat 10 (off) → Sun 11
   const e = estimateWindow(
     cfg({ nonWorkingDays: [6], holidays: ["2026-10-09"], processingDays: 1 }),
     VALLEY,
-    1,
     2,
     3,
     NOW,
   );
-  // dispatch Thu 8 → +2 working days skipping Fri(holiday)/Sat → Mon 12; +3 → Tue 13
-  assert.equal(e.estimatedFrom, "2026-10-12");
-  assert.equal(e.estimatedTo, "2026-10-13");
-  const cutoff = estimateWindow(cfg({ cutoffHour: 8 }), VALLEY, 0, 1, 1, NOW);
+  assert.equal(e.estimatedFrom, "2026-10-11");
+  assert.equal(e.estimatedTo, "2026-10-11");
+
+  // 5–80 days is shown as 5–80, not inflated by skipping every Saturday on the way
+  const long = estimateWindow(cfg({ nonWorkingDays: [6], processingDays: 2 }), VALLEY, 5, 80, NOW);
+  assert.ok(long.minDays >= 5 && long.minDays <= 6, `min ${long.minDays}`);
+  assert.ok(long.maxDays >= 80 && long.maxDays <= 81, `max ${long.maxDays}`);
+
+  const cutoff = estimateWindow(cfg({ cutoffHour: 8 }), VALLEY, 1, 1, NOW);
   assert.equal(cutoff.estimatedFrom, "2026-10-09"); // started tomorrow
   assert.equal(storeNow("Asia/Kathmandu", NOW).hour, 9);
 });

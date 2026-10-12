@@ -70,7 +70,8 @@ export function DeliveryTab({
   options: FulfilmentOptions | undefined;
 }) {
   const chargeType = form.watch("shippingChargeType");
-  const deliveryMode = form.watch("deliveryMode");
+  // Standard delivery always follows the zone delivery times
+  const deliveryMode = chargeType === "standard" ? "default" : form.watch("deliveryMode");
   const rules = form.watch("zoneRules") ?? [];
   const zones = options?.zones ?? [];
   const errors = form.formState.errors;
@@ -99,7 +100,10 @@ export function DeliveryTab({
         <div className="flex flex-col gap-2 sm:flex-row">
           <Choice
             checked={chargeType === "standard"}
-            onSelect={() => form.setValue("shippingChargeType", "standard", { shouldDirty: true })}
+            onSelect={() => {
+              form.setValue("shippingChargeType", "standard", { shouldDirty: true });
+              form.setValue("deliveryMode", "default", { shouldDirty: true });
+            }}
             title="Standard delivery"
             description="Each zone's standard charge (e.g. Kathmandu Valley Rs. 100)."
           />
@@ -120,43 +124,65 @@ export function DeliveryTab({
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Delivery time</h3>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Choice
-            checked={deliveryMode === "default"}
-            onSelect={() => form.setValue("deliveryMode", "default", { shouldDirty: true })}
-            title="Use zone delivery times"
-            description="As configured in Delivery Zones."
-          />
-          <Choice
-            checked={deliveryMode === "custom"}
-            onSelect={() => form.setValue("deliveryMode", "custom", { shouldDirty: true })}
-            title="Custom for this product"
-            description="Set min–max days per zone below."
-          />
-        </div>
-        <div className="grid max-w-md grid-cols-2 gap-3 pt-1">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold">Processing time (days)</span>
-            <input
-              type="number"
-              min={0}
-              {...form.register("processingDays")}
-              placeholder="Store setting"
-              className={input}
+        {chargeType === "standard" ? (
+          <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            Standard delivery uses each zone&apos;s delivery days (Delivery Zones). Choose Custom
+            or Free delivery to set different days for this product.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Choice
+              checked={deliveryMode === "default"}
+              onSelect={() => form.setValue("deliveryMode", "default", { shouldDirty: true })}
+              title="Use zone delivery times"
+              description="As configured in Delivery Zones."
             />
-          </label>
+            <Choice
+              checked={deliveryMode === "custom"}
+              onSelect={() => form.setValue("deliveryMode", "custom", { shouldDirty: true })}
+              title="Custom for this product"
+              description="Set min–max days per zone below."
+            />
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Customers see these days as the delivery window (plus at most a day or two when the
+          last day falls on a holiday / non-working day, or the order comes after the cut-off).
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold">Weight</h3>
+        <div className="grid max-w-xl gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold">Weight (kg)</span>
+            <span className="text-xs font-semibold">Weight per unit (kg)</span>
             <input
               type="number"
-              step="0.01"
+              step="any"
               min={0}
               {...form.register("weightKg")}
+              placeholder="e.g. 0.05 for one bulb"
               className={input}
             />
+            <ErrorText msg={errors.weightKg?.message} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-semibold">Whole product / pack weight (kg)</span>
+            <input
+              type="number"
+              step="any"
+              min={0}
+              {...form.register("packageWeightKg")}
+              placeholder="e.g. 10 for a box of 200"
+              className={input}
+            />
+            <ErrorText msg={errors.packageWeightKg?.message} />
           </label>
         </div>
-        <ErrorText msg={errors.processingDays?.message} />
+        <p className="text-xs text-muted-foreground">
+          Both are shown on the product page. The per-unit weight is also multiplied by the
+          quantity the customer picks (e.g. 200 bulbs × 0.05 kg = 10 kg).
+        </p>
       </section>
 
       <section className="space-y-2">
@@ -273,11 +299,39 @@ export function ReturnsTab({
   options: FulfilmentOptions | undefined;
 }) {
   const mode = form.watch("returnMode");
+  const resolution = form.watch("returnResolution") ?? "both";
   const errors = form.formState.errors;
   const policies = options?.policies ?? [];
   const def = policies.find((p) => p.isDefault);
+  const setResolution = (r: "refund" | "exchange" | "both") =>
+    form.setValue("returnResolution", r, { shouldDirty: true });
   return (
     <div className="space-y-5">
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold">What can the customer get back?</h3>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Choice
+            checked={resolution === "refund"}
+            onSelect={() => setResolution("refund")}
+            title="Refund"
+            description="Money back for the returned item."
+          />
+          <Choice
+            checked={resolution === "exchange"}
+            onSelect={() => setResolution("exchange")}
+            title="Exchange"
+            description="A replacement item (same product / another size or colour)."
+          />
+          <Choice
+            checked={resolution === "both"}
+            onSelect={() => setResolution("both")}
+            title="Both"
+            description="The customer chooses refund or exchange."
+          />
+        </div>
+      </section>
+
+      <h3 className="text-sm font-semibold">Return period</h3>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Choice
           checked={mode === "inherit"}
@@ -291,13 +345,15 @@ export function ReturnsTab({
           title="Choose a policy"
           description="No Returns, 7 Days, 30 Days…"
         />
-        <Choice
-          checked={mode === "custom"}
-          onSelect={() => form.setValue("returnMode", "custom", { shouldDirty: true })}
-          title="Custom period"
-          description="Any number of days for this product."
-        />
       </div>
+      {mode === "custom" && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          This product still uses an old custom return period
+          {form.watch("returnCustomDays") != null ? ` (${form.watch("returnCustomDays")} days)` : ""}.
+          Custom periods are no longer offered — choose one of the options above. It keeps working
+          until you do.
+        </p>
+      )}
       {mode === "policy" && (
         <label className="flex max-w-md flex-col gap-1">
           <span className="text-xs font-semibold">Return policy</span>
@@ -311,22 +367,6 @@ export function ReturnsTab({
           </select>
           <ErrorText msg={errors.returnPolicyId?.message} />
         </label>
-      )}
-      {mode === "custom" && (
-        <div className="grid max-w-xl gap-3">
-          <label className="flex max-w-40 flex-col gap-1">
-            <span className="text-xs font-semibold">Return period (days)</span>
-            <input type="number" min={0} {...form.register("returnCustomDays")} className={input} />
-            <ErrorText msg={errors.returnCustomDays?.message} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold">Note shown to customers (optional)</span>
-            <textarea rows={2} {...form.register("returnCustomNote")} className={input} />
-          </label>
-          <p className="text-xs text-muted-foreground">
-            0 = not returnable. Accepted reasons and conditions follow the default policy.
-          </p>
-        </div>
       )}
       <Link
         to="/admin/return-policies"

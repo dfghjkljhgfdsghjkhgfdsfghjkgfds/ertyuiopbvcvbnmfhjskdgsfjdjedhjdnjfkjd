@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { contrastText } from "@/lib/banner-colors";
 import type { ProductBadge as ProductBadgeType } from "@/lib/products";
 
 /**
@@ -36,7 +37,7 @@ type ProductBadgeProps = {
 };
 
 // Tone → Tailwind class pairs (all reference CSS tokens)
-const toneClasses: Record<ProductBadgeType["tone"], string> = {
+const toneClasses: Record<Exclude<ProductBadgeType["tone"], "custom">, string> = {
   sale: "bg-sale text-sale-foreground",
   new: "bg-new  text-new-foreground",
   hot: "bg-hot  text-hot-foreground",
@@ -58,6 +59,18 @@ export function ProductBadge({
   const resolved: ProductBadgeType | null = badge && badge.tone !== "off" ? badge : null;
 
   if (!resolved) return null;
+
+  if (resolved.tone === "custom") {
+    const bg = resolved.color && /^#[0-9a-f]{6}$/i.test(resolved.color) ? resolved.color : "#e11d48";
+    return (
+      <span
+        className={cn("inline-flex items-center rounded-full leading-none", sizeClasses[size], className)}
+        style={{ background: bg, color: contrastText(bg) }}
+      >
+        {resolved.label}
+      </span>
+    );
+  }
 
   return (
     <span

@@ -76,7 +76,7 @@ function RequestCard({ r }: { r: MyRequest }) {
           · Requested {formatDateTime(r.createdAt)}
         </span>
         <span className="ml-auto">
-          <StatusPill status={r.status} kind="request" />
+          <StatusPill status={r.status} kind="request" exchange={r.resolution === "exchange"} />
         </span>
       </div>
       <ul className="divide-y divide-border">
@@ -107,7 +107,7 @@ function RequestCard({ r }: { r: MyRequest }) {
                 )}
               />
               <span className={cn("mt-1 text-[11px]", stepAt >= idx ? "font-semibold" : "text-muted-foreground")}>
-                {RETURN_STEP_LABEL[s]}
+                {s === "refunded" && r.resolution === "exchange" ? "Exchanged" : RETURN_STEP_LABEL[s]}
               </span>
             </li>
           ))}
@@ -115,6 +115,12 @@ function RequestCard({ r }: { r: MyRequest }) {
       )}
 
       <div className="space-y-1 border-t border-border px-4 py-3 text-sm">
+        {r.type === "return" && r.resolution && (
+          <p>
+            <span className="text-muted-foreground">You asked for:</span>{" "}
+            <b>{r.resolution === "exchange" ? "Exchange (replacement item)" : "Refund"}</b>
+          </p>
+        )}
         <p>
           <span className="text-muted-foreground">Reason:</span> {r.reason}
           {r.details && <span className="text-muted-foreground"> — {r.details}</span>}

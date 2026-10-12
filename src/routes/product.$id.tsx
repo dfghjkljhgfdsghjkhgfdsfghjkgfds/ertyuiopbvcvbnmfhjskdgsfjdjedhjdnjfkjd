@@ -233,6 +233,7 @@ function ProductPage() {
           wishlisted={isWishlisted(product.id)}
           onToggleWishlist={() => toggleItem(product)}
           discountPercent={getDiscountPercent(product)}
+          className="md:sticky md:top-[84px] md:self-start"
         />
         <div className="px-4 md:sticky md:top-[84px] md:self-start md:px-0">
           <ProductBuyBox key={product.id} product={product} onImagesChange={setVariantImages} />

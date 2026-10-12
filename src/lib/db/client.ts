@@ -127,6 +127,54 @@ if (
   (timer as { unref?: () => void }).unref?.();
 }
 
+// ─── Transactions ─────────────────────────────────────────────────────────────
+
+// With max_pipeline: 0, postgres-js's own sql.begin() never marks its
+// connection as reserved, so every BEGIN fails with UNSAFE_TRANSACTION and
+// db.transaction() (checkout, reviews, reordering…) always throws. Run
+// transactions on an explicitly reserved connection instead — still one query
+// at a time, so the no-pipelining fix above is kept.
+type TxSql = postgres.Sql & { savepoint?: unknown };
+
+async function reservedBegin(
+  optionsOrFn: string | ((sql: TxSql) => unknown),
+  maybeFn?: (sql: TxSql) => unknown,
+): Promise<unknown> {
+  const fn = typeof optionsOrFn === "function" ? optionsOrFn : maybeFn!;
+  const options = typeof optionsOrFn === "string" ? optionsOrFn.replace(/[^a-z ]/gi, "") : "";
+  const reserved = (await queryClient.reserve()) as TxSql & { release: () => void };
+  let savepoints = 0;
+  // Nested db.transaction() inside a transaction → SAVEPOINT
+  reserved.savepoint = async (nested: (sql: TxSql) => unknown) => {
+    const name = `s${++savepoints}`;
+    await reserved.unsafe(`savepoint ${name}`);
+    try {
+      const result = await nested(reserved);
+      await reserved.unsafe(`release savepoint ${name}`);
+      return result;
+    } catch (err) {
+      await reserved.unsafe(`rollback to savepoint ${name}`);
+      throw err;
+    }
+  };
+  try {
+    await reserved.unsafe(`begin ${options}`);
+    try {
+      const result = await fn(reserved);
+      await reserved.unsafe("commit");
+      return result;
+    } catch (err) {
+      await reserved.unsafe("rollback").catch(() => {
+        // connection already broken — the server rolls back on its own
+      });
+      throw err;
+    }
+  } finally {
+    reserved.release();
+  }
+}
+(queryClient as unknown as { begin: typeof reservedBegin }).begin = reservedBegin;
+
 // ─── Drizzle instance ─────────────────────────────────────────────────────────
 
 export const db = drizzle(queryClient, { schema });

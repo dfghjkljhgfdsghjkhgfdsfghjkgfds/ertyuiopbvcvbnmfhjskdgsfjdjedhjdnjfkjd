@@ -92,12 +92,22 @@ export const productSchema = z
     allowBackorder: z.boolean().optional(),
     lowStockThreshold: optionalInt,
     // Display
-    badgeTone: z.enum(["sale", "new", "off", "hot", ""]).optional(),
+    badgeTone: z.enum(["sale", "new", "off", "hot", "custom", ""]).optional(),
     badgeLabel: z.string().max(30).nullable().optional(),
+    /** Background colour for a custom badge */
+    badgeColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i, "Pick a colour")
+      .nullable()
+      .optional()
+      .or(z.literal("")),
     isPublished: z.boolean().optional(),
     isFeatured: z.boolean().optional(),
     // Delivery & shipping
+    /** Weight of one unit (kg) */
     weightKg: optionalNumber,
+    /** Weight of the whole product / pack (kg) */
+    packageWeightKg: optionalNumber,
     shippingChargeType: z.enum(["standard", "custom", "free"]),
     deliveryMode: z.enum(["default", "custom"]),
     processingDays: optionalInt,
@@ -107,6 +117,8 @@ export const productSchema = z
     returnPolicyId: z.string().nullable().optional(),
     returnCustomDays: optionalInt,
     returnCustomNote: z.string().trim().max(1000).nullable().optional(),
+    /** What the customer can get for a return */
+    returnResolution: z.enum(["refund", "exchange", "both"]).optional(),
     // Warranty & guarantee
     warrantyType: z.enum(["none", "seller", "brand", "custom"]),
     warrantyDuration: optionalInt,
@@ -190,8 +202,17 @@ export const productSchema = z
       issue("compareAtPrice", "MRP should be higher than the selling price");
     }
 
+    // Badge
+    if (v.badgeTone === "custom" && !v.badgeLabel?.trim()) {
+      issue("badgeLabel", "Type the text for your custom badge");
+    }
+
     // Delivery
-    if (v.deliveryMode === "custom" && !(v.zoneRules ?? []).some((r) => r.minDays != null)) {
+    if (
+      v.deliveryMode === "custom" &&
+      v.shippingChargeType !== "standard" &&
+      !(v.zoneRules ?? []).some((r) => r.minDays != null)
+    ) {
       issue("zoneRules", "Enter delivery days for at least one zone, or use the zone defaults");
     }
     if (v.shippingChargeType === "custom" && !(v.zoneRules ?? []).some((r) => r.charge != null)) {

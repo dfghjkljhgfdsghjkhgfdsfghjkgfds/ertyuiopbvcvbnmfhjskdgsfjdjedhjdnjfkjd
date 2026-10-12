@@ -8,15 +8,8 @@ const SECTIONS: SettingsSection[] = [
   {
     title: "Delivery estimates",
     description:
-      "How “Likely delivered in 2–3 days” is calculated: today → + processing days → + the zone's (or product's) transit days. Non-working days and holidays are skipped.",
+      "How “Likely delivered in 2–3 days” is calculated: today + the zone's (or product's) min–max days. If the last day is a non-working day or holiday it moves to the next working day.",
     fields: [
-      {
-        key: "shipping.processingDays",
-        label: "Processing time (days to pack & dispatch)",
-        type: "number",
-        get: (c) => c.shipping.processingDays,
-        help: "Products can override this in their Delivery & Shipping tab.",
-      },
       {
         key: "shipping.cutoffHour",
         label: "Same-day cut-off hour (0–23, store time)",

@@ -59,7 +59,22 @@ export type ReturnTerms = {
   note: string | null;
   /** Where the policy came from (product / category / store) */
   source: "product" | "category" | "store" | "none";
+  /** What the customer can get back: a refund, an exchange, or either (default) */
+  resolution?: ReturnResolution;
 };
+
+export type ReturnResolution = "refund" | "exchange" | "both";
+
+export const RESOLUTION_LABEL: Record<ReturnResolution, string> = {
+  refund: "Refund only",
+  exchange: "Exchange only",
+  both: "Refund or Exchange",
+};
+
+/** Which choices a customer has for a return with this setting */
+export function resolutionChoices(r: ReturnResolution | undefined | null): ("refund" | "exchange")[] {
+  return r === "refund" ? ["refund"] : r === "exchange" ? ["exchange"] : ["refund", "exchange"];
+}
 
 export type WarrantyTerms = {
   type: "none" | "seller" | "brand" | "custom";
@@ -95,6 +110,14 @@ export type ProductPolicies = {
 };
 
 // ─── Formatting helpers ───────────────────────────────────────────────────────
+
+/** 0.05 → "50 g", 1.5 → "1.5 kg", 1250 → "1,250 kg" */
+export function formatWeight(kg: number): string {
+  if (kg > 0 && kg < 1) {
+    return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(kg * 1000)} g`;
+  }
+  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(kg)} kg`;
+}
 
 /** "1 Year", "6 Months", "15 Days" */
 export function formatDuration(n: number, unit: DurationUnit): string {

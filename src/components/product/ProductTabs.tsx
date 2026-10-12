@@ -1,3 +1,4 @@
+import { formatWeight } from "@/lib/fulfilment";
 import { isHtml, sanitizeHtml, textToHtml } from "@shared/utils/sanitize-html";
 import * as React from "react";
 import { Star, Loader2, CheckCircle2, ImagePlus, X } from "lucide-react";
@@ -89,7 +90,22 @@ export function ProductTabs({ product, className }: ProductTabsProps) {
       {/* Tab panels */}
       <div className="p-5 md:p-6">
         {active === "highlights" && <HighlightsPanel product={product} />}
-        {active === "specs" && <SpecsPanel attributes={product.attributes} />}
+        {active === "specs" && (
+          <SpecsPanel
+            attributes={product.attributes}
+            extra={[
+              product.shipping.weightKg
+                ? { name: "Weight per unit", value: formatWeight(product.shipping.weightKg) }
+                : null,
+              product.shipping.packageWeightKg
+                ? {
+                    name: "Whole product weight",
+                    value: formatWeight(product.shipping.packageWeightKg),
+                  }
+                : null,
+            ].filter((x): x is { name: string; value: string } => !!x)}
+          />
+        )}
         {active === "description" && <DescriptionPanel description={product.longDescription} />}
         {active === "reviews" && <ReviewsPanel product={product} />}
       </div>
@@ -143,8 +159,14 @@ function HighlightsPanel({ product }: { product: Product }) {
 
 // ─── Specifications ───────────────────────────────────────────────────────────
 
-function SpecsPanel({ attributes }: { attributes: ProductAttribute[] }) {
-  if (attributes.length === 0) {
+function SpecsPanel({
+  attributes,
+  extra = [],
+}: {
+  attributes: ProductAttribute[];
+  extra?: { name: string; value: string }[];
+}) {
+  if (attributes.length === 0 && extra.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">No specifications available for this product.</p>
     );
@@ -168,6 +190,17 @@ function SpecsPanel({ attributes }: { attributes: ProductAttribute[] }) {
               <td className="px-4 py-3 text-muted-foreground">
                 {attr.options.map((o) => o.label).join(", ")}
               </td>
+            </tr>
+          ))}
+          {extra.map((row) => (
+            <tr key={row.name} className="border-b border-border last:border-0 even:bg-secondary/40">
+              <th
+                scope="row"
+                className="px-4 py-3 text-left font-semibold text-foreground w-1/3 align-top"
+              >
+                {row.name}
+              </th>
+              <td className="px-4 py-3 text-muted-foreground">{row.value}</td>
             </tr>
           ))}
         </tbody>
@@ -239,15 +272,26 @@ function ReviewsPanel({ product }: { product: Product }) {
   const [photos, setPhotos] = React.useState<{ base64: string; preview: string }[]>([]);
   const qc = useQueryClient();
   const [page, setPage] = React.useState(1);
+  const [starFilter, setStarFilter] = React.useState<1 | 2 | 3 | 4 | 5 | null>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
   const [showForm, setShowForm] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
   const LIMIT = 5;
 
   // ── Fetch approved reviews ──────────────────────────────────────────────
   const { data, isLoading, isError } = useQuery<GetReviewsResult>({
-    queryKey: ["reviews", product.id, page],
-    queryFn: () => getProductReviews({ data: { productId: product.id, page, limit: LIMIT } }),
+    queryKey: ["reviews", product.id, page, starFilter],
+    queryFn: () =>
+      getProductReviews({
+        data: {
+          productId: product.id,
+          page,
+          limit: LIMIT,
+          ...(starFilter ? { rating: starFilter } : {}),
+        },
+      }),
     staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   // ── Submit mutation ─────────────────────────────────────────────────────
@@ -297,7 +341,13 @@ function ReviewsPanel({ product }: { product: Product }) {
   const counts = data?.ratingCounts ?? { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   const totalReviews = data?.total ?? 0;
   const avgRating = data?.avgRating ?? 0;
-  const totalPages = Math.ceil(totalReviews / LIMIT);
+  const totalPages = Math.ceil((data?.matching ?? totalReviews) / LIMIT);
+
+  function pickStars(stars: 1 | 2 | 3 | 4 | 5) {
+    setStarFilter((cur) => (cur === stars ? null : stars));
+    setPage(1);
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -318,8 +368,27 @@ function ReviewsPanel({ product }: { product: Product }) {
         <div className="flex flex-1 flex-col gap-1.5">
           {([5, 4, 3, 2, 1] as const).map((stars) => {
             const count = counts[stars] ?? 0;
+            const selected = starFilter === stars;
             return (
-              <div key={stars} className="flex items-center gap-2 text-xs">
+              <button
+                key={stars}
+                type="button"
+                onClick={() => pickStars(stars)}
+                disabled={count === 0 && !selected}
+                aria-pressed={selected}
+                title={
+                  count === 0
+                    ? `No ${stars}-star reviews`
+                    : selected
+                      ? "Show all reviews"
+                      : `Show ${stars}-star reviews`
+                }
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-1.5 py-1 text-xs transition-colors",
+                  "enabled:hover:bg-accent disabled:cursor-default disabled:opacity-50",
+                  selected && "bg-primary/10 ring-1 ring-primary/40",
+                )}
+              >
                 <span className="flex items-center gap-0.5 w-5 shrink-0 text-muted-foreground">
                   {stars}
                   <Star className="size-2.5 fill-star text-star" strokeWidth={0} />
@@ -333,7 +402,7 @@ function ReviewsPanel({ product }: { product: Product }) {
                 <span className="w-6 shrink-0 text-right text-muted-foreground tabular-nums">
                   {count}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -385,6 +454,26 @@ function ReviewsPanel({ product }: { product: Product }) {
       )}
 
       {/* ── Review list ────────────────────────────────────────────────── */}
+      <div ref={listRef} className="scroll-mt-28" />
+      {starFilter && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+          <span className="flex items-center gap-1 font-medium text-foreground">
+            Showing {counts[starFilter] ?? 0} review{(counts[starFilter] ?? 0) === 1 ? "" : "s"} with{" "}
+            {starFilter}
+            <Star className="size-3.5 fill-star text-star" strokeWidth={0} />
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setStarFilter(null);
+              setPage(1);
+            }}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Show all reviews
+          </button>
+        </div>
+      )}
       {isLoading ? (
         <ReviewsSkeleton />
       ) : isError ? (
@@ -393,7 +482,9 @@ function ReviewsPanel({ product }: { product: Product }) {
         </p>
       ) : !data || data.reviews.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-6">
-          No reviews yet — be the first to review this product!
+          {starFilter
+            ? `No ${starFilter}-star reviews yet.`
+            : "No reviews yet — be the first to review this product!"}
         </p>
       ) : (
         <>

@@ -50,6 +50,8 @@ export type MyRequest = {
   status: OrderRequest["status"];
   reason: string;
   details: string | null;
+  /** Returns: what the customer asked for */
+  resolution: "refund" | "exchange" | null;
   items: (RequestItem & { imageUrl: string | null })[];
   photos: string[];
   refundAmount: number;
@@ -76,6 +78,8 @@ export type MyOrderItem = {
   /** Units that can still be returned right now */
   returnableQty: number;
   returnLabel: string;
+  /** What the customer may ask for on a return */
+  returnResolution: "refund" | "exchange" | "both";
   reviewed: boolean;
 };
 
@@ -222,6 +226,7 @@ function toMyRequest(r: OrderRequest, images: Map<string, string>, productOf: Ma
     status: r.status,
     reason: r.reason,
     details: r.details,
+    resolution: r.resolution ?? null,
     items: parseJson<RequestItem[]>(r.items, []).map((i) => ({
       ...i,
       imageUrl: images.get(productOf.get(i.orderItemId) ?? "") ?? null,
@@ -275,7 +280,12 @@ async function buildOrder(order: DbOrder, userId: string): Promise<MyOrder> {
   const now = Date.now();
   const myItems: MyOrderItem[] = items.map((i) => {
     const policies = parseJson<{
-      returns?: { returnable?: boolean; days?: number; short?: string };
+      returns?: {
+        returnable?: boolean;
+        days?: number;
+        short?: string;
+        resolution?: "refund" | "exchange" | "both";
+      };
       warranty?: { label?: string | null };
     } | null>(i.policySnapshot, null);
     const returnable = policies?.returns?.returnable ?? true;
@@ -301,6 +311,7 @@ async function buildOrder(order: DbOrder, userId: string): Promise<MyOrder> {
       returnLabel: returnable
         ? (policies?.returns?.short ?? `${days} Days Return`)
         : "No Returns",
+      returnResolution: policies?.returns?.resolution ?? "both",
       reviewed: reviewed.has(i.productId),
     };
   });
@@ -494,7 +505,8 @@ export async function requestMyReturn(
     items: { orderItemId: string; quantity: number }[];
     reason: string;
     details: string;
-    refundMethod: string;
+    resolution: "refund" | "exchange";
+    refundMethod?: string | null | undefined;
     photos: string[];
   },
 ): Promise<{ ok: true; requestId: string } | { ok: false; error: string }> {
@@ -518,6 +530,12 @@ export async function requestMyReturn(
             : `You can return at most ${item.returnableQty} × "${item.productName}".`,
       };
     }
+    if (item.returnResolution !== "both" && item.returnResolution !== input.resolution) {
+      return {
+        ok: false,
+        error: `"${item.productName}" can only be returned for ${item.returnResolution === "refund" ? "a refund" : "an exchange"}.`,
+      };
+    }
     picked.push({
       orderItemId: item.id,
       productName: item.productName,
@@ -526,6 +544,9 @@ export async function requestMyReturn(
     });
   }
   if (picked.length === 0) return { ok: false, error: "Choose at least one item to return." };
+  if (input.resolution === "refund" && !input.refundMethod) {
+    return { ok: false, error: "Choose where we should send your refund." };
+  }
 
   // Upload photos (validated by magic bytes) to Cloudinary
   const photoUrls: string[] = [];
@@ -554,10 +575,13 @@ export async function requestMyReturn(
     status: "requested",
     reason: input.reason,
     details: input.details || null,
+    resolution: input.resolution,
     items: JSON.stringify(picked),
     photos: photoUrls.length > 0 ? JSON.stringify(photoUrls) : null,
-    refundAmount: picked.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
-    refundMethod: input.refundMethod,
+    // An exchange sends a replacement instead of money
+    refundAmount:
+      input.resolution === "exchange" ? 0 : picked.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
+    refundMethod: input.resolution === "exchange" ? null : (input.refundMethod ?? null),
     createdAt: now,
     updatedAt: now,
   });
@@ -690,8 +714,9 @@ export async function adminUpdateRequest(
       })
       .where(eq(orderRequests.id, req.id));
 
-    // A refunded return puts the units back on the shelf.
-    if (req.type === "return" && input.status === "refunded") {
+    // A refunded return puts the units back on the shelf. An exchange doesn't:
+    // the returned unit replaces the one sent out to the customer.
+    if (req.type === "return" && input.status === "refunded" && req.resolution !== "exchange") {
       const picked = parseJson<RequestItem[]>(req.items, []);
       const rows = await tx
         .select()

@@ -1,10 +1,9 @@
 /**
- * PRODUCT GALLERY — Battery Mandu (Flipkart-style)
+ * PRODUCT GALLERY — Battery Mandu (Daraz-style)
  * ─────────────────────────────────────────────────────────────────────────────
- * Desktop: images in a two-column grid of rounded grey tiles (a single image
- * spans the full width); wishlist + share float on the first tile.
- * Mobile: swipeable carousel with dots and a discount tag.
- * Clicking any image opens a full-screen viewer with thumbnails.
+ * One large image at a time with a row of thumbnails underneath. Clicking (or
+ * hovering, on desktop) a thumbnail shows it large. Swipe or use the arrows to
+ * move between images; clicking the large image opens a full-screen viewer.
  */
 
 import { imgUrl } from "@/lib/image-url";
@@ -23,8 +22,6 @@ type Props = {
   discountPercent?: number;
   className?: string;
 };
-
-const MAX_TILES = 6;
 
 async function shareProduct(title: string) {
   const url = window.location.href;
@@ -48,131 +45,161 @@ export function ProductGallery({
   className,
 }: Props) {
   const imgs = images.length > 0 ? images : [{ url: "", alt: productName, isPrimary: true }];
+  const n = imgs.length;
   const [viewer, setViewer] = React.useState<number | null>(null);
-  const [slide, setSlide] = React.useState(0);
+  const [active, setActive] = React.useState(0);
+  const thumbsRef = React.useRef<HTMLDivElement>(null);
+  const touchX = React.useRef<number | null>(null);
   // A different variant's photos → start again from the first one.
   const imageKey = imgs.map((i) => i.url).join("|");
   React.useEffect(() => {
-    setSlide(0);
+    setActive(0);
     setViewer(null);
   }, [imageKey]);
 
-  const tiles = imgs.slice(0, MAX_TILES);
-  const hidden = imgs.length - tiles.length;
-  const single = imgs.length === 1;
+  // Keep the selected thumbnail visible in the strip (without scrolling the page)
+  React.useEffect(() => {
+    const strip = thumbsRef.current;
+    const el = strip?.children[active] as HTMLElement | undefined;
+    if (!strip || !el) return;
+    if (el.offsetLeft < strip.scrollLeft) strip.scrollLeft = el.offsetLeft;
+    else if (el.offsetLeft + el.offsetWidth > strip.scrollLeft + strip.clientWidth)
+      strip.scrollLeft = el.offsetLeft + el.offsetWidth - strip.clientWidth;
+  }, [active]);
 
-  const actions = (
-    <>
-      <RoundBtn
-        label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-        onClick={onToggleWishlist}
-      >
-        <Heart
-          className={cn(
-            "size-[18px]",
-            wishlisted ? "fill-[#FF4343] text-[#FF4343]" : "text-foreground",
-          )}
-          strokeWidth={wishlisted ? 0 : 1.8}
-        />
-      </RoundBtn>
-      <RoundBtn label="Share" onClick={() => shareProduct(productName)}>
-        <Share2 className="size-[17px] text-foreground" strokeWidth={1.8} />
-      </RoundBtn>
-    </>
-  );
+  const go = (i: number) => setActive(((i % n) + n) % n);
+  const current = imgs[Math.min(active, n - 1)]!;
 
   return (
     <div className={className}>
-      {/* ── Desktop grid ─────────────────────────────────────────────── */}
-      <div className={cn("hidden gap-3 md:grid", single ? "grid-cols-1" : "grid-cols-2")}>
-        {tiles.map((img, i) => (
-          <div
-            key={i}
-            className={cn(
-              "relative overflow-hidden rounded-2xl bg-[#F1F2F4]",
-              single ? "aspect-square max-h-[560px]" : "aspect-[3/4]",
-            )}
+      {/* ── Large image ─────────────────────────────────────────────── */}
+      <div
+        className="group relative aspect-square w-full overflow-hidden bg-[#F1F2F4] md:max-h-[440px] md:rounded-2xl"
+        onTouchStart={(e) => {
+          touchX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const startX = touchX.current;
+          touchX.current = null;
+          const endX = e.changedTouches[0]?.clientX;
+          if (startX === null || endX === undefined || n < 2) return;
+          const dx = endX - startX;
+          if (Math.abs(dx) > 40) go(dx < 0 ? active + 1 : active - 1);
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setViewer(active)}
+          className="grid size-full cursor-zoom-in place-items-center"
+          aria-label={`View image ${active + 1} of ${n} full screen`}
+        >
+          {current.url ? (
+            <img
+              key={current.url}
+              src={imgUrl(current.url, 900)}
+              alt={current.alt || productName}
+              loading="eager"
+              className="size-full object-contain p-4 mix-blend-multiply animate-in fade-in duration-200 md:p-6"
+            />
+          ) : (
+            <span className="text-sm text-muted-foreground">No image</span>
+          )}
+        </button>
+
+        <div className="absolute right-3 top-3 flex flex-col gap-2">
+          <RoundBtn
+            label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            onClick={onToggleWishlist}
           >
+            <Heart
+              className={cn(
+                "size-[18px]",
+                wishlisted ? "fill-[#FF4343] text-[#FF4343]" : "text-foreground",
+              )}
+              strokeWidth={wishlisted ? 0 : 1.8}
+            />
+          </RoundBtn>
+          <RoundBtn label="Share" onClick={() => shareProduct(productName)}>
+            <Share2 className="size-[17px] text-foreground" strokeWidth={1.8} />
+          </RoundBtn>
+        </div>
+        <FestiveOfferBadge size="md" className="absolute bottom-3 right-3" />
+        {discountPercent > 0 && (
+          <span className="absolute left-3 top-3 rounded-md bg-[#26A541] px-2 py-0.5 text-xs font-bold text-white md:hidden">
+            {discountPercent}% off
+          </span>
+        )}
+
+        {n > 1 && (
+          <>
             <button
               type="button"
-              onClick={() => setViewer(i)}
-              className="group grid size-full place-items-center"
-              aria-label={`View image ${i + 1} of ${imgs.length}`}
+              onClick={() => go(active - 1)}
+              aria-label="Previous image"
+              className="absolute left-3 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow-md transition-opacity hover:bg-white md:grid md:opacity-0 md:group-hover:opacity-100"
             >
-              {img.url ? (
-                <img
-                  src={imgUrl(img.url, 800)}
-                  alt={img.alt || productName}
-                  loading={i < 2 ? "eager" : "lazy"}
-                  className="size-full object-contain p-4 mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              ) : (
-                <span className="text-sm text-muted-foreground">No image</span>
-              )}
-              {i === tiles.length - 1 && hidden > 0 && (
-                <span className="absolute inset-0 grid place-items-center bg-black/45 text-2xl font-bold text-white">
-                  +{hidden} more
-                </span>
-              )}
+              <ChevronLeft className="size-5" />
             </button>
-            {i === 0 && <div className="absolute right-3 top-3 flex flex-col gap-2">{actions}</div>}
-            {i === 0 && <FestiveOfferBadge size="md" className="absolute bottom-3 right-3" />}
-          </div>
-        ))}
+            <button
+              type="button"
+              onClick={() => go(active + 1)}
+              aria-label="Next image"
+              className="absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow-md transition-opacity hover:bg-white md:grid md:opacity-0 md:group-hover:opacity-100"
+            >
+              <ChevronRight className="size-5" />
+            </button>
+            <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">
+              {active + 1} / {n}
+            </span>
+          </>
+        )}
       </div>
 
-      {/* ── Mobile carousel ──────────────────────────────────────────── */}
-      <div className="relative md:hidden">
+      {/* ── Thumbnails ──────────────────────────────────────────────── */}
+      {n > 1 && (
         <div
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            setSlide(Math.round(el.scrollLeft / el.clientWidth));
-          }}
-          className="flex snap-x snap-mandatory overflow-x-auto scrollbar-hide"
+          ref={thumbsRef}
+          className="relative mt-3 flex gap-2 overflow-x-auto px-3 pb-1 scrollbar-hide md:px-0"
+          role="tablist"
+          aria-label="Product images"
         >
           {imgs.map((img, i) => (
             <button
               key={i}
               type="button"
-              onClick={() => setViewer(i)}
-              className="aspect-square w-full shrink-0 snap-center bg-[#F1F2F4]"
-              aria-label={`View image ${i + 1}`}
+              role="tab"
+              aria-selected={i === active}
+              aria-label={`Show image ${i + 1}`}
+              onClick={() => setActive(i)}
+              onMouseEnter={() => setActive(i)}
+              className={cn(
+                "size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F1F2F4] transition-colors md:size-[72px]",
+                i === active ? "border-[#2A55E5]" : "border-transparent hover:border-border",
+              )}
             >
               {img.url && (
                 <img
-                  src={imgUrl(img.url, 800)}
-                  alt={img.alt || productName}
-                  loading={i === 0 ? "eager" : "lazy"}
-                  className="size-full object-contain p-6 mix-blend-multiply"
+                  src={imgUrl(img.url, 160)}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-contain p-1 mix-blend-multiply"
                 />
               )}
             </button>
           ))}
         </div>
-        <div className="absolute right-3 top-3 flex flex-col gap-2">{actions}</div>
-        <FestiveOfferBadge size="sm" className="absolute bottom-3 right-3" />
-        {discountPercent > 0 && (
-          <span className="absolute left-3 top-3 rounded-md bg-[#26A541] px-2 py-0.5 text-xs font-bold text-white">
-            {discountPercent}% off
-          </span>
-        )}
-        {imgs.length > 1 && (
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
-            {imgs.map((_, i) => (
-              <span
-                key={i}
-                className={cn(
-                  "h-1.5 rounded-full transition-all",
-                  i === slide ? "w-4 bg-foreground" : "w-1.5 bg-foreground/25",
-                )}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      )}
 
       {viewer !== null && (
-        <Lightbox images={imgs} start={viewer} name={productName} onClose={() => setViewer(null)} />
+        <Lightbox
+          images={imgs}
+          start={viewer}
+          name={productName}
+          onClose={(i) => {
+            setActive(i);
+            setViewer(null);
+          }}
+        />
       )}
     </div>
   );
@@ -211,7 +238,7 @@ function Lightbox({
   images: ProductImage[];
   start: number;
   name: string;
-  onClose: () => void;
+  onClose: (index: number) => void;
 }) {
   const [i, setI] = React.useState(start);
   const n = images.length;
@@ -220,18 +247,21 @@ function Lightbox({
 
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose(i);
       if (e.key === "ArrowLeft") prev();
       if (e.key === "ArrowRight") next();
     }
     document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, prev, next, i]);
+
+  React.useEffect(() => {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [onClose, prev, next]);
+  }, []);
 
   const img = images[i]!;
   return (
@@ -247,7 +277,7 @@ function Lightbox({
         </span>
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => onClose(i)}
           aria-label="Close"
           className="rounded-full p-2 hover:bg-muted"
         >

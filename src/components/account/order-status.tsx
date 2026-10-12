@@ -28,8 +28,20 @@ export const REQUEST_BADGE: Record<string, string> = {
   withdrawn: "Withdrawn",
 };
 
-export function StatusPill({ status, kind = "order" }: { status: string; kind?: "order" | "request" }) {
-  const label = (kind === "order" ? ORDER_BADGE : REQUEST_BADGE)[status] ?? status;
+export function StatusPill({
+  status,
+  kind = "order",
+  exchange = false,
+}: {
+  status: string;
+  kind?: "order" | "request";
+  /** Return settled with a replacement instead of money */
+  exchange?: boolean;
+}) {
+  const label =
+    exchange && status === "refunded"
+      ? "Exchanged"
+      : ((kind === "order" ? ORDER_BADGE : REQUEST_BADGE)[status] ?? status);
   const tone =
     status === "cancelled" || status === "rejected"
       ? "bg-destructive/10 text-destructive"

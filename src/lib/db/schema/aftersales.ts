@@ -30,6 +30,8 @@ export const orderRequests = pgTable(
       .default("requested"),
     reason: text("reason").notNull(),
     details: text("details"),
+    /** Returns: what the customer asked for */
+    resolution: text("resolution", { enum: ["refund", "exchange"] }),
     /** JSON [{ orderItemId, productName, quantity, unitPrice }] */
     items: text("items").notNull(),
     /** JSON string[] of photo URLs (returns) */

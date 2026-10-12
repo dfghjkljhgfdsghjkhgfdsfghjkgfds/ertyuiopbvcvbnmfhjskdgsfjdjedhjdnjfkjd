@@ -64,13 +64,17 @@ export type ProductVariant = {
 /** Badge shown on product cards */
 export type ProductBadge = {
   label: string;
-  tone: "sale" | "new" | "off" | "hot";
+  tone: "sale" | "new" | "off" | "hot" | "custom";
+  /** Background colour for tone "custom" (#hex) */
+  color?: string | null;
 };
 
 /** Shipping override at the product level (overrides store defaults) */
 export type ProductShipping = {
-  /** Weight in kg */
+  /** Weight of one unit in kg */
   weightKg: number | null;
+  /** Weight of the whole product / pack in kg */
+  packageWeightKg?: number | null;
   /** true = this product ships for free regardless of cart total */
   freeShipping: boolean;
 };

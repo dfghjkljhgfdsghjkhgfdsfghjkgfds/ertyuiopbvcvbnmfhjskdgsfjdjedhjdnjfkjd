@@ -30,6 +30,7 @@ import { formatPrice, storeConfig } from "@/config/store";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
 import { AdminErrorState } from "@/components/admin/shared/AdminStates";
 import { MediaPicker } from "@/components/admin/media/MediaPicker";
+import { ProductBadge } from "@/components/shop/ProductBadge";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -258,12 +259,14 @@ export const upsertProduct = createServerFn({ method: "POST" })
       discountPercent,
       stockQty: data.stockQty ?? null,
       trackInventory: data.trackInventory ?? true,
-      badgeLabel: data.badgeLabel ?? null,
+      badgeLabel: data.badgeTone ? data.badgeLabel?.trim() || null : null,
       badgeTone: (data.badgeTone === "" ? null : data.badgeTone) as
-        "sale" | "new" | "off" | "hot" | null,
+        "sale" | "new" | "off" | "hot" | "custom" | null,
+      badgeColor: data.badgeTone === "custom" ? data.badgeColor || "#e11d48" : null,
       isPublished: data.isPublished ?? false,
       isFeatured: data.isFeatured ?? false,
       weightKg: data.weightKg ?? null,
+      packageWeightKg: data.packageWeightKg ?? null,
       freeShipping: data.shippingChargeType === "free",
       tags,
       seoTitle: data.seoTitle || null,
@@ -271,14 +274,17 @@ export const upsertProduct = createServerFn({ method: "POST" })
       seoKeywords: data.seoKeywords || null,
       fulfilment: {
         shippingChargeType: data.shippingChargeType,
-        deliveryMode: data.deliveryMode,
-        processingDays: data.processingDays ?? null,
+        // Standard delivery always uses the zone delivery times
+        deliveryMode: data.shippingChargeType === "standard" ? "default" : data.deliveryMode,
+        // Processing time was removed — delivery days are exactly the zone's days
+        processingDays: null,
         allowBackorder: data.allowBackorder ?? false,
         lowStockThreshold: data.lowStockThreshold ?? null,
         returnMode: data.returnMode,
         returnPolicyId: data.returnMode === "policy" ? data.returnPolicyId || null : null,
         returnCustomDays: data.returnMode === "custom" ? (data.returnCustomDays ?? 0) : null,
         returnCustomNote: data.returnMode === "custom" ? data.returnCustomNote || null : null,
+        returnResolution: data.returnResolution ?? "both",
         warrantyType: data.warrantyType,
         warrantyDuration: data.warrantyType === "none" ? null : (data.warrantyDuration ?? null),
         warrantyUnit: data.warrantyType === "none" ? null : (data.warrantyUnit ?? null),
@@ -517,9 +523,11 @@ function ProductFormPage() {
       trackInventory: true,
       badgeTone: "",
       badgeLabel: null,
+      badgeColor: null,
       isPublished: false,
       isFeatured: false,
       weightKg: null,
+      packageWeightKg: null,
       allowBackorder: false,
       lowStockThreshold: null,
       shippingChargeType: "standard",
@@ -530,6 +538,7 @@ function ProductFormPage() {
       returnPolicyId: null,
       returnCustomDays: null,
       returnCustomNote: null,
+      returnResolution: "both",
       warrantyType: "none",
       warrantyDuration: null,
       warrantyUnit: null,
@@ -619,9 +628,11 @@ function ProductFormPage() {
         trackInventory: product.trackInventory,
         badgeTone: (product.badgeTone ?? "") as ProductValues["badgeTone"],
         badgeLabel: product.badgeLabel ?? null,
+        badgeColor: product.badgeColor ?? null,
         isPublished: product.isPublished,
         isFeatured: product.isFeatured,
         weightKg: product.weightKg ?? null,
+        packageWeightKg: product.packageWeightKg ?? null,
         allowBackorder: product.allowBackorder,
         lowStockThreshold: product.lowStockThreshold ?? null,
         shippingChargeType: product.shippingChargeType,
@@ -638,6 +649,7 @@ function ProductFormPage() {
         returnPolicyId: product.returnPolicyId ?? null,
         returnCustomDays: product.returnCustomDays ?? null,
         returnCustomNote: product.returnCustomNote ?? null,
+        returnResolution: product.returnResolution ?? "both",
         warrantyType: product.warrantyType,
         warrantyDuration: product.warrantyDuration ?? null,
         warrantyUnit: product.warrantyUnit ?? null,
@@ -957,16 +969,34 @@ function ProductFormPage() {
                   <option value="new">New</option>
                   <option value="hot">Hot</option>
                   <option value="off">Off</option>
+                  <option value="custom">Custom (your own text &amp; colour)</option>
                 </select>
               </Field>
-              <Field label="Badge label">
-                <input
-                  {...form.register("badgeLabel")}
-                  placeholder="Hot"
-                  className={inputCls(false)}
-                />
-              </Field>
+              {form.watch("badgeTone") && (
+                <Field
+                  label={form.watch("badgeTone") === "custom" ? "Badge text *" : "Badge label"}
+                  error={form.formState.errors.badgeLabel?.message}
+                >
+                  <input
+                    {...form.register("badgeLabel")}
+                    maxLength={30}
+                    placeholder={
+                      form.watch("badgeTone") === "custom"
+                        ? "e.g. Best Seller, Limited, Made in Nepal"
+                        : BADGE_DEFAULT_LABEL[form.watch("badgeTone") as keyof typeof BADGE_DEFAULT_LABEL]
+                    }
+                    className={inputCls(!!form.formState.errors.badgeLabel)}
+                  />
+                </Field>
+              )}
             </div>
+            {form.watch("badgeTone") === "custom" && (
+              <BadgeColorPicker
+                value={form.watch("badgeColor") || "#e11d48"}
+                label={form.watch("badgeLabel") || "Your badge"}
+                onChange={(c) => form.setValue("badgeColor", c, { shouldDirty: true })}
+              />
+            )}
             <PlacementCard form={form} sections={opts?.sections ?? []} />
           </TabsContent>
 
@@ -1642,3 +1672,59 @@ const FIELD_TAB: Record<string, string> = {
   price: "Pricing",
   lowStockThreshold: "Inventory",
 };
+
+// ─── Badge helpers ─────────────────────────────────────────────────────────────
+
+/** Shown on the storefront when a preset badge has no label typed */
+const BADGE_DEFAULT_LABEL = { sale: "Sale", new: "New", hot: "Hot", off: "Off" } as const;
+
+const BADGE_COLORS = [
+  "#e11d48", "#dc2626", "#ea580c", "#f59e0b", "#16a34a", "#0d9488",
+  "#2563eb", "#4f46e5", "#7c3aed", "#db2777", "#111827", "#78350f",
+];
+
+function BadgeColorPicker({
+  value,
+  label,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  onChange: (color: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3">
+      <span className="text-sm font-semibold">Badge colour</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {BADGE_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            title={c}
+            onClick={() => onChange(c)}
+            className={cn(
+              "size-7 rounded-full border border-border shadow-sm transition-transform hover:scale-110",
+              value.toLowerCase() === c && "ring-2 ring-primary ring-offset-2",
+            )}
+            style={{ background: c }}
+          />
+        ))}
+        <label
+          title="Pick any colour"
+          className="relative size-7 cursor-pointer overflow-hidden rounded-full border border-border bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] shadow-sm"
+        >
+          <input
+            type="color"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        Preview:
+        <ProductBadge badge={{ label, tone: "custom", color: value }} size="md" />
+      </div>
+    </div>
+  );
+}

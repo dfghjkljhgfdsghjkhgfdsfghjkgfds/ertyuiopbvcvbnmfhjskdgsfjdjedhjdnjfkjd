@@ -290,10 +290,12 @@ export type ProductInput = {
   stockQty?: number | null;
   trackInventory?: boolean;
   badgeLabel?: string | null;
-  badgeTone?: "sale" | "new" | "off" | "hot" | null;
+  badgeTone?: "sale" | "new" | "off" | "hot" | "custom" | null;
+  badgeColor?: string | null;
   isPublished?: boolean;
   isFeatured?: boolean;
   weightKg?: number | null;
+  packageWeightKg?: number | null;
   freeShipping?: boolean;
   tags?: string[];
   seoTitle?: string | null;
@@ -315,6 +317,7 @@ export type ProductFulfilmentInput = Partial<
     | "returnPolicyId"
     | "returnCustomDays"
     | "returnCustomNote"
+    | "returnResolution"
     | "warrantyType"
     | "warrantyDuration"
     | "warrantyUnit"
@@ -352,9 +355,11 @@ export async function dbCreateProduct(input: ProductInput): Promise<Product> {
     soldCount: 0,
     badgeLabel: input.badgeLabel ?? null,
     badgeTone: input.badgeTone ?? null,
+    badgeColor: input.badgeColor ?? null,
     isPublished: input.isPublished ?? false,
     isFeatured: input.isFeatured ?? false,
     weightKg: input.weightKg ?? null,
+    packageWeightKg: input.packageWeightKg ?? null,
     freeShipping: input.freeShipping ?? false,
     tags: JSON.stringify(input.tags ?? []),
     seoTitle: input.seoTitle ?? null,

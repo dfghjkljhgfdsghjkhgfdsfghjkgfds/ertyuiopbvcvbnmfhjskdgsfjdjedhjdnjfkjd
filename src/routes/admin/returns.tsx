@@ -140,7 +140,19 @@ function RequestCard({ r }: { r: Row }) {
         <span className="font-semibold capitalize">
           {r.type === "cancel" ? "Cancellation" : "Return"}
         </span>
-        <StatusPill status={r.status} kind="request" />
+        <StatusPill status={r.status} kind="request" exchange={r.resolution === "exchange"} />
+        {r.type === "return" && r.resolution && (
+          <span
+            className={cn(
+              "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+              r.resolution === "exchange"
+                ? "bg-violet-100 text-violet-700"
+                : "bg-sky-100 text-sky-700",
+            )}
+          >
+            Wants {r.resolution === "exchange" ? "exchange" : "refund"}
+          </span>
+        )}
         <Link
           to="/admin/orders"
           search={{ q: r.orderId } as never}
@@ -200,10 +212,20 @@ function RequestCard({ r }: { r: Row }) {
         </div>
 
         <div className="space-y-3 rounded-lg border border-border p-3 text-sm">
-          <p>
-            Refund: <b>{formatPrice(r.refundAmount, storeConfig)}</b>
-            {refundLabel && <span className="text-muted-foreground"> via {refundLabel}</span>}
-          </p>
+          {r.resolution === "exchange" ? (
+            <p>
+              <b>Exchange</b>
+              <span className="text-muted-foreground">
+                {" "}
+                — send a replacement, no money back
+              </span>
+            </p>
+          ) : (
+            <p>
+              Refund: <b>{formatPrice(r.refundAmount, storeConfig)}</b>
+              {refundLabel && <span className="text-muted-foreground"> via {refundLabel}</span>}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Order status: {r.orderStatus} · Payment: {r.paymentMethod.replace(/_/g, " ")}
           </p>
@@ -231,13 +253,25 @@ function RequestCard({ r }: { r: Row }) {
                       if (
                         (s === "rejected" || s === "refunded") &&
                         !(await confirmAction({
-                          title: s === "rejected" ? "Reject this request?" : "Mark as refunded?",
+                          title:
+                            s === "rejected"
+                              ? "Reject this request?"
+                              : r.resolution === "exchange"
+                                ? "Mark as exchanged?"
+                                : "Mark as refunded?",
                           itemName: r.orderId,
                           description:
                             s === "rejected"
                               ? "The customer will see it as rejected with your note."
-                              : `Confirm you've sent the refund. Returned items go back into stock.`,
-                          confirmLabel: s === "rejected" ? "Reject" : "Mark refunded",
+                              : r.resolution === "exchange"
+                                ? "Confirm the replacement item has been sent to the customer."
+                                : `Confirm you've sent the refund. Returned items go back into stock.`,
+                          confirmLabel:
+                            s === "rejected"
+                              ? "Reject"
+                              : r.resolution === "exchange"
+                                ? "Mark exchanged"
+                                : "Mark refunded",
                           variant: s === "rejected" ? "destructive" : "default",
                         }))
                       )
@@ -254,7 +288,9 @@ function RequestCard({ r }: { r: Row }) {
                     {mutation.isPending && mutation.variables === s && (
                       <Loader2 className="size-3 animate-spin" />
                     )}
-                    {ACTION_LABEL[s] ?? s}
+                    {s === "refunded" && r.resolution === "exchange"
+                      ? "Mark exchanged"
+                      : (ACTION_LABEL[s] ?? s)}
                   </button>
                 ))}
               </div>
