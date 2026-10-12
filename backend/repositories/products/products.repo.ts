@@ -162,6 +162,7 @@ function normalizeProduct(p: DBAssembled): Product {
       alt: img.alt,
       isPrimary: img.isPrimary,
     })),
+    mediaOrder: parseList(p.mediaOrder ?? "[]"),
     videos: parseList(p.videoUrls ?? "[]")
       .map((u) => youtubeId(u))
       .filter((id): id is string => !!id),

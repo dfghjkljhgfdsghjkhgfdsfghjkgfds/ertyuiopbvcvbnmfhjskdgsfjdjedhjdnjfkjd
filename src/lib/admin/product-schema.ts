@@ -169,6 +169,8 @@ export const productSchema = z
     variants: z.array(variantRowSchema).max(1000).optional(),
     // Images
     primaryImageUrl: z.string().nullable().optional(),
+    // Product page gallery order (photos + videos)
+    mediaOrder: z.array(z.string().max(1200)).max(120).optional(),
     galleryImageUrls: z.array(z.string()).optional(),
   })
   .superRefine((v, ctx) => {

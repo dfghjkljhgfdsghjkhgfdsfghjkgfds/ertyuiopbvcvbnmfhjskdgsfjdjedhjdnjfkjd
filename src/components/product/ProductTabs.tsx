@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { RatingStars } from "@/components/shop/RatingStars";
 import { useAuth } from "@/providers/AuthProvider";
 import type { Product, ProductAttribute } from "@/lib/products";
-import { getProductReviews, submitReview } from "@/lib/reviews.server";
+import { getMyReviewEligibility, getProductReviews, submitReview } from "@/lib/reviews.server";
 import type { PublicReview, GetReviewsResult } from "@/lib/reviews.server";
 
 /**
@@ -193,7 +193,10 @@ function SpecsPanel({
             </tr>
           ))}
           {extra.map((row) => (
-            <tr key={row.name} className="border-b border-border last:border-0 even:bg-secondary/40">
+            <tr
+              key={row.name}
+              className="border-b border-border last:border-0 even:bg-secondary/40"
+            >
               <th
                 scope="row"
                 className="px-4 py-3 text-left font-semibold text-foreground w-1/3 align-top"
@@ -292,6 +295,14 @@ function ReviewsPanel({ product }: { product: Product }) {
       }),
     staleTime: 60_000,
     placeholderData: (prev) => prev,
+  });
+
+  // ── Can this shopper review? (delivered buyers only) ───────────────────
+  const { data: eligibility } = useQuery({
+    queryKey: ["review-eligibility", product.id, user?.id ?? null],
+    queryFn: () => getMyReviewEligibility({ data: { productId: product.id } }),
+    enabled: !!user,
+    staleTime: 60_000,
   });
 
   // ── Submit mutation ─────────────────────────────────────────────────────
@@ -416,7 +427,7 @@ function ReviewsPanel({ product }: { product: Product }) {
           <CheckCircle2 className="size-4 shrink-0" />
           Your review has been published. Thank you!
         </div>
-      ) : rules.requireLogin && !user ? (
+      ) : !user ? (
         <p className="text-sm text-muted-foreground">
           <Link
             to="/auth"
@@ -425,7 +436,17 @@ function ReviewsPanel({ product }: { product: Product }) {
           >
             Sign in
           </Link>{" "}
-          to write a review.
+          to write a review. Only verified buyers whose order has been delivered can review.
+        </p>
+      ) : eligibility === undefined ? null : eligibility === "already_reviewed" ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CheckCircle2 className="size-4 shrink-0 text-success" />
+          You've already reviewed this product. Thank you!
+        </p>
+      ) : eligibility !== "eligible" ? (
+        <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          Only verified buyers can review. You can write a review once your order of this product
+          has been <b className="text-foreground">delivered</b>.
         </p>
       ) : !showForm ? (
         <button
@@ -458,8 +479,8 @@ function ReviewsPanel({ product }: { product: Product }) {
       {starFilter && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
           <span className="flex items-center gap-1 font-medium text-foreground">
-            Showing {counts[starFilter] ?? 0} review{(counts[starFilter] ?? 0) === 1 ? "" : "s"} with{" "}
-            {starFilter}
+            Showing {counts[starFilter] ?? 0} review{(counts[starFilter] ?? 0) === 1 ? "" : "s"}{" "}
+            with {starFilter}
             <Star className="size-3.5 fill-star text-star" strokeWidth={0} />
           </span>
           <button
@@ -781,9 +802,7 @@ function ReviewForm({
         </div>
       )}
 
-      <p className="text-xs text-muted-foreground">
-        Your review will be published right away.
-      </p>
+      <p className="text-xs text-muted-foreground">Your review will be published right away.</p>
 
       <div className="flex gap-3">
         <button

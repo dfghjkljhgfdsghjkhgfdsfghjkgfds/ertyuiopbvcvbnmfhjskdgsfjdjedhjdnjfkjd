@@ -1,10 +1,10 @@
 /**
  * USERS SCHEMA — LightMart
- * Tables: users, refresh_tokens, admin_sessions
+ * Tables: users, refresh_tokens, admin_sessions, password_resets
  */
 
 import { sql } from "drizzle-orm";
-import { text, boolean, index, uniqueIndex, pgTable } from "drizzle-orm/pg-core";
+import { text, boolean, integer, index, uniqueIndex, pgTable } from "drizzle-orm/pg-core";
 
 // ─── users ────────────────────────────────────────────────────────────────────
 
@@ -101,3 +101,24 @@ export type RefreshToken = typeof refreshTokens.$inferSelect;
 export type NewRefreshToken = typeof refreshTokens.$inferInsert;
 export type AdminSession = typeof adminSessions.$inferSelect;
 export type NewAdminSession = typeof adminSessions.$inferInsert;
+
+// ─── password_resets ──────────────────────────────────────────────────────────
+// "Forgot password" one-time codes. Only a hash of the 6-digit code is stored.
+
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: text("expires_at").notNull(),
+    usedAt: text("used_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index("idx_password_resets_user").on(t.userId)],
+);

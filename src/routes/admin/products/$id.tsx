@@ -8,6 +8,7 @@ import { RichTextEditor } from "@frontend/admin/products/RichTextEditor";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { parseVideoLines, youtubeThumb, youtubeWatchUrl } from "@/lib/youtube";
+import { applyMediaOrder, imageKey, videoKey } from "@/lib/media-order";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
@@ -274,6 +275,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
       freeShipping: data.shippingChargeType === "free",
       tags,
       videoUrls,
+      mediaOrder: data.mediaOrder ?? [],
       seoTitle: data.seoTitle || null,
       seoDescription: data.seoDescription || null,
       seoKeywords: data.seoKeywords || null,
@@ -561,6 +563,7 @@ function ProductFormPage() {
       showExpiry: true,
       tagsRaw: "",
       videoUrlsRaw: "",
+      mediaOrder: [],
       seoTitle: null,
       seoDescription: null,
       seoKeywords: null,
@@ -672,6 +675,13 @@ function ProductFormPage() {
         shelfLifeUnit: product.shelfLifeUnit ?? null,
         showExpiry: product.showExpiry,
         tagsRaw: tags,
+        mediaOrder: (() => {
+          try {
+            return JSON.parse((product as { mediaOrder?: string }).mediaOrder ?? "[]") as string[];
+          } catch {
+            return [];
+          }
+        })(),
         videoUrlsRaw: (() => {
           try {
             return (
@@ -1225,6 +1235,13 @@ function ProductFormPage() {
                 )}
               />
             </div>
+            <GalleryOrderField
+              primary={form.watch("primaryImageUrl") ?? null}
+              gallery={form.watch("galleryImageUrls") ?? []}
+              videos={parseVideoLines(form.watch("videoUrlsRaw") ?? "").ids}
+              value={form.watch("mediaOrder") ?? []}
+              onChange={(order) => form.setValue("mediaOrder", order, { shouldDirty: true })}
+            />
           </TabsContent>
 
           {/* ── SEO ────────────────────────────────────────────────── */}
@@ -1899,6 +1916,116 @@ function ProductVideosField({
           ))}
         </ol>
       )}
+    </div>
+  );
+}
+
+// ─── Gallery order (photos + videos) ──────────────────────────────────────────
+
+function GalleryOrderField({
+  primary,
+  gallery,
+  videos,
+  value,
+  onChange,
+}: {
+  primary: string | null;
+  gallery: string[];
+  videos: string[];
+  value: string[];
+  onChange: (order: string[]) => void;
+}) {
+  const all = [
+    ...new Set([
+      ...(primary ? [imageKey(primary)] : []),
+      ...gallery.map(imageKey),
+      ...videos.map(videoKey),
+    ]),
+  ];
+  const keys = applyMediaOrder(all, (k) => k, value);
+  if (keys.length < 2) return null;
+
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= keys.length) return;
+    const next = [...keys];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border p-3">
+      <div>
+        <p className="text-sm font-semibold text-foreground">Gallery order (photos + videos)</p>
+        <p className="text-xs text-muted-foreground">
+          The order shoppers see on the product page — put a video first, a photo second, any way
+          you like. Product cards in the shop always use the primary image.
+        </p>
+      </div>
+      <ol className="space-y-2">
+        {keys.map((k, i) => {
+          const isVideo = k.startsWith("video:");
+          const ref = k.slice(k.indexOf(":") + 1);
+          return (
+            <li
+              key={k}
+              className="flex items-center gap-3 rounded-lg border border-border bg-card p-2"
+            >
+              <span className="w-5 text-center text-xs font-bold text-muted-foreground">
+                {i + 1}
+              </span>
+              <span className="relative block h-12 w-16 shrink-0 overflow-hidden rounded-md border border-border bg-muted/30">
+                <img
+                  src={isVideo ? youtubeThumb(ref, "mq") : imgUrl(ref, 120)}
+                  alt=""
+                  className={isVideo ? "size-full object-cover" : "size-full object-contain"}
+                />
+                {isVideo && (
+                  <span className="absolute inset-0 grid place-items-center bg-black/25 text-xs text-white">
+                    ▶
+                  </span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1 text-xs">
+                <span
+                  className={
+                    isVideo
+                      ? "rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-700"
+                      : "rounded bg-muted px-1.5 py-0.5 font-semibold text-muted-foreground"
+                  }
+                >
+                  {isVideo
+                    ? "Video"
+                    : primary && k === imageKey(primary)
+                      ? "Primary photo"
+                      : "Photo"}
+                </span>
+                {i === 0 && <span className="ml-2 text-muted-foreground">Shown first</span>}
+              </span>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => move(i, -1)}
+                  disabled={i === 0}
+                  aria-label="Move up"
+                  className="rounded border border-border px-1.5 py-1 text-xs hover:bg-accent disabled:opacity-30"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(i, 1)}
+                  disabled={i === keys.length - 1}
+                  aria-label="Move down"
+                  className="rounded border border-border px-1.5 py-1 text-xs hover:bg-accent disabled:opacity-30"
+                >
+                  ↓
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

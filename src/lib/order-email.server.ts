@@ -15,7 +15,7 @@
  * can't hang checkout.
  */
 
-import nodemailer from "nodemailer";
+import { getMailTransporter } from "@/lib/mailer.server";
 import type { Order } from "@/lib/orders";
 
 const SEND_TIMEOUT_MS = 10_000;
@@ -26,21 +26,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   online_payment: "Online Payment",
 };
 
-let transporter: nodemailer.Transporter | null = null;
-
-function getTransporter(): nodemailer.Transporter | null {
-  const user = process.env["SMTP_USER"];
-  const pass = process.env["SMTP_PASS"];
-  if (!user || !pass) return null;
-  transporter ??= nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass: pass.replace(/\s+/g, "") },
-    connectionTimeout: 8_000,
-    greetingTimeout: 8_000,
-    socketTimeout: 10_000,
-  });
-  return transporter;
-}
+const getTransporter = getMailTransporter;
 
 function esc(v: string | null | undefined): string {
   return String(v ?? "")
@@ -73,7 +59,9 @@ function orderTable(order: Order): string {
     .map(
       (i) => `<tr>
         <td style="padding:8px;border-bottom:1px solid #eee">${esc(i.productName)}${
-          i.variantLabel ? `<br><span style="color:#777;font-size:12px">${esc(i.variantLabel)}</span>` : ""
+          i.variantLabel
+            ? `<br><span style="color:#777;font-size:12px">${esc(i.variantLabel)}</span>`
+            : ""
         }</td>
         <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${i.quantity}</td>
         <td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${money(order, i.lineTotal)}</td>
@@ -172,7 +160,10 @@ export async function sendOrderEmails(order: Order, storeName: string): Promise<
   const results = await Promise.allSettled([withTimeout(storeMail), withTimeout(customerMail)]);
   results.forEach((r, i) => {
     if (r.status === "rejected") {
-      console.error(`[order-email] ${i === 0 ? "store alert" : "customer confirmation"} failed`, r.reason);
+      console.error(
+        `[order-email] ${i === 0 ? "store alert" : "customer confirmation"} failed`,
+        r.reason,
+      );
     }
   });
 }
@@ -208,7 +199,8 @@ const STATUS_COPY: Record<Order["status"], { label: string; color: string; messa
   out_for_delivery: {
     label: "Out for delivery",
     color: "#ea580c",
-    message: "Your order is out for delivery and will reach you today. Please keep your phone reachable.",
+    message:
+      "Your order is out for delivery and will reach you today. Please keep your phone reachable.",
   },
   delivered: {
     label: "Delivered",
@@ -218,12 +210,14 @@ const STATUS_COPY: Record<Order["status"], { label: string; color: string; messa
   cancelled: {
     label: "Cancelled",
     color: "#dc2626",
-    message: "Your order has been cancelled. If you didn't request this, please reply to this email.",
+    message:
+      "Your order has been cancelled. If you didn't request this, please reply to this email.",
   },
   refunded: {
     label: "Refunded",
     color: "#dc2626",
-    message: "Your order has been refunded. The amount will reach you through your original payment method.",
+    message:
+      "Your order has been refunded. The amount will reach you through your original payment method.",
   },
 };
 

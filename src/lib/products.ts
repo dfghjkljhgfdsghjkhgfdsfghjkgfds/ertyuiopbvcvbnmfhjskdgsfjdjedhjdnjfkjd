@@ -122,6 +122,8 @@ export type Product = {
   images: ProductImage[];
   /** YouTube video ids shown after the photos in the gallery */
   videos?: string[];
+  /** Gallery order keys: "image:<url>" / "video:<id>" (empty = photos then videos) */
+  mediaOrder?: string[];
 
   // ── Inventory ─────────────────────────────────────────────────────────────
   /** null = unlimited / stock not tracked */

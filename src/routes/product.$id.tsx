@@ -230,6 +230,7 @@ function ProductPage() {
         <ProductGallery
           images={variantImages ?? product.images}
           videos={product.videos ?? []}
+          mediaOrder={product.mediaOrder ?? []}
           productName={product.name}
           wishlisted={isWishlisted(product.id)}
           onToggleWishlist={() => toggleItem(product)}

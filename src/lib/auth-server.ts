@@ -156,3 +156,61 @@ export const changePassword = createServerFn({ method: "POST" })
     const { changePasswordImpl } = await loadAuthImpl();
     return changePasswordImpl(data);
   });
+
+// ─── forgot password (email OTP) ──────────────────────────────────────────────
+
+const strongPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Z]/, "Must include an uppercase letter")
+  .regex(/[0-9]/, "Must include a number");
+const resetEmail = z.string().trim().email("Enter a valid email address").max(160);
+const resetCode = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Enter the 6-digit code");
+
+/** Step 1 — email a 6-digit code (same answer whether or not the account exists). */
+export const requestPasswordResetFn = createServerFn({ method: "POST" })
+  .validator(z.object({ email: resetEmail }))
+  .handler(async ({ data }): Promise<{ ok: true } | { ok: false; error: string }> => {
+    const { requestPasswordReset } = await import("./password-reset.server");
+    return requestPasswordReset(data.email);
+  });
+
+/** Step 2 — check the code before asking for a new password. */
+export const checkPasswordResetCodeFn = createServerFn({ method: "POST" })
+  .validator(z.object({ email: resetEmail, code: resetCode }))
+  .handler(async ({ data }): Promise<{ ok: true } | { ok: false; error: string }> => {
+    const { checkPasswordResetCode } = await import("./password-reset.server");
+    return checkPasswordResetCode(data.email, data.code);
+  });
+
+/** Step 3 — set the new password; shoppers are signed straight in. */
+export const completePasswordResetFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      email: resetEmail,
+      code: resetCode,
+      password: strongPassword,
+      signIn: z.boolean().default(true),
+    }),
+  )
+  .handler(
+    async ({
+      data,
+    }): Promise<{ ok: true; user: PublicUser | null } | { ok: false; error: string }> => {
+      const { completePasswordReset } = await import("./password-reset.server");
+      const r = await completePasswordReset(data.email, data.code, data.password);
+      if (!r.ok) return r;
+      if (!data.signIn) return { ok: true, user: null };
+      const { startSession } = await import("@/lib/session.server");
+      await startSession("customer", {
+        id: r.user.id,
+        email: r.user.email,
+        name: r.user.name,
+        role: r.user.role,
+      });
+      return { ok: true, user: r.user };
+    },
+  );

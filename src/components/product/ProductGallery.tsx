@@ -13,6 +13,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Heart, Play, Share2, X } from "lucide-react";
 import { youtubeEmbedUrl, youtubeThumb } from "@/lib/youtube";
+import { applyMediaOrder, imageKey, videoKey } from "@/lib/media-order";
 import { toast } from "sonner";
 import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,8 @@ type Props = {
   images: ProductImage[];
   /** YouTube video ids, shown after the photos */
   videos?: string[];
+  /** Admin gallery order ("image:<url>" / "video:<id>") */
+  mediaOrder?: string[];
   productName: string;
   wishlisted: boolean;
   onToggleWishlist: () => void;
@@ -45,6 +48,7 @@ async function shareProduct(title: string) {
 export function ProductGallery({
   images,
   videos = [],
+  mediaOrder = [],
   productName,
   wishlisted,
   onToggleWishlist,
@@ -55,22 +59,30 @@ export function ProductGallery({
     images.length > 0 || videos.length > 0
       ? images
       : [{ url: "", alt: productName, isPrimary: true }];
-  // Slides: every photo, then every video
-  const slides: Slide[] = [
-    ...imgs.map((img) => ({ kind: "image" as const, img })),
-    ...videos.map((id) => ({ kind: "video" as const, id })),
-  ];
+  // Slides: photos and videos in the admin's order (default: photos, then videos)
+  const slides: Slide[] = applyMediaOrder<Slide>(
+    [
+      ...imgs.map((img) => ({ kind: "image" as const, img })),
+      ...videos.map((id) => ({ kind: "video" as const, id })),
+    ],
+    (s) => (s.kind === "video" ? videoKey(s.id) : imageKey(s.img.url)),
+    mediaOrder,
+  );
+  // The full-screen viewer only shows photos — map slide index ↔ photo index
+  const photoSlides = slides.filter(
+    (s): s is { kind: "image"; img: ProductImage } => s.kind === "image",
+  );
   const n = slides.length;
   const [viewer, setViewer] = React.useState<number | null>(null);
   const [active, setActive] = React.useState(0);
   const thumbsRef = React.useRef<HTMLDivElement>(null);
   const touchX = React.useRef<number | null>(null);
   // A different variant's photos → start again from the first one.
-  const imageKey = [...imgs.map((i) => i.url), ...videos].join("|");
+  const galleryKey = [...imgs.map((i) => i.url), ...videos, ...mediaOrder].join("|");
   React.useEffect(() => {
     setActive(0);
     setViewer(null);
-  }, [imageKey]);
+  }, [galleryKey]);
 
   // Keep the selected thumbnail visible in the strip (without scrolling the page)
   React.useEffect(() => {
@@ -244,11 +256,12 @@ export function ProductGallery({
         typeof document !== "undefined" &&
         createPortal(
           <Lightbox
-            images={imgs}
-            start={Math.min(viewer, imgs.length - 1)}
+            images={photoSlides.map((s) => s.img)}
+            start={Math.max(0, photoSlides.indexOf(slides[viewer] as (typeof photoSlides)[number]))}
             name={productName}
             onClose={(i) => {
-              setActive(i);
+              const slide = photoSlides[i];
+              setActive(slide ? slides.indexOf(slide) : 0);
               setViewer(null);
             }}
           />,

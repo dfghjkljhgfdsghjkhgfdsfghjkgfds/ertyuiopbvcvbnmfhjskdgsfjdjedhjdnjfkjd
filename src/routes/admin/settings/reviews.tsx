@@ -5,25 +5,6 @@ import { SettingsForm, type SettingsSection } from "@/components/admin/settings/
 
 const SECTIONS: SettingsSection[] = [
   {
-    title: "Who can review",
-    fields: [
-      {
-        key: "reviews.requireLogin",
-        label: "Customers must be signed in",
-        type: "switch",
-        get: (c) => c.reviews.requireLogin,
-        help: "Recommended — reviews no longer collect an email address.",
-      },
-      {
-        key: "reviews.requirePurchase",
-        label: "Only verified buyers",
-        type: "switch",
-        get: (c) => c.reviews.requirePurchase,
-        help: "Only customers who ordered the product can review it.",
-      },
-    ],
-  },
-  {
     title: "Review photos",
     fields: [
       {
@@ -51,6 +32,13 @@ export const Route = createFileRoute("/admin/settings/reviews")({
       <div>
         <AdminPageHeader title="Store Settings" description="Customer review rules." />
         <SettingsTabs />
+        <div className="mb-4 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+          <p className="font-semibold text-foreground">Who can review</p>
+          <p className="text-muted-foreground">
+            Only verified buyers: the customer must be signed in and their order of the product must
+            be marked <b>Delivered</b>. Each customer can review a product once.
+          </p>
+        </div>
         <SettingsForm sections={SECTIONS} />
       </div>
     );

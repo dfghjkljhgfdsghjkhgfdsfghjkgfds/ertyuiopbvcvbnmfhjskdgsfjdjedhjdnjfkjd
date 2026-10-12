@@ -240,6 +240,15 @@ function LoginForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
           </button>
         </div>
       </FormField>
+      <div className="-mt-2 text-right">
+        <Link
+          to="/forgot-password"
+          search={{ email: form.watch("email") || undefined }}
+          className="text-sm font-semibold text-primary hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
 
       <SubmitButton loading={mutation.isPending} label="Sign In" loadingLabel="Signing in…" />
     </form>

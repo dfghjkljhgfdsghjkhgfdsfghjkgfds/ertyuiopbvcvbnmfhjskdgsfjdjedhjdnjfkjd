@@ -2,8 +2,9 @@
  * REVIEWS SERVER FUNCTIONS — LightMart (Storefront)
  * ─────────────────────────────────────────────────────────────────────────────
  * Public-facing: fetch approved reviews & submit a new review (with photos).
- * Review rules come from Settings → Reviews (sign-in required, verified buyers
- * only, auto-approve, photos allowed / max photos).
+ * Only verified buyers can review: the shopper must be signed in and have an
+ * order of this product that has been DELIVERED (one review per product).
+ * Photo rules come from Settings → Reviews (photos allowed / max photos).
  * Reviews never collect an email address; the reviewer is identified by their
  * account. Admin moderation lives in src/routes/admin/reviews.tsx.
  */
@@ -132,6 +133,51 @@ export const getProductReviews = createServerFn({ method: "GET" })
     };
   });
 
+// ─── Can I review this? ───────────────────────────────────────────────────────
+
+export type ReviewEligibility = "signed_out" | "not_delivered" | "already_reviewed" | "eligible";
+
+/** Drives the "Write a review" button: only delivered buyers who haven't reviewed yet. */
+export const getMyReviewEligibility = createServerFn({ method: "GET" })
+  .validator(z.object({ productId: z.string().min(1).max(160) }))
+  .handler(async ({ data }): Promise<ReviewEligibility> => {
+    const { readSession } = await import("@/lib/session.server");
+    const session = await readSession("customer").catch(() => null);
+    if (!session?.sub) return "signed_out";
+    const { db } = await import("@/lib/db/client");
+    const { reviews } = await import("@/lib/db/schema/reviews");
+    const { orders, orderItems } = await import("@/lib/db/schema/commerce");
+    const { eq, and, isNull } = await import("drizzle-orm");
+    const [existing, delivered] = await Promise.all([
+      db
+        .select({ id: reviews.id })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.productId, data.productId),
+            eq(reviews.userId, session.sub),
+            isNull(reviews.deletedAt),
+          ),
+        )
+        .limit(1),
+      db
+        .select({ id: orders.id })
+        .from(orders)
+        .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+        .where(
+          and(
+            eq(orders.userId, session.sub),
+            eq(orderItems.productId, data.productId),
+            eq(orders.status, "delivered"),
+            isNull(orders.deletedAt),
+          ),
+        )
+        .limit(1),
+    ]);
+    if (existing.length > 0) return "already_reviewed";
+    return delivered.length > 0 ? "eligible" : "not_delivered";
+  });
+
 // ─── submitReview ─────────────────────────────────────────────────────────────
 
 const submitReviewSchema = z.object({
@@ -160,7 +206,7 @@ export const submitReview = createServerFn({ method: "POST" })
         const { reviews, reviewImages } = await import("@/lib/db/schema/reviews");
         const { products } = await import("@/lib/db/schema/catalog");
         const { orders, orderItems } = await import("@/lib/db/schema/commerce");
-        const { eq, and, isNull, notInArray } = await import("drizzle-orm");
+        const { eq, and, isNull } = await import("drizzle-orm");
         const { getServerStoreConfig } = await import("@/lib/orders");
         const photosLib = await import("@/lib/review-photos.server");
 
@@ -178,12 +224,13 @@ export const submitReview = createServerFn({ method: "POST" })
         const { readSession } = await import("@/lib/session.server");
         const session = await readSession("customer").catch(() => null);
         const userId = session?.sub ?? null;
-        if (rules.requireLogin && !userId) {
+        if (!userId) {
           return { success: false, error: "Please sign in to write a review." };
         }
 
+        // Verified buyers only: an order of this product that has been delivered
         let isVerifiedPurchase = false;
-        if (userId) {
+        {
           const purchase = await db
             .select({ id: orders.id })
             .from(orders)
@@ -192,7 +239,8 @@ export const submitReview = createServerFn({ method: "POST" })
               and(
                 eq(orders.userId, userId),
                 eq(orderItems.productId, data.productId),
-                notInArray(orders.status, ["cancelled", "refunded"]),
+                eq(orders.status, "delivered"),
+                isNull(orders.deletedAt),
               ),
             )
             .then((rows) => rows[0]);
@@ -213,8 +261,11 @@ export const submitReview = createServerFn({ method: "POST" })
             return { success: false, error: "You have already reviewed this product." };
           }
         }
-        if (rules.requirePurchase && !isVerifiedPurchase) {
-          return { success: false, error: "Only customers who bought this product can review it." };
+        if (!isVerifiedPurchase) {
+          return {
+            success: false,
+            error: "Only customers whose order of this product has been delivered can review it.",
+          };
         }
 
         // Photos

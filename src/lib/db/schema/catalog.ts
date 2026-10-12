@@ -211,6 +211,8 @@ export const products = pgTable(
     tags: text("tags").notNull().default("[]"),
     // Product videos — JSON array of YouTube watch URLs
     videoUrls: text("video_urls").notNull().default("[]"),
+    // Product page gallery order — JSON array of "image:<url>" / "video:<youtube id>"
+    mediaOrder: text("media_order").notNull().default("[]"),
     // SEO
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),

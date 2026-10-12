@@ -300,6 +300,8 @@ export type ProductInput = {
   tags?: string[];
   /** YouTube watch URLs */
   videoUrls?: string[];
+  /** Gallery order keys (see lib/media-order) */
+  mediaOrder?: string[];
   seoTitle?: string | null;
   seoDescription?: string | null;
   seoKeywords?: string | null;
@@ -365,6 +367,7 @@ export async function dbCreateProduct(input: ProductInput): Promise<Product> {
     freeShipping: input.freeShipping ?? false,
     tags: JSON.stringify(input.tags ?? []),
     videoUrls: JSON.stringify(input.videoUrls ?? []),
+    mediaOrder: JSON.stringify(input.mediaOrder ?? []),
     seoTitle: input.seoTitle ?? null,
     seoDescription: input.seoDescription ?? null,
     seoKeywords: input.seoKeywords ?? null,
@@ -403,6 +406,9 @@ export async function dbUpdateProduct(
   }
   if (Array.isArray(input.videoUrls)) {
     patch["videoUrls"] = JSON.stringify(input.videoUrls);
+  }
+  if (Array.isArray(input.mediaOrder)) {
+    patch["mediaOrder"] = JSON.stringify(input.mediaOrder);
   }
   await db.update(products).set(patch).where(eq(products.id, id));
   const prodRow = await db

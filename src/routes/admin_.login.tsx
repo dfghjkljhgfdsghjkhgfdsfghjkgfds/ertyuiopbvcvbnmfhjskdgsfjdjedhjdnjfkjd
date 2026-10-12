@@ -51,7 +51,7 @@ export const Route = createFileRoute("/admin_/login")({
       }
     } catch (error) {
       // If session check fails, allow login page to load
-      if (error instanceof Error && 'status' in error) {
+      if (error instanceof Error && "status" in error) {
         throw error; // Re-throw redirect errors
       }
       // Otherwise, let the login page render
@@ -172,7 +172,10 @@ function AdminLoginPage() {
                   placeholder="admin@lightmart.com"
                   disabled={mutation.isPending}
                   {...form.register("email")}
-                  className={cn(inputCls(!!form.formState.errors.email, mutation.isPending), "pl-9")}
+                  className={cn(
+                    inputCls(!!form.formState.errors.email, mutation.isPending),
+                    "pl-9",
+                  )}
                 />
               </div>
               {form.formState.errors.email && (
@@ -220,6 +223,14 @@ function AdminLoginPage() {
                   {form.formState.errors.password.message}
                 </p>
               )}
+              <a
+                href={`/forgot-password?for=admin${
+                  form.watch("email") ? `&email=${encodeURIComponent(form.watch("email"))}` : ""
+                }`}
+                className="self-end text-xs font-semibold text-blue-600 hover:underline"
+              >
+                Forgot password?
+              </a>
             </div>
 
             {/* Submit */}
@@ -291,7 +302,12 @@ function CardSwag() {
     <div className="pointer-events-none absolute inset-x-0 -top-px" aria-hidden>
       <svg viewBox="0 0 400 40" preserveAspectRatio="none" className="h-8 w-full overflow-visible">
         <path d="M0 0 H400 V6 Q 300 34 200 14 Q 100 34 0 6 Z" fill="#c81e1e" />
-        <path d="M0 6 Q 100 34 200 14 Q 300 34 400 6" stroke="#f5b52e" strokeWidth="2.5" fill="none" />
+        <path
+          d="M0 6 Q 100 34 200 14 Q 300 34 400 6"
+          stroke="#f5b52e"
+          strokeWidth="2.5"
+          fill="none"
+        />
       </svg>
       <MarigoldStrand className="absolute -left-2 -top-2 h-16 w-4" count={4} />
       <MarigoldStrand className="absolute -right-2 -top-2 h-16 w-4" count={4} />
@@ -373,7 +389,11 @@ function FestiveLoginBackdrop() {
 
       {/* kites */}
       <Kite className="absolute right-[16%] top-[12%] h-16 w-9" colors={["#ef4444", "#facc15"]} />
-      <Kite className="absolute right-[9%] top-[22%] h-12 w-7" colors={["#3b82f6", "#ec4899"]} delay={1} />
+      <Kite
+        className="absolute right-[9%] top-[22%] h-12 w-7"
+        colors={["#3b82f6", "#ec4899"]}
+        delay={1}
+      />
       <Kite
         className="absolute left-[24%] top-[8%] hidden h-10 w-6 md:block"
         colors={["#22c55e", "#f97316"]}
