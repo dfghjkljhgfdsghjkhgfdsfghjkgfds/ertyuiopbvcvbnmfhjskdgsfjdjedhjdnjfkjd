@@ -325,19 +325,38 @@ export async function loadDeliveryContext(dest: Destination, productIds: string[
       return cached(`zone-rules:${ids.join(",")}`, TTL.config, () => repo.dbGetProductZoneRules(ids));
     })(),
   ]);
-  const city = dest.city.trim();
-  const resolved = city
-    ? {
-        ok: true as const,
-        location: {
-          provinceId: "",
-          province: "",
-          districtId: "",
-          district: "",
-          areaId: null,
-          area: city,
-        },
-      }
-    : { ok: false as const, error: "Please enter your city or area." };
-  return { resolved, zones, rules };
+  return { resolved: await resolveDestination(dest), zones, rules };
+}
+
+/**
+ * Destination → province / district / area. The dropdown ids are used when
+ * present; otherwise the text (old saved locations, typed addresses) is matched
+ * against Admin → Address Data. Unrecognised text is not guessed — the shopper
+ * is asked to pick their district so the right zone, charge and days apply.
+ */
+async function resolveDestination(
+  dest: Destination,
+): Promise<
+  | { ok: true; location: ResolvedLocation }
+  | { ok: false; error: string }
+> {
+  const repo = await import("@/lib/db/repositories/shipping.repo");
+  if (dest.districtId) {
+    return repo.dbResolveLocation({
+      provinceId: dest.provinceId ?? null,
+      districtId: dest.districtId,
+      areaId: dest.areaId ?? null,
+    });
+  }
+  const city = dest.city?.trim() ?? "";
+  if (!city) return { ok: false, error: "Please choose your district." };
+  const { matchLocation } = await import("@/lib/location-match");
+  const ids = matchLocation(await repo.dbGetLocationTree(), city);
+  if (!ids) {
+    return {
+      ok: false,
+      error: "Please choose your district from the list so we can work out delivery.",
+    };
+  }
+  return repo.dbResolveLocation(ids);
 }

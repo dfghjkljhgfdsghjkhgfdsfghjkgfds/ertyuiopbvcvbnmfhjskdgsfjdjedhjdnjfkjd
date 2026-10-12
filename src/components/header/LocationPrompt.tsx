@@ -18,7 +18,8 @@ import {
   readDeliveryLocation,
   saveDeliveryLocation,
 } from "@/lib/delivery-location";
-import { reverseGeocode } from "@/lib/delivery-fn";
+import { getLocationTree, reverseGeocode } from "@/lib/delivery-fn";
+import { matchLocation } from "@/lib/location-match";
 import { Diya } from "@/components/home/FestiveArt";
 
 const PROMPTED_KEY = "lm_location_prompted_v1";
@@ -71,14 +72,23 @@ export function LocationPrompt() {
         setError("We found your position but couldn't read the address. Please enter it manually.");
         return;
       }
+      // Map the GPS address to a district so the right delivery zone applies
+      const tree = await getLocationTree();
+      const ids = matchLocation(tree, place.fullAddress, {
+        district: place.district,
+        province: place.province,
+      });
       saveDeliveryLocation({
         city: place.city,
         fullAddress: place.fullAddress,
         lat,
         lng,
         accuracy: Math.round(accuracy),
+        ...(ids ?? {}),
       });
       close();
+      // Couldn't tell the district → let the shopper pick it
+      if (!ids) openLocationPicker();
     } catch (err) {
       setError(geolocationErrorMessage(err));
     } finally {

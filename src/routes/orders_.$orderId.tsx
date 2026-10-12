@@ -1,3 +1,4 @@
+import { termLines } from "@/lib/fulfilment";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -626,12 +627,7 @@ function CancelForm({ order }: { order: MyOrder }) {
 
 // ─── Return form ──────────────────────────────────────────────────────────────
 
-const RETURN_POLICY = [
-  "Returns are accepted within each item's return window (shown next to the item) counted from the delivery date.",
-  "Items must be unused, in their original packaging with all accessories, manuals and free gifts.",
-  "After your request is approved our rider will pick up the item (or we'll tell you where to drop it). Keep the item packed and ready.",
-  "Once we receive and check the item the refund is sent to the method you choose below. Damaged, wrong or defective items are refunded in full including delivery charges.",
-];
+// Return / refund / exchange terms come from Admin → Settings → Returns & Exchange.
 
 function ReturnForm({ order }: { order: MyOrder }) {
   const navigate = useNavigate();
@@ -926,7 +922,18 @@ function ReturnForm({ order }: { order: MyOrder }) {
         </div>
       </section>
 
-      <Policy title="Return Policy" lines={RETURN_POLICY} accepted={accepted} onAccept={setAccepted} label="I have read and accepted the Return Policy." />
+      <Policy
+        title={resolution === "exchange" ? "Return & Exchange Policy" : "Return & Refund Policy"}
+        lines={[
+          ...termLines(config.returns?.policyText),
+          ...termLines(
+            resolution === "exchange" ? config.returns?.exchangeTerms : config.returns?.refundTerms,
+          ),
+        ]}
+        accepted={accepted}
+        onAccept={setAccepted}
+        label="I have read and accepted the Return Policy."
+      />
 
       {refund > 0 && resolution === "refund" && (
         <p className="text-right text-sm">

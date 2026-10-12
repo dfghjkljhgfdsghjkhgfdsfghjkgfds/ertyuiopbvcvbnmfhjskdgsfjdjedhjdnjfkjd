@@ -23,6 +23,7 @@ import {
   warrantyLabel,
 } from "../src/lib/fulfilment";
 import { findVariant, optionState, reconcile, selectionImages } from "../src/lib/variants";
+import { matchLocation } from "../src/lib/location-match";
 import { sniffImage, validatePhotos } from "../src/lib/review-photos.server";
 import { productSchema } from "../src/lib/admin/product-schema";
 import type { ZoneWithLocations, ResolvedLocation } from "../src/lib/db/repositories/shipping.repo";
@@ -203,6 +204,52 @@ test("3. Custom product delivery override per zone", () => {
   const s = quoteProduct(cfg(), std, null, KTM, ZONES, rules, NOW);
   assert.ok(s.available);
   assert.equal(s.estimate.label, "Likely delivered in 2–3 days");
+});
+
+test("Custom per-zone delivery: valley 5 days / Rs 150, outside 10 days / Rs 300", () => {
+  const p = product({
+    fulfilment: { ...product().fulfilment!, chargeType: "custom", deliveryMode: "custom" },
+  });
+  const rule = (zoneId: string, days: number, charge: number) => ({
+    id: zoneId,
+    productId: "p1",
+    zoneId,
+    isAvailable: true,
+    minDays: days,
+    maxDays: days,
+    charge,
+  });
+  const rules = [rule("valley", 5, 150), rule("outside", 10, 300)];
+  const ktm = quoteProduct(cfg(), p, null, KTM, ZONES, rules, NOW);
+  const far = quoteProduct(cfg(), p, null, CHITWAN, ZONES, rules, NOW);
+  assert.ok(ktm.available && far.available);
+  assert.equal(ktm.estimate.zoneName, "Kathmandu Valley");
+  assert.equal(ktm.estimate.maxDays, 5);
+  assert.equal(ktm.charge, 150);
+  assert.equal(far.estimate.zoneName, "Outside Valley");
+  assert.equal(far.estimate.maxDays, 10);
+  assert.equal(far.charge, 300);
+});
+
+test("Address text and GPS results are matched to a district", () => {
+  const tree = {
+    provinces: [
+      { id: "bagmati", name: "Bagmati", code: null },
+      { id: "gandaki", name: "Gandaki", code: null },
+    ],
+    districts: [
+      { id: "kathmandu", provinceId: "bagmati", name: "Kathmandu" },
+      { id: "lalitpur", provinceId: "bagmati", name: "Lalitpur" },
+      { id: "kaski", provinceId: "gandaki", name: "Kaski" },
+    ],
+    areas: [
+      { id: "kaski--pokhara", districtId: "kaski", name: "Pokhara Metropolitan City", type: "metro" },
+    ],
+  } as never;
+  assert.equal(matchLocation(tree, "Baneshwor, Kathmandu")?.districtId, "kathmandu");
+  assert.equal(matchLocation(tree, "Lakeside, Pokhara Metropolitan City")?.areaId, "kaski--pokhara");
+  assert.equal(matchLocation(tree, "Jawalakhel", { district: "Lalitpur District" })?.districtId, "lalitpur");
+  assert.equal(matchLocation(tree, "somewhere unknown"), null);
 });
 
 test("4. Changing destination changes zone, days and charge", () => {

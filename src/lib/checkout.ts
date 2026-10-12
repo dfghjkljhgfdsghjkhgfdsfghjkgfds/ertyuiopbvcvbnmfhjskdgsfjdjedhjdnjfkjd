@@ -29,9 +29,13 @@ const cartItemsSchema = z
   )
   .max(100);
 
-// Matches the Destination type: free-text city / area (see fulfilment.ts).
-const destinationSchema = z
-  .object({ city: z.string().trim().min(2).max(100) })
+// Matches the Destination type (see fulfilment.ts): label + dropdown ids.
+const destinationSchema = z.object({
+  city: z.string().trim().min(2).max(100),
+  provinceId: z.string().max(80).nullable().optional(),
+  districtId: z.string().max(80).nullable().optional(),
+  areaId: z.string().max(160).nullable().optional(),
+})
   .nullable()
   .optional();
 
@@ -173,6 +177,9 @@ const addressSchema = z.object({
     .refine((v) => NEPAL_PHONE.test(v), "Enter a valid Nepal phone number"),
   email: z.string().trim().email("Valid email address is required").max(160),
   city: z.string().trim().min(2, "City or area is required").max(100),
+  provinceId: z.string().max(80).nullable().optional(),
+  districtId: z.string().max(80).nullable().optional(),
+  areaId: z.string().max(160).nullable().optional(),
   address: z.string().trim().min(5, "Full delivery address is required").max(250),
   ward: z.string().trim().max(20).nullable(),
   landmark: z.string().trim().max(120).nullable(),

@@ -169,6 +169,13 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       cartRule: get("shipping.cartRule", fallback.shipping.cartRule),
       codAvailable: get("payments.cod.enabled", fallback.shipping.codAvailable),
     },
+    returns: {
+      // Blank in the admin = use the built-in default text
+      policyText: get<string | null>("returns.policyText", null) || fallback.returns.policyText,
+      refundTerms: get<string | null>("returns.refundTerms", null) || fallback.returns.refundTerms,
+      exchangeTerms:
+        get<string | null>("returns.exchangeTerms", null) || fallback.returns.exchangeTerms,
+    },
     reviews: {
       requireLogin: get("reviews.requireLogin", fallback.reviews.requireLogin),
       requirePurchase: get("reviews.requirePurchase", fallback.reviews.requirePurchase),

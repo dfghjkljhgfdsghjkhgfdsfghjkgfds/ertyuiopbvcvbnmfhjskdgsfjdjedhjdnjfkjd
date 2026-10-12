@@ -56,7 +56,7 @@ import {
   type Selections,
 } from "@/lib/variants";
 import type { Product, ProductImage, ProductVariant } from "@/lib/products";
-import { RESOLUTION_LABEL, formatWeight } from "@/lib/fulfilment";
+import { RESOLUTION_LABEL, destinationKey, formatWeight, termLines } from "@/lib/fulfilment";
 
 type Props = {
   product: Product;
@@ -155,7 +155,7 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
   // Delivery quote (server) for the shopper's location
   const destination = toDestination(location);
   const deliveryQuery = useQuery({
-    queryKey: ["delivery-quote", product.id, variant?.id ?? null, destination?.city ?? null],
+    queryKey: ["delivery-quote", product.id, variant?.id ?? null, destinationKey(destination)],
     queryFn: () =>
       getProductDeliveryQuote({
         data: { productId: product.id, variantId: variant?.id ?? null, destination: destination! },
@@ -457,6 +457,13 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                           : policies.returns.resolution === "exchange"
                             ? "You get a replacement (exchange) — no cash refund."
                             : "Choose a refund or an exchange when you request the return.",
+                        // Admin → Settings → Returns & Exchange
+                        ...(policies.returns.resolution !== "exchange"
+                          ? termLines(config.returns?.refundTerms).map((l) => `Refund: ${l}`)
+                          : []),
+                        ...(policies.returns.resolution !== "refund"
+                          ? termLines(config.returns?.exchangeTerms).map((l) => `Exchange: ${l}`)
+                          : []),
                         policies.returns.reasons.length > 0 &&
                           `Accepted reasons: ${policies.returns.reasons.join(", ")}.`,
                         policies.returns.conditions.length > 0 &&
