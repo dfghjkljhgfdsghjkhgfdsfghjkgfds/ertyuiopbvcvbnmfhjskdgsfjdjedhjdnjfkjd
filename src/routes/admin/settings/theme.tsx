@@ -70,6 +70,19 @@ function ThemeSettingsPage() {
   const current = picked ?? saved;
 
   const slideOn = data?.display.festiveHeroSlide ?? true;
+  const beamOn = data?.display.navBeam ?? true;
+  const beamMutation = useMutation({
+    mutationFn: async (on: boolean) => {
+      const r = await saveAdminSettings({ data: { values: { "display.navBeam": on } } });
+      if (!r.success) throw new Error(Object.values(r.errors)[0] ?? "Could not save.");
+      return on;
+    },
+    onSuccess: (on) => {
+      toast.success(on ? "Spaceship light turned on." : "Spaceship light turned off.");
+      qc.invalidateQueries({ queryKey: ["admin", "store-config"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const slideMutation = useMutation({
     mutationFn: async (on: boolean) => {
       const r = await saveAdminSettings({ data: { values: { "display.festiveHeroSlide": on } } });
@@ -212,6 +225,44 @@ function ThemeSettingsPage() {
               </span>
             </span>
             {slideMutation.isPending && (
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            )}
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
+            <input
+              type="checkbox"
+              checked={beamOn}
+              disabled={beamMutation.isPending}
+              onChange={(e) => beamMutation.mutate(e.target.checked)}
+              className="mt-0.5 size-4 accent-primary"
+            />
+            <span className="flex-1">
+              <span className="block text-sm font-semibold text-foreground">
+                Spaceship light on the mobile bottom nav
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                A glowing bar with a soft light beam above the active tab (Home, Category, Wishlist,
+                Profile). Off = a plain coloured icon and label.
+              </span>
+            </span>
+            {/* Mini preview */}
+            <span
+              className="relative hidden h-12 w-16 shrink-0 overflow-hidden rounded-md border border-border bg-white sm:block"
+              aria-hidden
+            >
+              {beamOn && (
+                <>
+                  <span className="absolute left-1/2 top-0 h-[3px] w-7 -translate-x-1/2 rounded-b-full bg-primary" />
+                  <span
+                    className="absolute left-1/2 top-[3px] h-8 w-11 -translate-x-1/2 bg-gradient-to-b from-primary/30 to-transparent"
+                    style={{ clipPath: "polygon(22% 0, 78% 0, 100% 100%, 0 100%)" }}
+                  />
+                </>
+              )}
+              <span className="absolute bottom-2 left-1/2 size-4 -translate-x-1/2 rounded bg-primary/80" />
+            </span>
+            {beamMutation.isPending && (
               <Loader2 className="size-4 animate-spin text-muted-foreground" />
             )}
           </label>

@@ -5,6 +5,7 @@ import { ProfileMenu } from "@/components/header/ProfileMenu";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
+import { useStoreConfig } from "@/providers/StoreProvider";
 import type { LucideIcon } from "lucide-react";
 
 /**
@@ -35,9 +36,11 @@ function ActiveBeam() {
 }
 
 function Tab({ active, children }: { active: boolean; children: ReactNode }) {
+  // Admin → Settings → Theme → "Spaceship light on the bottom nav"
+  const beamOn = useStoreConfig().display.navBeam ?? true;
   return (
     <li className="relative">
-      {active && <ActiveBeam />}
+      {active && beamOn && <ActiveBeam />}
       {children}
     </li>
   );

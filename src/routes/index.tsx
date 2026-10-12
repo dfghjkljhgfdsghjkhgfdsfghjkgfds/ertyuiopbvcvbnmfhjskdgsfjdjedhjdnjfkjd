@@ -10,6 +10,7 @@ import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
 import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
+import { useStoreConfig } from "@/providers/StoreProvider";
 
 /**
  * HOMEPAGE — Battery Mandu (with Festive Enhancements)
@@ -39,7 +40,8 @@ export const Route = createFileRoute("/")({
     const title = config.seo.metaTitle || `${config.name} — ${config.tagline}`;
     const description = config.seo.metaDescription || config.tagline;
     const url = absoluteUrl(config.siteUrl, "/");
-    const logo = config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : null;
+    const logo =
+      config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : null;
     return {
       meta: [
         { title },
@@ -59,10 +61,13 @@ export const Route = createFileRoute("/")({
 // All sections use the same vertical gap so changing it once updates the whole page.
 const SECTION_GAP = "mt-8";
 const BRANDS_AFTER = 2;
-const PROMO_AFTER = 1;
 
 function Index() {
   const sections = (Route.useLoaderData()?.sections ?? []) as FeaturedSection[];
+  // Admin → Offers & Banners → "Show the banner": under the hero slider, or under
+  // the first product section. No sections yet → always under the hero.
+  const offerBelowSection =
+    useStoreConfig().display.offerPosition === "below_section_1" && sections.length > 0;
 
   return (
     <>
@@ -71,14 +76,13 @@ function Index() {
           <HeroCarousel />
         </section>
 
-        {/* No product sections yet → the offer banner sits under the hero */}
-        {sections.length === 0 && <PromoStrip className={SECTION_GAP} />}
+        {!offerBelowSection && <PromoStrip className="mt-4" />}
 
         {sections.map((section, i) => (
           <div key={section.id}>
             <ProductSection config={section} className={SECTION_GAP} />
             {/* Offer banner between the first and second product sections */}
-            {i === PROMO_AFTER - 1 && <PromoStrip className={SECTION_GAP} />}
+            {i === 0 && offerBelowSection && <PromoStrip className={SECTION_GAP} />}
             {i === Math.min(BRANDS_AFTER, sections.length) - 1 && (
               <BrandsSection className={SECTION_GAP} />
             )}

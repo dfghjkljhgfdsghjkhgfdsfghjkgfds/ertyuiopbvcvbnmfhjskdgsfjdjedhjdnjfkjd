@@ -248,16 +248,30 @@ function OffersAdmin() {
   const currentLinkUrl = banner?.linkUrl ?? "";
   const currentPosition = banner?.position ?? "below_hero";
 
+  type Position = "below_hero" | "below_section_1";
+  const POSITION_LABEL: Record<Position, string> = {
+    below_hero: "Below the hero slider",
+    below_section_1: "Below the 1st homepage section",
+  };
+  const [pickedPosition, setPickedPosition] = useState<Position | null>(null);
+  const shownPosition = pickedPosition ?? currentPosition;
   const positionMutation = useMutation({
-    mutationFn: async (position: "below_hero" | "below_section_1") => {
+    mutationFn: async (position: Position) => {
       const r = await saveAdminSettings({
         data: { values: { "display.offerPosition": position } },
       });
       if (!r.success) throw new Error(Object.values(r.errors)[0] ?? "Could not save.");
+      // Read it back from the database to confirm the change really landed
+      const fresh = await getOfferImageUrl();
+      queryClient.setQueryData(["offerImage"], fresh);
+      if (fresh.position !== position) throw new Error("The change didn't save. Please try again.");
+      return position;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["offerImage"] });
-      toast.success("Banner position saved. Refresh the store to see it.");
+    onSuccess: (position) => {
+      setPickedPosition(null);
+      toast.success(
+        `Confirmed — the store now shows the banner ${POSITION_LABEL[position].toLowerCase()}. It updates on the live site within a few seconds.`,
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -343,29 +357,70 @@ function OffersAdmin() {
                   alt="Current offer"
                   className="h-24 w-full rounded object-cover"
                 />
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium">Show the banner:</span>
-                  {(
-                    [
-                      ["below_hero", "Below the hero slider"],
-                      ["below_section_1", "Below the 1st homepage section"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={value}
+                <div className="mt-3 rounded-lg border border-border p-3">
+                  <p className="mb-2 text-sm font-semibold">Where should the banner show?</p>
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="radiogroup"
+                    aria-label="Banner position"
+                  >
+                    {(Object.keys(POSITION_LABEL) as Position[]).map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={shownPosition === value}
+                        disabled={positionMutation.isPending}
+                        onClick={() => setPickedPosition(value === currentPosition ? null : value)}
+                        className={
+                          shownPosition === value
+                            ? "flex items-center gap-1.5 rounded-full border-2 border-primary bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+                            : "flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
+                        }
+                      >
+                        <span
+                          className={
+                            shownPosition === value
+                              ? "size-3 rounded-full border-[3px] border-primary bg-white"
+                              : "size-3 rounded-full border-2 border-muted-foreground/50"
+                          }
+                        />
+                        {POSITION_LABEL[value]}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button
                       type="button"
-                      disabled={positionMutation.isPending}
-                      onClick={() => value !== currentPosition && positionMutation.mutate(value)}
-                      aria-pressed={currentPosition === value}
-                      className={
-                        currentPosition === value
-                          ? "rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
-                          : "rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
-                      }
+                      size="sm"
+                      disabled={!pickedPosition || positionMutation.isPending}
+                      onClick={() => pickedPosition && positionMutation.mutate(pickedPosition)}
                     >
-                      {label}
-                    </button>
-                  ))}
+                      {positionMutation.isPending ? "Saving…" : "Save position"}
+                    </Button>
+                    {pickedPosition && !positionMutation.isPending && (
+                      <button
+                        type="button"
+                        onClick={() => setPickedPosition(null)}
+                        className="text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <CheckCircle className="h-3.5 w-3.5 text-success" />
+                      Live on store:{" "}
+                      <b className="text-foreground">{POSITION_LABEL[currentPosition]}</b>
+                    </span>
+                    <a
+                      href="/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      View store ↗
+                    </a>
+                  </div>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Opens:{" "}

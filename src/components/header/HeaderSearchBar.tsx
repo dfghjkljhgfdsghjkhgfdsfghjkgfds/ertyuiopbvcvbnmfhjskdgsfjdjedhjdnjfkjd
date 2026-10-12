@@ -4,7 +4,9 @@ import { Search, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
 import { useQuery } from "@tanstack/react-query";
-import { getSearchSuggestions } from "@/lib/search-suggestions";
+import { getSearchSuggestions, type SearchSuggestion } from "@/lib/search-suggestions";
+import { imgUrl } from "@/lib/image-url";
+import { formatPrice } from "@/config/store";
 
 /**
  * HEADER SEARCH BAR — Battery Mandu
@@ -68,8 +70,10 @@ export function HeaderSearchBar({
       if (!catMenuRef.current?.contains(e.target as Node)) {
         setCatOpen(false);
       }
-      if (!suggestionsRef.current?.contains(e.target as Node) && 
-          !inputRef.current?.contains(e.target as Node)) {
+      if (
+        !suggestionsRef.current?.contains(e.target as Node) &&
+        !inputRef.current?.contains(e.target as Node)
+      ) {
         setSuggestionsOpen(false);
       }
     }
@@ -110,6 +114,16 @@ export function HeaderSearchBar({
     setSuggestionsOpen(false);
   }
 
+  const storeCfg = useStoreConfig();
+
+  /** Products / brands / categories open their page; plain terms run a search. */
+  function openSuggestion(s: SearchSuggestion) {
+    if (s.type === "term") return handleSuggestionClick(s.label);
+    setSuggestionsOpen(false);
+    const u = new URL(s.href, "http://local");
+    navigate({ to: u.pathname as "/", search: Object.fromEntries(u.searchParams) as never });
+  }
+
   function handleSuggestionClick(suggestion: string) {
     setQuery(suggestion);
     setSuggestionsOpen(false);
@@ -136,7 +150,7 @@ export function HeaderSearchBar({
     if (e.key === "ArrowDown" && suggestionsOpen && suggestions?.length) {
       e.preventDefault();
       // Focus first suggestion
-      const firstSuggestion = suggestionsRef.current?.querySelector('button');
+      const firstSuggestion = suggestionsRef.current?.querySelector("button");
       firstSuggestion?.focus();
     }
   }
@@ -277,6 +291,7 @@ export function HeaderSearchBar({
             className={cn(
               "h-11 w-full border border-border bg-card",
               "pl-4 pr-12 text-sm text-foreground",
+              "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden",
               "placeholder:text-muted-foreground",
               "transition-all duration-150",
               "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset focus:border-primary/50",
@@ -337,19 +352,51 @@ export function HeaderSearchBar({
             "py-2 max-h-80 overflow-y-auto",
           )}
         >
-          {suggestions.map((suggestion, index) => (
+          {suggestions.map((s, index) => (
             <button
-              key={index}
+              key={`${s.type}-${s.label}-${index}`}
               type="button"
-              onClick={() => handleSuggestionClick(suggestion)}
+              onClick={() => openSuggestion(s)}
               className={cn(
-                "flex w-full items-center px-4 py-2.5 text-sm",
-                "hover:bg-accent transition-colors text-left",
-                "text-foreground font-medium",
+                "flex w-full items-center gap-3 px-3 py-2 text-left text-sm",
+                "transition-colors hover:bg-accent focus:bg-accent focus:outline-none",
               )}
             >
-              <Search className="size-4 mr-3 text-muted-foreground shrink-0" />
-              <span className="truncate">{suggestion}</span>
+              {/* Thumbnail: product photo / brand logo / category image, else an icon */}
+              <span
+                className={cn(
+                  "grid size-11 shrink-0 place-items-center overflow-hidden border border-border bg-[#F1F2F4]",
+                  s.type === "brand" || s.type === "category" ? "rounded-full" : "rounded-lg",
+                )}
+              >
+                {s.type !== "term" && s.image ? (
+                  <img
+                    src={imgUrl(s.image, 96)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-contain p-0.5 mix-blend-multiply"
+                  />
+                ) : (
+                  <Search className="size-4 text-muted-foreground" />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-foreground">{s.label}</span>
+                {s.type === "product" ? (
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <span className="font-bold text-primary">{formatPrice(s.price, storeCfg)}</span>
+                    {s.compareAtPrice != null && s.compareAtPrice > s.price && (
+                      <span className="text-muted-foreground line-through">
+                        {formatPrice(s.compareAtPrice, storeCfg)}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="block text-xs text-muted-foreground">
+                    {s.type === "brand" ? "Brand" : s.type === "category" ? "Category" : "Search"}
+                  </span>
+                )}
+              </span>
             </button>
           ))}
         </div>

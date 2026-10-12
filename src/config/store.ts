@@ -188,6 +188,8 @@ export type StoreConfig = {
     theme: "normal" | "tihar" | "holi";
     /** Show the built-in Dashain / Tihar slide first in the hero slider */
     festiveHeroSlide: boolean;
+    /** Mobile bottom nav: "spaceship" light beam on the active tab */
+    navBeam: boolean;
     /** Show the floating "Messages" chat button on the storefront */
     chatWidgetEnabled: boolean;
     /** Festive Welcome Overlay configuration */
@@ -314,6 +316,7 @@ export const storeConfig: StoreConfig = {
     offerPosition: "below_hero",
     theme: "tihar",
     festiveHeroSlide: true,
+    navBeam: true,
     chatWidgetEnabled: true,
     festiveOverlay: {
       enabled: true,

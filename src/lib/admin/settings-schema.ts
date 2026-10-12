@@ -168,6 +168,7 @@ export const SETTINGS_SCHEMA = {
   "display.chatWidgetEnabled": z.boolean(),
   "display.theme": z.enum(["normal", "tihar", "holi"]),
   "display.festiveHeroSlide": z.boolean(),
+  "display.navBeam": z.boolean(),
   // Product page "Order on WhatsApp" / "Call Now" buttons
   "contactButtons.whatsapp.enabled": z.boolean(),
   "contactButtons.whatsapp.number": phoneNumber,
