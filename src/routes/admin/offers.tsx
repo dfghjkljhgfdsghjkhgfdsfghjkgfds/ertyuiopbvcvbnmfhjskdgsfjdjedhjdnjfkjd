@@ -28,6 +28,7 @@ import {
 import { Plus, Edit, Trash2, CheckCircle, Circle, Upload } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { LinkTargetPicker } from "@frontend/admin/shared/LinkTargetPicker";
+import { saveAdminSettings } from "@/lib/admin/settings-fn";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -168,9 +169,14 @@ const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
     return {
       imageUrl: config.display.offerImageUrl ?? "/offers/battery-mandu-dashain.png",
       linkUrl: config.display.offerLinkUrl ?? "",
+      position: config.display.offerPosition ?? "below_hero",
     };
   } catch {
-    return { imageUrl: "/offers/battery-mandu-dashain.png", linkUrl: "" };
+    return {
+      imageUrl: "/offers/battery-mandu-dashain.png",
+      linkUrl: "",
+      position: "below_hero" as const,
+    };
   }
 });
 
@@ -240,6 +246,21 @@ function OffersAdmin() {
   });
   const currentImageUrl = banner?.imageUrl ?? "/offers/battery-mandu-dashain.png";
   const currentLinkUrl = banner?.linkUrl ?? "";
+  const currentPosition = banner?.position ?? "below_hero";
+
+  const positionMutation = useMutation({
+    mutationFn: async (position: "below_hero" | "below_section_1") => {
+      const r = await saveAdminSettings({
+        data: { values: { "display.offerPosition": position } },
+      });
+      if (!r.success) throw new Error(Object.values(r.errors)[0] ?? "Could not save.");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["offerImage"] });
+      toast.success("Banner position saved. Refresh the store to see it.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const createMutation = useMutation({
     mutationFn: (data: Parameters<typeof createOffer>[0]["data"]) => createOffer({ data }),
@@ -322,6 +343,30 @@ function OffersAdmin() {
                   alt="Current offer"
                   className="h-24 w-full rounded object-cover"
                 />
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">Show the banner:</span>
+                  {(
+                    [
+                      ["below_hero", "Below the hero slider"],
+                      ["below_section_1", "Below the 1st homepage section"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={positionMutation.isPending}
+                      onClick={() => value !== currentPosition && positionMutation.mutate(value)}
+                      aria-pressed={currentPosition === value}
+                      className={
+                        currentPosition === value
+                          ? "rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
+                          : "rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Opens:{" "}
                   <span className="font-mono text-foreground">

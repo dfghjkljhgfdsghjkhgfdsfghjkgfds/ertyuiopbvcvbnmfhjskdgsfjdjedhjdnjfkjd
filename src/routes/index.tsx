@@ -10,6 +10,7 @@ import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
 import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
+import { useStoreConfig } from "@/providers/StoreProvider";
 
 /**
  * HOMEPAGE — Battery Mandu (with Festive Enhancements)
@@ -39,7 +40,8 @@ export const Route = createFileRoute("/")({
     const title = config.seo.metaTitle || `${config.name} — ${config.tagline}`;
     const description = config.seo.metaDescription || config.tagline;
     const url = absoluteUrl(config.siteUrl, "/");
-    const logo = config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : null;
+    const logo =
+      config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : null;
     return {
       meta: [
         { title },
@@ -62,6 +64,9 @@ const BRANDS_AFTER = 2;
 
 function Index() {
   const sections = (Route.useLoaderData()?.sections ?? []) as FeaturedSection[];
+  // Admin → Offers & Banners → "Show the banner": under the hero or the first section
+  const offerBelowSection =
+    useStoreConfig().display.offerPosition === "below_section_1" && sections.length > 0;
 
   return (
     <>
@@ -70,11 +75,12 @@ function Index() {
           <HeroCarousel />
         </section>
 
-        <PromoStrip className="mt-4" />
+        {!offerBelowSection && <PromoStrip className="mt-4" />}
 
         {sections.map((section, i) => (
           <div key={section.id}>
             <ProductSection config={section} className={SECTION_GAP} />
+            {i === 0 && offerBelowSection && <PromoStrip className={SECTION_GAP} />}
             {i === Math.min(BRANDS_AFTER, sections.length) - 1 && (
               <BrandsSection className={SECTION_GAP} />
             )}

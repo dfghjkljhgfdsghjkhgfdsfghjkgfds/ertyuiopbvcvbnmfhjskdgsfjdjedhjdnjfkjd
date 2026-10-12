@@ -86,7 +86,10 @@ export function FestiveTrustBar({ className }: { className?: string }) {
         return (
           <div key={i} className="flex items-center gap-2.5 px-2 lg:justify-center lg:px-3">
             <span
-              className={cn("grid size-9 shrink-0 place-items-center rounded-full md:size-10", chip)}
+              className={cn(
+                "grid size-9 shrink-0 place-items-center rounded-full md:size-10",
+                chip,
+              )}
             >
               <Icon className="size-4.5 md:size-5" />
             </span>

@@ -182,6 +182,10 @@ export type StoreConfig = {
     offerImageUrl: string | null;
     /** Where the offer banner links to (category, product, brand or any URL) */
     offerLinkUrl: string | null;
+    /** Offer banner placement: under the hero slider or under the first homepage section */
+    offerPosition: "below_hero" | "below_section_1";
+    /** Storefront theme: normal / tihar / holi (Admin → Settings → Theme) */
+    theme: "normal" | "tihar" | "holi";
     /** Show the floating "Messages" chat button on the storefront */
     chatWidgetEnabled: boolean;
     /** Festive Welcome Overlay configuration */
@@ -305,6 +309,8 @@ export const storeConfig: StoreConfig = {
     lowStockThreshold: 5,
     offerImageUrl: "/offers/battery-mandu-dashain.png",
     offerLinkUrl: "/shop?q=battery",
+    offerPosition: "below_hero",
+    theme: "tihar",
     chatWidgetEnabled: true,
     festiveOverlay: {
       enabled: true,

@@ -70,6 +70,7 @@ import { Route as AdminSettingsReviewsRouteImport } from './routes/admin/setting
 import { Route as AdminSettingsSeoRouteImport } from './routes/admin/settings/seo'
 import { Route as AdminSettingsShippingRouteImport } from './routes/admin/settings/shipping'
 import { Route as AdminSettingsTaxRouteImport } from './routes/admin/settings/tax'
+import { Route as AdminSettingsThemeRouteImport } from './routes/admin/settings/theme'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -377,6 +378,11 @@ const AdminSettingsTaxRoute = AdminSettingsTaxRouteImport.update({
   path: '/settings/tax',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsThemeRoute = AdminSettingsThemeRouteImport.update({
+  id: '/settings/theme',
+  path: '/settings/theme',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -438,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/seo': typeof AdminSettingsSeoRoute
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
+  '/admin/settings/theme': typeof AdminSettingsThemeRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
@@ -500,6 +507,7 @@ export interface FileRoutesByTo {
   '/admin/settings/seo': typeof AdminSettingsSeoRoute
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
+  '/admin/settings/theme': typeof AdminSettingsThemeRoute
   '/admin/products': typeof AdminProductsIndexRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
 }
@@ -564,6 +572,7 @@ export interface FileRoutesById {
   '/admin/settings/seo': typeof AdminSettingsSeoRoute
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
+  '/admin/settings/theme': typeof AdminSettingsThemeRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
@@ -629,6 +638,7 @@ export interface FileRouteTypes {
     | '/admin/settings/seo'
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
+    | '/admin/settings/theme'
     | '/admin/products/'
     | '/admin/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -691,6 +701,7 @@ export interface FileRouteTypes {
     | '/admin/settings/seo'
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
+    | '/admin/settings/theme'
     | '/admin/products'
     | '/admin/settings'
   id:
@@ -754,6 +765,7 @@ export interface FileRouteTypes {
     | '/admin/settings/seo'
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
+    | '/admin/settings/theme'
     | '/admin/products/'
     | '/admin/settings/'
   fileRoutesById: FileRoutesById
@@ -1215,6 +1227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsTaxRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings/theme': {
+      id: '/admin/settings/theme'
+      path: '/settings/theme'
+      fullPath: '/admin/settings/theme'
+      preLoaderRoute: typeof AdminSettingsThemeRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
@@ -1252,6 +1271,7 @@ interface AdminRouteChildren {
   AdminSettingsSeoRoute: typeof AdminSettingsSeoRoute
   AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
   AdminSettingsTaxRoute: typeof AdminSettingsTaxRoute
+  AdminSettingsThemeRoute: typeof AdminSettingsThemeRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
@@ -1290,6 +1310,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsSeoRoute: AdminSettingsSeoRoute,
   AdminSettingsShippingRoute: AdminSettingsShippingRoute,
   AdminSettingsTaxRoute: AdminSettingsTaxRoute,
+  AdminSettingsThemeRoute: AdminSettingsThemeRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }

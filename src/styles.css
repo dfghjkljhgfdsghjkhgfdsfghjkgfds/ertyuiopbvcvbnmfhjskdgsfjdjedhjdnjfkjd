@@ -564,3 +564,63 @@
 .rich-text th, .rich-text td { border: 1px solid #e4e4e7; padding: 0.4em 0.65em; vertical-align: top; text-align: left; }
 .rich-text th { background: #f4f4f5; font-weight: 700; }
 .rich-text mark { background: #fef08a; padding: 0 0.1em; }
+
+/* ─── Site themes (Admin → Settings → Theme) ───────────────────────────────
+ *  <html data-theme="normal | tihar | holi"> — set from display.theme.
+ *  --theme-* colours paint the announcement bar and footer; Holi also shifts
+ *  the brand hue so buttons and links turn pink.
+ * ─────────────────────────────────────────────────────────────────────────── */
+:root,
+html[data-theme="tihar"] {
+  --theme-bar-from: #b30f1f;
+  --theme-bar-via: #e31b23;
+  --theme-bar-to: #b30f1f;
+  --theme-footer-bg: #fff8ec;
+  --theme-footer-divide: rgb(254 215 170 / 0.7);
+  --theme-band-from: #7a0f12;
+  --theme-band-via: #b3141b;
+  --theme-band-edge: #9b111a;
+  --theme-band-stroke: #e0a526;
+  --theme-band-bottom: rgb(94 7 12 / 0.6);
+  --theme-highlight: #ffc94d;
+}
+
+html[data-theme="normal"] {
+  --theme-bar-from: oklch(0.32 0.12 var(--brand-hue));
+  --theme-bar-via: oklch(0.45 0.18 var(--brand-hue));
+  --theme-bar-to: oklch(0.32 0.12 var(--brand-hue));
+  --theme-footer-bg: oklch(0.97 0.006 var(--brand-hue));
+  --theme-footer-divide: oklch(0.9 0.01 var(--brand-hue));
+  --theme-band-from: #0f172a;
+  --theme-band-via: #1e293b;
+  --theme-band-edge: #172033;
+  --theme-band-stroke: oklch(0.6 0.15 var(--brand-hue));
+  --theme-band-bottom: rgb(2 6 23 / 0.55);
+  --theme-highlight: #93c5fd;
+}
+
+html[data-theme="holi"] {
+  --brand-hue: 345;
+  --brand-chroma: 0.2;
+  --theme-bar-from: #db2777;
+  --theme-bar-via: #9333ea;
+  --theme-bar-to: #f59e0b;
+  --theme-footer-bg: #fdf4ff;
+  --theme-footer-divide: rgb(240 171 252 / 0.6);
+  --theme-band-from: #5b21b6;
+  --theme-band-via: #be185d;
+  --theme-band-edge: #7e22ce;
+  --theme-band-stroke: #facc15;
+  --theme-band-bottom: rgb(59 7 100 / 0.55);
+  --theme-highlight: #fde047;
+}
+
+/* Holi — drifting colour powder */
+@keyframes holi-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate(6px, -14px) scale(1.15); opacity: 0.8; }
+}
+.animate-holi-drift { animation: holi-drift 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-holi-drift { animation: none; }
+}

@@ -11,8 +11,17 @@
 import React from "react";
 import { getCurrentFestival } from "@/lib/festive";
 import { cn } from "@/lib/utils";
+import { useSiteTheme } from "@/lib/theme";
+import { HoliPowder } from "./HoliArt";
 
 export function FestiveDecorations() {
+  const theme = useSiteTheme();
+  if (theme === "holi") return <HoliPowder />;
+  if (theme !== "tihar") return null;
+  return <TiharDecorations />;
+}
+
+function TiharDecorations() {
   const festival = getCurrentFestival();
 
   return (

@@ -11,6 +11,7 @@ import { X } from "lucide-react";
 import { getCurrentFestival } from "@/lib/festive";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { cn } from "@/lib/utils";
+import { useSiteTheme } from "@/lib/theme";
 import { imgUrl } from "@/lib/image-url";
 
 const STORAGE_KEY = "lightmart_festive_overlay_dismissed";
@@ -20,6 +21,7 @@ export function FestiveWelcomeOverlay() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const festival = getCurrentFestival();
+  const theme = useSiteTheme();
 
   const festiveConfig = config.display.festiveOverlay;
   // Only what the admin filled in is shown — no built-in placeholder text.
@@ -47,9 +49,16 @@ export function FestiveWelcomeOverlay() {
   if (!mounted || !isOpen || !isEnabled) return null;
 
   const isDashain = festival === "dashain";
-  const gradient = isDashain ? "from-orange-400 to-red-500" : "from-amber-400 to-orange-500";
+  const gradient =
+    theme === "holi"
+      ? "from-pink-500 via-purple-500 to-amber-400"
+      : theme === "normal"
+        ? "from-primary to-primary-hover"
+        : isDashain
+          ? "from-orange-400 to-red-500"
+          : "from-amber-400 to-orange-500";
   const accent = isDashain ? "text-orange-600" : "text-amber-600";
-  const icon = isDashain ? "🎊" : "🌅";
+  const icon = theme === "holi" ? "🎨" : theme === "normal" ? "🎉" : isDashain ? "🎊" : "🌅";
   const buttonText = festiveConfig.buttonText?.trim() || "Continue shopping";
 
   return (

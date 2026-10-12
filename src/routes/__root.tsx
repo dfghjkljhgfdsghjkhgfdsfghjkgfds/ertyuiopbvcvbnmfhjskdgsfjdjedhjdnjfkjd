@@ -1,3 +1,4 @@
+import { normalizeTheme } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -158,8 +159,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Storefront theme (Admin → Settings → Theme); the admin panel keeps the base look.
+  const theme = useRouterState({
+    select: (s) => {
+      if (s.location.pathname.startsWith("/admin")) return undefined;
+      const root = s.matches.find((m) => m.routeId === "__root__");
+      const data = root?.loaderData as { config?: { display?: { theme?: unknown } } } | undefined;
+      return normalizeTheme(data?.config?.display?.theme);
+    },
+  });
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme}>
       <head>
         <HeadContent />
       </head>
@@ -198,7 +208,6 @@ function RootComponent() {
 
               {/* Festive Welcome Overlay (first visit only) */}
               <FestiveWelcomeOverlay />
-
 
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

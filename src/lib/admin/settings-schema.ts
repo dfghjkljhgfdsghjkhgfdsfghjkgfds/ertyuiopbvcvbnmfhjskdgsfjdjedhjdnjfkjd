@@ -162,8 +162,11 @@ export const SETTINGS_SCHEMA = {
   "display.offerImageUrl": cloudinaryUrl,
   // Where the homepage offer banner goes when clicked (/shop?cat=…, /product/…, https://…)
   "display.offerLinkUrl": url,
+  // Where the offer banner sits on the homepage
+  "display.offerPosition": z.enum(["below_hero", "below_section_1"]),
   // Display - Festive Welcome Overlay
   "display.chatWidgetEnabled": z.boolean(),
+  "display.theme": z.enum(["normal", "tihar", "holi"]),
   // Product page "Order on WhatsApp" / "Call Now" buttons
   "contactButtons.whatsapp.enabled": z.boolean(),
   "contactButtons.whatsapp.number": phoneNumber,

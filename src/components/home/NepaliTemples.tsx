@@ -25,7 +25,19 @@ const C = {
 };
 
 /** One tiered roof with upturned eaves, gold trim, struts and corner bells. */
-function PagodaRoof({ cx, y, w, top, h }: { cx: number; y: number; w: number; top: number; h: number }) {
+function PagodaRoof({
+  cx,
+  y,
+  w,
+  top,
+  h,
+}: {
+  cx: number;
+  y: number;
+  w: number;
+  top: number;
+  h: number;
+}) {
   const l = cx - w / 2;
   const r = cx + w / 2;
   const tl = cx - top / 2;
@@ -77,7 +89,19 @@ function PagodaRoof({ cx, y, w, top, h }: { cx: number; y: number; w: number; to
 }
 
 /** Brick storey with carved wooden lattice windows (and a doorway on the ground floor). */
-function PagodaStorey({ cx, y, w, h, door = false }: { cx: number; y: number; w: number; h: number; door?: boolean }) {
+function PagodaStorey({
+  cx,
+  y,
+  w,
+  h,
+  door = false,
+}: {
+  cx: number;
+  y: number;
+  w: number;
+  h: number;
+  door?: boolean;
+}) {
   const l = cx - w / 2;
   const n = door ? 3 : Math.max(2, Math.round(w / 14));
   const gap = w / n;
@@ -95,7 +119,10 @@ function PagodaStorey({ cx, y, w, h, door = false }: { cx: number; y: number; w:
               <rect x={x - 1.5} y={y + 3} width={ww + 3} height={h - 5} fill={C.wood} />
               <rect x={x + 1} y={y + 8} width={ww - 2} height={h - 10} fill={C.woodDark} />
               {/* torana (gilded arch above the door) */}
-              <path d={`M${x - 2} ${y + 9} Q ${x + ww / 2} ${y - 1} ${x + ww + 2} ${y + 9} Z`} fill={C.gold} />
+              <path
+                d={`M${x - 2} ${y + 9} Q ${x + ww / 2} ${y - 1} ${x + ww + 2} ${y + 9} Z`}
+                fill={C.gold}
+              />
               <circle cx={x + ww / 2} cy={y + 5.5} r="1.6" fill={C.roof} />
             </g>
           );
@@ -148,8 +175,12 @@ export function NepaliPagoda({
   const parts: ReactNode[] = [];
   levels.forEach((lv, i) => {
     y -= lv.storeyH;
-    parts.push(<PagodaStorey key={`s${i}`} cx={cx} y={y} w={lv.storeyW} h={lv.storeyH} door={i === 0} />);
-    parts.push(<PagodaRoof key={`r${i}`} cx={cx} y={y + 2} w={lv.roofW} top={lv.roofTop} h={lv.roofH} />);
+    parts.push(
+      <PagodaStorey key={`s${i}`} cx={cx} y={y} w={lv.storeyW} h={lv.storeyH} door={i === 0} />,
+    );
+    parts.push(
+      <PagodaRoof key={`r${i}`} cx={cx} y={y + 2} w={lv.roofW} top={lv.roofTop} h={lv.roofH} />,
+    );
     y -= lv.roofH - 2;
   });
   const g = y; // gajur base
@@ -157,14 +188,25 @@ export function NepaliPagoda({
   const groundStoreyTop = plinthTop - levels[0]!.storeyH;
 
   return (
-    <svg viewBox={`0 ${viewTop} ${W} ${base - viewTop}`} className={className} aria-hidden {...svgProps}>
+    <svg
+      viewBox={`0 ${viewTop} ${W} ${base - viewTop}`}
+      className={className}
+      aria-hidden
+      {...svgProps}
+    >
       {/* stepped plinth */}
       {Array.from({ length: plinth }, (_, i) => {
         const w = 146 - i * 14;
         const yy = base - (i + 1) * stepH;
         return (
           <g key={i}>
-            <rect x={cx - w / 2} y={yy} width={w} height={stepH} fill={i % 2 ? C.brick : C.brickDark} />
+            <rect
+              x={cx - w / 2}
+              y={yy}
+              width={w}
+              height={stepH}
+              fill={i % 2 ? C.brick : C.brickDark}
+            />
             <rect x={cx - w / 2} y={yy} width={w} height={1.3} fill={C.brickLight} />
           </g>
         );
@@ -172,7 +214,14 @@ export function NepaliPagoda({
       {/* central stairway */}
       <rect x={cx - 10} y={plinthTop} width={20} height={plinth * stepH} fill="#d9b48f" />
       {Array.from({ length: plinth * 2 }, (_, i) => (
-        <rect key={i} x={cx - 10} y={plinthTop + i * (stepH / 2)} width={20} height={0.8} fill="#a8805c" />
+        <rect
+          key={i}
+          x={cx - 10}
+          y={plinthTop + i * (stepH / 2)}
+          width={20}
+          height={0.8}
+          fill="#a8805c"
+        />
       ))}
       {/* guardian lions */}
       <g fill="#d8c4a3">
@@ -195,7 +244,12 @@ export function NepaliPagoda({
         <path d={`M${cx - 3.5} ${g - 20} Q ${cx} ${g - 34} ${cx + 3.5} ${g - 20} Z`} />
         <circle cx={cx} cy={g - 35} r="2" />
       </g>
-      <path d={`M${cx - 4} ${g - 10} Q ${cx} ${g - 15} ${cx + 4} ${g - 10}`} stroke={C.goldDark} strokeWidth="0.8" fill="none" />
+      <path
+        d={`M${cx - 4} ${g - 10} Q ${cx} ${g - 15} ${cx + 4} ${g - 10}`}
+        stroke={C.goldDark}
+        strokeWidth="0.8"
+        fill="none"
+      />
     </svg>
   );
 }
@@ -210,7 +264,13 @@ export function NepaliStupa({ className }: { className?: string }) {
       {[0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t, i) => (
         <g key={t}>
           <rect x={70 - 66 * t - 2} y={12 + 100 * t} width="5" height="6" fill={flags[i % 5]} />
-          <rect x={70 + 66 * t - 3} y={12 + 100 * t} width="5" height="6" fill={flags[(i + 2) % 5]} />
+          <rect
+            x={70 + 66 * t - 3}
+            y={12 + 100 * t}
+            width="5"
+            height="6"
+            fill={flags[(i + 2) % 5]}
+          />
         </g>
       ))}
       {/* terraces */}
@@ -218,7 +278,12 @@ export function NepaliStupa({ className }: { className?: string }) {
       <rect x="18" y="112" width="104" height="8" fill="#e7e1d6" />
       {/* dome (anda) */}
       <path d="M24 112 Q 24 74 70 72 Q 116 74 116 112 Z" fill="#fbf8f2" />
-      <path d="M24 112 Q 24 74 70 72 Q 116 74 116 112" stroke="#d6cbb8" strokeWidth="1.2" fill="none" />
+      <path
+        d="M24 112 Q 24 74 70 72 Q 116 74 116 112"
+        stroke="#d6cbb8"
+        strokeWidth="1.2"
+        fill="none"
+      />
       <path d="M40 96 q30 -14 60 0" stroke="#e8b33a" strokeWidth="1.5" fill="none" opacity="0.7" />
       {/* harmika with Buddha eyes */}
       <rect x="52" y="58" width="36" height="15" fill={C.gold} />
@@ -229,7 +294,15 @@ export function NepaliStupa({ className }: { className?: string }) {
       <path d="M58 61 q3 -2 7 0 M75 61 q3 -2 7 0" stroke="#1e3a8a" strokeWidth="0.7" fill="none" />
       {/* 13-ring spire */}
       {Array.from({ length: 10 }, (_, i) => (
-        <rect key={i} x={54 + i * 1.5} y={54 - i * 3.6} width={32 - i * 3} height="3" rx="0.8" fill={i % 2 ? C.gold : C.goldDark} />
+        <rect
+          key={i}
+          x={54 + i * 1.5}
+          y={54 - i * 3.6}
+          width={32 - i * 3}
+          height="3"
+          rx="0.8"
+          fill={i % 2 ? C.gold : C.goldDark}
+        />
       ))}
       <path d="M60 18 Q 70 9 80 18 Z" fill={C.gold} />
       <path d="M70 3 V 11" stroke={C.gold} strokeWidth="2.2" />

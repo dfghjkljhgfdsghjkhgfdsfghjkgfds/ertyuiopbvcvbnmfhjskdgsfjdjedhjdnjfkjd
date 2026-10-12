@@ -7,6 +7,7 @@ const TABS = [
   { to: "/admin/settings/tax", label: "Tax" },
   { to: "/admin/settings/payments", label: "Payments" },
   { to: "/admin/settings/reviews", label: "Reviews" },
+  { to: "/admin/settings/theme", label: "Theme" },
   { to: "/admin/settings/festive", label: "Festive Overlay" },
   { to: "/admin/settings/homepage", label: "Homepage" },
   { to: "/admin/settings/pages", label: "Pages" },

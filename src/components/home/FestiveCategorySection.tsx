@@ -34,9 +34,7 @@ export function FestiveCategorySection({
       {/* Section Heading */}
       <div className="mb-8">
         <h2 className={cn("text-3xl font-bold", theme.text)}>
-          {festival === "dashain"
-            ? "✨ Dashain Collections"
-            : "🌅 Chhath Puja Collections"}
+          {festival === "dashain" ? "✨ Dashain Collections" : "🌅 Chhath Puja Collections"}
         </h2>
         <p className="mt-2 text-muted-foreground">{heading}</p>
       </div>

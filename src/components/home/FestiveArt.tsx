@@ -7,6 +7,7 @@
  */
 
 import { cn } from "@/lib/utils";
+import { useSiteTheme } from "@/lib/theme";
 
 // ─── Kite (changa) ──────────────────────────────────────────────────────────
 
@@ -19,6 +20,7 @@ export function Kite({
   colors?: [string, string];
   delay?: number;
 }) {
+  if (useSiteTheme() !== "tihar") return null;
   return (
     <svg
       viewBox="0 0 40 70"
@@ -45,6 +47,7 @@ export function Kite({
 // ─── Diya (oil lamp) ─────────────────────────────────────────────────────────
 
 export function Diya({ className, delay = 0 }: { className?: string; delay?: number }) {
+  if (useSiteTheme() !== "tihar") return null;
   return (
     <svg viewBox="0 0 60 50" className={className} aria-hidden>
       <defs>
@@ -75,28 +78,42 @@ function Marigold({ cx, cy, r, color }: { cx: number; cy: number; r: number; col
   return (
     <g>
       <circle cx={cx} cy={cy} r={r} fill={color} />
-      <circle cx={cx} cy={cy} r={r * 0.72} fill={color} stroke="#00000022" strokeWidth={r * 0.25} strokeDasharray="1.5 1.5" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r * 0.72}
+        fill={color}
+        stroke="#00000022"
+        strokeWidth={r * 0.25}
+        strokeDasharray="1.5 1.5"
+      />
       <circle cx={cx} cy={cy} r={r * 0.32} fill="#b45309" opacity="0.6" />
     </g>
   );
 }
 
 /** Vertical marigold strand — hang it from the top edge of a container. */
-export function MarigoldStrand({
-  className,
-  count = 9,
-}: {
-  className?: string;
-  count?: number;
-}) {
+export function MarigoldStrand({ className, count = 9 }: { className?: string; count?: number }) {
+  if (useSiteTheme() !== "tihar") return null;
   const r = 7;
   const gap = 13;
   const h = count * gap + 12;
   return (
-    <svg viewBox={`0 0 20 ${h}`} className={className} preserveAspectRatio="xMidYMin meet" aria-hidden>
+    <svg
+      viewBox={`0 0 20 ${h}`}
+      className={className}
+      preserveAspectRatio="xMidYMin meet"
+      aria-hidden
+    >
       <line x1="10" y1="0" x2="10" y2={h - 6} stroke="#7c2d12" strokeWidth="1" />
       {Array.from({ length: count }, (_, i) => (
-        <Marigold key={i} cx={10} cy={8 + i * gap} r={r} color={i % 3 === 1 ? "#ffd60a" : "#ff8c00"} />
+        <Marigold
+          key={i}
+          cx={10}
+          cy={8 + i * gap}
+          r={r}
+          color={i % 3 === 1 ? "#ffd60a" : "#ff8c00"}
+        />
       ))}
       <path d={`M7 ${h - 8} L10 ${h} L13 ${h - 8} Z`} fill="#16a34a" />
     </svg>
@@ -105,6 +122,7 @@ export function MarigoldStrand({
 
 /** Horizontal swag garland (toran) across the top of a container. */
 export function MarigoldToran({ className }: { className?: string }) {
+  if (useSiteTheme() !== "tihar") return null;
   const swags = 6;
   const w = 600;
   const seg = w / swags;
@@ -135,15 +153,25 @@ export function MarigoldToran({ className }: { className?: string }) {
 // ─── Himalaya + pagoda-temple skyline ───────────────────────────────────────
 
 export function TempleSkyline({ className }: { className?: string }) {
+  if (useSiteTheme() !== "tihar") return null;
   return (
-    <svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden>
+    <svg
+      viewBox="0 0 600 200"
+      preserveAspectRatio="xMidYMax slice"
+      className={className}
+      aria-hidden
+    >
       {/* Himalayas */}
       <path
         d="M0 120 L60 70 L95 95 L150 40 L200 90 L250 55 L310 105 L370 35 L430 95 L480 60 L540 100 L600 70 V200 H0 Z"
         fill="#ffffff"
         opacity="0.08"
       />
-      <path d="M150 40 L132 58 L150 52 L166 62 Z M370 35 L350 55 L370 48 L388 58 Z" fill="#fff" opacity="0.18" />
+      <path
+        d="M150 40 L132 58 L150 52 L166 62 Z M370 35 L350 55 L370 48 L388 58 Z"
+        fill="#fff"
+        opacity="0.18"
+      />
       {/* Pagoda temple */}
       <g fill="#3b0606" opacity="0.55">
         <path d="M420 200 V150 H520 V200 Z" />
@@ -166,6 +194,7 @@ export function TempleSkyline({ className }: { className?: string }) {
 // ─── String lights ─────────────────────────────────────────────────────────
 
 export function StringLights({ className, bulbs = 18 }: { className?: string; bulbs?: number }) {
+  if (useSiteTheme() !== "tihar") return null;
   const w = 600;
   const step = w / (bulbs - 1);
   return (

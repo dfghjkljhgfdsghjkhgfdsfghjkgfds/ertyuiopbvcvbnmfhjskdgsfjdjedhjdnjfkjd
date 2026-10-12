@@ -6,19 +6,36 @@
  */
 
 import { getCurrentFestival } from "@/lib/festive";
+import { useSiteTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Diya } from "@/components/home/FestiveArt";
 
 type Size = "xs" | "sm" | "md";
 
 const SIZES: Record<Size, { wrap: string; ribbon: string; main: string; diya: string }> = {
-  xs: { wrap: "px-1.5 pb-0.5 pt-2", ribbon: "text-[8px] px-1.5 -top-1.5", main: "text-[9px]", diya: "h-4 w-5" },
-  sm: { wrap: "px-2 pb-1 pt-3", ribbon: "text-[11px] px-2 -top-2.5", main: "text-xs", diya: "h-7 w-8" },
-  md: { wrap: "px-3 pb-1.5 pt-3.5", ribbon: "text-xs px-2.5 -top-2.5", main: "text-base", diya: "h-9 w-11" },
+  xs: {
+    wrap: "px-1.5 pb-0.5 pt-2",
+    ribbon: "text-[8px] px-1.5 -top-1.5",
+    main: "text-[9px]",
+    diya: "h-4 w-5",
+  },
+  sm: {
+    wrap: "px-2 pb-1 pt-3",
+    ribbon: "text-[11px] px-2 -top-2.5",
+    main: "text-xs",
+    diya: "h-7 w-8",
+  },
+  md: {
+    wrap: "px-3 pb-1.5 pt-3.5",
+    ribbon: "text-xs px-2.5 -top-2.5",
+    main: "text-base",
+    diya: "h-9 w-11",
+  },
 };
 
 export function FestiveOfferBadge({ size = "sm", className }: { size?: Size; className?: string }) {
-  if (getCurrentFestival() !== "dashain") return null;
+  const theme = useSiteTheme();
+  if (theme !== "tihar" || getCurrentFestival() !== "dashain") return null;
   const s = SIZES[size];
 
   return (

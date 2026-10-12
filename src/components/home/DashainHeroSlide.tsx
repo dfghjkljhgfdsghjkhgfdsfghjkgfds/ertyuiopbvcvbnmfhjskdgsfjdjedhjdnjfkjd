@@ -60,9 +60,20 @@ export function DashainHeroSlide({
       <StringLights className="pointer-events-none absolute right-0 top-0 h-8 w-full md:w-[58%]" />
 
       {/* Kites in the sky */}
-      <Kite className="pointer-events-none absolute left-[38%] top-[10%] h-14 w-8 md:h-16 md:w-9" colors={["#2dd4bf", "#fde047"]} />
-      <Kite className="pointer-events-none absolute left-[46%] top-[30%] hidden h-10 w-6 md:block" colors={["#f472b6", "#60a5fa"]} delay={1.2} />
-      <Kite className="pointer-events-none absolute left-[30%] top-[4%] hidden h-9 w-5 lg:block" colors={["#fb923c", "#a3e635"]} delay={0.6} />
+      <Kite
+        className="pointer-events-none absolute left-[38%] top-[10%] h-14 w-8 md:h-16 md:w-9"
+        colors={["#2dd4bf", "#fde047"]}
+      />
+      <Kite
+        className="pointer-events-none absolute left-[46%] top-[30%] hidden h-10 w-6 md:block"
+        colors={["#f472b6", "#60a5fa"]}
+        delay={1.2}
+      />
+      <Kite
+        className="pointer-events-none absolute left-[30%] top-[4%] hidden h-9 w-5 lg:block"
+        colors={["#fb923c", "#a3e635"]}
+        delay={0.6}
+      />
 
       {/* Marigold garlands hanging on the far left + at the seam */}
       <div className="pointer-events-none absolute left-0 top-0 flex h-full gap-0.5">
@@ -102,7 +113,10 @@ export function DashainHeroSlide({
         >
           हार्दिक शुभकामना
         </h1>
-        <div className="my-1.5 hidden items-center gap-2 text-[#ffd166] sm:flex md:my-2" aria-hidden>
+        <div
+          className="my-1.5 hidden items-center gap-2 text-[#ffd166] sm:flex md:my-2"
+          aria-hidden
+        >
           <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#ffd166] md:w-16" />
           <span className="text-xs">❖</span>
           <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#ffd166] md:w-16" />
@@ -141,7 +155,10 @@ export function DashainHeroSlide({
       <div className="absolute right-12 top-1/2 z-10 hidden -translate-y-1/2 flex-col items-end lg:right-16 md:flex">
         <div className="relative -rotate-6 rounded-xl bg-gradient-to-br from-[#fff3c4] via-[#ffd66b] to-[#f59e0b] px-5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.35)] lg:px-6 lg:py-3">
           <div className="festive-shine absolute inset-0 rounded-xl" aria-hidden />
-          <p className="relative text-2xl italic leading-none text-[#b3141b] lg:text-3xl" style={{ fontFamily: "var(--font-festive)" }}>
+          <p
+            className="relative text-2xl italic leading-none text-[#b3141b] lg:text-3xl"
+            style={{ fontFamily: "var(--font-festive)" }}
+          >
             Festival
           </p>
           <p className="relative text-4xl font-black leading-none tracking-tight text-[#b3141b] lg:text-5xl">
@@ -150,7 +167,10 @@ export function DashainHeroSlide({
         </div>
         <ul className="mt-5 hidden space-y-3 lg:block">
           {OFFER_POINTS.map(({ icon: Icon, title, sub }) => (
-            <li key={title} className="flex items-center gap-3 rounded-lg bg-black/35 px-3 py-1.5 backdrop-blur-sm">
+            <li
+              key={title}
+              className="flex items-center gap-3 rounded-lg bg-black/35 px-3 py-1.5 backdrop-blur-sm"
+            >
               <Icon className="size-6 shrink-0 text-[#ffc94d]" />
               <span className="text-xs font-semibold leading-tight text-white">
                 {title}

@@ -8,6 +8,7 @@ import { accentStyle, isCssColor } from "@/lib/banner-colors";
 import { getStorefrontHeroBanners } from "@/lib/storefront-data";
 import type { HeroBanner } from "@/config/banners";
 import { getCurrentFestival } from "@/lib/festive";
+import { useSiteTheme } from "@/lib/theme";
 import { DashainHeroSlide } from "./DashainHeroSlide";
 import { MarigoldStrand } from "./FestiveArt";
 
@@ -38,6 +39,7 @@ function CarouselSkeleton() {
 }
 
 export function HeroCarousel() {
+  const theme = useSiteTheme();
   const { data: slides = [], isLoading } = useQuery<HeroBanner[]>({
     queryKey: ["banners", "hero"],
     queryFn: () => getStorefrontHeroBanners() as Promise<HeroBanner[]>,
@@ -45,9 +47,10 @@ export function HeroCarousel() {
   });
 
   if (isLoading) return <CarouselSkeleton />;
-  if (slides.length === 0 && getCurrentFestival() !== "dashain") return null;
+  const festive = theme === "tihar" && getCurrentFestival() === "dashain";
+  if (slides.length === 0 && !festive) return null;
 
-  return <Carousel slides={slides} festive={getCurrentFestival() === "dashain"} />;
+  return <Carousel slides={slides} festive={festive} />;
 }
 
 function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean }) {
@@ -179,7 +182,9 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
               role="tab"
               aria-selected={idx === current}
               aria-label={`Slide ${idx + 1}: ${
-                idx < lead ? "Dashain festival offer" : (slides[idx - lead]?.heading ?? "").replace("\n", " ")
+                idx < lead
+                  ? "Dashain festival offer"
+                  : (slides[idx - lead]?.heading ?? "").replace("\n", " ")
               }`}
               onClick={() => go(idx)}
               className={cn(
@@ -232,8 +237,14 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
       {/* Festive marigold strands framing the slide */}
       {festive && (
         <>
-          <MarigoldStrand className="pointer-events-none absolute left-0 top-0 z-20 h-[80%] w-4 md:w-5" count={14} />
-          <MarigoldStrand className="pointer-events-none absolute right-0 top-0 z-20 h-[65%] w-4 md:w-5" count={11} />
+          <MarigoldStrand
+            className="pointer-events-none absolute left-0 top-0 z-20 h-[80%] w-4 md:w-5"
+            count={14}
+          />
+          <MarigoldStrand
+            className="pointer-events-none absolute right-0 top-0 z-20 h-[65%] w-4 md:w-5"
+            count={11}
+          />
         </>
       )}
 

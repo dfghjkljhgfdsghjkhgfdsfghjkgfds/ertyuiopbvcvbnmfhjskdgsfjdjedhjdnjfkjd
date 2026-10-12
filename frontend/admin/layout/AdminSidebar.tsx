@@ -44,6 +44,7 @@ import {
   BadgeCheck,
   FileText,
   Sparkles,
+  Palette,
 } from "lucide-react";
 
 /** The nav href that best matches the current path (longest prefix wins). */
@@ -154,6 +155,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Trust Badges",
         href: "/admin/settings/homepage",
         icon: BadgeCheck,
+        permission: "settings.view",
+      },
+      {
+        label: "Theme",
+        href: "/admin/settings/theme",
+        icon: Palette,
         permission: "settings.view",
       },
       {

@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { useCatalog, useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import type { StoreConfig } from "@/config/store";
 import { Diya, Kite, MarigoldStrand } from "./FestiveArt";
+import { ColorSplash } from "./HoliArt";
+import { useSiteTheme } from "@/lib/theme";
 import { NepaliPagoda, NepaliStupa } from "./NepaliTemples";
 
 /**
@@ -40,7 +42,6 @@ const quickLinks = [
   { label: "Account", href: "/settings" },
 ] as const;
 
-
 const trustItems = [
   { icon: Truck, title: "Fast Delivery", sub: "All Over Nepal" },
   { icon: ShieldCheck, title: "Genuine Products", sub: "with Warranty" },
@@ -50,60 +51,67 @@ const trustItems = [
 ];
 
 /** Social icons — URLs come from Admin → Settings; icons with no URL are hidden. */
-const socials: { key: keyof StoreConfig["social"]; label: string; bg: string; icon: ReactNode }[] = [
-  {
-    key: "instagram",
-    label: "Instagram",
-    bg: "bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-5">
-        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" strokeWidth={0} />
-      </svg>
-    ),
-  },
-  {
-    key: "facebook",
-    label: "Facebook",
-    bg: "bg-blue-600",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
-        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-      </svg>
-    ),
-  },
-  {
-    key: "whatsapp",
-    label: "WhatsApp",
-    bg: "bg-green-500",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-      </svg>
-    ),
-  },
-  {
-    key: "youtube",
-    label: "YouTube",
-    bg: "bg-red-600",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
-        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-      </svg>
-    ),
-  },
-  {
-    key: "tiktok",
-    label: "TikTok",
-    bg: "bg-gray-900",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
-        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.890-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.910 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.050.02-12.07z" />
-      </svg>
-    ),
-  },
-];
+const socials: { key: keyof StoreConfig["social"]; label: string; bg: string; icon: ReactNode }[] =
+  [
+    {
+      key: "instagram",
+      label: "Instagram",
+      bg: "bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600",
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          className="size-5"
+        >
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" strokeWidth={0} />
+        </svg>
+      ),
+    },
+    {
+      key: "facebook",
+      label: "Facebook",
+      bg: "bg-blue-600",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
+          <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+        </svg>
+      ),
+    },
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      bg: "bg-green-500",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+        </svg>
+      ),
+    },
+    {
+      key: "youtube",
+      label: "YouTube",
+      bg: "bg-red-600",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+        </svg>
+      ),
+    },
+    {
+      key: "tiktok",
+      label: "TikTok",
+      bg: "bg-gray-900",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-5">
+          <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.890-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.910 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.050.02-12.07z" />
+        </svg>
+      ),
+    },
+  ];
 
 // ─── Decorative SVGs ─────────────────────────────────────────────────────────
 
@@ -111,7 +119,12 @@ const socials: { key: keyof StoreConfig["social"]; label: string; bg: string; ic
 function TopSkyline() {
   return (
     <div className="relative h-28 w-full md:h-40">
-      <svg viewBox="0 0 1400 160" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+      <svg
+        viewBox="0 0 1400 160"
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden
+      >
         <defs>
           <linearGradient id="ft-sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#fcd9a8" />
@@ -129,10 +142,19 @@ function TopSkyline() {
           fill="#ffffff"
         />
         {/* foothills */}
-        <path d="M0 130 Q 200 100 400 122 T 800 118 T 1200 120 T 1400 112 V160 H0 Z" fill="#f3d2b0" opacity="0.7" />
+        <path
+          d="M0 130 Q 200 100 400 122 T 800 118 T 1200 120 T 1400 112 V160 H0 Z"
+          fill="#f3d2b0"
+          opacity="0.7"
+        />
         {/* ground with gold trim */}
         <path d="M0 140 Q 350 122 700 142 T 1400 132 V160 H0 Z" fill="#fff8ec" />
-        <path d="M0 140 Q 350 122 700 142 T 1400 132" stroke="#e0a526" strokeWidth="3" fill="none" />
+        <path
+          d="M0 140 Q 350 122 700 142 T 1400 132"
+          stroke="#e0a526"
+          strokeWidth="3"
+          fill="none"
+        />
         {/* maroon top band */}
         <path d="M0 0 H1400 V16 Q 1050 44 700 22 T 0 26 Z" fill="#a3121a" />
         <path d="M0 26 Q 350 44 700 22 T 1400 16" stroke="#e0a526" strokeWidth="2.5" fill="none" />
@@ -142,9 +164,21 @@ function TopSkyline() {
       <div className="pointer-events-none absolute inset-x-0 bottom-[10%] h-[72%]" aria-hidden>
         <NepaliStupa className="absolute bottom-0 left-[9%] hidden h-[55%] md:block" />
         <NepaliPagoda className="absolute bottom-0 left-[18%] h-[88%]" tiers={3} />
-        <NepaliPagoda className="absolute bottom-0 left-[32%] hidden h-[62%] sm:block" tiers={2} plinth={3} />
-        <NepaliPagoda className="absolute bottom-0 left-1/2 h-full -translate-x-1/2" tiers={5} plinth={6} />
-        <NepaliPagoda className="absolute bottom-0 left-[58%] hidden h-[70%] sm:block" tiers={3} plinth={4} />
+        <NepaliPagoda
+          className="absolute bottom-0 left-[32%] hidden h-[62%] sm:block"
+          tiers={2}
+          plinth={3}
+        />
+        <NepaliPagoda
+          className="absolute bottom-0 left-1/2 h-full -translate-x-1/2"
+          tiers={5}
+          plinth={6}
+        />
+        <NepaliPagoda
+          className="absolute bottom-0 left-[58%] hidden h-[70%] sm:block"
+          tiers={3}
+          plinth={4}
+        />
         <NepaliStupa className="absolute bottom-0 right-[24%] hidden h-[50%] lg:block" />
         <NepaliPagoda className="absolute bottom-0 right-[12%] h-[80%]" tiers={3} />
       </div>
@@ -169,8 +203,15 @@ function GreetingScene({ className }: { className?: string }) {
       </defs>
       <rect y="60" width="400" height="200" fill="url(#ft-sunset)" />
       <circle cx="300" cy="150" r="22" fill="#fff1b8" opacity="0.9" />
-      <path d="M150 170 L210 110 L240 135 L290 95 L340 140 L370 120 L400 150 V200 H150 Z" fill="#f3c7a1" opacity="0.8" />
-      <path d="M210 110 L198 122 L210 117 L222 126 Z M290 95 L276 110 L290 104 L304 114 Z" fill="#fff" />
+      <path
+        d="M150 170 L210 110 L240 135 L290 95 L340 140 L370 120 L400 150 V200 H150 Z"
+        fill="#f3c7a1"
+        opacity="0.8"
+      />
+      <path
+        d="M210 110 L198 122 L210 117 L222 126 Z M290 95 L276 110 L290 104 L304 114 Z"
+        fill="#fff"
+      />
       {/* temples silhouette */}
       <NepaliPagoda x={300} y={118} width={70} height={82} tiers={3} plinth={4} />
       <NepaliPagoda x={355} y={140} width={45} height={60} tiers={2} plinth={3} />
@@ -194,7 +235,12 @@ function GreetingScene({ className }: { className?: string }) {
       </g>
       {/* river */}
       <path d="M0 215 Q 200 205 400 212 V260 H0 Z" fill="url(#ft-river)" />
-      <path d="M40 232 h60 M160 240 h80 M280 230 h70" stroke="#ffe3b3" strokeWidth="2" opacity="0.6" />
+      <path
+        d="M40 232 h60 M160 240 h80 M280 230 h70"
+        stroke="#ffe3b3"
+        strokeWidth="2"
+        opacity="0.6"
+      />
     </svg>
   );
 }
@@ -259,17 +305,45 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
     .map((s) => ({ ...s, href: config.social[s.key] }))
     .filter((s): s is typeof s & { href: string } => !!s.href);
   const year = new Date().getFullYear();
+  const theme = useSiteTheme();
   // Show first 10 categories in the footer
   const footerCategories = useCatalog().categories.slice(0, 10);
 
   return (
-    <footer aria-label="Site footer" className={cn("relative mt-12 overflow-hidden bg-[#fff8ec]", className)}>
+    <footer
+      aria-label="Site footer"
+      className={cn("relative mt-12 overflow-hidden bg-[var(--theme-footer-bg)]", className)}
+    >
       {/* ── Top skyline + kites ──────────────────────────────────────── */}
       <div className="relative">
-        <TopSkyline />
-        <Kite className="pointer-events-none absolute left-[40%] top-4 hidden h-12 w-7 md:block" colors={["#3b82f6", "#f472b6"]} />
-        <Kite className="pointer-events-none absolute right-[22%] top-6 hidden h-10 w-6 md:block" colors={["#22d3ee", "#facc15"]} delay={0.8} />
-        <Kite className="pointer-events-none absolute right-[18%] top-10 hidden h-12 w-7 lg:block" colors={["#ef4444", "#fb923c"]} delay={1.5} />
+        {theme === "tihar" ? (
+          <TopSkyline />
+        ) : theme === "holi" ? (
+          <div className="pointer-events-none relative h-14" aria-hidden>
+            <ColorSplash className="absolute -top-2 left-[6%] h-16 w-20 opacity-80" />
+            <ColorSplash
+              className="absolute -top-3 right-[10%] h-20 w-24 opacity-80"
+              colors={["#facc15", "#3b82f6", "#ec4899", "#22c55e", "#a855f7", "#f97316"]}
+            />
+            <ColorSplash className="absolute top-1 left-[45%] h-10 w-12 opacity-60" />
+          </div>
+        ) : (
+          <div className="h-8" />
+        )}
+        <Kite
+          className="pointer-events-none absolute left-[40%] top-4 hidden h-12 w-7 md:block"
+          colors={["#3b82f6", "#f472b6"]}
+        />
+        <Kite
+          className="pointer-events-none absolute right-[22%] top-6 hidden h-10 w-6 md:block"
+          colors={["#22d3ee", "#facc15"]}
+          delay={0.8}
+        />
+        <Kite
+          className="pointer-events-none absolute right-[18%] top-10 hidden h-12 w-7 lg:block"
+          colors={["#ef4444", "#fb923c"]}
+          delay={1.5}
+        />
       </div>
 
       {/* Marigold garlands down both sides */}
@@ -283,26 +357,38 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
 
       {/* ── Main content ─────────────────────────────────────────────── */}
       <div className="relative mx-auto max-w-7xl px-6 pb-10 pt-2 sm:px-10 md:px-12">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 xl:grid-cols-[1.2fr_1fr_1fr_1fr_1.3fr] lg:divide-x lg:divide-orange-200/70">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 xl:grid-cols-[1.2fr_1fr_1fr_1fr_1.3fr] lg:divide-x lg:divide-[var(--theme-footer-divide)]">
           {/* Brand column */}
           <div className="lg:pr-6 xl:pr-8">
-            <Link to="/" className="group mb-4 flex items-center gap-3" aria-label={`${config.name} — home`}>
+            <Link
+              to="/"
+              className="group mb-4 flex items-center gap-3"
+              aria-label={`${config.name} — home`}
+            >
               {logo ? (
-                <img src={imgUrl(logo, 64)} alt="" className="size-12 rounded-xl object-contain shadow-lg" />
+                <img
+                  src={imgUrl(logo, 64)}
+                  alt=""
+                  className="size-12 rounded-xl object-contain shadow-lg"
+                />
               ) : (
                 <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
                   <Lightbulb className="size-6" />
                 </span>
               )}
               <span className="leading-tight">
-                <span className="block text-2xl font-bold tracking-tight text-foreground">{config.name}</span>
+                <span className="block text-2xl font-bold tracking-tight text-foreground">
+                  {config.name}
+                </span>
                 {config.slogan && (
                   <span className="block text-xs text-muted-foreground">{config.slogan}</span>
                 )}
               </span>
             </Link>
 
-            <p className="mb-5 max-w-[280px] text-sm leading-relaxed text-slate-600">{config.tagline}</p>
+            <p className="mb-5 max-w-[280px] text-sm leading-relaxed text-slate-600">
+              {config.tagline}
+            </p>
 
             <ul className="mb-6 space-y-3 text-sm text-slate-700">
               {email && (
@@ -407,7 +493,9 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                     <a
                       href={l.href}
                       className={supportLinkClass}
-                      {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      {...(l.href.startsWith("http")
+                        ? { target: "_blank", rel: "noopener noreferrer" }
+                        : {})}
                     >
                       {l.label}
                     </a>
@@ -426,47 +514,76 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                   className="inline-flex items-center gap-2.5 rounded-lg bg-black px-3 py-2 text-white shadow-md transition-transform hover:scale-[1.02]"
                 >
                   <svg viewBox="0 0 24 24" className="size-7" aria-hidden>
-                    <path d="M3.6 2.2 13.7 12 3.6 21.8c-.4-.2-.6-.7-.6-1.2V3.4c0-.5.2-1 .6-1.2Z" fill="#00d7fe" />
+                    <path
+                      d="M3.6 2.2 13.7 12 3.6 21.8c-.4-.2-.6-.7-.6-1.2V3.4c0-.5.2-1 .6-1.2Z"
+                      fill="#00d7fe"
+                    />
                     <path d="m16.8 8.9-3.1 3.1-10.1-9.8c.2-.1.5-.1.8.1l12.4 6.6Z" fill="#00f076" />
                     <path d="m16.8 15.1-12.4 6.6c-.3.2-.6.2-.8.1L13.7 12l3.1 3.1Z" fill="#ff3a44" />
-                    <path d="M20.2 12.9 16.8 15.1 13.7 12l3.1-3.1 3.4 2c.7.4.7 1.6 0 2Z" fill="#ffd500" />
+                    <path
+                      d="M20.2 12.9 16.8 15.1 13.7 12l3.1-3.1 3.4 2c.7.4.7 1.6 0 2Z"
+                      fill="#ffd500"
+                    />
                   </svg>
                   <span className="leading-none">
                     <span className="block whitespace-nowrap text-[10px] uppercase">Get it on</span>
-                    <span className="block whitespace-nowrap text-lg font-semibold">Google Play</span>
+                    <span className="block whitespace-nowrap text-lg font-semibold">
+                      Google Play
+                    </span>
                   </span>
                 </a>
               </>
             )}
           </div>
 
-          {/* Festive greeting */}
-          <div className="relative hidden min-h-[300px] xl:block xl:border-none">
-            <div className="relative z-10 -mt-4 pl-6 text-center leading-[1.05]">
-              <p
-                className="-rotate-6 text-[2.6rem] text-[#b3141b] drop-shadow-sm"
-                style={{ fontFamily: '"Kaushan Script", cursive' }}
-              >
-                Dashain
-                <br />
-                <span className="pl-6">Tihar</span>
-                <br />
-                <span className="pl-2">Chhath</span>
-              </p>
-              <p
-                className="-mt-1 -rotate-6 text-3xl text-[#b3141b]"
-                style={{ fontFamily: "var(--font-festive)" }}
-              >
-                को शुभकामना
-              </p>
+          {/* Festive greeting (theme) */}
+          {theme === "tihar" && (
+            <div className="relative hidden min-h-[300px] xl:block xl:border-none">
+              <div className="relative z-10 -mt-4 pl-6 text-center leading-[1.05]">
+                <p
+                  className="-rotate-6 text-[2.6rem] text-[#b3141b] drop-shadow-sm"
+                  style={{ fontFamily: '"Kaushan Script", cursive' }}
+                >
+                  Dashain
+                  <br />
+                  <span className="pl-6">Tihar</span>
+                  <br />
+                  <span className="pl-2">Chhath</span>
+                </p>
+                <p
+                  className="-mt-1 -rotate-6 text-3xl text-[#b3141b]"
+                  style={{ fontFamily: "var(--font-festive)" }}
+                >
+                  को शुभकामना
+                </p>
+              </div>
+              <GreetingScene className="absolute -bottom-10 -right-6 w-[calc(100%+3rem)] max-w-none [mask-image:linear-gradient(to_right,transparent,black_35%)]" />
+              <div className="pointer-events-none absolute -bottom-8 right-0 z-10 flex gap-3">
+                <Diya className="h-9 w-11" />
+                <Diya className="h-8 w-10" delay={0.4} />
+                <Diya className="h-9 w-11" delay={0.8} />
+              </div>
             </div>
-            <GreetingScene className="absolute -bottom-10 -right-6 w-[calc(100%+3rem)] max-w-none [mask-image:linear-gradient(to_right,transparent,black_35%)]" />
-            <div className="pointer-events-none absolute -bottom-8 right-0 z-10 flex gap-3">
-              <Diya className="h-9 w-11" />
-              <Diya className="h-8 w-10" delay={0.4} />
-              <Diya className="h-9 w-11" delay={0.8} />
+          )}
+          {theme === "holi" && (
+            <div className="relative hidden min-h-[260px] xl:block xl:border-none">
+              <ColorSplash className="absolute inset-x-4 top-6 h-48 opacity-60" />
+              <div className="relative z-10 pl-6 pt-10 text-center leading-tight">
+                <p
+                  className="-rotate-6 bg-gradient-to-r from-pink-600 via-purple-600 to-amber-500 bg-clip-text text-[3rem] text-transparent drop-shadow-sm"
+                  style={{ fontFamily: '"Kaushan Script", cursive' }}
+                >
+                  Happy Holi
+                </p>
+                <p
+                  className="mt-1 -rotate-6 text-2xl text-purple-800"
+                  style={{ fontFamily: "var(--font-festive)" }}
+                >
+                  रंगहरूको पर्वको शुभकामना
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -476,16 +593,32 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
       </div>
 
       {/* ── Maroon trust band ────────────────────────────────────────── */}
-      <div className="relative bg-gradient-to-r from-[#7a0f12] via-[#b3141b] to-[#7a0f12] text-white">
-        <svg viewBox="0 0 1400 20" preserveAspectRatio="none" className="absolute -top-[19px] left-0 h-5 w-full" aria-hidden>
-          <path d="M0 20 Q 350 0 700 12 T 1400 4 V20 Z" fill="#9b111a" />
-          <path d="M0 20 Q 350 0 700 12 T 1400 4" stroke="#e0a526" strokeWidth="2.5" fill="none" />
+      <div className="relative bg-gradient-to-r from-[var(--theme-band-from)] via-[var(--theme-band-via)] to-[var(--theme-band-from)] text-white">
+        <svg
+          viewBox="0 0 1400 20"
+          preserveAspectRatio="none"
+          className="absolute -top-[19px] left-0 h-5 w-full"
+          aria-hidden
+        >
+          <path
+            d="M0 20 Q 350 0 700 12 T 1400 4 V20 Z"
+            style={{ fill: "var(--theme-band-edge)" }}
+          />
+          <path
+            d="M0 20 Q 350 0 700 12 T 1400 4"
+            style={{ stroke: "var(--theme-band-stroke)" }}
+            strokeWidth="2.5"
+            fill="none"
+          />
         </svg>
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-6 py-6 sm:px-10 lg:flex-row lg:justify-between">
           <ul className="grid w-full grid-cols-2 gap-4 sm:grid-cols-3 lg:flex lg:w-auto lg:divide-x lg:divide-white/20">
             {trustItems.map(({ icon: Icon, title, sub }) => (
               <li key={title} className="flex items-center gap-3 lg:px-6 lg:first:pl-0">
-                <Icon className="size-8 shrink-0 text-[#ffc94d]" strokeWidth={1.75} />
+                <Icon
+                  className="size-8 shrink-0 text-[var(--theme-highlight)]"
+                  strokeWidth={1.75}
+                />
                 <span className="text-sm leading-tight">
                   <span className="block font-semibold">{title}</span>
                   <span className="text-white/80">{sub}</span>
@@ -504,7 +637,7 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
         </div>
 
         {/* ── Bottom bar ─────────────────────────────────────────────── */}
-        <div className="border-t border-white/15 bg-[#5e070c]/60">
+        <div className="border-t border-white/15 bg-[var(--theme-band-bottom)]">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-4 sm:px-10 md:flex-row">
             <p className="text-sm text-white/85">
               © {year} {config.name}. All rights reserved.
