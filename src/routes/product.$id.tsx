@@ -229,6 +229,7 @@ function ProductPage() {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,_11fr)_minmax(0,_9fr)] md:gap-8 lg:gap-10">
         <ProductGallery
           images={variantImages ?? product.images}
+          videos={product.videos ?? []}
           productName={product.name}
           wishlisted={isWishlisted(product.id)}
           onToggleWishlist={() => toggleItem(product)}

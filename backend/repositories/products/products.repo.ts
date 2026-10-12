@@ -7,6 +7,7 @@
  * so all storefront components work identically regardless of data source.
  */
 
+import { youtubeId } from "@/lib/youtube";
 import { eq, isNull, and, desc, asc, gt, sql, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
@@ -161,6 +162,9 @@ function normalizeProduct(p: DBAssembled): Product {
       alt: img.alt,
       isPrimary: img.isPrimary,
     })),
+    videos: parseList(p.videoUrls ?? "[]")
+      .map((u) => youtubeId(u))
+      .filter((id): id is string => !!id),
     stockQty: p.stockQty ?? null,
     trackInventory: p.trackInventory,
     attributes: p.attributes.map((attr) => ({

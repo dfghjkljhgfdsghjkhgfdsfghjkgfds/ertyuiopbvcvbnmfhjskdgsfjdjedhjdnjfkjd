@@ -52,7 +52,7 @@ export function ProductTabs({ product, className }: ProductTabsProps) {
     );
   }, [product.id]);
 
-  const tabs: TabKey[] = ["highlights", "specs", "description", "reviews"];
+  const tabs: TabKey[] = ["highlights", "reviews", "description", "specs"];
 
   return (
     <div

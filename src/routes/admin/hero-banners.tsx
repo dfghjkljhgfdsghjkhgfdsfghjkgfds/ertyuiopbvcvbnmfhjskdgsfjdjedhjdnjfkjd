@@ -22,6 +22,7 @@ import {
 } from "@/components/admin/shared/AdminStates";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { MediaPicker } from "@/components/admin/media/MediaPicker";
+import { LinkTargetPicker } from "@frontend/admin/shared/LinkTargetPicker";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
@@ -405,22 +406,27 @@ function BannerSheet({
               className={inputCls(!!form.formState.errors.subtext) + " resize-none"}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="CTA label *" error={form.formState.errors.ctaLabel?.message}>
-              <input
-                {...form.register("ctaLabel")}
-                placeholder="Shop Now"
-                className={inputCls(!!form.formState.errors.ctaLabel)}
-              />
-            </Field>
-            <Field label="CTA link *" error={form.formState.errors.ctaHref?.message}>
-              <input
-                {...form.register("ctaHref")}
-                placeholder="/shop"
-                className={inputCls(!!form.formState.errors.ctaHref)}
-              />
-            </Field>
-          </div>
+          <Field label="CTA label *" error={form.formState.errors.ctaLabel?.message}>
+            <input
+              {...form.register("ctaLabel")}
+              placeholder="Shop Now"
+              className={inputCls(!!form.formState.errors.ctaLabel)}
+            />
+          </Field>
+          <Field
+            label="Link — button and banner image *"
+            error={form.formState.errors.ctaHref?.message}
+          >
+            <p className="text-xs text-muted-foreground">
+              Opens when shoppers tap the button or the picture (on phones only the picture shows).
+            </p>
+            <LinkTargetPicker
+              value={form.watch("ctaHref") ?? ""}
+              onChange={(href) =>
+                form.setValue("ctaHref", href, { shouldDirty: true, shouldValidate: true })
+              }
+            />
+          </Field>
           <MediaPicker
             label="Banner image *"
             value={imageUrl || null}
@@ -521,9 +527,22 @@ function inputCls(hasError: boolean) {
 // ─── Colour pickers + live preview ─────────────────────────────────────────────
 
 const BG_PRESETS = [
-  "#2a55e5", "#1e3a8a", "#0f172a", "#111827", "#7a0f12", "#c81e1e",
-  "#e8590c", "#f59e0b", "#fde68a", "#15803d", "#0f766e", "#7c3aed",
-  "#db2777", "#fff7ed", "#f1f5f9", "#ffffff",
+  "#2a55e5",
+  "#1e3a8a",
+  "#0f172a",
+  "#111827",
+  "#7a0f12",
+  "#c81e1e",
+  "#e8590c",
+  "#f59e0b",
+  "#fde68a",
+  "#15803d",
+  "#0f766e",
+  "#7c3aed",
+  "#db2777",
+  "#fff7ed",
+  "#f1f5f9",
+  "#ffffff",
 ];
 const TEXT_PRESETS = ["#ffffff", "#111827", "#fde68a", "#ffc94d", "#7a0f12", "#1e3a8a"];
 
@@ -656,7 +675,11 @@ function BannerPreview({
         </div>
         <div className="relative bg-black/5">
           {image && (
-            <img src={imgUrl(image, 400)} alt="" className="absolute inset-0 size-full object-cover" />
+            <img
+              src={imgUrl(image, 400)}
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+            />
           )}
         </div>
       </div>

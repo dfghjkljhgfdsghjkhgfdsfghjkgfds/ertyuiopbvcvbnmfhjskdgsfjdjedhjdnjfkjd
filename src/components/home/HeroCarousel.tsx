@@ -318,8 +318,13 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
         </div>
       </div>
 
-      {/* Image column */}
-      <div className="relative overflow-hidden">
+      {/* Image column — tapping the picture opens the slide's link (phones show only the image) */}
+      <SlideLink
+        href={slide.ctaHref}
+        label={slide.ctaLabel || slide.heading.replace("\n", " ")}
+        tabIndex={isActive ? 0 : -1}
+        className="relative block overflow-hidden"
+      >
         <img
           src={imgUrl(slide.image, 1400)}
           alt={slide.imageAlt}
@@ -329,7 +334,51 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
           decoding="async"
           className={cn("h-full w-full object-cover", "transition-transform duration-700")}
         />
-      </div>
+      </SlideLink>
     </div>
+  );
+}
+
+/** In-app link for "/shop?cat=x" style hrefs, new tab for https://…, plain box when empty. */
+function SlideLink({
+  href,
+  label,
+  className,
+  tabIndex,
+  children,
+}: {
+  href: string | null | undefined;
+  label: string;
+  className?: string;
+  tabIndex?: number;
+  children: React.ReactNode;
+}) {
+  const target = (href ?? "").trim();
+  if (!target) return <div className={className}>{children}</div>;
+  if (target.startsWith("/") && !target.startsWith("//")) {
+    const u = new URL(target, "http://local");
+    return (
+      <Link
+        to={u.pathname as "/"}
+        search={Object.fromEntries(u.searchParams) as never}
+        aria-label={label}
+        tabIndex={tabIndex}
+        className={className}
+      >
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a
+      href={target}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      tabIndex={tabIndex}
+      className={className}
+    >
+      {children}
+    </a>
   );
 }

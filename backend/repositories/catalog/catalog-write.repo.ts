@@ -298,6 +298,8 @@ export type ProductInput = {
   packageWeightKg?: number | null;
   freeShipping?: boolean;
   tags?: string[];
+  /** YouTube watch URLs */
+  videoUrls?: string[];
   seoTitle?: string | null;
   seoDescription?: string | null;
   seoKeywords?: string | null;
@@ -362,6 +364,7 @@ export async function dbCreateProduct(input: ProductInput): Promise<Product> {
     packageWeightKg: input.packageWeightKg ?? null,
     freeShipping: input.freeShipping ?? false,
     tags: JSON.stringify(input.tags ?? []),
+    videoUrls: JSON.stringify(input.videoUrls ?? []),
     seoTitle: input.seoTitle ?? null,
     seoDescription: input.seoDescription ?? null,
     seoKeywords: input.seoKeywords ?? null,
@@ -397,6 +400,9 @@ export async function dbUpdateProduct(
   const patch: Record<string, unknown> = { ...rest, ...(fulfilment ?? {}), updatedAt: now };
   if (Array.isArray(input.tags)) {
     patch["tags"] = JSON.stringify(input.tags);
+  }
+  if (Array.isArray(input.videoUrls)) {
+    patch["videoUrls"] = JSON.stringify(input.videoUrls);
   }
   await db.update(products).set(patch).where(eq(products.id, id));
   const prodRow = await db

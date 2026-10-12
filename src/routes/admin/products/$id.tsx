@@ -7,6 +7,7 @@ import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import { RichTextEditor } from "@frontend/admin/products/RichTextEditor";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
+import { parseVideoLines, youtubeThumb } from "@/lib/youtube";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
@@ -225,6 +226,9 @@ export const upsertProduct = createServerFn({ method: "POST" })
       await import("@/lib/db/repositories/catalog-write.repo");
     const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
 
+    const { parseVideoLines, youtubeWatchUrl } = await import("@/lib/youtube");
+    const videoUrls = parseVideoLines(data.videoUrlsRaw ?? "").ids.map(youtubeWatchUrl);
+
     const tags = data.tagsRaw
       ? data.tagsRaw
           .split(",")
@@ -269,6 +273,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
       packageWeightKg: data.packageWeightKg ?? null,
       freeShipping: data.shippingChargeType === "free",
       tags,
+      videoUrls,
       seoTitle: data.seoTitle || null,
       seoDescription: data.seoDescription || null,
       seoKeywords: data.seoKeywords || null,
@@ -473,7 +478,9 @@ export const upsertProduct = createServerFn({ method: "POST" })
 
 export const Route = createFileRoute("/admin/products/$id")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.id === "new" ? "New Product" : "Edit Product"} — Battery Mandu Admin` }],
+    meta: [
+      { title: `${params.id === "new" ? "New Product" : "Edit Product"} — Battery Mandu Admin` },
+    ],
   }),
   component: ProductFormPage,
 });
@@ -553,6 +560,7 @@ function ProductFormPage() {
       shelfLifeUnit: null,
       showExpiry: true,
       tagsRaw: "",
+      videoUrlsRaw: "",
       seoTitle: null,
       seoDescription: null,
       seoKeywords: null,
@@ -664,6 +672,15 @@ function ProductFormPage() {
         shelfLifeUnit: product.shelfLifeUnit ?? null,
         showExpiry: product.showExpiry,
         tagsRaw: tags,
+        videoUrlsRaw: (() => {
+          try {
+            return (
+              JSON.parse((product as { videoUrls?: string }).videoUrls ?? "[]") as string[]
+            ).join("\n");
+          } catch {
+            return "";
+          }
+        })(),
         seoTitle: product.seoTitle ?? null,
         seoDescription: product.seoDescription ?? null,
         seoKeywords: product.seoKeywords ?? null,
@@ -983,7 +1000,9 @@ function ProductFormPage() {
                     placeholder={
                       form.watch("badgeTone") === "custom"
                         ? "e.g. Best Seller, Limited, Made in Nepal"
-                        : BADGE_DEFAULT_LABEL[form.watch("badgeTone") as keyof typeof BADGE_DEFAULT_LABEL]
+                        : BADGE_DEFAULT_LABEL[
+                            form.watch("badgeTone") as keyof typeof BADGE_DEFAULT_LABEL
+                          ]
                     }
                     className={inputCls(!!form.formState.errors.badgeLabel)}
                   />
@@ -1080,9 +1099,7 @@ function ProductFormPage() {
                   String(form.watch("stockQty") ?? "") !== "" ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        form.setValue("stockQty", null, { shouldDirty: true })
-                      }
+                      onClick={() => form.setValue("stockQty", null, { shouldDirty: true })}
                       className="px-3 py-2 rounded-lg border border-success text-success text-sm font-medium hover:bg-success/5 transition-colors"
                       title="Available again (unlimited stock — or type a quantity)"
                     >
@@ -1130,14 +1147,21 @@ function ProductFormPage() {
             {(form.watch("variants") ?? []).length > 0 && (
               <p className="text-xs text-muted-foreground">
                 This product has variants — stock is tracked per variant in the Variants tab.
-                Setting stock to 0 here (Out of Stock) marks the whole product out of stock, whatever
-                the variant stock is. Click “Back in stock” to sell it again.
+                Setting stock to 0 here (Out of Stock) marks the whole product out of stock,
+                whatever the variant stock is. Click “Back in stock” to sell it again.
               </p>
             )}
           </TabsContent>
 
           {/* ── Media ──────────────────────────────────────────────── */}
           <TabsContent value="media" className="space-y-4">
+            <ProductVideosField
+              value={form.watch("videoUrlsRaw") ?? ""}
+              error={form.formState.errors.videoUrlsRaw?.message}
+              onChange={(v) =>
+                form.setValue("videoUrlsRaw", v, { shouldDirty: true, shouldValidate: true })
+              }
+            />
             <Controller
               control={form.control}
               name="primaryImageUrl"
@@ -1679,8 +1703,18 @@ const FIELD_TAB: Record<string, string> = {
 const BADGE_DEFAULT_LABEL = { sale: "Sale", new: "New", hot: "Hot", off: "Off" } as const;
 
 const BADGE_COLORS = [
-  "#e11d48", "#dc2626", "#ea580c", "#f59e0b", "#16a34a", "#0d9488",
-  "#2563eb", "#4f46e5", "#7c3aed", "#db2777", "#111827", "#78350f",
+  "#e11d48",
+  "#dc2626",
+  "#ea580c",
+  "#f59e0b",
+  "#16a34a",
+  "#0d9488",
+  "#2563eb",
+  "#4f46e5",
+  "#7c3aed",
+  "#db2777",
+  "#111827",
+  "#78350f",
 ];
 
 function BadgeColorPicker({
@@ -1725,6 +1759,61 @@ function BadgeColorPicker({
         Preview:
         <ProductBadge badge={{ label, tone: "custom", color: value }} size="md" />
       </div>
+    </div>
+  );
+}
+
+// ─── YouTube videos ───────────────────────────────────────────────────────────
+
+function ProductVideosField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error?: string | undefined;
+  onChange: (v: string) => void;
+}) {
+  const { ids, invalid } = parseVideoLines(value);
+  return (
+    <div className="space-y-2 rounded-lg border border-border p-3">
+      <label className="block text-sm font-semibold text-foreground" htmlFor="product-videos">
+        YouTube videos
+      </label>
+      <p className="text-xs text-muted-foreground">
+        Paste one YouTube link per line (watch, youtu.be, Shorts or live links all work). Videos
+        appear after the photos in the product gallery.
+      </p>
+      <textarea
+        id="product-videos"
+        rows={3}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={"https://www.youtube.com/watch?v=…\nhttps://youtu.be/…"}
+        className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-ring"
+      />
+      {(error || invalid.length > 0) && (
+        <p className="text-xs text-destructive">{error ?? `Not a YouTube link: ${invalid[0]}`}</p>
+      )}
+      {ids.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {ids.map((id) => (
+            <a
+              key={id}
+              href={`https://www.youtube.com/watch?v=${id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative block h-16 w-28 overflow-hidden rounded-md border border-border"
+              title="Open on YouTube"
+            >
+              <img src={youtubeThumb(id, "mq")} alt="" className="size-full object-cover" />
+              <span className="absolute inset-0 grid place-items-center bg-black/25 text-lg text-white">
+                ▶
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

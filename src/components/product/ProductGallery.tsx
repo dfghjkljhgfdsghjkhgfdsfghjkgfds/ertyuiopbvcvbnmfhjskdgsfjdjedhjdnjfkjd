@@ -4,12 +4,15 @@
  * One large image at a time with a row of thumbnails underneath. Clicking (or
  * hovering, on desktop) a thumbnail shows it large. Swipe or use the arrows to
  * move between images; clicking the large image opens a full-screen viewer.
+ * YouTube videos follow the photos: a thumbnail first, the player only loads
+ * after a tap (fast pages, no YouTube scripts until needed).
  */
 
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Heart, Share2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Play, Share2, X } from "lucide-react";
+import { youtubeEmbedUrl, youtubeThumb } from "@/lib/youtube";
 import { toast } from "sonner";
 import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
 import { cn } from "@/lib/utils";
@@ -17,6 +20,8 @@ import type { ProductImage } from "@/lib/products";
 
 type Props = {
   images: ProductImage[];
+  /** YouTube video ids, shown after the photos */
+  videos?: string[];
   productName: string;
   wishlisted: boolean;
   onToggleWishlist: () => void;
@@ -39,20 +44,29 @@ async function shareProduct(title: string) {
 
 export function ProductGallery({
   images,
+  videos = [],
   productName,
   wishlisted,
   onToggleWishlist,
   discountPercent = 0,
   className,
 }: Props) {
-  const imgs = images.length > 0 ? images : [{ url: "", alt: productName, isPrimary: true }];
-  const n = imgs.length;
+  const imgs =
+    images.length > 0 || videos.length > 0
+      ? images
+      : [{ url: "", alt: productName, isPrimary: true }];
+  // Slides: every photo, then every video
+  const slides: Slide[] = [
+    ...imgs.map((img) => ({ kind: "image" as const, img })),
+    ...videos.map((id) => ({ kind: "video" as const, id })),
+  ];
+  const n = slides.length;
   const [viewer, setViewer] = React.useState<number | null>(null);
   const [active, setActive] = React.useState(0);
   const thumbsRef = React.useRef<HTMLDivElement>(null);
   const touchX = React.useRef<number | null>(null);
   // A different variant's photos → start again from the first one.
-  const imageKey = imgs.map((i) => i.url).join("|");
+  const imageKey = [...imgs.map((i) => i.url), ...videos].join("|");
   React.useEffect(() => {
     setActive(0);
     setViewer(null);
@@ -69,7 +83,7 @@ export function ProductGallery({
   }, [active]);
 
   const go = (i: number) => setActive(((i % n) + n) % n);
-  const current = imgs[Math.min(active, n - 1)]!;
+  const current = slides[Math.min(active, n - 1)]!;
 
   return (
     <div className={className}>
@@ -88,26 +102,35 @@ export function ProductGallery({
           if (Math.abs(dx) > 40) go(dx < 0 ? active + 1 : active - 1);
         }}
       >
-        <button
-          type="button"
-          onClick={() => setViewer(active)}
-          className="grid size-full cursor-zoom-in place-items-center"
-          aria-label={`View image ${active + 1} of ${n} full screen`}
-        >
-          {current.url ? (
-            <img
-              key={current.url}
-              src={imgUrl(current.url, 900)}
-              alt={current.alt || productName}
-              loading="eager"
-              className="size-full object-contain p-4 mix-blend-multiply animate-in fade-in duration-200 md:p-6"
-            />
-          ) : (
-            <span className="text-sm text-muted-foreground">No image</span>
-          )}
-        </button>
+        {current.kind === "video" ? (
+          <YouTubeLite key={current.id} id={current.id} title={`${productName} video`} />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setViewer(active)}
+            className="grid size-full cursor-zoom-in place-items-center"
+            aria-label={`View image ${active + 1} of ${n} full screen`}
+          >
+            {current.img.url ? (
+              <img
+                key={current.img.url}
+                src={imgUrl(current.img.url, 900)}
+                alt={current.img.alt || productName}
+                loading="eager"
+                className="size-full object-contain p-4 mix-blend-multiply animate-in fade-in duration-200 md:p-6"
+              />
+            ) : (
+              <span className="text-sm text-muted-foreground">No image</span>
+            )}
+          </button>
+        )}
 
-        <div className="absolute right-3 top-3 flex flex-col gap-2">
+        <div
+          className={cn(
+            "absolute right-3 top-3 flex flex-col gap-2",
+            current.kind === "video" && "hidden",
+          )}
+        >
           <RoundBtn
             label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
             onClick={onToggleWishlist}
@@ -124,7 +147,9 @@ export function ProductGallery({
             <Share2 className="size-[17px] text-foreground" strokeWidth={1.8} />
           </RoundBtn>
         </div>
-        <FestiveOfferBadge size="md" className="absolute bottom-3 right-3" />
+        {current.kind === "image" && (
+          <FestiveOfferBadge size="md" className="absolute bottom-3 right-3" />
+        )}
         {discountPercent > 0 && (
           <span className="absolute left-3 top-3 rounded-md bg-[#26A541] px-2 py-0.5 text-xs font-bold text-white md:hidden">
             {discountPercent}% off
@@ -149,7 +174,12 @@ export function ProductGallery({
             >
               <ChevronRight className="size-5" />
             </button>
-            <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span
+              className={cn(
+                "absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white",
+                current.kind === "video" && "hidden",
+              )}
+            >
               {active + 1} / {n}
             </span>
           </>
@@ -162,29 +192,46 @@ export function ProductGallery({
           ref={thumbsRef}
           className="relative mt-3 flex gap-2 overflow-x-auto px-3 pb-1 scrollbar-hide md:px-0"
           role="tablist"
-          aria-label="Product images"
+          aria-label="Product photos and videos"
         >
-          {imgs.map((img, i) => (
+          {slides.map((slide, i) => (
             <button
               key={i}
               type="button"
               role="tab"
               aria-selected={i === active}
-              aria-label={`Show image ${i + 1}`}
+              aria-label={slide.kind === "video" ? "Play video" : `Show image ${i + 1}`}
               onClick={() => setActive(i)}
-              onMouseEnter={() => setActive(i)}
+              // Hover-preview photos only — never switch to a video by hovering
+              onMouseEnter={() => slide.kind === "image" && setActive(i)}
               className={cn(
-                "size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F1F2F4] transition-colors md:size-[72px]",
+                "relative size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F1F2F4] transition-colors md:size-[72px]",
                 i === active ? "border-[#2A55E5]" : "border-transparent hover:border-border",
               )}
             >
-              {img.url && (
-                <img
-                  src={imgUrl(img.url, 160)}
-                  alt=""
-                  loading="lazy"
-                  className="size-full object-contain p-1 mix-blend-multiply"
-                />
+              {slide.kind === "video" ? (
+                <>
+                  <img
+                    src={youtubeThumb(slide.id, "mq")}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                  <span className="absolute inset-0 grid place-items-center bg-black/25">
+                    <span className="grid size-6 place-items-center rounded-full bg-[#FF0000] text-white shadow">
+                      <Play className="ml-0.5 size-3 fill-current" />
+                    </span>
+                  </span>
+                </>
+              ) : (
+                slide.img.url && (
+                  <img
+                    src={imgUrl(slide.img.url, 160)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-contain p-1 mix-blend-multiply"
+                  />
+                )
               )}
             </button>
           ))}
@@ -198,7 +245,7 @@ export function ProductGallery({
         createPortal(
           <Lightbox
             images={imgs}
-            start={viewer}
+            start={Math.min(viewer, imgs.length - 1)}
             name={productName}
             onClose={(i) => {
               setActive(i);
@@ -208,6 +255,53 @@ export function ProductGallery({
           document.body,
         )}
     </div>
+  );
+}
+
+type Slide = { kind: "image"; img: ProductImage } | { kind: "video"; id: string };
+
+/**
+ * Lightweight YouTube embed: shows the video thumbnail with a play button and
+ * only loads YouTube's player when tapped (then it starts playing inline).
+ */
+function YouTubeLite({ id, title }: { id: string; title: string }) {
+  const [playing, setPlaying] = React.useState(false);
+  const [thumb, setThumb] = React.useState(() => youtubeThumb(id, "hq"));
+  if (playing) {
+    return (
+      <div className="absolute inset-0 grid place-items-center bg-black">
+        <iframe
+          src={youtubeEmbedUrl(id)}
+          title={title}
+          className="aspect-video w-full max-h-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => setPlaying(true)}
+      aria-label={`Play ${title}`}
+      className="group/play absolute inset-0 grid place-items-center bg-black"
+    >
+      <img
+        src={thumb}
+        alt=""
+        loading="lazy"
+        onError={() => setThumb(youtubeThumb(id, "mq"))}
+        className="absolute inset-0 size-full object-contain opacity-90 transition-opacity group-hover/play:opacity-100"
+      />
+      <span className="relative grid h-12 w-[68px] place-items-center rounded-2xl bg-[#FF0000] text-white shadow-lg transition-transform group-hover/play:scale-110 group-active/play:scale-95">
+        <Play className="ml-1 size-6 fill-current" />
+      </span>
+      <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+        Video
+      </span>
+    </button>
   );
 }
 

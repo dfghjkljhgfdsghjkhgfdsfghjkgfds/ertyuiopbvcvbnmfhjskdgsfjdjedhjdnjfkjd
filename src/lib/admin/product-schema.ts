@@ -5,6 +5,7 @@
  */
 
 import { z } from "zod";
+import { youtubeId } from "@/lib/youtube";
 
 /** Blank number inputs arrive as "" — treat them as "not set" instead of 0. */
 const blankToNull = (v: unknown) =>
@@ -141,6 +142,22 @@ export const productSchema = z
     showExpiry: z.boolean().optional(),
     // Tags
     tagsRaw: z.string().optional(),
+    // YouTube videos — one link per line
+    videoUrlsRaw: z
+      .string()
+      .max(5000)
+      .optional()
+      .superRefine((v, ctx) => {
+        const bad = (v ?? "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l && !youtubeId(l));
+        if (bad.length > 0)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Not a YouTube link: ${bad[0]}`,
+          });
+      }),
     // SEO
     seoTitle: z.string().max(80).nullable().optional(),
     seoDescription: z.string().max(200).nullable().optional(),

@@ -209,6 +209,8 @@ export const products = pgTable(
     showExpiry: boolean("show_expiry").notNull().default(true),
     // Tags (JSON array of strings)
     tags: text("tags").notNull().default("[]"),
+    // Product videos — JSON array of YouTube watch URLs
+    videoUrls: text("video_urls").notNull().default("[]"),
     // SEO
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),

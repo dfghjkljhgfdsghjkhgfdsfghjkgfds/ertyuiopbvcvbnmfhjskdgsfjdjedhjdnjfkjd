@@ -120,6 +120,8 @@ export type Product = {
 
   // ── Images ────────────────────────────────────────────────────────────────
   images: ProductImage[];
+  /** YouTube video ids shown after the photos in the gallery */
+  videos?: string[];
 
   // ── Inventory ─────────────────────────────────────────────────────────────
   /** null = unlimited / stock not tracked */
