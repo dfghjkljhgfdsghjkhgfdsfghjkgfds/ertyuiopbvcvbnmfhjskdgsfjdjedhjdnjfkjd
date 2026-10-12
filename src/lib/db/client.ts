@@ -37,14 +37,23 @@ import * as schema from "@/lib/db/schema/index";
 // Opening a connection to the (overseas) database costs several seconds, so a
 // long-running server keeps a few open for a while (one stays warm via the
 // ping below). Serverless instances (Vercel) are many and short-lived, so they
-// hold at most 2 and release them quickly — otherwise they use up all 15 slots
-// and every other server gets "max clients reached".
+// release them quickly. In session mode they hold at most 2 — otherwise they
+// use up all 15 slots and every other server gets "max clients reached". The
+// transaction-mode pooler (the default, see poolerPort) has no such limit, and
+// each connection runs one query at a time (max_pipeline below), so allow 4.
 const serverless = !!process.env["VERCEL"];
+const sessionMode = process.env["DATABASE_POOL_MODE"] === "session";
 const POOL_OPTIONS = {
-  max: Number(process.env["DATABASE_POOL_MAX"] ?? (serverless ? 2 : 3)),
+  max: Number(process.env["DATABASE_POOL_MAX"] ?? (serverless ? (sessionMode ? 2 : 4) : 3)),
   idle_timeout: serverless ? 20 : 5 * 60, // seconds
   max_lifetime: 30 * 60,
   connect_timeout: 15,
+  // Never send a query on a connection that is still waiting for another
+  // query's answer. Supabase's transaction-mode pooler (:6543) mixes up
+  // pipelined queries: the later one is left waiting for input forever
+  // (pg_stat_activity: active / ClientRead), so the request hangs until the
+  // platform kills it with a 504. 0 = one query per connection at a time.
+  max_pipeline: 0,
 } as const;
 
 // Supabase's session-mode pooler (:5432) allows only 15 clients in total, which
@@ -52,7 +61,7 @@ const POOL_OPTIONS = {
 // The transaction-mode pooler (:6543) is built for this, so route pooler
 // traffic there. Set DATABASE_POOL_MODE=session to opt out.
 function poolerPort(host: string, port: number): number {
-  if (process.env["DATABASE_POOL_MODE"] === "session") return port;
+  if (sessionMode) return port;
   return host.endsWith(".pooler.supabase.com") && port === 5432 ? 6543 : port;
 }
 

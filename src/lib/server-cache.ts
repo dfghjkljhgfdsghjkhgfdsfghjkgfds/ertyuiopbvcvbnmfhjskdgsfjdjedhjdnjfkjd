@@ -37,7 +37,14 @@ export async function cached<T>(key: string, ttlMs: number, loader: () => Promis
   // refresh in the background, so visitors never wait on the database for it.
   // Signed-in user lookups are always re-checked.
   if (fresh && !key.startsWith("user:")) {
-    if (!running) void load().catch(() => {});
+    if (running) return hit.value as T;
+    const refresh = load().catch(() => hit.value as T);
+    // Serverless instances freeze once the response is sent, which would leave
+    // the refresh (and its DB connection) stuck — keep the function alive for it.
+    if (!process.env["VERCEL"]) return hit.value as T;
+    const waitUntil = vercelWaitUntil();
+    if (!waitUntil) return refresh;
+    waitUntil(refresh);
     return hit.value as T;
   }
   if (running) return running as Promise<T>;
@@ -58,6 +65,16 @@ export async function cached<T>(key: string, ttlMs: number, loader: () => Promis
     inflight.set(key, p);
     return p;
   }
+}
+
+/** Vercel's per-request waitUntil (what @vercel/functions' waitUntil uses). */
+function vercelWaitUntil(): ((p: Promise<unknown>) => void) | undefined {
+  const ctx = (
+    globalThis as {
+      [k: symbol]: { get?: () => { waitUntil?: (p: Promise<unknown>) => void } } | undefined;
+    }
+  )[Symbol.for("@vercel/request-context")];
+  return ctx?.get?.()?.waitUntil;
 }
 
 export function invalidateCache(prefix?: string): void {

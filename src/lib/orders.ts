@@ -215,9 +215,16 @@ export async function calculateOrderTotals(
   let subtotal = 0;
   let discountTotal = 0;
 
+  const productIds = [...new Set(items.map((i) => i.productId))];
+  // Delivery zones only need the product IDs, so load them alongside the products.
+  const deliveryCtx =
+    destination && items.length > 0
+      ? import("@/lib/delivery.server").then((m) => m.loadDeliveryContext(destination, productIds))
+      : null;
+  deliveryCtx?.catch(() => {}); // awaited below; avoid an unhandled rejection meanwhile
   const [config, productMap] = await Promise.all([
     getServerStoreConfig(),
-    loadProducts([...new Set(items.map((i) => i.productId))]),
+    loadProducts(productIds),
   ]);
 
   for (const cartItem of items) {
@@ -320,14 +327,9 @@ export async function calculateOrderTotals(
   let shippingCost = 0;
   let delivery: OrderDelivery | null = null;
   const shippingPending = !destination && orderItems.length > 0;
-  // Load delivery rules only after config + products. Running this in parallel
-  // with them made the request hang forever (checkout 504s), so keep it sequential.
-  if (destination && orderItems.length > 0) {
-    const { loadDeliveryContext, quoteCartShipping } = await import("@/lib/delivery.server");
-    const ctx = await loadDeliveryContext(
-      destination,
-      orderItems.map((i) => i.productId),
-    );
+  if (deliveryCtx && orderItems.length > 0) {
+    const { quoteCartShipping } = await import("@/lib/delivery.server");
+    const ctx = await deliveryCtx;
     if (!ctx.resolved.ok) {
       errors.push({ code: "ADDRESS_INVALID", message: ctx.resolved.error });
     } else {
