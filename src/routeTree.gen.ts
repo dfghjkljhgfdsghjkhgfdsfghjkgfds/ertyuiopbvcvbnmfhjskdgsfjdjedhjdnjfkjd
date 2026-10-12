@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BrandsRouteImport } from './routes/brands'
 import { Route as CancellationsRouteImport } from './routes/cancellations'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -101,6 +102,11 @@ const CancellationsRoute = CancellationsRouteImport.update({
 const CartRoute = CartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriesRoute = CategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutRoute = CheckoutRouteImport.update({
@@ -397,6 +403,7 @@ export interface FileRoutesByFullPath {
   '/brands': typeof BrandsRoute
   '/cancellations': typeof CancellationsRoute
   '/cart': typeof CartRoute
+  '/categories': typeof CategoriesRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -461,6 +468,7 @@ export interface FileRoutesByTo {
   '/brands': typeof BrandsRoute
   '/cancellations': typeof CancellationsRoute
   '/cart': typeof CartRoute
+  '/categories': typeof CategoriesRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -527,6 +535,7 @@ export interface FileRoutesById {
   '/brands': typeof BrandsRoute
   '/cancellations': typeof CancellationsRoute
   '/cart': typeof CartRoute
+  '/categories': typeof CategoriesRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -594,6 +603,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/cancellations'
     | '/cart'
+    | '/categories'
     | '/checkout'
     | '/contact'
     | '/forgot-password'
@@ -658,6 +668,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/cancellations'
     | '/cart'
+    | '/categories'
     | '/checkout'
     | '/contact'
     | '/forgot-password'
@@ -723,6 +734,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/cancellations'
     | '/cart'
+    | '/categories'
     | '/checkout'
     | '/contact'
     | '/forgot-password'
@@ -789,6 +801,7 @@ export interface RootRouteChildren {
   BrandsRoute: typeof BrandsRoute
   CancellationsRoute: typeof CancellationsRoute
   CartRoute: typeof CartRoute
+  CategoriesRoute: typeof CategoriesRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -853,6 +866,13 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categories': {
+      id: '/categories'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof CategoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout': {
@@ -1355,6 +1375,7 @@ const rootRouteChildren: RootRouteChildren = {
   BrandsRoute: BrandsRoute,
   CancellationsRoute: CancellationsRoute,
   CartRoute: CartRoute,
+  CategoriesRoute: CategoriesRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

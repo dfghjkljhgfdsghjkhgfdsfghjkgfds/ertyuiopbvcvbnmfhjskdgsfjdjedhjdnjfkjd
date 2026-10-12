@@ -127,8 +127,8 @@ export function ProfileMenu({ className, variant = "header", active = false }: P
           )}
           <span
             className={cn(
-              "text-[10px] font-semibold transition-colors",
-              open || active ? "text-primary" : "text-muted-foreground",
+              "text-[10px] transition-colors",
+              open || active ? "font-bold text-primary" : "font-semibold text-muted-foreground",
             )}
           >
             Profile
@@ -200,7 +200,7 @@ export function ProfileMenu({ className, variant = "header", active = false }: P
           aria-label="Account menu"
           className={cn(
             isTab
-              ? "absolute bottom-full left-1 z-50 mb-3 max-h-[70dvh] overflow-y-auto"
+              ? "absolute bottom-full right-1 z-50 mb-3 max-h-[70dvh] overflow-y-auto"
               : "absolute right-0 top-full z-50 mt-2",
             "w-64 md:w-56 rounded-xl border border-border bg-card",
             "shadow-[var(--shadow-lg)] overflow-hidden py-1.5",
