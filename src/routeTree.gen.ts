@@ -68,6 +68,7 @@ import { Route as AdminSettingsFestiveRouteImport } from './routes/admin/setting
 import { Route as AdminSettingsHomepageRouteImport } from './routes/admin/settings/homepage'
 import { Route as AdminSettingsPagesRouteImport } from './routes/admin/settings/pages'
 import { Route as AdminSettingsPaymentsRouteImport } from './routes/admin/settings/payments'
+import { Route as AdminSettingsReturnsRouteImport } from './routes/admin/settings/returns'
 import { Route as AdminSettingsReviewsRouteImport } from './routes/admin/settings/reviews'
 import { Route as AdminSettingsSeoRouteImport } from './routes/admin/settings/seo'
 import { Route as AdminSettingsShippingRouteImport } from './routes/admin/settings/shipping'
@@ -370,6 +371,11 @@ const AdminSettingsPaymentsRoute = AdminSettingsPaymentsRouteImport.update({
   path: '/settings/payments',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsReturnsRoute = AdminSettingsReturnsRouteImport.update({
+  id: '/settings/returns',
+  path: '/settings/returns',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsReviewsRoute = AdminSettingsReviewsRouteImport.update({
   id: '/settings/reviews',
   path: '/settings/reviews',
@@ -454,6 +460,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/homepage': typeof AdminSettingsHomepageRoute
   '/admin/settings/pages': typeof AdminSettingsPagesRoute
   '/admin/settings/payments': typeof AdminSettingsPaymentsRoute
+  '/admin/settings/returns': typeof AdminSettingsReturnsRoute
   '/admin/settings/reviews': typeof AdminSettingsReviewsRoute
   '/admin/settings/seo': typeof AdminSettingsSeoRoute
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
@@ -519,6 +526,7 @@ export interface FileRoutesByTo {
   '/admin/settings/homepage': typeof AdminSettingsHomepageRoute
   '/admin/settings/pages': typeof AdminSettingsPagesRoute
   '/admin/settings/payments': typeof AdminSettingsPaymentsRoute
+  '/admin/settings/returns': typeof AdminSettingsReturnsRoute
   '/admin/settings/reviews': typeof AdminSettingsReviewsRoute
   '/admin/settings/seo': typeof AdminSettingsSeoRoute
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
@@ -586,6 +594,7 @@ export interface FileRoutesById {
   '/admin/settings/homepage': typeof AdminSettingsHomepageRoute
   '/admin/settings/pages': typeof AdminSettingsPagesRoute
   '/admin/settings/payments': typeof AdminSettingsPaymentsRoute
+  '/admin/settings/returns': typeof AdminSettingsReturnsRoute
   '/admin/settings/reviews': typeof AdminSettingsReviewsRoute
   '/admin/settings/seo': typeof AdminSettingsSeoRoute
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
@@ -654,6 +663,7 @@ export interface FileRouteTypes {
     | '/admin/settings/homepage'
     | '/admin/settings/pages'
     | '/admin/settings/payments'
+    | '/admin/settings/returns'
     | '/admin/settings/reviews'
     | '/admin/settings/seo'
     | '/admin/settings/shipping'
@@ -719,6 +729,7 @@ export interface FileRouteTypes {
     | '/admin/settings/homepage'
     | '/admin/settings/pages'
     | '/admin/settings/payments'
+    | '/admin/settings/returns'
     | '/admin/settings/reviews'
     | '/admin/settings/seo'
     | '/admin/settings/shipping'
@@ -785,6 +796,7 @@ export interface FileRouteTypes {
     | '/admin/settings/homepage'
     | '/admin/settings/pages'
     | '/admin/settings/payments'
+    | '/admin/settings/returns'
     | '/admin/settings/reviews'
     | '/admin/settings/seo'
     | '/admin/settings/shipping'
@@ -1239,6 +1251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsPaymentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings/returns': {
+      id: '/admin/settings/returns'
+      path: '/settings/returns'
+      fullPath: '/admin/settings/returns'
+      preLoaderRoute: typeof AdminSettingsReturnsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/settings/reviews': {
       id: '/admin/settings/reviews'
       path: '/settings/reviews'
@@ -1307,6 +1326,7 @@ interface AdminRouteChildren {
   AdminSettingsHomepageRoute: typeof AdminSettingsHomepageRoute
   AdminSettingsPagesRoute: typeof AdminSettingsPagesRoute
   AdminSettingsPaymentsRoute: typeof AdminSettingsPaymentsRoute
+  AdminSettingsReturnsRoute: typeof AdminSettingsReturnsRoute
   AdminSettingsReviewsRoute: typeof AdminSettingsReviewsRoute
   AdminSettingsSeoRoute: typeof AdminSettingsSeoRoute
   AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
@@ -1346,6 +1366,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsHomepageRoute: AdminSettingsHomepageRoute,
   AdminSettingsPagesRoute: AdminSettingsPagesRoute,
   AdminSettingsPaymentsRoute: AdminSettingsPaymentsRoute,
+  AdminSettingsReturnsRoute: AdminSettingsReturnsRoute,
   AdminSettingsReviewsRoute: AdminSettingsReviewsRoute,
   AdminSettingsSeoRoute: AdminSettingsSeoRoute,
   AdminSettingsShippingRoute: AdminSettingsShippingRoute,

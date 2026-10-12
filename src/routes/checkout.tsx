@@ -110,7 +110,7 @@ function CheckoutPage() {
 
   // ── Handle validated form submission ──────────────────────────────────────
 
-  async function handleValidForm(formValues: CheckoutFormValues, _meta: CheckoutSubmitMeta) {
+  async function handleValidForm(formValues: CheckoutFormValues, meta: CheckoutSubmitMeta) {
     if (isSubmitting) return; // no double orders
     setServerErrors([]);
     setIsSubmitting(true);
@@ -120,6 +120,10 @@ function CheckoutPage() {
       phone: formValues.phone,
       email: formValues.email,
       city: formValues.city,
+      // Exact zone for the order's delivery charge and days
+      provinceId: meta.location.provinceId || null,
+      districtId: meta.location.districtId,
+      areaId: meta.location.areaId,
       address: formValues.address,
       ward: formValues.ward?.trim() || null,
       landmark: formValues.landmark?.trim() || null,

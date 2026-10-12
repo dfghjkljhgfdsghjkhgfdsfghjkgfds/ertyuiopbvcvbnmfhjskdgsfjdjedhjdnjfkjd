@@ -126,6 +126,15 @@ export type StoreConfig = {
     /** Whether Cash on Delivery is offered (shown on product pages) */
     codAvailable: boolean;
   };
+  /** Return / refund / exchange terms shown to customers (Settings → Returns & Exchange) */
+  returns: {
+    /** General return policy — one point per line */
+    policyText: string;
+    /** Shown when the customer asks for a refund — one point per line */
+    refundTerms: string;
+    /** Shown when the customer asks for an exchange — one point per line */
+    exchangeTerms: string;
+  };
   /** Customer review rules */
   reviews: {
     requireLogin: boolean;
@@ -261,6 +270,11 @@ export const storeConfig: StoreConfig = {
     estimateDisplay: "range",
     cartRule: "highest",
     codAvailable: true,
+  },
+  returns: {
+    policyText: "Returns are accepted within each item's return window (shown next to the item), counted from the delivery date.\nItems must be unused, in their original packaging with all accessories, manuals and free gifts.\nAfter your request is approved our rider will pick up the item (or we'll tell you where to drop it). Keep the item packed and ready.",
+    refundTerms: "Once we receive and check the item, the refund is sent to the method you choose.\nDamaged, wrong or defective items are refunded in full, including the delivery charge.",
+    exchangeTerms: "You get a replacement of the same product, or another size / colour of the same price.\nIf the item you want costs more, you pay the difference; we don't give cash back on exchanges.\nThe replacement is sent after we receive and check the returned item.",
   },
   reviews: {
     requireLogin: true,

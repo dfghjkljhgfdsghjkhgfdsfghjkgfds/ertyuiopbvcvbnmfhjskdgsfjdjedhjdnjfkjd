@@ -3,6 +3,10 @@ import type { Destination } from "@/lib/fulfilment";
 
 export type DeliveryLocation = {
   city: string;
+  /** Province → District → Area chosen in the location picker (decides the zone) */
+  provinceId?: string;
+  districtId?: string;
+  areaId?: string | null;
   /** Set when the location came from "Use my current location" */
   fullAddress?: string;
   lat?: number;
@@ -38,7 +42,13 @@ export function locationLabel(location: DeliveryLocation | null): string {
 }
 
 export function toDestination(location: DeliveryLocation | null): Destination | null {
-  return location?.city.trim() ? { city: location.city.trim() } : null;
+  if (!location?.city.trim()) return null;
+  return {
+    city: location.city.trim(),
+    provinceId: location.provinceId ?? null,
+    districtId: location.districtId ?? null,
+    areaId: location.areaId ?? null,
+  };
 }
 
 export function openLocationPicker(): void {

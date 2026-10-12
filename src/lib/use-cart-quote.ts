@@ -9,7 +9,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { quoteCart, type CartQuote } from "@/lib/checkout";
 import type { CartItem } from "@/lib/cart";
-import type { Destination } from "@/lib/fulfilment";
+import { destinationKey, type Destination } from "@/lib/fulfilment";
 
 export function cartSignature(items: CartItem[]): string {
   return items.map((i) => `${i.product.id}:${i.variant?.id ?? ""}:${i.quantity}`).join("|");
@@ -28,7 +28,7 @@ export function useCartQuote(
       "cart-quote",
       cartSignature(items),
       opts.promoCode ?? null,
-      dest?.city ?? null,
+      destinationKey(dest),
     ],
     queryFn: (): Promise<CartQuote> =>
       quoteCart({
@@ -47,7 +47,7 @@ export function useCartQuote(
     // destinations (a different key for the destination forces a fresh state).
     placeholderData: (prev, prevQuery) =>
       prevQuery &&
-      prevQuery.queryKey[3] === (dest?.city ?? null)
+      prevQuery.queryKey[3] === destinationKey(dest)
         ? keepPreviousData(prev)
         : undefined,
     staleTime: 15_000,

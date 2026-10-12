@@ -1,3 +1,10 @@
+import {
+  EMPTY_LOCATION,
+  LocationFields,
+  describeLocation,
+  type LocationValue,
+} from "@/components/location/LocationFields";
+import { matchLocation } from "@/lib/location-match";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,6 +49,8 @@ export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
 export type CheckoutSubmitMeta = {
   savedAddressId: string | null;
   editingAddressId: string | null;
+  /** Province → District → Area chosen in the form (decides the delivery zone) */
+  location: { provinceId: string; districtId: string; areaId: string | null };
 };
 
 type CheckoutFormProps = {
@@ -74,7 +83,6 @@ export function CheckoutForm({
   });
   const { register, handleSubmit, formState, watch } = form;
   const errors = formState.errors;
-  const city = watch("city");
 
   // Saved address book — the default address is filled in automatically.
   const { data: savedAddresses = [] } = useQuery({
@@ -83,6 +91,8 @@ export function CheckoutForm({
     staleTime: 60_000,
   });
   const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
+  const [loc, setLoc] = React.useState<LocationValue>(EMPTY_LOCATION);
+  const [locError, setLocError] = React.useState("");
 
   // City / Area suggestions from Admin → Address Data (active areas + districts)
   const { data: locationTree } = useQuery({
@@ -90,22 +100,25 @@ export function CheckoutForm({
     queryFn: () => getLocationTree(),
     staleTime: 10 * 60_000,
   });
-  const citySuggestions = React.useMemo(() => {
-    if (!locationTree) return [];
-    const districtName = new Map(locationTree.districts.map((d) => [d.id, d.name]));
-    const out = new Set<string>();
-    for (const a of locationTree.areas) {
-      const d = districtName.get(a.districtId);
-      out.add(d && d !== a.name ? `${a.name}, ${d}` : a.name);
-    }
-    for (const d of locationTree.districts) out.add(d.name);
-    return [...out];
-  }, [locationTree]);
   const autofilled = React.useRef(false);
 
   const applyAddress = React.useCallback(
     (a: SavedAddress | null) => {
       setSelectedAddressId(a?.id ?? null);
+      setLocError("");
+      if (a?.districtId) {
+        setLoc({
+          provinceId: a.provinceId ?? "",
+          districtId: a.districtId,
+          areaId: a.areaId,
+          areaName: a.areaId ? "" : a.area,
+        });
+      } else if (a && locationTree) {
+        const ids = matchLocation(locationTree, addressCity(a));
+        setLoc(ids ? { ...ids, areaName: "" } : EMPTY_LOCATION);
+      } else {
+        setLoc(EMPTY_LOCATION);
+      }
       const current = form.getValues();
       form.reset({
         ...current,
@@ -118,7 +131,7 @@ export function CheckoutForm({
         landmark: a?.landmark ?? "",
       });
     },
-    [form],
+    [form, locationTree],
   );
 
   React.useEffect(() => {
@@ -146,8 +159,19 @@ export function CheckoutForm({
         return;
       }
       setSelectedAddressId(null);
+      const ids = locationTree
+        ? matchLocation(locationTree, place.fullAddress, {
+            district: place.district,
+            province: place.province,
+          })
+        : null;
+      if (ids) {
+        setLoc({ ...ids, areaName: ids.areaId ? "" : (place.area ?? "") });
+        setLocError("");
+      } else {
+        setLocateError("We couldn't match your position to a district — please choose it below.");
+      }
       const opts = { shouldDirty: true, shouldValidate: true } as const;
-      form.setValue("city", place.city.slice(0, 100), opts);
       form.setValue("address", place.fullAddress.slice(0, 250), opts);
       // Keep the header's "Deliver to" in sync
       saveDeliveryLocation({
@@ -156,6 +180,7 @@ export function CheckoutForm({
         lat,
         lng,
         accuracy: Math.round(accuracy),
+        ...(ids ?? {}),
       });
     } catch (err) {
       setLocateError(geolocationErrorMessage(err));
@@ -164,17 +189,46 @@ export function CheckoutForm({
     }
   };
 
+  // Dropdowns → the city text saved on the order + the delivery quote destination
+  const names = describeLocation(locationTree, loc);
+  const locLabel = [names.area?.trim(), names.district]
+    .filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
+    .join(", ");
   React.useEffect(() => {
-    const value = city?.trim();
-    onDestinationChange?.(value && value.length >= 2 ? { city: value } : null);
-  }, [city, onDestinationChange]);
+    if (!loc.districtId) {
+      onDestinationChange?.(null);
+      return;
+    }
+    if (locLabel && form.getValues("city") !== locLabel) {
+      form.setValue("city", locLabel.slice(0, 100), { shouldValidate: form.formState.isSubmitted });
+    }
+    onDestinationChange?.({
+      city: locLabel || "Nepal",
+      provinceId: loc.provinceId || null,
+      districtId: loc.districtId,
+      areaId: loc.areaId,
+    });
+  }, [loc.provinceId, loc.districtId, loc.areaId, locLabel, onDestinationChange, form]);
 
   return (
     <form
       ref={formRef as React.RefObject<HTMLFormElement>}
-      onSubmit={handleSubmit((values) =>
-        onValidSubmit(values, { savedAddressId: selectedAddressId, editingAddressId: null }),
-      )}
+      onSubmit={(e) => {
+        if (!loc.districtId) {
+          e.preventDefault();
+          setLocError("Please choose your district — the delivery charge and days depend on it.");
+          void form.trigger();
+          document.getElementById("checkout-district-anchor")?.scrollIntoView({ block: "center", behavior: "smooth" });
+          return;
+        }
+        void handleSubmit((values) =>
+          onValidSubmit(values, {
+            savedAddressId: selectedAddressId,
+            editingAddressId: null,
+            location: { provinceId: loc.provinceId, districtId: loc.districtId, areaId: loc.areaId },
+          }),
+        )(e);
+      }}
       noValidate
       aria-label="Delivery and contact information"
       className="space-y-6"
@@ -313,17 +367,20 @@ export function CheckoutForm({
             </p>
           )}
         </div>
+        <div id="checkout-district-anchor" className="mb-4 scroll-mt-28">
+          <LocationFields
+            value={loc}
+            onChange={(v) => {
+              setLoc(v);
+              setLocError("");
+              setSelectedAddressId(null);
+            }}
+            disabled={disabled}
+            errors={{ districtId: locError || (loc.districtId ? undefined : errors.city ? "Please choose your district" : undefined) }}
+            areaOptional
+          />
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="City / Area" error={errors.city?.message} required>
-            <input
-              {...register("city")}
-              autoComplete="address-level2"
-              list="checkout-city-suggestions"
-              placeholder="e.g. Kathmandu, Pokhara"
-              disabled={disabled}
-              className={inputCn(!!errors.city, disabled)}
-            />
-          </FormField>
           <FormField label="Ward Number" error={errors.ward?.message} hint="Optional">
             <input
               {...register("ward")}
@@ -361,14 +418,9 @@ export function CheckoutForm({
             />
           </FormField>
         </div>
-        <datalist id="checkout-city-suggestions">
-          {citySuggestions.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
         <p className="mt-3 text-xs text-muted-foreground">
-          No province or district selection needed. Start typing your area to pick from the list,
-          then enter the address where the rider can reach you.
+          Choose your district — the delivery charge and days update to match it. Then enter the
+          address where the rider can reach you.
         </p>
       </FormSection>
 

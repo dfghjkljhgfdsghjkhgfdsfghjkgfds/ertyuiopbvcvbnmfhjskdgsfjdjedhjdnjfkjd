@@ -11,12 +11,21 @@ import {
   type DeliveryLocation,
 } from "@/lib/delivery-location";
 import { reverseGeocode } from "@/lib/delivery-fn";
+import { matchLocation } from "@/lib/location-match";
 import { LocationPrompt } from "@/components/header/LocationPrompt";
+import {
+  EMPTY_LOCATION,
+  LocationFields,
+  describeLocation,
+  useLocationTree,
+  type LocationValue,
+} from "@/components/location/LocationFields";
 
 export function LocationSelector({ className }: { className?: string }) {
   const location = useDeliveryLocation();
+  const { data: tree } = useLocationTree();
   const [open, setOpen] = React.useState(false);
-  const [city, setCity] = React.useState("");
+  const [value, setValue] = React.useState<LocationValue>(EMPTY_LOCATION);
   const [error, setError] = React.useState("");
   const [locating, setLocating] = React.useState(false);
   // Result of "Use my current location", kept until the user edits the text
@@ -28,20 +37,43 @@ export function LocationSelector({ className }: { className?: string }) {
     return () => window.removeEventListener(LOCATION_OPEN_EVENT, show);
   }, []);
   React.useEffect(() => {
-    if (open) {
-      setCity(location?.city ?? "");
-      setDetected(location?.lat !== undefined ? location : null);
-      setError("");
+    if (!open) return;
+    setError("");
+    setDetected(location?.lat !== undefined ? location : null);
+    if (location?.districtId) {
+      setValue({
+        provinceId: location.provinceId ?? "",
+        districtId: location.districtId,
+        areaId: location.areaId ?? null,
+        areaName: "",
+      });
+    } else if (location?.city && tree) {
+      // Older saved location (text only) → preselect what it matches
+      const ids = matchLocation(tree, location.city);
+      setValue(ids ? { ...ids, areaName: "" } : EMPTY_LOCATION);
+    } else {
+      setValue(EMPTY_LOCATION);
     }
-  }, [open, location]);
+  }, [open, location, tree]);
 
   const save = () => {
-    const value = city.trim();
-    if (value.length < 2) {
-      setError("Enter your city or delivery area.");
+    if (!value.districtId) {
+      setError("Please choose your district — delivery charge and days depend on it.");
       return;
     }
-    saveDeliveryLocation(detected && detected.city === value ? detected : { city: value });
+    const names = describeLocation(tree, value);
+    const sameAsDetected =
+      detected && detected.districtId === value.districtId && (detected.areaId ?? null) === value.areaId;
+    const label = sameAsDetected
+      ? detected.city
+      : [names.area, names.district].filter((v, i, a) => !!v && a.indexOf(v) === i).join(", ");
+    saveDeliveryLocation({
+      ...(sameAsDetected ? detected : {}),
+      city: label || names.district,
+      provinceId: value.provinceId,
+      districtId: value.districtId,
+      areaId: value.areaId,
+    });
     setOpen(false);
   };
 
@@ -53,7 +85,14 @@ export function LocationSelector({ className }: { className?: string }) {
       const { latitude: lat, longitude: lng, accuracy } = pos.coords;
       const place = await reverseGeocode({ data: { lat, lng } });
       if (!place) {
-        setError("We found your position but couldn't read the address. Please type your area.");
+        setError("We found your position but couldn't read the address. Please choose your district below.");
+        return;
+      }
+      const ids = tree
+        ? matchLocation(tree, place.fullAddress, { district: place.district, province: place.province })
+        : null;
+      if (!ids) {
+        setError("We couldn't match your position to a district. Please choose it below.");
         return;
       }
       const next: DeliveryLocation = {
@@ -62,9 +101,12 @@ export function LocationSelector({ className }: { className?: string }) {
         lat,
         lng,
         accuracy: Math.round(accuracy),
+        provinceId: ids.provinceId,
+        districtId: ids.districtId,
+        areaId: ids.areaId,
       };
       setDetected(next);
-      setCity(next.city);
+      setValue({ ...ids, areaName: "" });
     } catch (err) {
       setError(geolocationErrorMessage(err));
     } finally {
@@ -111,7 +153,7 @@ export function LocationSelector({ className }: { className?: string }) {
                   Delivery location
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Use your current location or type your city / area.
+                  Delivery charge and days depend on your district.
                 </p>
               </div>
               <button
@@ -141,7 +183,7 @@ export function LocationSelector({ className }: { className?: string }) {
               )}
             </button>
 
-            {detected && detected.city === city.trim() && (
+            {detected && detected.districtId === value.districtId && (
               <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3 text-xs">
                 <p className="font-semibold text-foreground">{detected.fullAddress}</p>
                 {detected.accuracy !== undefined && (
@@ -159,31 +201,19 @@ export function LocationSelector({ className }: { className?: string }) {
             )}
 
             <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" /> or enter manually
+              <span className="h-px flex-1 bg-border" /> or choose your location
               <span className="h-px flex-1 bg-border" />
             </div>
 
-            <label className="block text-sm font-semibold" htmlFor="delivery-city">
-              City / Area
-            </label>
-            <div className="relative mt-2">
-              <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                id="delivery-city"
-                autoFocus
-                value={city}
-                onChange={(e) => {
-                  setCity(e.target.value);
-                  setError("");
-                }}
-                onKeyDown={(e) => e.key === "Enter" && save()}
-                placeholder="e.g. Baneshwor, Kathmandu"
-                className={cn(
-                  "h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring",
-                  error ? "border-destructive" : "border-input",
-                )}
-              />
-            </div>
+            <LocationFields
+              value={value}
+              onChange={(v) => {
+                setValue(v);
+                setError("");
+              }}
+              showArea
+              areaOptional
+            />
             {error && <p className="mt-1.5 text-xs font-medium text-destructive">{error}</p>}
             <button
               type="button"

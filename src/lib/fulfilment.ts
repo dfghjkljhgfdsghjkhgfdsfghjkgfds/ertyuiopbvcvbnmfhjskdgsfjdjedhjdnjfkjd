@@ -10,9 +10,18 @@
 // ─── Destination ──────────────────────────────────────────────────────────────
 
 export type Destination = {
-  /** Free-text city / area; province and district selection is not required. */
+  /** Label shown to the shopper, e.g. "Baneshwor, Kathmandu" */
   city: string;
+  /** From the Province → District → Area dropdowns — decides the delivery zone */
+  provinceId?: string | null | undefined;
+  districtId?: string | null | undefined;
+  areaId?: string | null | undefined;
 };
+
+/** Stable cache key for a destination (label + zone-deciding ids). */
+export function destinationKey(d: Destination | null | undefined): string | null {
+  return d ? [d.city, d.provinceId ?? "", d.districtId ?? "", d.areaId ?? ""].join("|") : null;
+}
 
 // ─── Delivery estimate ───────────────────────────────────────────────────────
 
@@ -70,6 +79,14 @@ export const RESOLUTION_LABEL: Record<ReturnResolution, string> = {
   exchange: "Exchange only",
   both: "Refund or Exchange",
 };
+
+/** Admin text (one point per line) → bullet lines */
+export function termLines(text: string | null | undefined): string[] {
+  return (text ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[-•*]\s*/, "").trim())
+    .filter(Boolean);
+}
 
 /** Which choices a customer has for a return with this setting */
 export function resolutionChoices(r: ReturnResolution | undefined | null): ("refund" | "exchange")[] {

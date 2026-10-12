@@ -103,6 +103,10 @@ export type CheckoutAddressInput = {
   phone: string;
   email: string;
   city: string;
+  /** Province → District → Area from the checkout dropdowns (decide the zone) */
+  provinceId?: string | null | undefined;
+  districtId?: string | null | undefined;
+  areaId?: string | null | undefined;
   ward: string | null;
   address: string;
   landmark: string | null;
@@ -209,6 +213,8 @@ export async function calculateOrderTotals(
   errors: OrderValidationError[];
   /** Products that may be sold below zero stock */
   backorderProductIds: string[];
+  /** Province / district / area the delivery was priced for */
+  resolvedLocation: import("@/lib/db/repositories/shipping.repo").ResolvedLocation | null;
 }> {
   const orderItems: OrderItem[] = [];
   const errors: OrderValidationError[] = [];
@@ -326,6 +332,7 @@ export async function calculateOrderTotals(
   // Shipping (server-authoritative): zone + product rules for the destination.
   let shippingCost = 0;
   let delivery: OrderDelivery | null = null;
+  let resolvedLocation: import("@/lib/db/repositories/shipping.repo").ResolvedLocation | null = null;
   const shippingPending = !destination && orderItems.length > 0;
   if (deliveryCtx && orderItems.length > 0) {
     const { quoteCartShipping } = await import("@/lib/delivery.server");
@@ -333,6 +340,7 @@ export async function calculateOrderTotals(
     if (!ctx.resolved.ok) {
       errors.push({ code: "ADDRESS_INVALID", message: ctx.resolved.error });
     } else {
+      resolvedLocation = ctx.resolved.location;
       const quote = quoteCartShipping(
         config,
         orderItems.map((i) => ({
@@ -426,6 +434,7 @@ export async function calculateOrderTotals(
     backorderProductIds: [...productMap.values()]
       .filter((p) => p.fulfilment?.allowBackorder)
       .map((p) => p.id),
+    resolvedLocation,
   };
 }
 
@@ -450,7 +459,12 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
     input.cartItems,
     input.promoCode,
     { userId: input.userId ?? null, email: addr.email },
-    { city: addr.city },
+    {
+      city: addr.city,
+      provinceId: addr.provinceId ?? null,
+      districtId: addr.districtId ?? null,
+      areaId: addr.areaId ?? null,
+    },
   );
   const { orderItems, subtotal, discountTotal, shippingCost, taxAmount, orderTotal, config } =
     totals;
@@ -527,13 +541,14 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
       address: addr.address.trim(),
       apartment: null,
       city: areaName,
-      state: "",
+      // Names come from reference data (resolved on the server), never the client
+      state: totals.resolvedLocation?.province ?? "",
       postalCode: "",
       country: "Nepal",
-      provinceId: null,
-      districtId: null,
-      areaId: null,
-      district: null,
+      provinceId: totals.resolvedLocation?.provinceId || null,
+      districtId: totals.resolvedLocation?.districtId || null,
+      areaId: totals.resolvedLocation?.areaId ?? null,
+      district: totals.resolvedLocation?.district || null,
       ward: addr.ward?.trim() || null,
       landmark: addr.landmark?.trim() || null,
       // Delivery promise at purchase time
