@@ -1,3 +1,4 @@
+import { confirmLogout } from "@/lib/confirm-logout";
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -278,7 +279,10 @@ export function ProfileMenu({ className, variant = "header", active = false }: P
                 type="button"
                 role="menuitem"
                 disabled={logoutMutation.isPending}
-                onClick={() => logoutMutation.mutate()}
+                onClick={async () => {
+                  setOpen(false);
+                  if (await confirmLogout()) logoutMutation.mutate();
+                }}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-3 md:py-2.5",
                   "text-sm font-medium text-destructive",

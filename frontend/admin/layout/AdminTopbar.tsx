@@ -3,6 +3,7 @@
  * Fixed top navigation with hamburger, breadcrumb slot, and profile menu.
  */
 
+import { confirmLogout } from "@/lib/confirm-logout";
 import * as React from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -157,7 +158,9 @@ export function AdminTopbar({
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
-              onClick={() => logoutMutation.mutate()}
+              onClick={async () => {
+                if (await confirmLogout("admin")) logoutMutation.mutate();
+              }}
               disabled={logoutMutation.isPending}
               className="text-destructive focus:text-destructive cursor-pointer"
             >

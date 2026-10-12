@@ -10,6 +10,7 @@
  *   • Log out
  */
 
+import { confirmLogout } from "@/lib/confirm-logout";
 import { AddressBook } from "@/components/account/AddressBook";
 import * as React from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
@@ -217,7 +218,9 @@ function SettingsPage() {
             </li>
             <li>
               <button
-                onClick={() => logoutMutation.mutate()}
+                onClick={async () => {
+                  if (await confirmLogout()) logoutMutation.mutate();
+                }}
                 disabled={logoutMutation.isPending}
                 className="flex w-full items-center gap-3 px-4 py-4 hover:bg-destructive/8 transition-colors"
               >

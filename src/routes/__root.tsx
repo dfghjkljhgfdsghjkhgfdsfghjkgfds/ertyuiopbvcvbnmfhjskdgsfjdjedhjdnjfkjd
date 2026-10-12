@@ -1,3 +1,4 @@
+import { ConfirmHost } from "@frontend/admin/shared/ConfirmHost";
 import { normalizeTheme } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -211,6 +212,8 @@ function RootComponent() {
             </div>
           )}
         </StoreProvider>
+        {/* Styled confirm dialogs on the storefront (the admin mounts its own) */}
+        {!isAdminRoute && <ConfirmHost />}
         {/* Toast notifications (admin save confirmations, storefront feedback) */}
         <Toaster position="top-center" richColors closeButton />
       </AuthProvider>

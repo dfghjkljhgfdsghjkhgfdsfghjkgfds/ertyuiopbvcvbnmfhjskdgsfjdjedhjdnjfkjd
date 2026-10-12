@@ -37,10 +37,7 @@ export function ChatWidget({
   compact?: boolean;
 }) {
   const { user } = useAuth();
-  const {
-    name: storeName,
-    display,
-  } = useStoreConfig();
+  const { name: storeName, display } = useStoreConfig();
   // Missing from older cached configs → on by default
   const chatWidgetEnabled = display.chatWidgetEnabled ?? true;
   const logo = useStoreLogo();
@@ -158,10 +155,13 @@ export function ChatWidget({
             aria-label="Messages"
             className={cn(
               "fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden border border-border bg-card shadow-2xl",
-              "h-[min(85dvh,640px)] rounded-t-2xl",
+              "rounded-t-2xl",
+              // List / sign-in: only as tall as needed. Open chat: room to scroll.
+              user && view.kind !== "list"
+                ? "h-[min(75dvh,560px)] sm:h-[min(520px,calc(100dvh-2rem))]"
+                : "max-h-[75dvh] sm:max-h-[min(460px,calc(100dvh-2rem))]",
               // Laptop / desktop: a card that always fits the window, never cut off at the top
-              "sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(380px,calc(100vw-2rem))] sm:rounded-2xl lg:right-6",
-              "sm:h-[min(580px,calc(100dvh-2rem))]",
+              "sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(360px,calc(100vw-2rem))] sm:rounded-2xl lg:right-6",
               "animate-in fade-in slide-in-from-bottom-4 duration-200",
             )}
           >
@@ -202,8 +202,10 @@ export function ChatWidget({
             </div>
 
             {!user ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-                <Store className="size-10 text-muted-foreground" />
+              <div className="flex flex-col items-center justify-center gap-2 px-6 py-6 text-center">
+                <span className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
+                  <Store className="size-5" />
+                </span>
                 <p className="font-semibold">Sign in to chat with the seller</p>
                 <p className="text-sm text-muted-foreground">
                   Ask about products, your orders, delivery or returns.
@@ -273,11 +275,13 @@ function ThreadList({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         {threads.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-            <MessageSquareText className="size-10 text-muted-foreground" />
-            <p className="font-semibold">No messages yet</p>
-            <p className="text-sm text-muted-foreground">
-              Start a conversation with the seller — we're happy to help.
+          <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-6 text-center">
+            <span className="mb-1 grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
+              <MessageSquareText className="size-5" />
+            </span>
+            <p className="text-sm font-semibold">No messages yet</p>
+            <p className="text-xs text-muted-foreground">
+              Ask about a product, your order or delivery — we're happy to help.
             </p>
           </div>
         ) : (
@@ -323,11 +327,11 @@ function ThreadList({
           </ul>
         )}
       </div>
-      <div className="border-t border-border p-3">
+      <div className="shrink-0 border-t border-border p-2.5">
         <button
           type="button"
           onClick={onNew}
-          className="w-full rounded-lg bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
+          className="w-full rounded-full bg-primary py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
         >
           New message to seller
         </button>

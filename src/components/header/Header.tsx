@@ -1,3 +1,4 @@
+import { confirmLogout } from "@/lib/confirm-logout";
 import * as React from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, Search, X, Menu } from "lucide-react";
@@ -388,7 +389,8 @@ function MobileMenuDrawer({ onClose }: MobileMenuDrawerProps) {
           <div className="border-t border-border p-4">
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                if (!(await confirmLogout())) return;
                 logout();
                 onClose();
                 navigate({ to: "/" });
