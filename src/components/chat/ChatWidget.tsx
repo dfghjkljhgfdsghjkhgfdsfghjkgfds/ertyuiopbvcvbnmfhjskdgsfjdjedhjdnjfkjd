@@ -9,7 +9,9 @@ import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, MessageSquareText, Send, Store, X } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { playNotifySound, primeNotifySound } from "@/lib/notify-sound";
 import { useAuth } from "@/providers/AuthProvider";
 import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { getMyChat, listMyChats, sendMyChatMessage } from "@/lib/my-orders-fn";
@@ -48,10 +50,43 @@ export function ChatWidget({
     queryKey: ["my-chats"],
     queryFn: () => listMyChats(),
     enabled: !!user,
-    refetchInterval: open ? 5000 : 30_000,
+    refetchInterval: open ? 5000 : 15_000,
+    refetchIntervalInBackground: true,
   });
   const threads = chats?.threads ?? [];
   const unread = chats?.unread ?? 0;
+
+  // New reply from the store → chime + popup (unless that chat is already on screen)
+  const seen = React.useRef<Map<string, string> | null>(null);
+  const viewRef = React.useRef({ open, view });
+  viewRef.current = { open, view };
+  React.useEffect(() => primeNotifySound(), []);
+  React.useEffect(() => {
+    if (!chats) return;
+    const next = new Map(chats.threads.map((t) => [t.id, t.lastMessageAt]));
+    const prev = seen.current;
+    seen.current = next;
+    if (!prev) return; // first load: don't announce old replies
+    const fresh = chats.threads.filter((t) => t.unread > 0 && t.lastMessageAt !== prev.get(t.id));
+    if (fresh.length === 0) return;
+    playNotifySound("storefront");
+    const { open: isOpen, view: v } = viewRef.current;
+    for (const t of fresh.slice(0, 2)) {
+      if (isOpen && v.kind === "thread" && v.id === t.id) continue;
+      toast(`💬 New message from ${storeName}`, {
+        id: `chat-${t.id}`,
+        description: (t.lastMessage ?? "").slice(0, 120),
+        duration: 8000,
+        action: {
+          label: "View",
+          onClick: () => {
+            setOpen(true);
+            setView({ kind: "thread", id: t.id });
+          },
+        },
+      });
+    }
+  }, [chats, storeName]);
 
   // Open from "Chat with Seller" buttons
   React.useEffect(() => {

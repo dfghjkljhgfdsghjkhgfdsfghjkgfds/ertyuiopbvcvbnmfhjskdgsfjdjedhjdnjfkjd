@@ -3,7 +3,7 @@
  * DB-backed brand queries matching the signatures of src/lib/brands.ts helpers.
  */
 
-import { eq, isNull, and } from "drizzle-orm";
+import { eq, isNull, and, asc } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { brands } from "@/lib/db/schema/index";
 import type { Brand } from "@/lib/db/schema/index";
@@ -23,7 +23,8 @@ export async function dbGetFeaturedBrands(): Promise<Brand[]> {
   return db
     .select()
     .from(brands)
-    .where(and(eq(brands.featured, true), eq(brands.isActive, true), isNull(brands.deletedAt)));
+    .where(and(eq(brands.featured, true), eq(brands.isActive, true), isNull(brands.deletedAt)))
+    .orderBy(asc(brands.sortOrder), asc(brands.name));
 }
 
 /** Look up a brand by its id (slug). */

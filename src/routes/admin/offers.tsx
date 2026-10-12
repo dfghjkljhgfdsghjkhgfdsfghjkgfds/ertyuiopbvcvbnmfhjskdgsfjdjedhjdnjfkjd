@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Edit, Trash2, CheckCircle, Circle, Upload } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
+import { LinkTargetPicker } from "@frontend/admin/shared/LinkTargetPicker";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -164,15 +165,20 @@ const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
     const { dbGetStoreConfig } = await import("@/lib/db/repositories/settings.repo");
     const { storeConfig } = await import("@/config/store");
     const config = await dbGetStoreConfig(storeConfig);
-    return config.display.offerImageUrl ?? "/offers/battery-mandu-dashain.png";
+    return {
+      imageUrl: config.display.offerImageUrl ?? "/offers/battery-mandu-dashain.png",
+      linkUrl: config.display.offerLinkUrl ?? "",
+    };
   } catch {
-    return "/offers/battery-mandu-dashain.png";
+    return { imageUrl: "/offers/battery-mandu-dashain.png", linkUrl: "" };
   }
 });
 
 const updateOfferImageSchema = z.object({
   // Empty = remove the custom banner (the default offer image shows)
   offerImageUrl: z.string().max(500),
+  /** Where the banner goes when clicked; omitted = leave unchanged */
+  offerLinkUrl: z.string().max(500).optional(),
 });
 
 const updateOfferImage = createServerFn({ method: "POST" })
@@ -181,11 +187,17 @@ const updateOfferImage = createServerFn({ method: "POST" })
     try {
       const { validateSettings } = await import("@/lib/admin/settings-schema");
       const urlValue = data.offerImageUrl || "";
-      const result = validateSettings({ "display.offerImageUrl": urlValue });
+      const values: Record<string, unknown> = { "display.offerImageUrl": urlValue };
+      if (data.offerLinkUrl !== undefined)
+        values["display.offerLinkUrl"] = data.offerLinkUrl.trim();
+      const result = validateSettings(values);
       if (!result.ok)
         return {
           success: false,
-          error: result.errors["display.offerImageUrl"] || "Invalid image URL",
+          error:
+            result.errors["display.offerImageUrl"] ||
+            result.errors["display.offerLinkUrl"] ||
+            "Invalid image URL",
         };
 
       const { dbSaveSettings } = await import("@/lib/db/repositories/settings.repo");
@@ -198,7 +210,7 @@ const updateOfferImage = createServerFn({ method: "POST" })
         userId: admin.id,
         action: "update",
         resource: "settings",
-        newValue: { "display.offerImageUrl": urlValue },
+        newValue: values,
       });
       return { success: true };
     } catch (error: any) {
@@ -222,10 +234,12 @@ function OffersAdmin() {
     queryFn: () => listOffers(),
   });
 
-  const { data: currentImageUrl = "/offers/battery-mandu-dashain.png" } = useQuery({
+  const { data: banner } = useQuery({
     queryKey: ["offerImage"],
     queryFn: () => getOfferImageUrl(),
   });
+  const currentImageUrl = banner?.imageUrl ?? "/offers/battery-mandu-dashain.png";
+  const currentLinkUrl = banner?.linkUrl ?? "";
 
   const createMutation = useMutation({
     mutationFn: (data: Parameters<typeof createOffer>[0]["data"]) => createOffer({ data }),
@@ -264,10 +278,17 @@ function OffersAdmin() {
   });
 
   const updateImageMutation = useMutation({
-    mutationFn: (url: string | null) => updateOfferImage({ data: { offerImageUrl: url ?? "" } }),
+    mutationFn: async (v: { url: string | null; link?: string }) => {
+      const r = await updateOfferImage({
+        data: { offerImageUrl: v.url ?? "", offerLinkUrl: v.link },
+      });
+      if (!r.success) throw new Error(r.error);
+      return r;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offerImage"] });
-      toast.success("Offer image updated successfully!");
+      queryClient.invalidateQueries({ queryKey: ["storefront", "offerBanner"] });
+      toast.success("Offer banner updated!");
     },
     onError: (error: any) => {
       console.error("Update error:", error);
@@ -290,7 +311,7 @@ function OffersAdmin() {
         <div className="mb-8 rounded-lg border border-border bg-card p-6">
           <h2 className="mb-1 text-lg font-semibold">Homepage Offer Image</h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            Update the GIF or image banner displayed on the homepage
+            Update the GIF or image banner displayed on the homepage, and choose where it opens
           </p>
 
           <div className="flex flex-col gap-4 md:flex-row md:items-end">
@@ -301,6 +322,12 @@ function OffersAdmin() {
                   alt="Current offer"
                   className="h-24 w-full rounded object-cover"
                 />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Opens:{" "}
+                  <span className="font-mono text-foreground">
+                    {currentLinkUrl || "/shop?q=battery (default)"}
+                  </span>
+                </p>
               </div>
             )}
 
@@ -309,14 +336,15 @@ function OffersAdmin() {
                 <SheetTrigger asChild>
                   <Button>Update Image</Button>
                 </SheetTrigger>
-                <SheetContent className="w-full max-w-2xl">
+                <SheetContent className="w-full max-w-2xl overflow-y-auto">
                   <SheetHeader>
                     <SheetTitle>Update Offer Image</SheetTitle>
                   </SheetHeader>
                   <OfferImageForm
                     currentImageUrl={currentImageUrl}
-                    onSubmit={async (url) => {
-                      await updateImageMutation.mutateAsync(url);
+                    currentLinkUrl={currentLinkUrl}
+                    onSubmit={async (url, link) => {
+                      await updateImageMutation.mutateAsync({ url, link });
                     }}
                     isLoading={updateImageMutation.isPending}
                   />
@@ -328,7 +356,7 @@ function OffersAdmin() {
                   title="Delete Offer Image?"
                   description="This will remove the current offer banner from the homepage."
                   onConfirm={async () => {
-                    await updateImageMutation.mutateAsync(null);
+                    await updateImageMutation.mutateAsync({ url: null });
                   }}
                   trigger={<Button variant="destructive">Delete</Button>}
                 />
@@ -345,7 +373,7 @@ function OffersAdmin() {
                 New Offer
               </Button>
             </SheetTrigger>
-            <SheetContent className="w-full max-w-2xl">
+            <SheetContent className="w-full max-w-2xl overflow-y-auto">
               <SheetHeader>
                 <SheetTitle>{editingOffer ? "Edit Offer" : "Create New Offer"}</SheetTitle>
               </SheetHeader>
@@ -377,7 +405,7 @@ function OffersAdmin() {
                 <SheetTrigger asChild>
                   <Button>Create Offer</Button>
                 </SheetTrigger>
-                <SheetContent className="w-full max-w-2xl">
+                <SheetContent className="w-full max-w-2xl overflow-y-auto">
                   <SheetHeader>
                     <SheetTitle>Create New Offer</SheetTitle>
                   </SheetHeader>
@@ -427,7 +455,7 @@ function OffersAdmin() {
                         <Edit className="h-4 w-4" />
                       </Button>
                     </SheetTrigger>
-                    <SheetContent className="w-full max-w-2xl">
+                    <SheetContent className="w-full max-w-2xl overflow-y-auto">
                       <SheetHeader>
                         <SheetTitle>Edit Offer</SheetTitle>
                       </SheetHeader>
@@ -471,12 +499,19 @@ function OffersAdmin() {
 
 interface OfferImageFormProps {
   currentImageUrl: string;
-  onSubmit: (url: string) => Promise<void>;
+  currentLinkUrl: string;
+  onSubmit: (url: string, link: string) => Promise<void>;
   isLoading: boolean;
 }
 
-function OfferImageForm({ currentImageUrl, onSubmit, isLoading }: OfferImageFormProps) {
+function OfferImageForm({
+  currentImageUrl,
+  currentLinkUrl,
+  onSubmit,
+  isLoading,
+}: OfferImageFormProps) {
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(currentImageUrl || null);
+  const [linkUrl, setLinkUrl] = useState(currentLinkUrl);
 
   return (
     <form
@@ -486,7 +521,7 @@ function OfferImageForm({ currentImageUrl, onSubmit, isLoading }: OfferImageForm
           toast.error("Please select an image");
           return;
         }
-        await onSubmit(selectedImageUrl);
+        await onSubmit(selectedImageUrl, linkUrl);
       }}
       className="space-y-6 py-6"
     >
@@ -512,8 +547,16 @@ function OfferImageForm({ currentImageUrl, onSubmit, isLoading }: OfferImageForm
         </div>
       )}
 
+      <div>
+        <label className="mb-1 block text-sm font-medium">When clicked, open…</label>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Pick a category, product or brand — or paste any link.
+        </p>
+        <LinkTargetPicker value={linkUrl} onChange={setLinkUrl} />
+      </div>
+
       <Button type="submit" disabled={isLoading || !selectedImageUrl} className="w-full">
-        {isLoading ? "Updating..." : "Update Image"}
+        {isLoading ? "Saving..." : "Save banner"}
       </Button>
     </form>
   );

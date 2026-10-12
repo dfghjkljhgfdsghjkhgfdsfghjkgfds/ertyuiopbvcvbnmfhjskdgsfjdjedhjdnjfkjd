@@ -11,7 +11,17 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Archive, Search, Loader2, Award, Star } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Archive,
+  Search,
+  Loader2,
+  Award,
+  Star,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
 import {
@@ -34,7 +44,11 @@ export const getBrands = createServerFn({ method: "GET" }).handler(async () => {
   const { db } = await import("@/lib/db/client");
   const { brands } = await import("@/lib/db/schema/catalog");
   const { isNull, asc } = await import("drizzle-orm");
-  return db.select().from(brands).where(isNull(brands.deletedAt)).orderBy(asc(brands.name));
+  return db
+    .select()
+    .from(brands)
+    .where(isNull(brands.deletedAt))
+    .orderBy(asc(brands.sortOrder), asc(brands.name));
 });
 
 const brandSchema = z.object({
@@ -134,6 +148,48 @@ export const archiveBrand = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+/** Star on the list: show / hide a brand in the homepage "Popular Brands" strip. */
+export const setBrandFeatured = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string(), featured: z.boolean() }))
+  .handler(async ({ data: { id, featured } }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "brands.update");
+    const { dbUpdateBrand } = await import("@/lib/db/repositories/catalog-write.repo");
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+    await dbUpdateBrand(id, { featured });
+    await writeAuditLog({
+      userId: admin.id,
+      action: "update",
+      resource: "brands",
+      resourceId: id,
+      newValue: { featured },
+    });
+    return { success: true };
+  });
+
+/** Save the display order: position in `ids` becomes the brand's sortOrder. */
+export const reorderBrands = createServerFn({ method: "POST" })
+  .validator(z.object({ ids: z.array(z.string()).min(1).max(500) }))
+  .handler(async ({ data: { ids } }) => {
+    const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
+    const admin = await requireAdmin();
+    await requirePermission(admin, "brands.update");
+    const { dbUpdateBrand } = await import("@/lib/db/repositories/catalog-write.repo");
+    for (const [i, id] of ids.entries()) {
+      await dbUpdateBrand(id, { sortOrder: i + 1 });
+    }
+    const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+    await writeAuditLog({
+      userId: admin.id,
+      action: "update",
+      resource: "brands",
+      resourceId: "order",
+      newValue: { order: ids },
+    });
+    return { success: true };
+  });
+
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/brands")({
@@ -163,6 +219,46 @@ function BrandsPage() {
     },
   });
 
+  const featuredMutation = useMutation({
+    mutationFn: (v: { id: string; featured: boolean }) => setBrandFeatured({ data: v }),
+    onSuccess: (_r, v) => {
+      toast.success(v.featured ? "Shown on the homepage." : "Removed from the homepage.");
+      qc.invalidateQueries({ queryKey: ["admin", "brands"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Could not update brand."),
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: (ids: string[]) => reorderBrands({ data: { ids } }),
+    onMutate: async (ids) => {
+      // Move rows instantly; the server confirms in the background.
+      await qc.cancelQueries({ queryKey: ["admin", "brands"] });
+      const prev = qc.getQueryData<BrandRow[]>(["admin", "brands"]);
+      if (prev) {
+        const byId = new Map(prev.map((b) => [b.id, b]));
+        qc.setQueryData(
+          ["admin", "brands"],
+          ids.map((id, i) => ({ ...byId.get(id)!, sortOrder: i + 1 })),
+        );
+      }
+      return { prev };
+    },
+    onError: (e: Error, _ids, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["admin", "brands"], ctx.prev);
+      toast.error(e.message || "Could not save the order.");
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "brands"] }),
+  });
+
+  const move = (id: string, dir: -1 | 1) => {
+    const ids = (data ?? []).map((b) => b.id);
+    const i = ids.indexOf(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+    reorderMutation.mutate(ids);
+  };
+
   const filtered = (data ?? []).filter(
     (b) => !search || b.name.toLowerCase().includes(search.toLowerCase()) || b.id.includes(search),
   );
@@ -171,7 +267,9 @@ function BrandsPage() {
     <div className="space-y-5">
       <AdminPageHeader
         title="Brands"
-        description={`${data?.length ?? 0} brands`}
+        description={`${data?.length ?? 0} brands · ${
+          (data ?? []).filter((b) => b.featured).length
+        } on the homepage. Use "Show on homepage" to add a brand to Popular Brands, and the arrows to set the order.`}
         action={
           <button
             onClick={() => setEditBrand("new")}
@@ -195,18 +293,7 @@ function BrandsPage() {
 
       {isError && <AdminErrorState onRetry={() => refetch()} />}
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-[auto_1fr_120px_80px_80px_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40">
-          {["", "Name", "Tagline", "Featured", "Status", "Actions"].map((h) => (
-            <span
-              key={h}
-              className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"
-            >
-              {h}
-            </span>
-          ))}
-        </div>
-
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {isLoading ? (
           <div className="p-4">
             <AdminTableSkeleton rows={8} cols={5} />
@@ -214,67 +301,117 @@ function BrandsPage() {
         ) : filtered.length === 0 ? (
           <AdminEmptyState title="No brands" description="Add your first brand." icon={Award} />
         ) : (
-          <div className="divide-y divide-border">
-            {filtered.map((brand) => (
-              <div
-                key={brand.id}
-                className="grid grid-cols-[auto_1fr_120px_80px_80px_100px] gap-3 px-4 py-3 hover:bg-accent/20 items-center"
-              >
-                {/* Logo */}
-                <div className="size-9 rounded-lg border border-border bg-muted/30 flex items-center justify-center overflow-hidden shrink-0">
-                  {brand.logoUrl ? (
-                    <img
-                      src={imgUrl(brand.logoUrl, 80)}
-                      alt={brand.name}
-                      className="h-full w-full object-contain p-1"
-                    />
-                  ) : (
-                    <Award className="size-4 text-muted-foreground" />
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{brand.name}</p>
-                  <p className="text-xs text-muted-foreground truncate font-mono">{brand.id}</p>
-                </div>
-
-                <p className="text-xs text-muted-foreground truncate">{brand.tagline ?? "—"}</p>
-
-                {brand.featured ? (
-                  <Star className="size-4 text-warning fill-warning" />
-                ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
-                )}
-
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "text-[10px] w-fit",
-                    brand.isActive
-                      ? "text-success border-success/30 bg-success/8"
-                      : "text-muted-foreground",
-                  )}
+          <ul className="divide-y divide-border">
+            {filtered.map((brand) => {
+              const pos = (data ?? []).findIndex((b) => b.id === brand.id);
+              const last = (data?.length ?? 0) - 1;
+              return (
+                <li
+                  key={brand.id}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/20 sm:flex-nowrap"
                 >
-                  {brand.isActive ? "Active" : "Inactive"}
-                </Badge>
+                  {/* Position + up / down (disabled while searching) */}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="w-5 text-center text-xs font-bold tabular-nums text-muted-foreground">
+                      {pos + 1}
+                    </span>
+                    <div className="flex flex-col gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => move(brand.id, -1)}
+                        disabled={pos <= 0 || !!search || reorderMutation.isPending}
+                        aria-label={`Move ${brand.name} up`}
+                        className="rounded border border-border p-0.5 hover:bg-accent disabled:opacity-30"
+                      >
+                        <ArrowUp className="size-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(brand.id, 1)}
+                        disabled={pos >= last || !!search || reorderMutation.isPending}
+                        aria-label={`Move ${brand.name} down`}
+                        className="rounded border border-border p-0.5 hover:bg-accent disabled:opacity-30"
+                      >
+                        <ArrowDown className="size-3" />
+                      </button>
+                    </div>
+                  </div>
 
-                <div className="flex gap-1.5">
+                  {/* Logo */}
+                  <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white">
+                    {brand.logoUrl ? (
+                      <img
+                        src={imgUrl(brand.logoUrl, 96)}
+                        alt={brand.name}
+                        className="h-full w-full object-contain p-1"
+                      />
+                    ) : (
+                      <span className="text-lg font-extrabold text-primary">
+                        {brand.name.charAt(0)}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Name */}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">{brand.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      <span className="font-mono">{brand.id}</span>
+                      {brand.tagline ? ` · ${brand.tagline}` : ""}
+                    </p>
+                  </div>
+
+                  {/* Homepage toggle */}
                   <button
-                    onClick={() => setEditBrand(brand)}
-                    className="rounded-lg border border-border p-1.5 hover:bg-accent transition-colors"
+                    type="button"
+                    onClick={() =>
+                      featuredMutation.mutate({ id: brand.id, featured: !brand.featured })
+                    }
+                    disabled={featuredMutation.isPending}
+                    aria-pressed={brand.featured}
+                    className={cn(
+                      "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50",
+                      brand.featured
+                        ? "border-warning/40 bg-warning/10 text-warning"
+                        : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+                    )}
                   >
-                    <Pencil className="size-3.5 text-muted-foreground" />
+                    <Star className={cn("size-3.5", brand.featured && "fill-warning")} />
+                    {brand.featured ? "On homepage" : "Show on homepage"}
                   </button>
-                  <button
-                    onClick={() => setArchiveId(brand.id)}
-                    className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
+
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "shrink-0 text-[10px]",
+                      brand.isActive
+                        ? "border-success/30 bg-success/8 text-success"
+                        : "text-muted-foreground",
+                    )}
                   >
-                    <Archive className="size-3.5 text-muted-foreground" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                    {brand.isActive ? "Active" : "Inactive"}
+                  </Badge>
+
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      onClick={() => setEditBrand(brand)}
+                      aria-label={`Edit ${brand.name}`}
+                      className="rounded-lg border border-border p-2 transition-colors hover:bg-accent"
+                    >
+                      <Pencil className="size-3.5 text-muted-foreground" />
+                    </button>
+                    <button
+                      onClick={() => setArchiveId(brand.id)}
+                      aria-label={`Archive ${brand.name}`}
+                      className="rounded-lg border border-border p-2 transition-colors hover:bg-destructive/10"
+                    >
+                      <Archive className="size-3.5 text-muted-foreground" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
@@ -354,6 +491,8 @@ function BrandSheet({
         featured: brand.featured,
         isActive: brand.isActive,
         sortOrder: brand.sortOrder ?? 0,
+        seoTitle: brand.seoTitle ?? null,
+        seoDescription: brand.seoDescription ?? null,
       });
   }, [brand]);
 

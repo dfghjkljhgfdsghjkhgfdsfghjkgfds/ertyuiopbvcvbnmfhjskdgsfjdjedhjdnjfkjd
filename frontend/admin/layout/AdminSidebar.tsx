@@ -8,6 +8,8 @@ import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useStoreConfig } from "@/providers/StoreProvider";
+import { useQuery } from "@tanstack/react-query";
+import { adminListChats } from "@/lib/admin/aftersales-fn";
 import type { Permission } from "@/lib/db/schema/roles";
 import {
   LayoutDashboard,
@@ -315,6 +317,17 @@ export function AdminSidebar({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const activeHref = findActiveHref(pathname);
 
+  // Unread customer messages — same query (and cache) as AdminMessageNotifier
+  const canChat = permSet.has("customers.view" as Permission);
+  const { data: chats } = useQuery({
+    queryKey: ["admin", "chat-notifier"],
+    queryFn: () => adminListChats({ data: {} }),
+    refetchInterval: 10_000,
+    enabled: canChat,
+    retry: false,
+  });
+  const counts: Record<string, number> = { "/admin/messages": chats?.unread ?? 0 };
+
   React.useEffect(() => {
     if (!isOpen) return;
 
@@ -404,6 +417,8 @@ export function AdminSidebar({
               {visible.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.href === activeHref;
+                const count = counts[item.href] ?? 0;
+                const countLabel = count > 99 ? "99+" : String(count);
 
                 return (
                   <Link
@@ -437,7 +452,21 @@ export function AdminSidebar({
                             {item.badge}
                           </span>
                         )}
+                        {count > 0 && (
+                          <span
+                            className="ml-auto grid min-w-5 place-items-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm"
+                            aria-label={`${count} unread`}
+                          >
+                            {countLabel}
+                          </span>
+                        )}
                       </>
+                    )}
+                    {/* Unread count on the icon when the sidebar is collapsed */}
+                    {count > 0 && isCollapsed && !isMobile && (
+                      <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[9px] font-bold leading-4 text-white">
+                        {countLabel}
+                      </span>
                     )}
                     {/* Tooltip for collapsed state */}
                     {isCollapsed && !isMobile && (

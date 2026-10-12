@@ -7,7 +7,12 @@ import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Crosshair, Loader2, Mail, MapPin, Phone, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Destination } from "@/lib/fulfilment";
-import { listMyAddresses, reverseGeocode, type SavedAddress } from "@/lib/delivery-fn";
+import {
+  getLocationTree,
+  listMyAddresses,
+  reverseGeocode,
+  type SavedAddress,
+} from "@/lib/delivery-fn";
 import {
   geolocationErrorMessage,
   getPrecisePosition,
@@ -78,6 +83,24 @@ export function CheckoutForm({
     staleTime: 60_000,
   });
   const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
+
+  // City / Area suggestions from Admin → Address Data (active areas + districts)
+  const { data: locationTree } = useQuery({
+    queryKey: ["location-tree"],
+    queryFn: () => getLocationTree(),
+    staleTime: 10 * 60_000,
+  });
+  const citySuggestions = React.useMemo(() => {
+    if (!locationTree) return [];
+    const districtName = new Map(locationTree.districts.map((d) => [d.id, d.name]));
+    const out = new Set<string>();
+    for (const a of locationTree.areas) {
+      const d = districtName.get(a.districtId);
+      out.add(d && d !== a.name ? `${a.name}, ${d}` : a.name);
+    }
+    for (const d of locationTree.districts) out.add(d.name);
+    return [...out];
+  }, [locationTree]);
   const autofilled = React.useRef(false);
 
   const applyAddress = React.useCallback(
@@ -117,7 +140,9 @@ export function CheckoutForm({
       const { latitude: lat, longitude: lng, accuracy } = pos.coords;
       const place = await reverseGeocode({ data: { lat, lng } });
       if (!place) {
-        setLocateError("We found your position but couldn't read the address. Please type it below.");
+        setLocateError(
+          "We found your position but couldn't read the address. Please type it below.",
+        );
         return;
       }
       setSelectedAddressId(null);
@@ -293,6 +318,7 @@ export function CheckoutForm({
             <input
               {...register("city")}
               autoComplete="address-level2"
+              list="checkout-city-suggestions"
               placeholder="e.g. Kathmandu, Pokhara"
               disabled={disabled}
               className={inputCn(!!errors.city, disabled)}
@@ -335,8 +361,14 @@ export function CheckoutForm({
             />
           </FormField>
         </div>
+        <datalist id="checkout-city-suggestions">
+          {citySuggestions.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
         <p className="mt-3 text-xs text-muted-foreground">
-          No province or district selection needed. Enter the address where the rider can reach you.
+          No province or district selection needed. Start typing your area to pick from the list,
+          then enter the address where the rider can reach you.
         </p>
       </FormSection>
 

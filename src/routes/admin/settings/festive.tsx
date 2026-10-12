@@ -6,7 +6,7 @@ import { SettingsForm, type SettingsSection } from "@/components/admin/settings/
 const SECTIONS: SettingsSection[] = [
   {
     title: "Festive welcome card",
-    description: "Shown once per visit on the storefront. Blank fields use the built-in festival text.",
+    description: "Shown once per visit on the storefront. Only the fields you fill in are shown — leave one blank to hide it.",
     fields: [
       {
         key: "display.festiveOverlayEnabled",

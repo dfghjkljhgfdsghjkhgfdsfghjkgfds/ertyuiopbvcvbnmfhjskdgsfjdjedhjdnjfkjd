@@ -4,7 +4,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { Search, Package, Eye, Clock3, Truck, PackageCheck, CircleDollarSign } from "lucide-react";
+import {
+  Search,
+  Package,
+  Eye,
+  Clock3,
+  Truck,
+  PackageCheck,
+  CircleDollarSign,
+  FileSpreadsheet,
+  Loader2,
+} from "lucide-react";
+import { exportOrdersXlsx } from "@/lib/admin/orders-export";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
@@ -209,6 +220,29 @@ function OrdersPage() {
 
   const totalPages = data ? Math.ceil(data.total / LIMIT) : 1;
 
+  // Excel export of every order matching the current search / status filter
+  const exportMutation = useMutation({
+    mutationFn: () =>
+      exportOrdersXlsx({
+        data: { search: search || undefined, status: routeSearch.status || "all" },
+      }),
+    onSuccess: (r) => {
+      const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(
+        new Blob([bytes], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = r.filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(`Exported ${r.count} orders to Excel.`);
+    },
+    onError: (e: Error) => toast.error(e.message || "Export failed."),
+  });
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "delivered":
@@ -229,7 +263,25 @@ function OrdersPage() {
 
   return (
     <div className="space-y-5">
-      <AdminPageHeader title="Orders" description={`${data?.total ?? 0} orders`} />
+      <AdminPageHeader
+        title="Orders"
+        description={`${data?.total ?? 0} orders`}
+        action={
+          <button
+            type="button"
+            onClick={() => exportMutation.mutate()}
+            disabled={exportMutation.isPending || !data?.total}
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50"
+          >
+            {exportMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="size-4 text-success" />
+            )}
+            Export to Excel
+          </button>
+        }
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <OrderStat

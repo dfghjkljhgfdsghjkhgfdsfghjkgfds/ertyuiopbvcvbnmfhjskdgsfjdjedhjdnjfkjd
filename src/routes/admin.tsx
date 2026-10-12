@@ -12,6 +12,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAdminSessionFn } from "@/lib/admin/session";
 import { AdminLayout } from "@/components/admin/layout/AdminLayout";
+import { AdminMessageNotifier } from "@frontend/admin/layout/AdminMessageNotifier";
 // Permission is used in route context — kept as string for client-safety
 type Permission = string;
 
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/admin")({
       } satisfies AdminRouteContext;
     } catch (error) {
       // If session check fails for any reason, redirect to login
-      if (error instanceof Error && 'status' in error) {
+      if (error instanceof Error && "status" in error) {
         throw error; // Re-throw redirect errors
       }
       throw redirect({
@@ -76,6 +77,8 @@ function AdminLayoutRoute() {
       adminPermissions={context.adminPermissions}
     >
       <Outlet />
+      {/* New customer message → admin sound + popup on any admin page */}
+      {context.adminPermissions.includes("customers.view") && <AdminMessageNotifier />}
     </AdminLayout>
   );
 }
