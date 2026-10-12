@@ -48,6 +48,9 @@ import { isAdminRole, type AdminSession } from "./auth-types";
 
 async function resolvePermissions(userId: string, role: string): Promise<Permission[]> {
   try {
+    // A database that skipped the seed has no roles — create the defaults first.
+    const { ensureDefaultRoles } = await import("@/lib/admin/roles-bootstrap.server");
+    await ensureDefaultRoles();
     // Role permissions (one joined query) and per-user overrides, in parallel.
     const [rolePerms, grants] = await Promise.all([
       db

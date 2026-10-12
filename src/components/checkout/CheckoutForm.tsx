@@ -4,10 +4,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Mail, MapPin, Phone, Plus, User } from "lucide-react";
+import { CheckCircle2, Crosshair, Loader2, Mail, MapPin, Phone, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Destination } from "@/lib/fulfilment";
-import { listMyAddresses, type SavedAddress } from "@/lib/delivery-fn";
+import {
+  getLocationTree,
+  listMyAddresses,
+  reverseGeocode,
+  type SavedAddress,
+} from "@/lib/delivery-fn";
+import {
+  geolocationErrorMessage,
+  getPrecisePosition,
+  saveDeliveryLocation,
+} from "@/lib/delivery-location";
 
 const PHONE = /^(\+?977[\s-]?)?(9[6-8]\d{8}|0?\d{1,2}[\s-]?\d{6,7})$/;
 
@@ -73,6 +83,24 @@ export function CheckoutForm({
     staleTime: 60_000,
   });
   const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
+
+  // City / Area suggestions from Admin → Address Data (active areas + districts)
+  const { data: locationTree } = useQuery({
+    queryKey: ["location-tree"],
+    queryFn: () => getLocationTree(),
+    staleTime: 10 * 60_000,
+  });
+  const citySuggestions = React.useMemo(() => {
+    if (!locationTree) return [];
+    const districtName = new Map(locationTree.districts.map((d) => [d.id, d.name]));
+    const out = new Set<string>();
+    for (const a of locationTree.areas) {
+      const d = districtName.get(a.districtId);
+      out.add(d && d !== a.name ? `${a.name}, ${d}` : a.name);
+    }
+    for (const d of locationTree.districts) out.add(d.name);
+    return [...out];
+  }, [locationTree]);
   const autofilled = React.useRef(false);
 
   const applyAddress = React.useCallback(
@@ -100,6 +128,41 @@ export function CheckoutForm({
     if (form.formState.dirtyFields.address || form.formState.dirtyFields.city) return;
     applyAddress(savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null);
   }, [savedAddresses, applyAddress, form]);
+
+  // "Use my current location" — GPS → street address, filled into the form.
+  const [locating, setLocating] = React.useState(false);
+  const [locateError, setLocateError] = React.useState("");
+  const useCurrentLocation = async () => {
+    setLocateError("");
+    setLocating(true);
+    try {
+      const pos = await getPrecisePosition();
+      const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+      const place = await reverseGeocode({ data: { lat, lng } });
+      if (!place) {
+        setLocateError(
+          "We found your position but couldn't read the address. Please type it below.",
+        );
+        return;
+      }
+      setSelectedAddressId(null);
+      const opts = { shouldDirty: true, shouldValidate: true } as const;
+      form.setValue("city", place.city.slice(0, 100), opts);
+      form.setValue("address", place.fullAddress.slice(0, 250), opts);
+      // Keep the header's "Deliver to" in sync
+      saveDeliveryLocation({
+        city: place.city,
+        fullAddress: place.fullAddress,
+        lat,
+        lng,
+        accuracy: Math.round(accuracy),
+      });
+    } catch (err) {
+      setLocateError(geolocationErrorMessage(err));
+    } finally {
+      setLocating(false);
+    }
+  };
 
   React.useEffect(() => {
     const value = city?.trim();
@@ -226,11 +289,36 @@ export function CheckoutForm({
             </div>
           </div>
         )}
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={useCurrentLocation}
+            disabled={disabled || locating}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-60 sm:w-auto"
+          >
+            {locating ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Crosshair className="size-4" />
+            )}
+            {locating ? "Finding your location…" : "Use my current location"}
+          </button>
+          {locateError ? (
+            <p className="mt-2 text-xs text-destructive" role="alert">
+              {locateError}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Fills in your area and address from GPS. Check it and add house / tole details.
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="City / Area" error={errors.city?.message} required>
             <input
               {...register("city")}
               autoComplete="address-level2"
+              list="checkout-city-suggestions"
               placeholder="e.g. Kathmandu, Pokhara"
               disabled={disabled}
               className={inputCn(!!errors.city, disabled)}
@@ -273,8 +361,14 @@ export function CheckoutForm({
             />
           </FormField>
         </div>
+        <datalist id="checkout-city-suggestions">
+          {citySuggestions.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
         <p className="mt-3 text-xs text-muted-foreground">
-          No province or district selection needed. Enter the address where the rider can reach you.
+          No province or district selection needed. Start typing your area to pick from the list,
+          then enter the address where the rider can reach you.
         </p>
       </FormSection>
 

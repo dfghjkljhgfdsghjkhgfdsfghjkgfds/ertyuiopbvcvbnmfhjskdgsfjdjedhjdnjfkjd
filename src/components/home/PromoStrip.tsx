@@ -13,21 +13,35 @@ import { createServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_OFFER_IMAGE = "/offers/battery-mandu-dashain.png";
+const DEFAULT_OFFER_LINK = "/shop?q=battery";
 /** Previous default — treated as "not customised" so the new banner shows. */
 const LEGACY_DEFAULT = "/offer1.gif";
 
-// Public server function to get the offer image URL (no auth required)
-const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
+type OfferBanner = { imageUrl: string; linkUrl: string };
+const DEFAULT_BANNER: OfferBanner = { imageUrl: DEFAULT_OFFER_IMAGE, linkUrl: DEFAULT_OFFER_LINK };
+
+// Public server function: banner image + where it links (Admin → Offers)
+const getOfferBanner = createServerFn({ method: "GET" }).handler(async (): Promise<OfferBanner> => {
   try {
     const { getServerStoreConfig } = await import("@/lib/orders");
     const config = await getServerStoreConfig(); // cached
     const url = config.display.offerImageUrl;
-    return !url || url === LEGACY_DEFAULT ? DEFAULT_OFFER_IMAGE : url;
+    return {
+      imageUrl: !url || url === LEGACY_DEFAULT ? DEFAULT_OFFER_IMAGE : url,
+      linkUrl: config.display.offerLinkUrl || DEFAULT_OFFER_LINK,
+    };
   } catch {
     // Fallback to default if DB fails
-    return DEFAULT_OFFER_IMAGE;
+    return DEFAULT_BANNER;
   }
 });
+
+/** "/shop?cat=x" → { to: "/shop", search: { cat: "x" } } for an in-app <Link>. */
+function splitHref(href: string): { to: string; search: Record<string, string> } | null {
+  if (!href.startsWith("/") || href.startsWith("//")) return null;
+  const u = new URL(href, "http://local");
+  return { to: u.pathname, search: Object.fromEntries(u.searchParams) };
+}
 
 // ─── Banner motion ───────────────────────────────────────────────────────────
 // The default banner is a flat 1200×172 image. Parts of it are re-drawn as
@@ -49,7 +63,17 @@ function boxStyle({ x, y, w, h }: Box): CSSProperties {
   };
 }
 
-function Sprite({ src, box, className, delay = 0 }: { src: string; box: Box; className: string; delay?: number }) {
+function Sprite({
+  src,
+  box,
+  className,
+  delay = 0,
+}: {
+  src: string;
+  box: Box;
+  className: string;
+  delay?: number;
+}) {
   return (
     <span
       aria-hidden
@@ -72,7 +96,8 @@ function Flame({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
       className="promo-flame pointer-events-none absolute rounded-full mix-blend-screen"
       style={{
         ...boxStyle({ x: x - 22, y: y - 22, w: 44, h: 44 }),
-        background: "radial-gradient(circle, rgba(255,240,170,0.95) 0%, rgba(255,170,40,0.55) 35%, transparent 70%)",
+        background:
+          "radial-gradient(circle, rgba(255,240,170,0.95) 0%, rgba(255,170,40,0.55) 35%, transparent 70%)",
         animationDelay: `${delay}s`,
       }}
     />
@@ -80,8 +105,14 @@ function Flame({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
 }
 
 const STRING_BULBS = [
-  { x: 1098, y: 12 }, { x: 1118, y: 20 }, { x: 1138, y: 25 }, { x: 1158, y: 27 },
-  { x: 1178, y: 24 }, { x: 1196, y: 18 }, { x: 1120, y: 140 }, { x: 1150, y: 150 },
+  { x: 1098, y: 12 },
+  { x: 1118, y: 20 },
+  { x: 1138, y: 25 },
+  { x: 1158, y: 27 },
+  { x: 1178, y: 24 },
+  { x: 1196, y: 18 },
+  { x: 1120, y: 140 },
+  { x: 1150, y: 150 },
 ];
 
 function BannerMotion({ src }: { src: string }) {
@@ -105,7 +136,8 @@ function BannerMotion({ src }: { src: string }) {
           className="animate-twinkle pointer-events-none absolute rounded-full mix-blend-screen"
           style={{
             ...boxStyle({ x: b.x - 6, y: b.y - 6, w: 12, h: 12 }),
-            background: "radial-gradient(circle, rgba(255,245,190,1) 0%, rgba(255,200,80,0.6) 45%, transparent 75%)",
+            background:
+              "radial-gradient(circle, rgba(255,245,190,1) 0%, rgba(255,200,80,0.6) 45%, transparent 75%)",
             animationDelay: `${(i % 4) * 0.35}s`,
           }}
         />
@@ -130,25 +162,23 @@ type PromoStripProps = {
 };
 
 export function PromoStrip({ className }: PromoStripProps) {
-  // Fetch the offer image URL from server (public, no auth)
-  const { data: imageUrl = DEFAULT_OFFER_IMAGE } = useQuery({
-    queryKey: ["storefront", "offerImage"],
-    queryFn: () => getOfferImageUrl(),
+  // Fetch the offer banner from server (public, no auth)
+  const { data: banner = DEFAULT_BANNER } = useQuery({
+    queryKey: ["storefront", "offerBanner"],
+    queryFn: () => getOfferBanner(),
     staleTime: 60_000, // Cache for 1 minute
   });
+  const imageUrl = banner.imageUrl;
+  const internal = splitHref(banner.linkUrl);
 
-  return (
-    <Link
-      to="/shop"
-      search={{ q: "battery" }}
-      aria-label="Special offers — shop batteries & inverters"
-      className={cn(
-        "group relative block overflow-hidden rounded-xl shadow-[0_6px_20px_-8px_rgba(179,15,31,0.45)]",
-        "ring-1 ring-orange-200/70 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(179,15,31,0.55)]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-    >
+  const classes = cn(
+    "group relative block overflow-hidden rounded-xl shadow-[0_6px_20px_-8px_rgba(179,15,31,0.45)]",
+    "ring-1 ring-orange-200/70 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(179,15,31,0.55)]",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    className,
+  );
+  const content = (
+    <>
       <img
         src={imageUrl}
         alt="Mega Sale — Battery Mandu batteries & inverters Dashain offer"
@@ -165,6 +195,27 @@ export function PromoStrip({ className }: PromoStripProps) {
         aria-hidden
         className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
       />
+    </>
+  );
+
+  return internal ? (
+    <Link
+      to={internal.to as "/"}
+      search={internal.search as never}
+      aria-label="Special offers"
+      className={classes}
+    >
+      {content}
     </Link>
+  ) : (
+    <a
+      href={banner.linkUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Special offers"
+      className={classes}
+    >
+      {content}
+    </a>
   );
 }

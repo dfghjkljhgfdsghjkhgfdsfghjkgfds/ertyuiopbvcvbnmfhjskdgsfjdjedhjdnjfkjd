@@ -148,7 +148,10 @@ export const SETTINGS_SCHEMA = {
   "payments.bankTransfer.instructions": z.string().trim().max(1000),
   // Display - Promo Banner
   "display.offerImageUrl": cloudinaryUrl,
+  // Where the homepage offer banner goes when clicked (/shop?cat=…, /product/…, https://…)
+  "display.offerLinkUrl": url,
   // Display - Festive Welcome Overlay
+  "display.chatWidgetEnabled": z.boolean(),
   "display.festiveOverlayEnabled": z.boolean(),
   "display.festiveOverlayImageUrl": cloudinaryUrl,
   "display.festiveOverlayHeading": text(100),

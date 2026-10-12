@@ -1,5 +1,6 @@
 import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCatalog } from "@/providers/StoreProvider";
 import type { StorefrontBrand as Brand } from "@/lib/storefront-data";
@@ -18,9 +19,11 @@ type BrandsSectionProps = {
 };
 
 export function BrandsSection({ brands: brandsProp, className }: BrandsSectionProps) {
-  // Featured brands from admin → Brands ("Show in Popular Brands on the homepage").
+  // Featured brands from admin → Brands ("Show on homepage"); if none are
+  // featured yet, show every active brand so the strip is never empty.
   const catalog = useCatalog();
-  const brands = brandsProp ?? catalog.brands.filter((b) => b.featured);
+  const featured = catalog.brands.filter((b) => b.featured);
+  const brands = brandsProp ?? (featured.length > 0 ? featured : catalog.brands);
   if (brands.length === 0) return null;
 
   // Duplicate the list to create a seamless loop
@@ -29,11 +32,19 @@ export function BrandsSection({ brands: brandsProp, className }: BrandsSectionPr
   return (
     <section aria-label="Popular brands" className={className}>
       {/* Heading */}
-      <div className="mb-4">
-        <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
-          Popular Brands
-        </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">Shop by your favourite brands</p>
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
+            Popular Brands
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">Shop by your favourite brands</p>
+        </div>
+        <Link
+          to="/brands"
+          className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
+        >
+          See all brands <ChevronRight className="size-4" />
+        </Link>
       </div>
 
       {/* Marquee wrapper — clips overflow, fades edges */}

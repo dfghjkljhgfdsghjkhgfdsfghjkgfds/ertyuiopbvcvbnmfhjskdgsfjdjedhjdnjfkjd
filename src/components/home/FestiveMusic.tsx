@@ -3,9 +3,8 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Soft Tihar / Dipawali / Chhath background music at low volume.
  *
- * - If `public/audio/festive.mp3` exists it is looped; otherwise a gentle
- *   festive tune (bells + tanpura drone + light dholak) is synthesised with
- *   the Web Audio API, so no audio file is required.
+ * - A gentle festive tune (bells + tanpura drone + light dholak) is
+ *   synthesised with the Web Audio API, so no audio file is required.
  * - Browsers block autoplay with sound, so playback starts on the visitor's
  *   first click / tap / key press.
  * - A small floating button lets visitors mute; the choice is remembered.
@@ -16,8 +15,6 @@ import { Music, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "lightmart_festive_music_muted";
-const AUDIO_FILE = "/audio/festive.mp3";
-const FILE_VOLUME = 0.12;
 const SYNTH_VOLUME = 0.05;
 
 // Sa Re Ga Ma Pa Dha Ni (Bilawal) around C4, plus upper Sa
@@ -164,39 +161,21 @@ function createSynth(): Engine {
   };
 }
 
-function createFilePlayer(): Engine {
-  const audio = new Audio(AUDIO_FILE);
-  audio.loop = true;
-  audio.volume = FILE_VOLUME;
-  return {
-    start: () => void audio.play().catch(() => {}),
-    stop: () => audio.pause(),
-  };
-}
-
 export function FestiveMusic({ className }: { className?: string }) {
   const [muted, setMuted] = React.useState(true);
   const [playing, setPlaying] = React.useState(false);
   const engineRef = React.useRef<Engine | null>(null);
-  const hasFileRef = React.useRef<boolean | null>(null);
 
   const getEngine = React.useCallback(() => {
     if (!engineRef.current) {
-      engineRef.current = hasFileRef.current ? createFilePlayer() : createSynth();
+      engineRef.current = createSynth();
     }
     return engineRef.current;
   }, []);
 
-  // Restore preference and detect an optional audio file
+  // Restore the visitor's preference.
   React.useEffect(() => {
     setMuted(localStorage.getItem(STORAGE_KEY) === "true");
-    fetch(AUDIO_FILE, { method: "HEAD" })
-      .then((r) => {
-        hasFileRef.current = r.ok && (r.headers.get("content-type") ?? "").startsWith("audio");
-      })
-      .catch(() => {
-        hasFileRef.current = false;
-      });
     return () => engineRef.current?.stop();
   }, []);
 

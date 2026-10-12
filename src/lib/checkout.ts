@@ -220,6 +220,18 @@ export const placeOrder = createServerFn({ method: "POST" })
       // Stock and sold counts changed — refresh cached product data.
       const { invalidateCache } = await import("@/lib/server-cache");
       invalidateCache("sf:");
+
+      // New-order alert to the store + confirmation to the customer (never fails the order).
+      try {
+        const [{ sendOrderEmails }, { getServerStoreConfig }] = await Promise.all([
+          import("@/lib/order-email.server"),
+          import("@/lib/orders"),
+        ]);
+        const { name } = await getServerStoreConfig();
+        await sendOrderEmails(result.order, name);
+      } catch (err) {
+        console.error("[placeOrder] order emails", err);
+      }
     }
 
     if (result.success && saveAddress) {

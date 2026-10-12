@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/image-url";
 /**
  * USERS — Battery Mandu Admin (/admin/users)
  * Every shopper account created through sign-up, with full profile detail:
@@ -78,6 +79,7 @@ export const listUsers = createServerFn({ method: "GET" })
           id: users.id,
           name: users.name,
           email: users.email,
+          avatarUrl: users.avatarUrl,
           phone: users.phone,
           isActive: users.isActive,
           createdAt: users.createdAt,
@@ -430,9 +432,7 @@ function UsersPage() {
                 className="grid w-full grid-cols-2 items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-accent/30 lg:grid-cols-[2fr_1fr_1fr_0.7fr_1fr_90px_40px] lg:gap-3"
               >
                 <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                    {u.name.charAt(0).toUpperCase()}
-                  </span>
+                  <UserAvatar name={u.name} src={u.avatarUrl} className="size-9 text-sm" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">{u.name}</p>
                     <p className="truncate text-xs text-muted-foreground">
@@ -517,9 +517,11 @@ function UserDetailSheet({ userId, onClose }: { userId: string | null; onClose: 
           <div className="space-y-5 text-sm">
             <SheetHeader>
               <div className="flex items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-lg font-bold text-primary">
-                  {data.user.name.charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar
+                  name={data.user.name}
+                  src={data.user.avatarUrl}
+                  className="size-12 text-lg"
+                />
                 <div className="min-w-0">
                   <SheetTitle className="truncate">{data.user.name}</SheetTitle>
                   <div className="mt-0.5 flex items-center gap-2">
@@ -771,4 +773,38 @@ function timeAgo(iso: string): string {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
   return formatDate(iso);
+}
+
+/** Profile photo the customer uploaded in Settings, or their initial. */
+function UserAvatar({
+  name,
+  src,
+  className,
+}: {
+  name: string;
+  src: string | null | undefined;
+  className?: string;
+}) {
+  const [failed, setFailed] = React.useState(false);
+  if (src && !failed) {
+    return (
+      <img
+        src={src.startsWith("data:") ? src : imgUrl(src, 96)}
+        alt={name}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={cn("shrink-0 rounded-full border border-border object-cover", className)}
+      />
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary",
+        className,
+      )}
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
 }

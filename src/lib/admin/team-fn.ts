@@ -304,6 +304,8 @@ export const getRolesMatrix = createServerFn({ method: "GET" }).handler(async ()
   const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
   const admin = await requireAdmin();
   await requirePermission(admin, "admin_users.view");
+  const { ensureDefaultRoles } = await import("@/lib/admin/roles-bootstrap.server");
+  await ensureDefaultRoles();
   const { db } = await import("@/lib/db/client");
   const { adminRoles, adminPermissions, ALL_PERMISSIONS } = await import("@/lib/db/schema/roles");
   const { users } = await import("@/lib/db/schema/users");

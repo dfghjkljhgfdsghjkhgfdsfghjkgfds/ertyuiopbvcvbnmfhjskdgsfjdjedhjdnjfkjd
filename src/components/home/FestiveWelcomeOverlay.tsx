@@ -11,6 +11,7 @@ import { X } from "lucide-react";
 import { getCurrentFestival } from "@/lib/festive";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { cn } from "@/lib/utils";
+import { imgUrl } from "@/lib/image-url";
 
 const STORAGE_KEY = "lightmart_festive_overlay_dismissed";
 
@@ -21,7 +22,11 @@ export function FestiveWelcomeOverlay() {
   const festival = getCurrentFestival();
 
   const festiveConfig = config.display.festiveOverlay;
-  const isEnabled = festiveConfig.enabled && (festiveConfig.heading || festiveConfig.description);
+  // Only what the admin filled in is shown — no built-in placeholder text.
+  const heading = festiveConfig.heading?.trim() || "";
+  const description = festiveConfig.description?.trim() || "";
+  const imageUrl = festiveConfig.imageUrl?.trim() || "";
+  const isEnabled = festiveConfig.enabled && !!(heading || description || imageUrl);
 
   // Check session storage on mount
   React.useEffect(() => {
@@ -45,16 +50,13 @@ export function FestiveWelcomeOverlay() {
   const gradient = isDashain ? "from-orange-400 to-red-500" : "from-amber-400 to-orange-500";
   const accent = isDashain ? "text-orange-600" : "text-amber-600";
   const icon = isDashain ? "🎊" : "🌅";
-
-  // Use config values or fallback to defaults
-  const heading = festiveConfig.heading || (isDashain ? "Celebrate Dashain" : "Celebrate Chhath");
-  const description = festiveConfig.description || (isDashain
-    ? "Explore exclusive Dashain offers and festive collections on premium products."
-    : "Discover special Chhath Puja selections and traditional items for your celebrations.");
-  const buttonText = festiveConfig.buttonText || (isDashain ? "Shop Dashain Deals" : "Explore Collection");
+  const buttonText = festiveConfig.buttonText?.trim() || "Continue shopping";
 
   return (
-    <div data-festive-welcome className="fixed inset-0 z-50 flex items-end justify-center md:items-center p-4 pointer-events-none">
+    <div
+      data-festive-welcome
+      className="fixed inset-0 z-50 flex items-end justify-center md:items-center p-4 pointer-events-none"
+    >
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/20 pointer-events-auto"
@@ -73,15 +75,30 @@ export function FestiveWelcomeOverlay() {
         {/* Top gradient bar */}
         <div className={cn("h-1 w-full bg-gradient-to-r", gradient)} />
 
+        {/* Festival image from Admin → Settings → Festive Overlay */}
+        {imageUrl && (
+          <img
+            src={imgUrl(imageUrl, 800)}
+            alt={heading || "Festival offer"}
+            className="block max-h-[60vh] w-full bg-muted object-contain"
+          />
+        )}
+
         {/* Content */}
-        <div className="p-6 md:p-8">
-          {/* Header with icon */}
-          <div className="flex items-start justify-between mb-4">
-            <div className="text-4xl">{icon}</div>
+        <div className={cn("p-6 md:p-8", imageUrl && "pt-4 md:pt-5")}>
+          {/* Header with icon (the image replaces the emoji) */}
+          <div
+            className={cn(
+              "flex items-start justify-between",
+              imageUrl ? "absolute right-3 top-4" : "mb-4",
+            )}
+          >
+            {!imageUrl && <div className="text-4xl">{icon}</div>}
             <button
               onClick={handleClose}
               className={cn(
                 "text-muted-foreground hover:text-foreground transition-colors",
+                imageUrl && "rounded-full bg-white/90 p-1 text-foreground shadow",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               )}
               aria-label="Close"
@@ -91,21 +108,23 @@ export function FestiveWelcomeOverlay() {
           </div>
 
           {/* Heading */}
-          <h2
-            className={cn(
-              "text-2xl md:text-3xl font-bold mb-2 leading-tight",
-              isDashain
-                ? "text-orange-900"
-                : "text-amber-900"
-            )}
-          >
-            {heading}
-          </h2>
+          {heading && (
+            <h2
+              className={cn(
+                "text-2xl md:text-3xl font-bold mb-2 leading-tight",
+                isDashain ? "text-orange-900" : "text-amber-900",
+              )}
+            >
+              {heading}
+            </h2>
+          )}
 
           {/* Description */}
-          <p className="text-muted-foreground mb-6 text-sm md:text-base">
-            {description}
-          </p>
+          {description && (
+            <p className="text-muted-foreground mb-6 text-sm md:text-base whitespace-pre-line">
+              {description}
+            </p>
+          )}
 
           {/* CTA Button */}
           <button
