@@ -26,6 +26,8 @@ import {
   Plus,
   GripVertical,
   Trash2,
+  Copy,
+  Braces,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
