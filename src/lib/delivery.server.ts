@@ -200,7 +200,7 @@ export function destinationLabel(loc: ResolvedLocation): string {
 export function quoteProduct(
   config: StoreConfig,
   product: ProductLike,
-  variant: ProductVariant | null,
+  _variant: ProductVariant | null,
   loc: ResolvedLocation,
   zones: ZoneWithLocations[],
   rules: ProductZoneRule[],
@@ -222,15 +222,14 @@ export function quoteProduct(
       destinationLabel: label,
     };
   }
-  // One unit already over the free-delivery threshold ships free.
+  // Quote the configured product/zone charge here. The order-wide free-shipping
+  // threshold is applied from the complete cart subtotal at checkout.
   const freeShippingAbove = zone.freeShippingAbove ?? config.shipping.freeShippingThreshold;
-  const unitPrice = variant?.price ?? product.price ?? 0;
-  const charge = freeShippingAbove !== null && unitPrice >= freeShippingAbove ? 0 : terms.charge;
   return {
     available: true,
     estimate: estimateWindow(config, zone, terms.minDays, terms.maxDays, now),
     chargeType: terms.chargeType,
-    charge,
+    charge: terms.charge,
     freeShippingAbove,
     destinationLabel: label,
   };
