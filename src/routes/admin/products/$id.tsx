@@ -1500,6 +1500,72 @@ function SpecificationsEditor({
   specs: SpecRow[];
   onChange: (specs: SpecRow[]) => void;
 }) {
+  const [jsonText, setJsonText] = React.useState("");
+  const [jsonError, setJsonError] = React.useState<string | null>(null);
+
+  function rowsFromJson(input: unknown): SpecRow[] {
+    const clean = (group: unknown, label: unknown, value: unknown): SpecRow | null => {
+      const name = String(label ?? "").trim();
+      const val = String(value ?? "").trim();
+      return name && val
+        ? { groupName: String(group ?? "").trim() || "General", label: name, value: val }
+        : null;
+    };
+    if (Array.isArray(input)) {
+      return input
+        .map((item) => {
+          if (!item || typeof item !== "object") return null;
+          const row = item as Record<string, unknown>;
+          return clean(row.groupName ?? row.group, row.label ?? row.name, row.value);
+        })
+        .filter((row): row is SpecRow => row !== null);
+    }
+    if (input && typeof input === "object") {
+      const rows: SpecRow[] = [];
+      for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          for (const [label, nestedValue] of Object.entries(value as Record<string, unknown>)) {
+            const row = clean(key, label, nestedValue);
+            if (row) rows.push(row);
+          }
+        } else {
+          const row = clean("General", key, value);
+          if (row) rows.push(row);
+        }
+      }
+      return rows;
+    }
+    return [];
+  }
+
+  function addJson() {
+    try {
+      const rows = rowsFromJson(JSON.parse(jsonText));
+      if (rows.length === 0) throw new Error("No valid label/value specifications found.");
+      onChange([...specs, ...rows]);
+      setJsonText("");
+      setJsonError(null);
+      toast.success(`${rows.length} specification${rows.length === 1 ? "" : "s"} added.`);
+    } catch (error) {
+      setJsonError(error instanceof Error ? error.message : "Invalid JSON.");
+    }
+  }
+
+  async function copyJson() {
+    const json = JSON.stringify(
+      specs.map(({ groupName, label, value }) => ({ groupName, label, value })),
+      null,
+      2,
+    );
+    try {
+      await navigator.clipboard.writeText(json);
+      toast.success("Specifications JSON copied.");
+    } catch {
+      setJsonText(json);
+      setJsonError("Clipboard permission was blocked. JSON is shown below.");
+    }
+  }
+
   function addRow() {
     onChange([...specs, { groupName: "General", label: "", value: "" }]);
   }
@@ -1532,13 +1598,40 @@ function SpecificationsEditor({
             Add technical specs shown on the product page (e.g. Wattage: 9W, Material: Aluminum).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={addRow}
-          className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
-        >
-          <Plus className="size-3.5" /> Add Row
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onClick={copyJson} disabled={specs.length === 0}
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50">
+            <Copy className="size-3.5" /> Copy JSON
+          </button>
+          <button type="button" onClick={addRow}
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+            <Plus className="size-3.5" /> Add Row
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-muted/20 p-4">
+        <div className="mb-2 flex items-center gap-2">
+          <Braces className="size-4 text-primary" />
+          <h4 className="text-sm font-semibold">Add specifications from JSON</h4>
+        </div>
+        <textarea
+          value={jsonText}
+          onChange={(event) => { setJsonText(event.target.value); setJsonError(null); }}
+          rows={5}
+          spellCheck={false}
+          placeholder={'{"Brand":"Philips","Wattage":"9W","Voltage":"220V"}'}
+          className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-ring"
+        />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className={cn("text-xs", jsonError ? "text-destructive" : "text-muted-foreground")}>
+            {jsonError ?? "Simple label/value JSON goes to General by default. Arrays and grouped JSON are also supported."}
+          </p>
+          <button type="button" onClick={addJson} disabled={!jsonText.trim()}
+            className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+            Add from JSON
+          </button>
+        </div>
       </div>
 
       {specs.length === 0 ? (
