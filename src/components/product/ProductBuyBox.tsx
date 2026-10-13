@@ -477,13 +477,6 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                     : [policies.returns.note]
                 }
               />
-              <PolicyRow
-                icon={<ShieldCheck className="size-[18px]" />}
-                title="Warranty"
-                value={policies.warranty.label ?? "No warranty"}
-                muted={!policies.warranty.label}
-                details={[policies.warranty.terms]}
-              />
               {policies.guarantee.label && (
                 <PolicyRow
                   icon={<BadgeCheck className="size-[18px]" />}
@@ -492,6 +485,13 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                   details={[policies.guarantee.terms]}
                 />
               )}
+              <PolicyRow
+                icon={<ShieldCheck className="size-[18px]" />}
+                title="Warranty"
+                value={policies.warranty.label ?? "No warranty"}
+                muted={!policies.warranty.label}
+                details={[policies.warranty.terms]}
+              />
               {policies.expiry.label && (
                 <PolicyRow
                   icon={<CalendarClock className="size-[18px]" />}
