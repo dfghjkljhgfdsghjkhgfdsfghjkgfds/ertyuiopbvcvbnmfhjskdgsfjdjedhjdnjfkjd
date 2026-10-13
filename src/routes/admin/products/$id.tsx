@@ -1568,6 +1568,23 @@ function SpecificationsEditor({
     }
   }
 
+  async function clearAllSpecifications() {
+    if (
+      specs.length > 0 &&
+      !(await confirmAction({
+        title: "Clear all specifications?",
+        description: `This will remove all ${specs.length} specification rows. Save the product to apply this change.`,
+        confirmLabel: "Clear all",
+      }))
+    ) {
+      return;
+    }
+    onChange([]);
+    setJsonText("");
+    setJsonError(null);
+    toast.success("All specifications cleared. Save the product to apply.");
+  }
+
   function addRow() {
     onChange([...specs, { groupName: "General", label: "", value: "" }]);
   }
@@ -1601,6 +1618,14 @@ function SpecificationsEditor({
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={clearAllSpecifications}
+            disabled={specs.length === 0 && !jsonText}
+            className="flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
+          >
+            <Trash2 className="size-3.5" /> Clear All
+          </button>
           <button type="button" onClick={copyJson} disabled={specs.length === 0}
             className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50">
             <Copy className="size-3.5" /> Copy JSON
@@ -1629,10 +1654,21 @@ function SpecificationsEditor({
           <p className={cn("text-xs", jsonError ? "text-destructive" : "text-muted-foreground")}>
             {jsonError ?? "Simple label/value JSON goes to General by default. Arrays and grouped JSON are also supported."}
           </p>
-          <button type="button" onClick={addJson} disabled={!jsonText.trim()}
-            className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
-            Add from JSON
-          </button>
+          <div className="flex items-center gap-2">
+            {jsonText && (
+              <button
+                type="button"
+                onClick={() => { setJsonText(""); setJsonError(null); }}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-accent"
+              >
+                Clear JSON
+              </button>
+            )}
+            <button type="button" onClick={addJson} disabled={!jsonText.trim()}
+              className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+              Add from JSON
+            </button>
+          </div>
         </div>
       </div>
 
