@@ -62,6 +62,15 @@ const getStorefrontProduct = createServerFn({ method: "GET" })
     );
   });
 
+const getStorefrontProductSpecifications = createServerFn({ method: "GET" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const USE_DB = process.env["USE_DB"] !== "false";
+    if (!USE_DB) return [];
+    const { dbGetProductSpecifications } = await import("@/lib/db/repositories/catalog-write.repo");
+    return dbGetProductSpecifications(id);
+  });
+
 const getStorefrontRelated = createServerFn({ method: "GET" })
   .validator((input: { categorySlug: string; productId: string; limit: number }) => input)
   .handler(async ({ data: { categorySlug, productId, limit } }) => {
@@ -102,12 +111,13 @@ const getStorefrontByBrand = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/product/$id")({
   loader: async ({ params, context }) => {
-    const [product, boot] = await Promise.all([
+    const [product, specifications, boot] = await Promise.all([
       getStorefrontProduct({ data: params.id }),
+      getStorefrontProductSpecifications({ data: params.id }),
       loadBootstrap(context.queryClient),
     ]);
     if (!product) throw notFound();
-    return { product, boot };
+    return { product, specifications, boot };
   },
 
   head: ({ loaderData }) => {
@@ -170,7 +180,7 @@ export const Route = createFileRoute("/product/$id")({
 // ─── Page component ───────────────────────────────────────────────────────────
 
 function ProductPage() {
-  const { product } = Route.useLoaderData();
+  const { product, specifications } = Route.useLoaderData();
   const config = useStoreConfig();
   const { getBrand } = useCatalog();
   const { toggleItem, isWishlisted } = useWishlist();
@@ -244,7 +254,7 @@ function ProductPage() {
 
       {/* ── Product Tabs (target of "All details") ─────────────────── */}
       <div className="px-4 md:px-0">
-        <ProductTabs product={product} className="mt-8 scroll-mt-24" />
+        <ProductTabs product={product} specifications={specifications} className="mt-8 scroll-mt-24" />
       </div>
 
       {/* ── Related Products ───────────────────────────────────────── */}

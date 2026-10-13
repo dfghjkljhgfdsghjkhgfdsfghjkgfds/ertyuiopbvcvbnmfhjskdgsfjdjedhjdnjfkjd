@@ -28,7 +28,16 @@ import type { PublicReview, GetReviewsResult } from "@/lib/reviews.server";
 
 type ProductTabsProps = {
   product: Product;
+  specifications?: ProductSpecification[];
   className?: string;
+};
+
+type ProductSpecification = {
+  id: string;
+  groupName: string;
+  label: string;
+  value: string;
+  sortOrder: number;
 };
 
 type TabKey = "highlights" | "specs" | "description" | "reviews";
@@ -40,7 +49,7 @@ const TAB_LABELS: Record<TabKey, string> = {
   reviews: "Reviews",
 };
 
-export function ProductTabs({ product, className }: ProductTabsProps) {
+export function ProductTabs({ product, specifications = [], className }: ProductTabsProps) {
   const [active, setActive] = React.useState<TabKey>("highlights");
 
   // "Write a review" links from My Orders land on /product/:id#reviews
@@ -93,6 +102,7 @@ export function ProductTabs({ product, className }: ProductTabsProps) {
         {active === "specs" && (
           <SpecsPanel
             attributes={product.attributes}
+            specifications={specifications}
             extra={[
               product.shipping.weightKg
                 ? { name: "Weight per unit", value: formatWeight(product.shipping.weightKg) }
@@ -161,12 +171,14 @@ function HighlightsPanel({ product }: { product: Product }) {
 
 function SpecsPanel({
   attributes,
+  specifications,
   extra = [],
 }: {
   attributes: ProductAttribute[];
+  specifications: ProductSpecification[];
   extra?: { name: string; value: string }[];
 }) {
-  if (attributes.length === 0 && extra.length === 0) {
+  if (attributes.length === 0 && specifications.length === 0 && extra.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">No specifications available for this product.</p>
     );
@@ -176,6 +188,15 @@ function SpecsPanel({
     <div className="overflow-x-auto">
       <table className="w-full text-sm border-collapse" aria-label="Product specifications">
         <tbody>
+          {specifications.map((spec, index) => {
+            const showGroup = index === 0 || specifications[index - 1]?.groupName !== spec.groupName;
+            return (
+              <React.Fragment key={spec.id}>
+                {showGroup && <tr className="border-b border-border bg-muted/60"><th colSpan={2} scope="colgroup" className="px-4 py-2 text-left text-xs font-bold uppercase tracking-wide text-foreground">{spec.groupName || "General"}</th></tr>}
+                <tr className="border-b border-border last:border-0 even:bg-secondary/40"><th scope="row" className="w-1/3 px-4 py-3 text-left font-semibold text-foreground align-top">{spec.label}</th><td className="px-4 py-3 text-muted-foreground">{spec.value}</td></tr>
+              </React.Fragment>
+            );
+          })}
           {attributes.map((attr) => (
             <tr
               key={attr.slug}
