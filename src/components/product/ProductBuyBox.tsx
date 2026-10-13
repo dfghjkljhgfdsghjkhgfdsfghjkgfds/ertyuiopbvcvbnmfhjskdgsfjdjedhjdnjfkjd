@@ -155,13 +155,14 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
   // Delivery quote (server) for the shopper's location
   const destination = toDestination(location);
   const deliveryQuery = useQuery({
-    queryKey: ["delivery-quote", product.id, variant?.id ?? null, destinationKey(destination)],
+    queryKey: ["delivery-quote-v2", product.id, variant?.id ?? null, destinationKey(destination)],
     queryFn: () =>
       getProductDeliveryQuote({
         data: { productId: product.id, variantId: variant?.id ?? null, destination: destination! },
       }),
     enabled: !!destination,
-    staleTime: 5 * 60_000,
+    // Admin-controlled delivery charges must refresh whenever this view opens.
+    staleTime: 0,
   });
   const quote = destination ? deliveryQuery.data : null;
 
@@ -387,7 +388,9 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                       ? "Free delivery"
                       : `${formatPrice(quote.charge, config)} delivery`}
                   </span>
-                  {quote.charge > 0 && quote.freeShippingAbove !== null && (
+                  {config.shipping.showFreeShippingThresholdMessage &&
+                    quote.charge > 0 &&
+                    quote.freeShippingAbove !== null && (
                     <span className="block text-xs text-muted-foreground">
                       Free delivery on orders above {formatPrice(quote.freeShippingAbove, config)}
                     </span>

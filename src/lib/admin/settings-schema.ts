@@ -129,6 +129,7 @@ export const SETTINGS_SCHEMA = {
   "display.lowStockThreshold": z.number().int().min(0).max(1000).nullable(),
   // Shipping
   "shipping.freeThreshold": money,
+  "shipping.showFreeThresholdMessage": z.boolean(),
   "shipping.processingDays": days,
   "shipping.cutoffHour": z.number().int().min(0).max(23).nullable(),
   "shipping.nonWorkingDays": z

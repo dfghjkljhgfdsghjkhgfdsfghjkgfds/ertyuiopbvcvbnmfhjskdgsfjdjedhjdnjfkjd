@@ -108,6 +108,8 @@ export type StoreConfig = {
   shipping: {
     /** Orders at/above this amount ship free (a zone may override). null = off */
     freeShippingThreshold: number | null;
+    /** Show the free-delivery threshold message on product pages */
+    showFreeShippingThresholdMessage: boolean;
     /** Days to pack & dispatch an order (a product may override) */
     processingDays: number;
     /** Orders placed at/after this hour (0–23, store time) start processing next day. null = off */
@@ -267,6 +269,7 @@ export const storeConfig: StoreConfig = {
   },
   shipping: {
     freeShippingThreshold: 5000, // Free delivery on orders of Rs. 5,000+ (Admin → Settings → Shipping)
+    showFreeShippingThresholdMessage: false,
     processingDays: 1,
     cutoffHour: null,
     pickupEnabled: true,

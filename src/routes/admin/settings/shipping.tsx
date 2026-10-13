@@ -79,6 +79,14 @@ const SECTIONS: SettingsSection[] = [
         get: (c) => c.shipping.freeShippingThreshold,
         help: "Blank = no store-wide threshold. A zone can set its own threshold.",
       },
+      {
+        key: "shipping.showFreeThresholdMessage",
+        label: "Show free-delivery threshold on product pages",
+        type: "switch",
+        wide: true,
+        get: (c) => c.shipping.showFreeShippingThresholdMessage ?? false,
+        help: "When enabled, customers see Free delivery on orders above & below the delivery charge.",
+      },
     ],
   },
   {

@@ -161,6 +161,10 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
     },
     shipping: {
       freeShippingThreshold: get("shipping.freeThreshold", fallback.shipping.freeShippingThreshold),
+      showFreeShippingThresholdMessage: get(
+        "shipping.showFreeThresholdMessage",
+        fallback.shipping.showFreeShippingThresholdMessage,
+      ),
       processingDays: get("shipping.processingDays", fallback.shipping.processingDays),
       cutoffHour: get("shipping.cutoffHour", fallback.shipping.cutoffHour),
       pickupEnabled: get("shipping.pickupEnabled", fallback.shipping.pickupEnabled),
