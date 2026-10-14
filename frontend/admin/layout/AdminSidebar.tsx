@@ -7,7 +7,7 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { useStoreConfig } from "@/providers/StoreProvider";
+import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { useQuery } from "@tanstack/react-query";
 import { adminListChats } from "@/lib/admin/aftersales-fn";
 import type { Permission } from "@/lib/db/schema/roles";
@@ -354,6 +354,7 @@ export function AdminSidebar({
   }, [activeHref]);
 
   const { name: storeName } = useStoreConfig();
+  const storeLogo = useStoreLogo();
 
   // Called as a function (not rendered as <Component />) so the nav keeps its
   // DOM — and its scroll position — across re-renders
@@ -362,9 +363,13 @@ export function AdminSidebar({
       {/* Logo area */}
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4 shrink-0 bg-sidebar">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="size-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
-            <Shield className="size-4 text-primary-foreground" />
-          </div>
+          <img
+            src={storeLogo}
+            alt={`${storeName} logo`}
+            width={32}
+            height={32}
+            className="size-8 shrink-0 object-contain"
+          />
           {(!isCollapsed || isMobile) && (
             <span className="text-sm font-bold text-sidebar-foreground truncate">
               {storeName} Admin
