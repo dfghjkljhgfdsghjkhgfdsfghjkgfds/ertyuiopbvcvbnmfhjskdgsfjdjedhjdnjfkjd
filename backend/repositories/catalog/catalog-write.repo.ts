@@ -84,7 +84,31 @@ export async function dbCreateCategory(input: CategoryInput): Promise<Category> 
     createdAt: now,
     updatedAt: now,
   };
-  await db.insert(categories).values(data);
+  // Archived categories remain in the table so product references stay valid.
+  // Reusing their slug should restore them instead of failing a unique key.
+  const existing = await db
+    .select({ id: categories.id, deletedAt: categories.deletedAt })
+    .from(categories)
+    .where(eq(categories.slug, input.slug))
+    .then((rows) => rows[0]);
+
+  if (existing?.deletedAt) {
+    await db
+      .update(categories)
+      .set({ ...data, id: existing.id, deletedAt: null })
+      .where(eq(categories.id, existing.id));
+  } else if (existing) {
+    throw new Error(`A category with the slug "${input.slug}" already exists.`);
+  } else {
+    try {
+      await db.insert(categories).values(data);
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new Error(`A category with the slug "${input.slug}" already exists.`);
+      }
+      throw err;
+    }
+  }
   const created = await db
     .select()
     .from(categories)

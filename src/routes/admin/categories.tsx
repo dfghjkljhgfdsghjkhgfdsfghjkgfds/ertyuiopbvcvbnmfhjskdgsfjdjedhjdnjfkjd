@@ -453,7 +453,7 @@ function CategorySheet({
       toast.success(isNew ? "Category created." : "Category updated.");
       onSaved();
     },
-    onError: () => toast.error("Failed to save category."),
+    onError: (error: Error) => toast.error(error.message || "Failed to save category."),
   });
 
   const imageUrl = form.watch("imageUrl");
