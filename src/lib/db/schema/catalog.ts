@@ -241,6 +241,27 @@ export const products = pgTable(
   ],
 );
 
+/** Extra category placements for products. The product's categoryId remains its primary category. */
+export const productCategories = pgTable(
+  "product_categories",
+  {
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    uniqueIndex("idx_product_categories_unique").on(t.productId, t.categoryId),
+    index("idx_product_categories_product").on(t.productId),
+    index("idx_product_categories_category").on(t.categoryId),
+  ],
+);
+
 // ─── product_images ───────────────────────────────────────────────────────────
 
 export const productImages = pgTable(
@@ -379,6 +400,8 @@ export type Brand = typeof brands.$inferSelect;
 export type NewBrand = typeof brands.$inferInsert;
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
+export type ProductCategory = typeof productCategories.$inferSelect;
+export type NewProductCategory = typeof productCategories.$inferInsert;
 export type ProductImage = typeof productImages.$inferSelect;
 export type NewProductImage = typeof productImages.$inferInsert;
 export type ProductAttribute = typeof productAttributes.$inferSelect;

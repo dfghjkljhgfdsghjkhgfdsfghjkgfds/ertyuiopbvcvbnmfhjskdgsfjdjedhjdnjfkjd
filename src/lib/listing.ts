@@ -30,7 +30,7 @@ import {
 export function filterProducts(products: Product[], search: ListingSearch): Product[] {
   return products.filter((p) => {
     // ── Category ──────────────────────────────────────────────────────────────
-    if (search.cat && p.categorySlug !== search.cat) return false;
+    if (search.cat && !(p.categorySlugs ?? [p.categorySlug]).includes(search.cat)) return false;
     if (search.sub && p.subCategorySlug !== search.sub) return false;
 
     // ── Brand (multi-select, comma-separated) ─────────────────────────────────

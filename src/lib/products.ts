@@ -98,6 +98,8 @@ export type Product = {
   // ── Categorisation ────────────────────────────────────────────────────────
   /** Top-level category slug — must match a slug in src/config/categories.ts */
   categorySlug: string;
+  /** Primary plus additional category slugs used by shop category filtering. */
+  categorySlugs?: string[];
   /** Subcategory slug — must match a subcategory slug under the parent category */
   subCategorySlug: string | null;
   /** Free-form tags for search and filtering */

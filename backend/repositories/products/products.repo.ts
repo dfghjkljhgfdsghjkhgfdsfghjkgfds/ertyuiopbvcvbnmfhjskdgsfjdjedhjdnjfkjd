@@ -12,6 +12,7 @@ import { eq, isNull, and, desc, asc, gt, sql, inArray, notInArray } from "drizzl
 import { db } from "@/lib/db/client";
 import {
   products,
+  productCategories,
   productImages,
   productAttributes,
   attributeOptions,
@@ -131,6 +132,7 @@ export type AssembledProduct = DBProduct & {
 
 type DBAssembled = AssembledProduct & {
   categorySlug: string | null;
+  categorySlugs: string[];
   subCategorySlug: string | null;
   policies: ProductPolicies;
 };
@@ -146,6 +148,7 @@ function normalizeProduct(p: DBAssembled): Product {
     brand: p.brandId ?? null,
     sku: p.sku ?? null,
     categorySlug: p.categorySlug ?? p.categoryId,
+    categorySlugs: p.categorySlugs,
     subCategorySlug: p.subCategorySlug ?? null,
     tags: (() => {
       try {
@@ -248,7 +251,8 @@ async function assembleProducts(rows: DBProduct[]): Promise<Product[]> {
   const categoryIds = [...new Set(rows.map((p) => p.categoryId).filter(Boolean))] as string[];
   const subcategoryIds = [...new Set(rows.map((p) => p.subcategoryId).filter(Boolean))] as string[];
 
-  const [catRows, subCatRows, allImages, allAttrs, allVariants, policyRows] = await Promise.all([
+  const [catRows, subCatRows, extraCategoryRows, allImages, allAttrs, allVariants, policyRows] =
+    await Promise.all([
     categoryIds.length > 0
       ? db
           .select({
@@ -276,6 +280,12 @@ async function assembleProducts(rows: DBProduct[]): Promise<Product[]> {
             )})`,
           )
       : Promise.resolve([] as { id: string; slug: string }[]),
+
+    db
+      .select({ productId: productCategories.productId, slug: categories.slug })
+      .from(productCategories)
+      .innerJoin(categories, eq(productCategories.categoryId, categories.id))
+      .where(inArray(productCategories.productId, ids)),
 
     db
       .select()
@@ -337,6 +347,12 @@ async function assembleProducts(rows: DBProduct[]): Promise<Product[]> {
   const catPolicyMap = new Map<string, string | null>(catRows.map((c) => [c.id, c.returnPolicyId]));
   const policyMap = new Map(policyRows.map((r) => [r.id, r]));
   const subCatSlugMap = new Map<string, string>(subCatRows.map((s) => [s.id, s.slug]));
+  const extraCatMap = new Map<string, string[]>();
+  for (const row of extraCategoryRows) {
+    const slugs = extraCatMap.get(row.productId) ?? [];
+    slugs.push(row.slug);
+    extraCatMap.set(row.productId, slugs);
+  }
 
   const imgMap = new Map<string, ProductImage[]>();
   const attrMap = new Map<string, (ProductAttribute & { options: AttributeOption[] })[]>();
@@ -371,6 +387,10 @@ async function assembleProducts(rows: DBProduct[]): Promise<Product[]> {
       attributes: attrMap.get(p.id) ?? [],
       variants: varMap.get(p.id) ?? [],
       categorySlug: catSlugMap.get(p.categoryId) ?? null,
+      categorySlugs: [
+        catSlugMap.get(p.categoryId) ?? p.categoryId,
+        ...(extraCatMap.get(p.id) ?? []),
+      ],
       subCategorySlug: p.subcategoryId ? (subCatSlugMap.get(p.subcategoryId) ?? null) : null,
       policies: resolvePolicies(p, catPolicyMap.get(p.categoryId) ?? null, policyMap),
     };
@@ -524,7 +544,16 @@ export async function dbGetProductsByCategory(categorySlugOrId: string): Promise
   const rows = await db
     .select()
     .from(products)
-    .where(and(publishedFilter, eq(products.categoryId, categoryId)));
+    .where(
+      and(
+        publishedFilter,
+        sql`(${products.categoryId} = ${categoryId} OR EXISTS (
+          SELECT 1 FROM ${productCategories}
+          WHERE ${productCategories.productId} = ${products.id}
+            AND ${productCategories.categoryId} = ${categoryId}
+        ))`,
+      ),
+    );
   return assembleProducts(rows);
 }
 
@@ -644,7 +673,12 @@ export async function dbGetSectionProducts(opts: {
             sql`${categories.slug} = ${opts.categorySlug} OR ${categories.id} = ${opts.categorySlug}`,
           )
           .then((r) => r[0]);
-        conds.push(eq(products.categoryId, cat?.id ?? opts.categorySlug));
+        const categoryId = cat?.id ?? opts.categorySlug;
+        conds.push(sql`(${products.categoryId} = ${categoryId} OR EXISTS (
+          SELECT 1 FROM ${productCategories}
+          WHERE ${productCategories.productId} = ${products.id}
+            AND ${productCategories.categoryId} = ${categoryId}
+        ))`);
       }
       break;
     }

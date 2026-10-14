@@ -81,6 +81,7 @@ export const productSchema = z
     brandId: z.string().nullable().optional(),
     sku: z.string().trim().max(80).nullable().optional(),
     categoryId: z.string().min(1, "Category required"),
+    additionalCategoryIds: z.array(z.string()).max(50).default([]),
     subcategoryId: z.string().nullable().optional(),
     // Pricing
     compareAtPrice: optionalNumber,

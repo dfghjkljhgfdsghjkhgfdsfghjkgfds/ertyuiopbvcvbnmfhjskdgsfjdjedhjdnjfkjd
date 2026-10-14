@@ -53,7 +53,8 @@ export const listProducts = createServerFn({ method: "GET" })
     const admin = await requireAdmin();
     await requirePermission(admin, "products.view");
     const { db } = await import("@/lib/db/client");
-    const { products, categories, brands } = await import("@/lib/db/schema/catalog");
+    const { products, productCategories, categories, brands } =
+      await import("@/lib/db/schema/catalog");
     const { eq, isNull, and, or, ilike, desc, sql } = await import("drizzle-orm");
 
     const conditions = [isNull(products.deletedAt)];
@@ -65,7 +66,13 @@ export const listProducts = createServerFn({ method: "GET" })
         )!,
       );
     }
-    if (data.categoryId) conditions.push(eq(products.categoryId, data.categoryId));
+    if (data.categoryId) {
+      conditions.push(sql`(${products.categoryId} = ${data.categoryId} OR EXISTS (
+        SELECT 1 FROM ${productCategories}
+        WHERE ${productCategories.productId} = ${products.id}
+          AND ${productCategories.categoryId} = ${data.categoryId}
+      ))`);
+    }
     if (data.brandId) conditions.push(eq(products.brandId, data.brandId));
     if (data.published === "true") conditions.push(eq(products.isPublished, true));
     if (data.published === "false") conditions.push(eq(products.isPublished, false));
@@ -143,6 +150,20 @@ export const getSectionOptions = createServerFn({ method: "GET" }).handler(async
     .orderBy(asc(featuredSections.sortOrder));
 });
 
+export const getProductCategoryOptions = createServerFn({ method: "GET" }).handler(async () => {
+  const { requireAdmin } = await import("@/lib/admin/auth.server");
+  await requireAdmin();
+  const { db } = await import("@/lib/db/client");
+  const { categories } = await import("@/lib/db/schema/catalog");
+  const { isNull, asc } = await import("drizzle-orm");
+
+  return db
+    .select({ id: categories.id, label: categories.label })
+    .from(categories)
+    .where(isNull(categories.deletedAt))
+    .orderBy(asc(categories.navOrder), asc(categories.label));
+});
+
 export const addProductsToSection = createServerFn({ method: "POST" })
   .validator(z.object({ sectionId: z.string(), ids: z.array(z.string()).min(1).max(200) }))
   .handler(async ({ data }) => {
@@ -184,13 +205,14 @@ function ProductsPage() {
   const LIMIT = 20;
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin", "products", page, search, routeSearch.status],
+    queryKey: ["admin", "products", page, search, routeSearch.status, routeSearch.cat],
     queryFn: () =>
       listProducts({
         data: {
           page,
           limit: LIMIT,
           search: search || undefined,
+          categoryId: routeSearch.cat || undefined,
           published:
             routeSearch.status === "published"
               ? "true"
@@ -200,6 +222,12 @@ function ProductsPage() {
         },
       }),
     staleTime: 30_000,
+  });
+
+  const { data: categoryOptions } = useQuery({
+    queryKey: ["admin", "product-category-options"],
+    queryFn: () => getProductCategoryOptions(),
+    staleTime: 60_000,
   });
 
   const { data: sectionOptions } = useQuery({
@@ -291,6 +319,25 @@ function ProductsPage() {
             }}
             className="w-full rounded-lg border border-border bg-background pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
+        </div>
+
+        <div className="relative min-w-44">
+          <Filter className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <select
+            value={routeSearch.cat ?? ""}
+            onChange={(e) => {
+              setPage(1);
+              navigate({ search: { ...routeSearch, cat: e.target.value || undefined, page: 1 } });
+            }}
+            className="w-full appearance-none rounded-lg border border-border bg-background py-2 pl-9 pr-8 text-sm text-foreground outline-none transition-colors hover:bg-accent focus:ring-2 focus:ring-ring"
+            aria-label="Filter products by category"
+          >
+            <option value="">All categories</option>
+            {(categoryOptions ?? []).map((category) => (
+              <option key={category.id} value={category.id}>{category.label}</option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         </div>
 
         {/* Status filter pills */}

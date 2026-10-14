@@ -13,6 +13,7 @@ import {
   subcategories,
   brands,
   products,
+  productCategories,
   productImages,
   productAttributes,
   attributeOptions,
@@ -417,6 +418,21 @@ export async function dbUpdateProduct(
     .where(eq(products.id, id))
     .then((rows) => rows[0]);
   return prodRow ?? null;
+}
+
+/** Replace all additional category placements for a product. */
+export async function dbSetProductCategories(
+  productId: string,
+  primaryCategoryId: string,
+  categoryIds: string[],
+): Promise<void> {
+  const uniqueIds = [...new Set(categoryIds)].filter((id) => id && id !== primaryCategoryId);
+  await db.delete(productCategories).where(eq(productCategories.productId, productId));
+  if (uniqueIds.length > 0) {
+    await db.insert(productCategories).values(
+      uniqueIds.map((categoryId) => ({ productId, categoryId })),
+    );
+  }
 }
 
 export async function dbPublishProduct(id: string, published: boolean): Promise<void> {

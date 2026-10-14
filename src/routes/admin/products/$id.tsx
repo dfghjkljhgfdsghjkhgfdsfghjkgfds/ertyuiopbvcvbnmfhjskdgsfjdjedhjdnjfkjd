@@ -63,7 +63,8 @@ export const getProductForEdit = createServerFn({ method: "GET" })
     if (!product) return null;
     const { db } = await import("@/lib/db/client");
     const { featuredSections } = await import("@/lib/db/schema/homepage");
-    const { isNull } = await import("drizzle-orm");
+    const { productCategories } = await import("@/lib/db/schema/catalog");
+    const { isNull, eq } = await import("drizzle-orm");
     const sections = await db
       .select({ id: featuredSections.id, productIds: featuredSections.productIds })
       .from(featuredSections)
@@ -79,7 +80,12 @@ export const getProductForEdit = createServerFn({ method: "GET" })
       .map((s) => s.id);
     const { dbGetProductZoneRules } = await import("@/lib/db/repositories/shipping.repo");
     const zoneRules = await dbGetProductZoneRules([id]);
-    return { ...product, sectionIds, zoneRules };
+    const additionalCategoryIds = await db
+      .select({ categoryId: productCategories.categoryId })
+      .from(productCategories)
+      .where(eq(productCategories.productId, id))
+      .then((rows) => rows.map((row) => row.categoryId));
+    return { ...product, sectionIds, zoneRules, additionalCategoryIds };
   });
 
 export const getProductSpecs = createServerFn({ method: "GET" })
@@ -345,10 +351,16 @@ export const upsertProduct = createServerFn({ method: "POST" })
           : undefined,
       };
 
-    const { dbSetProductSections, dbUpsertProductAttributes, dbUpsertProductVariants } =
+    const {
+      dbSetProductSections,
+      dbSetProductCategories,
+      dbUpsertProductAttributes,
+      dbUpsertProductVariants,
+    } =
       await import("@/lib/db/repositories/catalog-write.repo");
     const { dbSetProductZoneRules } = await import("@/lib/db/repositories/shipping.repo");
     async function saveExtras(productId: string) {
+      await dbSetProductCategories(productId, data.categoryId, data.additionalCategoryIds ?? []);
       if (data.sectionIds) await dbSetProductSections(productId, data.sectionIds);
       await dbSetProductZoneRules(
         productId,
@@ -501,6 +513,9 @@ function ProductFormPage() {
   const [customType, setCustomType] = React.useState<"category" | "subcategory" | "brand" | null>(
     null,
   );
+  const [customCategoryTarget, setCustomCategoryTarget] = React.useState<
+    "primary" | "additional"
+  >("primary");
   const [customName, setCustomName] = React.useState("");
 
   const { data: product, isLoading: loadingProduct } = useQuery({
@@ -531,6 +546,7 @@ function ProductFormPage() {
       brandId: null,
       sku: null,
       categoryId: "",
+      additionalCategoryIds: [],
       subcategoryId: null,
       price: 0,
       compareAtPrice: null,
@@ -638,6 +654,7 @@ function ProductFormPage() {
         brandId: product.brandId ?? null,
         sku: product.sku ?? null,
         categoryId: product.categoryId,
+        additionalCategoryIds: product.additionalCategoryIds ?? [],
         subcategoryId: product.subcategoryId ?? null,
         price: product.price,
         compareAtPrice: product.compareAtPrice ?? null,
@@ -774,14 +791,22 @@ function ProductFormPage() {
     onSuccess: async (result) => {
       await qc.invalidateQueries({ queryKey: ["admin", "product-form-opts"] });
       await qc.refetchQueries({ queryKey: ["admin", "product-form-opts"] });
-      const field =
-        result.type === "category"
-          ? "categoryId"
-          : result.type === "subcategory"
-            ? "subcategoryId"
-            : "brandId";
-      form.setValue(field, result.id, { shouldDirty: true, shouldValidate: true });
-      if (result.type === "category") form.setValue("subcategoryId", null, { shouldDirty: true });
+      if (result.type === "category" && customCategoryTarget === "additional") {
+        const current = form.getValues("additionalCategoryIds") ?? [];
+        form.setValue("additionalCategoryIds", [...new Set([...current, result.id])], {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+      } else {
+        const field =
+          result.type === "category"
+            ? "categoryId"
+            : result.type === "subcategory"
+              ? "subcategoryId"
+              : "brandId";
+        form.setValue(field, result.id, { shouldDirty: true, shouldValidate: true });
+        if (result.type === "category") form.setValue("subcategoryId", null, { shouldDirty: true });
+      }
       toast.success(`${result.label} added and selected.`);
       setCustomType(null);
       setCustomName("");
@@ -789,12 +814,16 @@ function ProductFormPage() {
     onError: (err: Error) => toast.error(err.message || "Could not add custom option."),
   });
 
-  const openCustomOption = (type: "category" | "subcategory" | "brand") => {
+  const openCustomOption = (
+    type: "category" | "subcategory" | "brand",
+    categoryTarget: "primary" | "additional" = "primary",
+  ) => {
     if (type === "subcategory" && !form.getValues("categoryId")) {
       toast.error("Select or add a category first.");
       return;
     }
     setCustomName("");
+    setCustomCategoryTarget(categoryTarget);
     setCustomType(type);
   };
   // Live pricing preview
@@ -1000,6 +1029,57 @@ function ProductFormPage() {
                 </select>
               </Field>
             </div>
+            <Field label="Additional categories">
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="mb-3 text-xs text-muted-foreground">
+                  This product will also appear in every selected category.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(opts?.categories ?? [])
+                    .filter((category) => category.id !== form.watch("categoryId"))
+                    .map((category) => {
+                      const selected = (form.watch("additionalCategoryIds") ?? []).includes(
+                        category.id,
+                      );
+                      return (
+                        <label
+                          key={category.id}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+                            selected
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border hover:bg-accent",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={(event) => {
+                              const current = form.getValues("additionalCategoryIds") ?? [];
+                              form.setValue(
+                                "additionalCategoryIds",
+                                event.target.checked
+                                  ? [...new Set([...current, category.id])]
+                                  : current.filter((id) => id !== category.id),
+                                { shouldDirty: true, shouldValidate: true },
+                              );
+                            }}
+                            className="rounded border-border"
+                          />
+                          {category.label}
+                        </label>
+                      );
+                    })}
+                  <button
+                    type="button"
+                    onClick={() => openCustomOption("category", "additional")}
+                    className="flex items-center gap-1.5 rounded-lg border border-dashed border-primary/50 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+                  >
+                    <Plus className="size-3.5" /> Create new category
+                  </button>
+                </div>
+              </div>
+            </Field>
             <Field label="SKU">
               <input
                 {...form.register("sku")}
