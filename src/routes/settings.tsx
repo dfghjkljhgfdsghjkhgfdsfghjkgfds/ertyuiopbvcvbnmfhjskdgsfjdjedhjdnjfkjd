@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shop/PageHeader";
+import { InstallAppSection } from "@/components/pwa/InstallAppSection";
 import { useAuth } from "@/providers/AuthProvider";
 import {
   logoutUser,
@@ -204,6 +205,9 @@ function SettingsPage() {
 
         {/* Appearance — light / dark / system */}
         <AppearanceSection />
+
+        {/* Installable web app — Android native prompt + iOS instructions */}
+        <InstallAppSection />
 
         {/* Security section */}
         <section className="mt-6">

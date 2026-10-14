@@ -117,6 +117,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
       links: [
         { rel: "stylesheet", href: appCss },
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "apple-touch-icon", href: "/pwa-192.png" },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
@@ -175,6 +177,14 @@ function RootComponent() {
   const isAdminRoute = pathname.startsWith("/admin");
   // Shopper's light / dark choice; the admin panel always stays light
   useApplyColorMode(isAdminRoute);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch((error) =>
+        console.warn("Service worker registration failed", error),
+      );
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
