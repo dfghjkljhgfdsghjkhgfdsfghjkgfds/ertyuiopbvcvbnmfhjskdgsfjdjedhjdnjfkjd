@@ -440,62 +440,57 @@ export async function getMyOrderDetail(userId: string, orderId: string): Promise
 
 export async function cancelMyOrder(
   userId: string,
-  input: { orderId: string; reason: string; details: string },
+  input: { orderId: string; itemIds: string[]; reason: string; details: string },
 ): Promise<{ ok: true; request: MyRequest } | { ok: false; error: string }> {
   const order = await ownedOrder(userId, input.orderId);
   if (!order) return { ok: false, error: "Order not found." };
   if (!CANCELLABLE.has(order.status)) {
-    return {
-      ok: false,
-      error:
-        order.status === "cancelled"
-          ? "This order is already cancelled."
-          : "This order has already been handed to the courier and can no longer be cancelled. You can request a return after delivery.",
-    };
+    return { ok: false, error: order.status === "cancelled" ? "This order is already cancelled." : "This order has already been handed to the courier and can no longer be cancelled. You can request a return after delivery." };
   }
-
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
-  // COD and unpaid orders have nothing to refund; anything else was paid up front.
+  const selectedIds = new Set(input.itemIds);
+  const selected = items.filter((item) => selectedIds.has(item.id));
+  if (selected.length !== selectedIds.size) return { ok: false, error: "One or more selected items do not belong to this order." };
+  if (selected.length === 0) return { ok: false, error: "Choose at least one item to cancel." };
+
+  const wholeOrder = selected.length === items.length;
   const paid = order.paymentMethod !== "cash_on_delivery" && order.status !== "payment_pending";
   const now = new Date().toISOString();
   const id = genId("req");
+  const selectedSubtotal = selected.reduce((sum, item) => sum + item.lineTotal, 0);
+  const selectedShipping = selected.reduce((sum, item) => sum + item.shippingAmount, 0);
+  const share = order.subtotal > 0 ? selectedSubtotal / order.subtotal : 0;
+  const refundAmount = wholeOrder ? order.orderTotal : Math.max(0, selectedSubtotal + selectedShipping - order.discountTotal * share + order.taxAmount * share);
 
-  const { dbUpdateOrderStatus } = await import("@/lib/db/repositories/orders.repo");
-  await dbUpdateOrderStatus(order.id, "cancelled", userId, `Cancelled by customer — ${input.reason}`);
-  (await import("@/lib/server-cache")).invalidateCache("sf:"); // stock went back
-
-  await db.insert(orderRequests).values({
-    id,
-    orderId: order.id,
-    userId,
-    type: "cancel",
-    status: paid ? "approved" : "completed",
-    reason: input.reason,
-    details: input.details || null,
-    items: JSON.stringify(
-      items.map((i) => ({
-        orderItemId: i.id,
-        productName: i.productName,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-      })),
-    ),
-    refundAmount: paid ? order.orderTotal : 0,
-    refundMethod: paid ? order.paymentMethod : null,
-    adminNote: paid ? "Refund will be processed to your original payment method." : null,
-    createdAt: now,
-    updatedAt: now,
-    resolvedAt: paid ? null : now,
-  });
-
+  if (wholeOrder) {
+    const { dbUpdateOrderStatus } = await import("@/lib/db/repositories/orders.repo");
+    await dbUpdateOrderStatus(order.id, "cancelled", userId, `Cancelled by customer — ${input.reason}`);
+  } else {
+    await db.transaction(async (tx) => {
+      for (const item of selected) {
+        let before: number | null = null;
+        if (item.variantId) {
+          const rows = await tx.update(productVariants).set({ stockQty: sql`CASE WHEN ${productVariants.stockQty} IS NOT NULL THEN ${productVariants.stockQty} + ${item.quantity} ELSE NULL END`, updatedAt: now }).where(eq(productVariants.id, item.variantId)).returning({ stockQty: productVariants.stockQty });
+          before = rows[0]?.stockQty == null ? null : rows[0].stockQty - item.quantity;
+        } else {
+          const rows = await tx.update(products).set({ stockQty: sql`CASE WHEN ${products.stockQty} IS NOT NULL AND ${products.trackInventory} THEN ${products.stockQty} + ${item.quantity} ELSE ${products.stockQty} END`, updatedAt: now }).where(eq(products.id, item.productId)).returning({ stockQty: products.stockQty, track: products.trackInventory });
+          const row = rows[0];
+          before = !row || row.stockQty == null || !row.track ? null : row.stockQty - item.quantity;
+        }
+        await tx.update(products).set({ soldCount: sql`GREATEST(${products.soldCount} - ${item.quantity}, 0)` }).where(eq(products.id, item.productId));
+        const productExists = await tx.select({ id: products.id }).from(products).where(eq(products.id, item.productId));
+        if (productExists.length > 0) await tx.insert(inventoryLogs).values({ id: genId("inv"), productId: item.productId, variantId: item.variantId ?? null, changeQty: item.quantity, reason: "cancelled", reference: order.id, beforeQty: before, afterQty: before === null ? null : before + item.quantity, changedBy: userId, createdAt: now });
+      }
+      await tx.delete(orderItems).where(inArray(orderItems.id, selected.map((item) => item.id)));
+      await tx.update(orders).set({ subtotal: Math.max(0, order.subtotal - selectedSubtotal), shippingCost: Math.max(0, order.shippingCost - selectedShipping), discountTotal: Math.max(0, order.discountTotal * (1 - share)), taxAmount: Math.max(0, order.taxAmount * (1 - share)), orderTotal: Math.max(0, order.orderTotal - refundAmount), updatedAt: now }).where(eq(orders.id, order.id));
+    });
+  }
+  (await import("@/lib/server-cache")).invalidateCache("sf:");
+  await db.insert(orderRequests).values({ id, orderId: order.id, userId, type: "cancel", status: paid ? "approved" : "completed", reason: input.reason, details: input.details || null, items: JSON.stringify(selected.map((i) => ({ orderItemId: i.id, productName: i.productName, quantity: i.quantity, unitPrice: i.unitPrice }))), refundAmount: paid ? refundAmount : 0, refundMethod: paid ? order.paymentMethod : null, adminNote: paid ? "Refund will be processed to your original payment method." : null, createdAt: now, updatedAt: now, resolvedAt: paid ? null : now });
   const [row] = await db.select().from(orderRequests).where(eq(orderRequests.id, id));
-  const images = await primaryImages(items.map((i) => i.productId));
-  return {
-    ok: true,
-    request: toMyRequest(row!, images, new Map(items.map((i) => [i.id, i.productId]))),
-  };
+  const images = await primaryImages(selected.map((i) => i.productId));
+  return { ok: true, request: toMyRequest(row!, images, new Map(selected.map((i) => [i.id, i.productId]))) };
 }
-
 // ─── Customer: returns ────────────────────────────────────────────────────────
 
 export async function requestMyReturn(

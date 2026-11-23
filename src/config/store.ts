@@ -197,8 +197,8 @@ export type StoreConfig = {
     offerLinkUrl: string | null;
     /** Offer banner placement: under the hero slider or under the first homepage section */
     offerPosition: "below_hero" | "below_section_1";
-    /** Storefront theme: normal / tihar / holi (Admin → Settings → Theme) */
-    theme: "normal" | "tihar" | "holi";
+    /** Storefront theme: normal / tihar / holi / winter (Admin → Settings → Theme) */
+    theme: "normal" | "tihar" | "holi" | "winter";
     /** Show the built-in Dashain / Tihar slide first in the hero slider */
     festiveHeroSlide: boolean;
     /** Mobile bottom nav: "spaceship" light beam on the active tab */
@@ -334,7 +334,7 @@ export const storeConfig: StoreConfig = {
     offerImageUrl: "/offers/battery-mandu-dashain.png",
     offerLinkUrl: "/shop?q=battery",
     offerPosition: "below_hero",
-    theme: "tihar",
+    theme: "winter",
     festiveHeroSlide: true,
     navBeam: true,
     chatWidgetEnabled: true,

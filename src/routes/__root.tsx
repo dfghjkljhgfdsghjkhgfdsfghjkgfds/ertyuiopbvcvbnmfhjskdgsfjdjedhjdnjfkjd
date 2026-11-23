@@ -1,6 +1,6 @@
 import { COLOR_MODE_SCRIPT, useApplyColorMode } from "@/lib/color-mode";
 import { ConfirmHost } from "@frontend/admin/shared/ConfirmHost";
-import { normalizeTheme } from "@/lib/theme";
+import { activeTheme } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -152,7 +152,7 @@ function RootShell({ children }: { children: ReactNode }) {
       if (s.location.pathname.startsWith("/admin")) return undefined;
       const root = s.matches.find((m) => m.routeId === "__root__");
       const data = root?.loaderData as { config?: { display?: { theme?: unknown } } } | undefined;
-      return normalizeTheme(data?.config?.display?.theme);
+      return activeTheme(data?.config?.display?.theme);
     },
   });
   return (

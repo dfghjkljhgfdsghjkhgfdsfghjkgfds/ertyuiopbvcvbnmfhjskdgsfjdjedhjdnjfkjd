@@ -13,9 +13,11 @@ import { getCurrentFestival } from "@/lib/festive";
 import { cn } from "@/lib/utils";
 import { useSiteTheme } from "@/lib/theme";
 import { HoliPowder } from "./HoliArt";
+import { WinterSnowfall } from "./WinterArt";
 
 export function FestiveDecorations() {
   const theme = useSiteTheme();
+  if (theme === "winter") return <WinterSnowfall />;
   if (theme === "holi") return <HoliPowder />;
   if (theme !== "tihar") return null;
   return <TiharDecorations />;

@@ -12,6 +12,7 @@ import { ColorSplash } from "./HoliArt";
 import { useSiteTheme } from "@/lib/theme";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { NepaliPagoda } from "./NepaliTemples";
+import { WinterAnnouncementBar } from "./WinterArt";
 
 function Marigold({ cx, cy, r, color }: { cx: number; cy: number; r: number; color: string }) {
   return (
@@ -86,6 +87,7 @@ function Himalaya({ className }: { className?: string }) {
 
 export function FestiveAnnouncementBar() {
   const theme = useSiteTheme();
+  if (theme === "winter") return <WinterAnnouncementBar />;
   if (theme === "holi") return <HoliAnnouncementBar />;
   if (theme === "normal") return <NormalAnnouncementBar />;
   return <TiharAnnouncementBar />;

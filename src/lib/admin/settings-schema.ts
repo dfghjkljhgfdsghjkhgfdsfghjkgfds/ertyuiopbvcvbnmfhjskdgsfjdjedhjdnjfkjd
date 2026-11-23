@@ -172,7 +172,7 @@ export const SETTINGS_SCHEMA = {
   "display.offerPosition": z.enum(["below_hero", "below_section_1"]),
   // Display - Festive Welcome Overlay
   "display.chatWidgetEnabled": z.boolean(),
-  "display.theme": z.enum(["normal", "tihar", "holi"]),
+  "display.theme": z.enum(["normal", "tihar", "holi", "winter"]),
   "display.festiveHeroSlide": z.boolean(),
   "display.navBeam": z.boolean(),
   // Product page "Order on WhatsApp" / "Call Now" buttons

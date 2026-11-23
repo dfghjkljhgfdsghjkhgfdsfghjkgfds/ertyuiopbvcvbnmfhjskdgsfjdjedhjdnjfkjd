@@ -5,6 +5,7 @@
  *   normal — clean everyday look, no festival decorations
  *   tihar  — Dashain / Tihar: diyas, marigolds, kites, red & gold
  *   holi   — colour splashes, pink & purple accents
+ *   winter — navy & cream winter sale, Winter deals row, sale tags
  *
  * Colours live in styles.css under html[data-theme="…"]; components that draw
  * festival art read useSiteTheme().
@@ -32,19 +33,46 @@ export const SITE_THEMES = [
     description: "Bright colour splashes with pink & purple accents.",
     swatch: ["#db2777", "#7c3aed", "#facc15"],
   },
+  {
+    id: "winter",
+    label: "Winter Sale",
+    description: "Navy & cream winter sale: hero slide, Winter deals row and sale tags.",
+    swatch: ["#13233f", "#d7263d", "#f4f1ea"],
+  },
 ] as const;
 
 export type SiteTheme = (typeof SITE_THEMES)[number]["id"];
 
-export const DEFAULT_THEME: SiteTheme = "tihar";
+export const DEFAULT_THEME: SiteTheme = "winter";
 
 export function normalizeTheme(value: unknown): SiteTheme {
-  return value === "normal" || value === "tihar" || value === "holi" ? value : DEFAULT_THEME;
+  return value === "normal" || value === "tihar" || value === "holi" || value === "winter"
+    ? value
+    : DEFAULT_THEME;
+}
+
+/**
+ * Nepali winter (Mangsir–Falgun): 16 Nov – 14 Mar, Nepal time.
+ * While it's winter, a saved "tihar" theme (a festival look that's out of
+ * season by then) shows as "winter" instead. Normal / Holi / Winter picked
+ * in the admin are always respected.
+ */
+export function isWinterSeason(date = new Date()): boolean {
+  const npt = new Date(date.getTime() + (5 * 60 + 45) * 60_000); // UTC → Nepal time
+  const m = npt.getUTCMonth(); // 0 = Jan
+  const d = npt.getUTCDate();
+  return (m === 10 && d >= 16) || m === 11 || m === 0 || m === 1 || (m === 2 && d <= 14);
+}
+
+/** Theme the storefront actually shows for a saved admin setting. */
+export function activeTheme(saved: unknown): SiteTheme {
+  const theme = normalizeTheme(saved);
+  return theme === "tihar" && isWinterSeason() ? "winter" : theme;
 }
 
 /** Active storefront theme (older cached configs without the setting → default). */
 export function useSiteTheme(): SiteTheme {
-  return normalizeTheme(useStoreConfig().display.theme);
+  return activeTheme(useStoreConfig().display.theme);
 }
 
 /** Forces Tihar artwork (diyas, marigolds…) on inside, whatever the theme. */

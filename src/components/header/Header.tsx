@@ -1,7 +1,7 @@
 import { confirmLogout } from "@/lib/confirm-logout";
 import * as React from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, Search, X, Menu } from "lucide-react";
+import { ArrowLeft, Bell, Clock3, Search, X, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { useUnreadNotificationCount } from "@/lib/notification-read";
@@ -83,7 +83,7 @@ export function Header() {
               onClick={() => setMobileSearchOpen(true)}
               aria-label="Open search"
               className={cn(
-                "hidden size-10 place-items-center rounded-lg sm:grid md:hidden",
+                "grid size-10 place-items-center rounded-lg md:hidden",
                 "text-muted-foreground hover:bg-accent hover:text-foreground active:scale-95",
                 "transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               )}
@@ -143,7 +143,9 @@ export function Header() {
 
         {/* ── Mobile search row (always visible on mobile) ─────────────────── */}
         <div className="border-t border-border px-3 pb-2.5 pt-2 md:hidden">
-          <HeaderSearchBar variant="compact" className="w-full md:hidden" />
+          <button type="button" onClick={() => setMobileSearchOpen(true)} className="flex h-11 w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-sm text-muted-foreground" aria-label="Open product search">
+            <span>Search products, brands, SKU...</span><Search className="size-5 text-foreground" />
+          </button>
         </div>
         {/* Category bar — homepage only. Lives inside the sticky header so it
             stays pinned while scrolling, collapsing to names only. */}
@@ -171,114 +173,59 @@ type MobileSearchOverlayProps = {
 };
 
 function MobileSearchOverlay({ onClose }: MobileSearchOverlayProps) {
-  // Close on Escape key
+  const navigate = useNavigate();
+  const [query, setQuery] = React.useState("");
+  const [recentSearches, setRecentSearches] = React.useState<string[]>([]);
+
   React.useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKey);
-    // Prevent body scroll while open
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = "";
-    };
+    try {
+      const saved = JSON.parse(localStorage.getItem("battery-mandu-recent-searches") ?? "[]");
+      if (Array.isArray(saved)) setRecentSearches(saved.filter((item): item is string => typeof item === "string").slice(0, 8));
+    } catch { setRecentSearches([]); }
+  }, []);
+
+  React.useEffect(() => {
+    function handleKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
+    document.addEventListener("keydown", handleKey); document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", handleKey); document.body.style.overflow = ""; };
   }, [onClose]);
 
+  function saveRecent(items: string[]) { setRecentSearches(items); localStorage.setItem("battery-mandu-recent-searches", JSON.stringify(items)); }
+  function runSearch(term: string) {
+    const value = term.trim(); if (!value) return;
+    saveRecent([value, ...recentSearches.filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, 8));
+    navigate({ to: "/shop", search: { q: value } }); onClose();
+  }
+
   return (
-    /* Backdrop */
-    <div
-      className={cn(
-        "fixed inset-0 z-50 md:hidden",
-        "bg-foreground/20 backdrop-blur-sm",
-        "animate-in fade-in-0 duration-150",
-      )}
-      aria-modal="true"
-      role="dialog"
-      aria-label="Search"
-      onClick={(e) => {
-        // Close when clicking the backdrop (not the panel)
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      {/* Panel */}
-      <div
-        className={cn(
-          "absolute inset-x-0 top-0",
-          "bg-card border-b border-border",
-          "px-4 pb-4 pt-3",
-          "shadow-[var(--shadow-lg)]",
-          "animate-in slide-in-from-top-2 duration-150",
-        )}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Top row: back button + title */}
-        <div className="mb-3 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close search"
-            className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-lg",
-              "text-muted-foreground hover:bg-accent hover:text-foreground",
-              "transition-colors",
-            )}
-          >
-            <X className="size-5" />
-          </button>
+    <div className="fixed inset-0 z-50 bg-background md:hidden" aria-modal="true" role="dialog" aria-label="Search">
+      <div className="absolute inset-0 overflow-y-auto bg-background animate-in slide-in-from-top-2 duration-150">
+        <div className="flex h-14 items-center gap-3 border-b border-border px-4">
+          <button type="button" onClick={onClose} aria-label="Close search" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><ArrowLeft className="size-5" /></button>
           <span className="text-base font-semibold text-foreground">Search</span>
         </div>
-
-        {/* Search bar — full with category dropdown */}
-        <HeaderSearchBar variant="default" autoFocus onSearch={onClose} className="w-full" />
-
-        {/* Quick search hints */}
-        <div className="mt-3">
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Popular searches
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {["LED Bulbs", "Solar Panels", "Extension Board", "Ceiling Fan", "MCB"].map((hint) => (
-              <HintChip key={hint} label={hint} onClose={onClose} />
-            ))}
+        <div className="p-4">
+          <form onSubmit={(event) => { event.preventDefault(); runSearch(query); }} className="relative">
+            <input autoFocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Items" className="h-11 w-full rounded-lg border border-border bg-card px-3 pr-11 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
+            <button type="submit" aria-label="Search" className="absolute right-0 top-0 grid size-11 place-items-center text-foreground"><Search className="size-5" /></button>
+          </form>
+          <div className="mt-4 flex items-center justify-between border-b border-border pb-3">
+            <h2 className="text-sm font-bold text-foreground">Recent</h2>
+            {recentSearches.length > 0 && <button type="button" onClick={() => saveRecent([])} className="text-sm font-medium text-primary underline underline-offset-2">Clear All</button>}
           </div>
+          {recentSearches.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Your recent searches will appear here.</p> : (
+            <ul>{recentSearches.map((item) => <li key={item} className="flex items-center gap-3 border-b border-border/70 py-3.5">
+              <Clock3 className="size-4 shrink-0 text-muted-foreground" />
+              <button type="button" onClick={() => runSearch(item)} className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-foreground">{item}</button>
+              <button type="button" onClick={() => saveRecent(recentSearches.filter((recent) => recent !== item))} aria-label={`Remove ${item} from recent searches`} className="grid size-8 place-items-center text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+            </li>)}</ul>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-// ─── Hint chip ────────────────────────────────────────────────────────────────
-
-function HintChip({ label, onClose }: { label: string; onClose: () => void }) {
-  const navigate = useNavigate();
-
-  function handleClick() {
-    navigate({ to: "/shop", search: { q: label } });
-    onClose();
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleClick}
-      className={cn(
-        "rounded-full border border-border bg-secondary px-3 py-1",
-        "text-xs font-medium text-foreground",
-        "hover:bg-accent hover:border-border/70 transition-colors",
-      )}
-    >
-      {label}
-    </button>
-  );
-}
-
-// ─── Mobile Menu Drawer ───────────────────────────────────────────────────────
-
-/**
- * Mobile menu drawer - slides in from right
- * Contains quick navigation links and categories
- */
 type MobileMenuDrawerProps = {
   onClose: () => void;
 };

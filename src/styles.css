@@ -566,7 +566,7 @@
 .rich-text mark { background: #fef08a; padding: 0 0.1em; }
 
 /* ─── Site themes (Admin → Settings → Theme) ───────────────────────────────
- *  <html data-theme="normal | tihar | holi"> — set from display.theme.
+ *  <html data-theme="normal | tihar | holi | winter"> — set from display.theme.
  *  --theme-* colours paint the announcement bar and footer; Holi also shifts
  *  the brand hue so buttons and links turn pink.
  * ─────────────────────────────────────────────────────────────────────────── */
@@ -613,6 +613,49 @@ html[data-theme="holi"] {
   --theme-band-stroke: #facc15;
   --theme-band-bottom: rgb(59 7 100 / 0.55);
   --theme-highlight: #fde047;
+}
+
+html[data-theme="winter"] {
+  --brand-hue: 255;
+  --theme-bar-from: #13233f;
+  --theme-bar-via: #13233f;
+  --theme-bar-to: #13233f;
+  --theme-footer-bg: #f4f1ea;
+  --theme-footer-divide: rgb(19 35 63 / 0.15);
+  --theme-band-from: #13233f;
+  --theme-band-via: #13233f;
+  --theme-band-edge: #0d1a31;
+  --theme-band-stroke: #d7263d;
+  --theme-band-bottom: rgb(2 6 23 / 0.45);
+  --theme-highlight: #f4f1ea;
+}
+
+/* Winter — falling snow, frosty headline, floating offer card */
+@keyframes winter-snow {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(20px, 220px, 0); }
+}
+@keyframes winter-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+@keyframes winter-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+}
+.winter-snow { animation: winter-snow 20s linear infinite; will-change: transform; }
+.winter-float { animation: winter-float 4s ease-in-out infinite; }
+.winter-pulse { animation: winter-pulse 1.8s ease-in-out infinite; }
+.winter-frost-text {
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 45%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(11, 30, 74, 0.6)) drop-shadow(0 6px 16px rgba(56, 189, 248, 0.35));
+}
+@media (prefers-reduced-motion: reduce) {
+  .winter-snow { display: none; }
+  .winter-float, .winter-pulse { animation: none; }
 }
 
 /* Holi — drifting colour powder */

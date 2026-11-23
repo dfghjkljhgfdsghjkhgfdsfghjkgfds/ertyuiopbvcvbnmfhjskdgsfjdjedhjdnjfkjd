@@ -87,6 +87,21 @@ export function breadcrumbJsonLd(siteUrl: string, items: { name: string; path: s
   };
 }
 
+/** Product links on category/brand pages, helping crawlers understand listing order. */
+export function productListJsonLd(siteUrl: string, products: Product[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: products.map((product, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: product.name,
+      url: absoluteUrl(siteUrl, `/product/${product.id}`),
+      ...(productImageUrls(product)[0] ? { image: productImageUrls(product)[0] } : {}),
+    })),
+  };
+}
+
 /** All photo URLs for a product: gallery first, then colour/option and variant photos. */
 export function productImageUrls(p: Product): string[] {
   const urls = [

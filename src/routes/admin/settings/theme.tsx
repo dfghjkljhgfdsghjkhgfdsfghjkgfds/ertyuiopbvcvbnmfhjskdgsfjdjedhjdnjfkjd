@@ -57,6 +57,20 @@ const PREVIEW: Record<
       </span>
     ),
   },
+  winter: {
+    bar: "#13233f",
+    primary: "#2563eb",
+    footer: "#f4f1ea",
+    band: "#13233f",
+    art: (
+      <span
+        className="absolute right-2 top-7 bg-[#d7263d] px-1 text-[8px] font-black uppercase text-white"
+        aria-hidden
+      >
+        Winter sale
+      </span>
+    ),
+  },
 };
 
 function ThemeSettingsPage() {
@@ -129,7 +143,7 @@ function ThemeSettingsPage() {
           <div
             role="radiogroup"
             aria-label="Storefront theme"
-            className="grid gap-4 md:grid-cols-3"
+            className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
           >
             {SITE_THEMES.map((t) => {
               const p = PREVIEW[t.id];

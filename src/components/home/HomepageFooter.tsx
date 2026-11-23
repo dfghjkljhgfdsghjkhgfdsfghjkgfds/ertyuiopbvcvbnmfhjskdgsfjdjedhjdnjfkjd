@@ -21,6 +21,7 @@ import { useCatalog, useStoreConfig, useStoreLogo } from "@/providers/StoreProvi
 import type { StoreConfig } from "@/config/store";
 import { Diya, Kite, MarigoldStrand } from "./FestiveArt";
 import { ColorSplash } from "./HoliArt";
+import { SnowPeaks } from "./WinterArt";
 import { useSiteTheme } from "@/lib/theme";
 import { NepaliPagoda, NepaliStupa } from "./NepaliTemples";
 
@@ -290,7 +291,8 @@ function ColumnHeading({
   );
 }
 
-const supportLinkClass = "text-sm text-slate-600 dark:text-slate-300 transition-colors hover:text-[#b3141b]";
+const supportLinkClass =
+  "text-sm text-slate-600 dark:text-slate-300 transition-colors hover:text-[#b3141b]";
 
 const linkClass =
   "group flex items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300 transition-colors hover:text-[#b3141b]";
@@ -318,6 +320,10 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
       <div className="relative">
         {theme === "tihar" ? (
           <TopSkyline />
+        ) : theme === "winter" ? (
+          <div className="pointer-events-none relative h-16" aria-hidden>
+            <SnowPeaks className="absolute inset-0 h-full w-full" back="#c9d6e6" front="#e9eef4" />
+          </div>
         ) : theme === "holi" ? (
           <div className="pointer-events-none relative h-14" aria-hidden>
             <ColorSplash className="absolute -top-2 left-[6%] h-16 w-20 opacity-80" />
@@ -562,6 +568,23 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
                 <Diya className="h-9 w-11" />
                 <Diya className="h-8 w-10" delay={0.4} />
                 <Diya className="h-9 w-11" delay={0.8} />
+              </div>
+            </div>
+          )}
+          {theme === "winter" && (
+            <div className="relative hidden min-h-[260px] overflow-hidden xl:block xl:border-none">
+              <div className="relative z-10 pl-6 pt-10 leading-tight">
+                <p className="text-4xl font-black uppercase tracking-tight text-[#13233f]">
+                  Winter
+                  <br />
+                  Sale
+                </p>
+                <p
+                  className="mt-2 text-xl font-bold text-[#13233f]/70"
+                  style={{ fontFamily: "var(--font-devanagari)" }}
+                >
+                  न्यानो जाडो, उज्यालो घर
+                </p>
               </div>
             </div>
           )}

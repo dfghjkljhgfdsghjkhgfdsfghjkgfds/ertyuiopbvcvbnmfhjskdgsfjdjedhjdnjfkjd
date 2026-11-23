@@ -164,6 +164,7 @@ export const cancelOrder = createServerFn({ method: "POST" })
   .validator(
     z.object({
       orderId: z.string().min(1).max(80),
+      itemIds: z.array(z.string().min(1).max(80)).min(1).max(50),
       reason: z.enum(CANCEL_REASONS),
       details: z.string().trim().min(5, "Please add a few words").max(256),
     }),

@@ -9,6 +9,7 @@ import { getCurrentFestival } from "@/lib/festive";
 import { useSiteTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Diya } from "@/components/home/FestiveArt";
+import { WinterOfferBadge } from "@/components/home/WinterArt";
 
 type Size = "xs" | "sm" | "md";
 
@@ -35,6 +36,7 @@ const SIZES: Record<Size, { wrap: string; ribbon: string; main: string; diya: st
 
 export function FestiveOfferBadge({ size = "sm", className }: { size?: Size; className?: string }) {
   const theme = useSiteTheme();
+  if (theme === "winter") return <WinterOfferBadge size={size} className={className} />;
   if (theme !== "tihar" || getCurrentFestival() !== "dashain") return null;
   const s = SIZES[size];
 

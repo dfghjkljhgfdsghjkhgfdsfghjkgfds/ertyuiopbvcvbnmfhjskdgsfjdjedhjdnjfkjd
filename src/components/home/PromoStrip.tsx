@@ -11,6 +11,8 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
+import { useSiteTheme } from "@/lib/theme";
+import { WinterPromoBanner } from "./WinterArt";
 
 const DEFAULT_OFFER_IMAGE = "/offers/battery-mandu-dashain.png";
 const DEFAULT_OFFER_LINK = "/shop?q=battery";
@@ -170,6 +172,8 @@ export function PromoStrip({ className }: PromoStripProps) {
   });
   const imageUrl = banner.imageUrl;
   const internal = splitHref(banner.linkUrl);
+  // Winter theme swaps the built-in Dashain artwork; a custom admin image still wins.
+  const winterArt = useSiteTheme() === "winter" && imageUrl === DEFAULT_OFFER_IMAGE;
 
   const classes = cn(
     "group relative block overflow-hidden rounded-xl shadow-[0_6px_20px_-8px_rgba(179,15,31,0.45)]",
@@ -177,7 +181,15 @@ export function PromoStrip({ className }: PromoStripProps) {
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     className,
   );
-  const content = (
+  const content = winterArt ? (
+    <>
+      <WinterPromoBanner />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+      />
+    </>
+  ) : (
     <>
       <img
         src={imageUrl}

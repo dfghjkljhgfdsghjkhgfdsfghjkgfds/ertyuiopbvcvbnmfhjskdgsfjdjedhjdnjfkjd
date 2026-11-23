@@ -11,6 +11,8 @@ import { storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
 import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
 import { useStoreConfig } from "@/providers/StoreProvider";
+import { useSiteTheme } from "@/lib/theme";
+import { WinterOfferHighlights } from "@/components/home/WinterArt";
 
 /**
  * HOMEPAGE — Battery Mandu (with Festive Enhancements)
@@ -66,6 +68,7 @@ function Index() {
   const sections = (Route.useLoaderData()?.sections ?? []) as FeaturedSection[];
   // Admin → Offers & Banners → "Show the banner": under the hero slider, or under
   // the first product section. No sections yet → always under the hero.
+  const winter = useSiteTheme() === "winter";
   const offerBelowSection =
     useStoreConfig().display.offerPosition === "below_section_1" && sections.length > 0;
 
@@ -77,6 +80,9 @@ function Index() {
         </section>
 
         {!offerBelowSection && <PromoStrip className="mt-4" />}
+
+        {/* Winter theme: highlighted offer cards + countdown right under the hero */}
+        {winter && <WinterOfferHighlights className={SECTION_GAP} />}
 
         {sections.map((section, i) => (
           <div key={section.id}>

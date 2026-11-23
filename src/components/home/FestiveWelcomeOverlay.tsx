@@ -50,15 +50,26 @@ export function FestiveWelcomeOverlay() {
 
   const isDashain = festival === "dashain";
   const gradient =
-    theme === "holi"
-      ? "from-pink-500 via-purple-500 to-amber-400"
-      : theme === "normal"
-        ? "from-primary to-primary-hover"
-        : isDashain
-          ? "from-orange-400 to-red-500"
-          : "from-amber-400 to-orange-500";
+    theme === "winter"
+      ? "from-[#13233f] to-[#13233f]"
+      : theme === "holi"
+        ? "from-pink-500 via-purple-500 to-amber-400"
+        : theme === "normal"
+          ? "from-primary to-primary-hover"
+          : isDashain
+            ? "from-orange-400 to-red-500"
+            : "from-amber-400 to-orange-500";
   const accent = isDashain ? "text-orange-600" : "text-amber-600";
-  const icon = theme === "holi" ? "🎨" : theme === "normal" ? "🎉" : isDashain ? "🎊" : "🌅";
+  const icon =
+    theme === "winter"
+      ? "🧣"
+      : theme === "holi"
+        ? "🎨"
+        : theme === "normal"
+          ? "🎉"
+          : isDashain
+            ? "🎊"
+            : "🌅";
   const buttonText = festiveConfig.buttonText?.trim() || "Continue shopping";
 
   return (

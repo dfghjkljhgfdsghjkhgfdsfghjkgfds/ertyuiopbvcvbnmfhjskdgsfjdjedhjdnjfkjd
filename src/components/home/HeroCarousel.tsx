@@ -11,6 +11,7 @@ import { TiharArtScope, useSiteTheme } from "@/lib/theme";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { DashainHeroSlide } from "./DashainHeroSlide";
 import { MarigoldStrand } from "./FestiveArt";
+import { WinterHeroSlide } from "./WinterArt";
 
 /**
  * HERO CAROUSEL — Battery Mandu Homepage
@@ -106,7 +107,12 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
     <section
       aria-label="Featured promotions"
       aria-roledescription="carousel"
-      className="relative w-full overflow-hidden rounded-2xl bg-card shadow-[0_10px_30px_-10px_rgba(122,15,18,0.45)] ring-1 ring-[#ffb703]/40 h-[240px] sm:h-[300px] md:h-[360px] lg:h-[420px]"
+      className={cn(
+        "relative w-full overflow-hidden bg-card h-[240px] sm:h-[300px] md:h-[360px] lg:h-[420px]",
+        theme === "winter"
+          ? "rounded-lg ring-1 ring-[#13233f]/15"
+          : "rounded-2xl shadow-[0_10px_30px_-10px_rgba(122,15,18,0.45)] ring-1 ring-[#ffb703]/40",
+      )}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -124,7 +130,10 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
         style={{ transform: `translateX(-${current * 100}%)` }}
         aria-live="polite"
       >
-        {festive && (
+        {festive && theme === "winter" && (
+          <WinterHeroSlide isActive={current === 0} idx={0} total={count} />
+        )}
+        {festive && theme !== "winter" && (
           <TiharArtScope>
             <DashainHeroSlide isActive={current === 0} idx={0} total={count} />
           </TiharArtScope>

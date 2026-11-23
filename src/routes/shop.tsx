@@ -7,7 +7,7 @@ import { listingSearchSchema, PRODUCTS_PER_PAGE } from "@/lib/listingSchema";
 import { useCatalog } from "@/providers/StoreProvider";
 import { storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdScript, productListJsonLd } from "@/lib/seo";
 import type { Product } from "@/lib/products";
 
 /**
@@ -48,7 +48,13 @@ const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async
 
 export const Route = createFileRoute("/shop")({
   validateSearch: listingSearchSchema,
-  loader: async ({ context }) => ({ boot: await loadBootstrap(context.queryClient) }),
+  loader: async ({ context }) => {
+    const [boot, products] = await Promise.all([
+      loadBootstrap(context.queryClient),
+      getAllStorefrontProducts(),
+    ]);
+    return { boot, products };
+  },
 
   // Derive SEO head from search params
   head: ({ match, loaderData }) => {
@@ -58,6 +64,7 @@ export const Route = createFileRoute("/shop")({
     const getCategoryBySlug = (slug: string) => boot?.categories.find((c) => c.slug === slug);
     const getBrandById = (id: string) => boot?.brands.find((b) => b.id === id);
     const storeName = boot?.config.name ?? storeConfig.name;
+    const siteUrl = boot?.config.siteUrl ?? storeConfig.siteUrl;
 
     let title = `Shop — ${storeName}`;
     let description = `Browse all ${storeName} lighting & electrical products.`;
@@ -92,6 +99,18 @@ export const Route = createFileRoute("/shop")({
       `/shop${qs ? `?${qs}` : ""}`,
     );
 
+    const contextProducts = filterProducts(loaderData?.products ?? [], search);
+    const listedProducts = paginateProducts(
+      sortProducts(contextProducts, search.sort ?? 'relevance', search.q),
+      search.page ?? 1,
+      PRODUCTS_PER_PAGE,
+    ).items;
+    const crumbName = search.cat
+      ? getCategoryBySlug(search.cat)?.label
+      : search.brand
+        ? getBrandById(search.brand)?.name
+        : 'Shop';
+
     return {
       meta: [
         { title },
@@ -103,6 +122,13 @@ export const Route = createFileRoute("/shop")({
         ...(search.q ? [{ name: "robots", content: "noindex, follow" }] : []),
       ],
       links: [{ rel: "canonical", href: url }],
+      scripts: search.q ? [] : [
+        jsonLdScript(productListJsonLd(siteUrl, listedProducts)),
+        jsonLdScript(breadcrumbJsonLd(siteUrl, [
+          { name: 'Home', path: '/' },
+          { name: crumbName || 'Shop', path: `/shop${qs ? `?${qs}` : ''}` },
+        ])),
+      ],
     };
   },
 
@@ -111,12 +137,14 @@ export const Route = createFileRoute("/shop")({
 
 function ShopPage() {
   const search = Route.useSearch();
+  const loaderProducts = Route.useLoaderData().products;
   const { getCategory: getCategoryBySlug, getBrand: getBrandById } = useCatalog();
 
   // Fetch products from DB (or static fallback) via server function
   const { data: allProducts = [], isLoading } = useQuery<Product[]>({
     queryKey: ["storefront-all-products"],
     queryFn: () => getAllStorefrontProducts({ data: undefined }),
+    initialData: loaderProducts,
     staleTime: 30_000,
   });
 

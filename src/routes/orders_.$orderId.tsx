@@ -533,10 +533,12 @@ function CancelForm({ order }: { order: MyOrder }) {
   const [details, setDetails] = React.useState("");
   const [accepted, setAccepted] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [selectedIds, setSelectedIds] = React.useState<string[]>(() => order.items.map((i) => i.id));
+  const allSelected = selectedIds.length === order.items.length;
 
   const mutation = useMutation({
     mutationFn: () =>
-      cancelOrder({ data: { orderId: order.id, reason: reason as (typeof CANCEL_REASONS)[number], details } }),
+      cancelOrder({ data: { orderId: order.id, itemIds: selectedIds, reason: reason as (typeof CANCEL_REASONS)[number], details } }),
     onSuccess: async (res) => {
       if (!res.ok) {
         setError(res.error);
@@ -569,6 +571,7 @@ function CancelForm({ order }: { order: MyOrder }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (selectedIds.length === 0) return setError("Please choose at least one item to cancel.");
     if (!reason) return setError("Please choose a cancellation reason.");
     if (details.trim().length < 5) return setError("Please add some additional information.");
     if (!accepted) return setError("Please accept the cancellation policy.");
@@ -580,11 +583,18 @@ function CancelForm({ order }: { order: MyOrder }) {
       <FormTitle order={order} title="Request Cancellation" />
 
       <section className="rounded-md bg-card p-4 shadow-sm">
-        <h2 className="mb-3 text-sm font-medium">Choose the item(s) you want to cancel</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-medium">Choose the item(s) you want to cancel</h2>
+          {order.items.length > 1 && (
+            <button type="button" onClick={() => setSelectedIds(allSelected ? [] : order.items.map((i) => i.id))} className="text-xs font-medium text-primary hover:underline">
+              {allSelected ? "Clear all" : "Select all"}
+            </button>
+          )}
+        </div>
         <ul className="space-y-3">
           {order.items.map((i, idx) => (
             <li key={i.id} className="flex flex-wrap items-center gap-3">
-              <input type="checkbox" checked readOnly disabled className="size-4 accent-primary" />
+              <input type="checkbox" checked={selectedIds.includes(i.id)} onChange={(e) => setSelectedIds((current) => e.target.checked ? [...current, i.id] : current.filter((id) => id !== i.id))} className="size-4 accent-primary" aria-label={`Cancel ${i.productName}`} />
               <Thumb url={i.imageUrl} />
               <span className="min-w-0 flex-1 text-sm">{i.productName}</span>
               <span className="text-sm text-muted-foreground">Qty: {i.quantity}</span>
@@ -610,7 +620,7 @@ function CancelForm({ order }: { order: MyOrder }) {
         </ul>
         {order.items.length > 1 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            The whole order is cancelled together. To keep some items, place a new order for them.
+            Select one item to cancel only that item, or select all items to cancel the whole order.
           </p>
         )}
       </section>
