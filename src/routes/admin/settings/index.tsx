@@ -14,7 +14,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Website URL",
         type: "text",
         get: (c) => c.siteUrl,
-        placeholder: "https://lightmart.com.np",
+        placeholder: "https://www.batterymandu.com",
         help: "Used for links in sitemaps and social previews.",
       },
       {

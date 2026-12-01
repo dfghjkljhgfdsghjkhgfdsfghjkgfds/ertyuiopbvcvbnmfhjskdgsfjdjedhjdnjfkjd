@@ -107,12 +107,12 @@ export function DashainHeroSlide({
         >
           विजयादशमी तथा शुभ दिपावलीको
         </p>
-        <h1
+        <h2
           className="text-festive-gold -mt-0.5 text-[1.7rem] leading-[1.15] sm:text-4xl md:text-5xl lg:text-6xl"
           style={{ fontFamily: "var(--font-festive)" }}
         >
           हार्दिक शुभकामना
-        </h1>
+        </h2>
         <div
           className="my-1.5 hidden items-center gap-2 text-[#ffd166] sm:flex md:my-2"
           aria-hidden

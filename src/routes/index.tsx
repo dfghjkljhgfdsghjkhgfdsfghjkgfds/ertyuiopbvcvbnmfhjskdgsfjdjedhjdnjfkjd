@@ -5,11 +5,16 @@ import { FestiveTrustBar } from "@/components/home/FestiveTrustBar";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { HomepageFooter } from "@/components/home/HomepageFooter";
-import { getStorefrontFeaturedSections } from "@/lib/storefront-data";
+import {
+  getStorefrontFeaturedSections,
+  getStorefrontHeroBanners,
+  getStorefrontSectionProducts,
+} from "@/lib/storefront-data";
+import { HomeSeoContent, HOME_FAQ, homeSeoDefaults } from "@/components/home/HomeSeoContent";
 import type { FeaturedSection } from "@/config/banners";
 import { storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
-import { absoluteUrl, jsonLdScript, storeJsonLd } from "@/lib/seo";
+import { absoluteUrl, faqJsonLd, jsonLdScript, storeJsonLd } from "@/lib/seo";
 import { useStoreConfig } from "@/providers/StoreProvider";
 import { useSiteTheme } from "@/lib/theme";
 import { WinterOfferHighlights } from "@/components/home/WinterArt";
@@ -29,18 +34,48 @@ import { WinterOfferHighlights } from "@/components/home/WinterArt";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
+    const qc = context.queryClient;
     const [sections, boot] = await Promise.all([
       getStorefrontFeaturedSections().catch(() => []),
-      loadBootstrap(context.queryClient),
+      loadBootstrap(qc),
+      // Server-render the hero so crawlers see it (not a loading skeleton)
+      qc.ensureQueryData({
+        queryKey: ["banners", "hero"],
+        queryFn: () => getStorefrontHeroBanners(),
+        staleTime: 120_000,
+      }).catch(() => null),
     ]);
+    // Server-render the first product sections so the page HTML has real product links
+    await Promise.all(
+      (sections as FeaturedSection[]).slice(0, 3).map((c) => {
+        const limit = c.limit ?? 8;
+        const productIds = c.productIds;
+        return qc
+          .ensureQueryData({
+            queryKey: ["storefront-section", c.id, c.strategy, c.categorySlug, limit, productIds],
+            queryFn: () =>
+              getStorefrontSectionProducts({
+                data: {
+                  strategy: c.strategy,
+                  productIds: productIds ?? null,
+                  categorySlug: c.categorySlug ?? null,
+                  limit,
+                },
+              }),
+            staleTime: 30_000,
+          })
+          .catch(() => null);
+      }),
+    );
     return { sections, boot };
   },
   staleTime: 30_000,
   head: ({ loaderData }) => {
     // Store name / SEO defaults from admin settings
     const config = loaderData?.boot?.config ?? storeConfig;
-    const title = config.seo.metaTitle || `${config.name} — ${config.tagline}`;
-    const description = config.seo.metaDescription || config.tagline;
+    const defaults = homeSeoDefaults(config.name);
+    const title = config.seo.metaTitle || defaults.title;
+    const description = config.seo.metaDescription || defaults.description;
     const url = absoluteUrl(config.siteUrl, "/");
     const logo =
       config.logoPath && config.logoPath !== storeConfig.logoPath ? config.logoPath : null;
@@ -52,9 +87,12 @@ export const Route = createFileRoute("/")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: storeJsonLd(config, logo).map(jsonLdScript),
+      scripts: [...storeJsonLd(config, logo), faqJsonLd(HOME_FAQ(config.name))].map(jsonLdScript),
     };
   },
   component: Index,
@@ -69,12 +107,15 @@ function Index() {
   // Admin → Offers & Banners → "Show the banner": under the hero slider, or under
   // the first product section. No sections yet → always under the hero.
   const winter = useSiteTheme() === "winter";
+  const config = useStoreConfig();
   const offerBelowSection =
-    useStoreConfig().display.offerPosition === "below_section_1" && sections.length > 0;
+    config.display.offerPosition === "below_section_1" && sections.length > 0;
 
   return (
     <>
       <div className="mx-auto max-w-7xl px-4 pb-12 md:px-6">
+        {/* The page's one H1 — descriptive for search engines and screen readers */}
+        <h1 className="sr-only">{homeSeoDefaults(config.name).h1}</h1>
         <section aria-label="Hero promotions" className="mt-4 md:mt-6">
           <HeroCarousel />
         </section>
@@ -97,6 +138,8 @@ function Index() {
         {sections.length === 0 && <BrandsSection className={SECTION_GAP} />}
 
         <FestiveTrustBar className={SECTION_GAP} />
+
+        <HomeSeoContent className={SECTION_GAP} />
       </div>
 
       <HomepageFooter />

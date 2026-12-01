@@ -31,7 +31,7 @@ const DEFAULT_DESCRIPTION =
   "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at Battery Mandu. Smarten, Havells, Philips, Brilliant brands..";
 const DEFAULT_KEYWORDS =
   "batteries online nepal, inverter price nepal, LED lights nepal, Smarten battery, ceiling lights, pendant lights, wall lights, flood lights, jhumar lights, electrical accessories, power backup, solar panels, Havells, Philips, Brilliant, home lighting, outdoor lights, smart lights";
-const SITE_URL = "https://lightmart.com";
+const SITE_URL = "https://www.batterymandu.com";
 
 export function SEOHead({
   title,

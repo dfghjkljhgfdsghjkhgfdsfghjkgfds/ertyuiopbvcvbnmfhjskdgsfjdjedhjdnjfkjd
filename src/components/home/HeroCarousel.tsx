@@ -110,7 +110,7 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
       className={cn(
         "relative w-full overflow-hidden bg-card h-[240px] sm:h-[300px] md:h-[360px] lg:h-[420px]",
         theme === "winter"
-          ? "rounded-lg ring-1 ring-[#13233f]/15"
+          ? "rounded-2xl shadow-[0_18px_40px_-18px_rgba(10,26,54,0.55)] ring-1 ring-sky-200/40"
           : "rounded-2xl shadow-[0_10px_30px_-10px_rgba(122,15,18,0.45)] ring-1 ring-[#ffb703]/40",
       )}
       onMouseEnter={() => setPaused(true)}
@@ -293,14 +293,14 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
         )}
 
         {/* Headline — supports \n line break */}
-        <h1 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight">
+        <h2 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight">
           {slide.heading.split("\n").map((line, i) => (
             <React.Fragment key={i}>
               {i > 0 && <br />}
               {line}
             </React.Fragment>
           ))}
-        </h1>
+        </h2>
 
         {/* Subtext */}
         <p className="mt-2 md:mt-3 max-w-sm text-xs md:text-sm lg:text-base leading-relaxed opacity-90">

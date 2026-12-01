@@ -42,11 +42,22 @@ import {
 import { cn } from "@/lib/utils";
 import { isHtml, sanitizeHtml, textToHtml } from "@shared/utils/sanitize-html";
 
+/** Lets a host page add its own toolbar buttons (e.g. the blog's "Insert product"). */
+export type RichTextEditorApi = {
+  /** Remember the caret — call on mousedown before opening a dialog. */
+  saveSelection: () => void;
+  /** Insert HTML at the remembered caret (or the end). */
+  insertHtml: (html: string) => void;
+};
+
 type Props = {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
   className?: string;
+  toolbarExtra?: (api: RichTextEditorApi) => React.ReactNode;
+  /** Min height of the writing area, e.g. "520px" (default 320px). */
+  minHeight?: string;
 };
 
 const MAX_IMAGE_SIDE = 1600;
@@ -102,7 +113,14 @@ function exec(cmd: string, value?: string) {
   document.execCommand(cmd, false, value);
 }
 
-export function RichTextEditor({ value, onChange, placeholder, className }: Props) {
+export function RichTextEditor({
+  value,
+  onChange,
+  placeholder,
+  className,
+  toolbarExtra,
+  minHeight,
+}: Props) {
   const ref = React.useRef<HTMLDivElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const savedRange = React.useRef<Range | null>(null);
@@ -479,6 +497,12 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Prop
         <Btn title="HTML source" on={source} onClick={toggleSource}>
           <Code2 className="size-4" />
         </Btn>
+        {toolbarExtra && (
+          <>
+            <Sep />
+            {toolbarExtra({ saveSelection, insertHtml })}
+          </>
+        )}
         <input
           ref={fileRef}
           type="file"
@@ -525,6 +549,7 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Prop
           }}
           onPaste={onPaste}
           onDrop={onDrop}
+          style={minHeight ? { minHeight } : undefined}
           className="rich-text min-h-[320px] max-h-[70vh] overflow-y-auto px-4 py-3 text-sm outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]"
         />
       )}

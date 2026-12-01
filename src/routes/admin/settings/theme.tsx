@@ -58,13 +58,13 @@ const PREVIEW: Record<
     ),
   },
   winter: {
-    bar: "#13233f",
+    bar: "#0c2147",
     primary: "#2563eb",
-    footer: "#f4f1ea",
-    band: "#13233f",
+    footer: "#f0f7ff",
+    band: "#143a73",
     art: (
       <span
-        className="absolute right-2 top-7 bg-[#d7263d] px-1 text-[8px] font-black uppercase text-white"
+        className="absolute right-2 top-7 rounded-full bg-[#e11d48] px-1 text-[8px] font-black uppercase text-white"
         aria-hidden
       >
         Winter sale

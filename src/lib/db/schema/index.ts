@@ -15,3 +15,4 @@ export * from "./store";
 export * from "./policies";
 export * from "./shipping";
 export * from "./aftersales";
+export * from "./blog";

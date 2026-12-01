@@ -1,3 +1,4 @@
+import { absoluteUrl } from "@/lib/seo";
 import { COLOR_MODE_SCRIPT, useApplyColorMode } from "@/lib/color-mode";
 import { ConfirmHost } from "@frontend/admin/shared/ConfirmHost";
 import { activeTheme } from "@/lib/theme";
@@ -71,9 +72,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-const FALLBACK_TITLE = "Battery Mandu - Best Batteries, Inverters & Lights Online Store in Nepal";
+const FALLBACK_TITLE = "Battery Mandu — Inverters, Batteries, Lithium & LED Lights Online in Nepal";
 const FALLBACK_DESCRIPTION =
-  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at Battery Mandu..";
+  "Buy inverters, inverter batteries, lithium batteries, solar, LED wall & outdoor lights and electrical accessories online at Battery Mandu. Genuine brands and delivery across Nepal.";
 const FALLBACK_KEYWORDS =
   "batteries online nepal, inverter price nepal, LED lights nepal, ceiling lights, pendant lights, wall lights, electrical accessories, power backup, solar panels";
 
@@ -109,7 +110,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: config.name },
         { property: "og:locale", content: "en_NP" },
-        ...(seo.ogImageUrl ? [{ property: "og:image", content: seo.ogImageUrl }] : []),
+        // Share image: Admin → Settings → SEO image, else the store logo (absolute URL)
+        {
+          property: "og:image",
+          content: seo.ogImageUrl
+            ? /^https?:\/\//.test(seo.ogImageUrl)
+              ? seo.ogImageUrl
+              : absoluteUrl(config.siteUrl, seo.ogImageUrl)
+            : absoluteUrl(config.siteUrl, "/battery-mandu-512.png"),
+        },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },

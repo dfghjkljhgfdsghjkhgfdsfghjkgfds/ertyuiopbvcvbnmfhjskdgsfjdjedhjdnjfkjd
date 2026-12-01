@@ -5,7 +5,7 @@
  *   normal — clean everyday look, no festival decorations
  *   tihar  — Dashain / Tihar: diyas, marigolds, kites, red & gold
  *   holi   — colour splashes, pink & purple accents
- *   winter — navy & cream winter sale, Winter deals row, sale tags
+ *   winter — icy night winter sale, Winter deals row, sale tags
  *
  * Colours live in styles.css under html[data-theme="…"]; components that draw
  * festival art read useSiteTheme().
@@ -36,7 +36,7 @@ export const SITE_THEMES = [
   {
     id: "winter",
     label: "Winter Sale",
-    description: "Navy & cream winter sale: hero slide, Winter deals row and sale tags.",
+    description: "Icy night winter sale: hero slide, Winter deals row and sale tags.",
     swatch: ["#13233f", "#d7263d", "#f4f1ea"],
   },
 ] as const;

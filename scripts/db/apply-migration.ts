@@ -17,13 +17,27 @@ if (!file) {
   console.error("Usage: apply-migration.ts <file.sql>");
   process.exit(1);
 }
+// Same connection rules as src/lib/db/client.ts: DATABASE_HOST/USER/PASSWORD win
+// (Supabase pooler), otherwise DATABASE_DIRECT_URL / DATABASE_URL.
+const host = process.env["DATABASE_HOST"];
 const url = process.env["DATABASE_DIRECT_URL"] || process.env["DATABASE_URL"];
-if (!url) {
-  console.error("DATABASE_URL is not set (add it to .env).");
+if (!host && !url) {
+  console.error("Set DATABASE_HOST (+ USER/PASSWORD) or DATABASE_URL in .env.");
   process.exit(1);
 }
-
-const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
+const port0 = Number(process.env["DATABASE_PORT"] ?? 5432);
+const opts = { max: 1, prepare: false, onnotice: () => {} } as const;
+const sql = host
+  ? postgres({
+      ...opts,
+      host,
+      port: host.endsWith(".pooler.supabase.com") && port0 === 5432 ? 6543 : port0,
+      database: process.env["DATABASE_NAME"] ?? "postgres",
+      username: process.env["DATABASE_USER"] ?? "postgres",
+      password: process.env["DATABASE_PASSWORD"] ?? "",
+      ssl: "require",
+    })
+  : postgres(url!, opts);
 try {
   const text = readFileSync(file, "utf8");
   await sql.begin(async (tx) => {

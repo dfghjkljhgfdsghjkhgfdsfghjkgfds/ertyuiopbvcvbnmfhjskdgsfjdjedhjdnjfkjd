@@ -22,6 +22,7 @@ type Entry = {
 const STATIC_PAGES: Entry[] = [
   { path: "/", changefreq: "daily", priority: 1.0 },
   { path: "/shop", changefreq: "daily", priority: 0.9 },
+  { path: "/blog", changefreq: "daily", priority: 0.8 },
   { path: "/contact", changefreq: "monthly", priority: 0.5 },
   { path: "/shipping-policy", changefreq: "monthly", priority: 0.4 },
   { path: "/return-policy", changefreq: "monthly", priority: 0.4 },
@@ -68,10 +69,14 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const [boot, products] = await Promise.all([
+        const { listBlogSitemapEntries } = await import("@/lib/blog-fn");
+        const { blogCategorySlug } = await import("@/lib/blog");
+        const [boot, products, posts] = await Promise.all([
           getStorefrontBootstrap().catch(() => null),
           getStorefrontPublishedProducts().catch(() => []),
+          listBlogSitemapEntries().catch(() => []),
         ]);
+        const blogCats = [...new Set(posts.map((p) => blogCategorySlug(p.category)))];
         const config = boot?.config ?? storeConfig;
         const today = new Date().toISOString().slice(0, 10);
 
@@ -93,6 +98,20 @@ export const Route = createFileRoute("/sitemap.xml")({
             path: b.shopUrl,
             changefreq: "weekly" as const,
             priority: 0.6,
+          })),
+          ...posts
+            .filter((p) => !p.noindex)
+            .map((p) => ({
+              path: `/blog/${p.slug}`,
+              lastmod: day(p.updatedAt) ?? today,
+              changefreq: "weekly" as const,
+              priority: 0.7,
+              images: p.coverImage ? [{ url: p.coverImage, title: p.title }] : [],
+            })),
+          ...blogCats.map((c) => ({
+            path: `/blog?category=${encodeURIComponent(c)}`,
+            changefreq: "weekly" as const,
+            priority: 0.5,
           })),
           ...products
             .filter((p) => p.isPublished)

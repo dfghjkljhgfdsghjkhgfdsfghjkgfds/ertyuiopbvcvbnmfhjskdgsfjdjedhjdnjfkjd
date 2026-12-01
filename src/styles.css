@@ -565,6 +565,32 @@
 .rich-text th { background: #f4f4f5; font-weight: 700; }
 .rich-text mark { background: #fef08a; padding: 0 0.1em; }
 
+/* ─── Blog article typography (/blog/:slug) ──────────────────────────────── */
+.blog-prose { font-size: 1.0625rem; line-height: 1.8; color: var(--color-foreground); }
+@media (min-width: 768px) { .blog-prose { font-size: 1.125rem; } }
+.blog-prose p { margin: 0 0 1.15em; }
+.blog-prose > * + * { margin-top: 0; }
+.blog-prose h2 { font-size: 1.6em; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin: 1.9em 0 0.6em; scroll-margin-top: 7rem; }
+.blog-prose h3 { font-size: 1.25em; font-weight: 700; line-height: 1.35; margin: 1.5em 0 0.5em; scroll-margin-top: 7rem; }
+.blog-prose a { color: var(--color-primary, #2563eb); font-weight: 600; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.blog-prose a:hover { text-decoration-thickness: 2px; }
+.blog-prose ul, .blog-prose ol { margin: 0 0 1.2em; padding-left: 1.4em; }
+.blog-prose li { margin: 0.35em 0; padding-left: 0.2em; }
+.blog-prose li::marker { color: var(--color-primary, #2563eb); font-weight: 700; }
+.blog-prose img { border-radius: 0.9rem; margin: 0.5em auto 1.2em; display: block; box-shadow: 0 12px 30px -16px rgb(15 23 42 / 0.35); }
+.blog-prose blockquote { font-style: normal; color: inherit; border: 0; border-left: 4px solid var(--color-primary, #2563eb); background: color-mix(in oklab, var(--color-primary, #2563eb) 7%, transparent); padding: 1em 1.2em; border-radius: 0 0.9rem 0.9rem 0; margin: 1.6em 0; }
+.blog-prose blockquote p:last-child { margin-bottom: 0; }
+.blog-prose table { border-radius: 0.75rem; font-size: 0.92em; margin: 1.4em 0; }
+.blog-prose th { background: color-mix(in oklab, var(--color-primary, #2563eb) 9%, transparent); }
+.blog-prose hr { margin: 2.2em 0; }
+.blog-prose strong { color: inherit; }
+/* Magazine: large first letter */
+.blog-dropcap > p:first-of-type::first-letter { float: left; font-size: 3.6em; line-height: 0.9; font-weight: 800; margin: 0.08em 0.12em 0 0; color: var(--color-primary, #2563eb); }
+/* Buying guide: numbered H2 sections */
+.blog-numbered { counter-reset: blog-h2; }
+.blog-numbered h2 { counter-increment: blog-h2; display: flex; align-items: baseline; gap: 0.6em; }
+.blog-numbered h2::before { content: counter(blog-h2); flex: none; display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 9999px; font-size: 0.7em; font-weight: 800; color: #fff; background: var(--color-primary, #2563eb); transform: translateY(-0.12em); }
+
 /* ─── Site themes (Admin → Settings → Theme) ───────────────────────────────
  *  <html data-theme="normal | tihar | holi | winter"> — set from display.theme.
  *  --theme-* colours paint the announcement bar and footer; Holi also shifts
@@ -617,17 +643,17 @@ html[data-theme="holi"] {
 
 html[data-theme="winter"] {
   --brand-hue: 255;
-  --theme-bar-from: #13233f;
-  --theme-bar-via: #13233f;
-  --theme-bar-to: #13233f;
-  --theme-footer-bg: #f4f1ea;
-  --theme-footer-divide: rgb(19 35 63 / 0.15);
-  --theme-band-from: #13233f;
-  --theme-band-via: #13233f;
-  --theme-band-edge: #0d1a31;
-  --theme-band-stroke: #d7263d;
+  --theme-bar-from: #071329;
+  --theme-bar-via: #0c2147;
+  --theme-bar-to: #1e5a9e;
+  --theme-footer-bg: #f0f7ff;
+  --theme-footer-divide: rgb(14 116 144 / 0.15);
+  --theme-band-from: #0a1a36;
+  --theme-band-via: #143a73;
+  --theme-band-edge: #071329;
+  --theme-band-stroke: #7dd3fc;
   --theme-band-bottom: rgb(2 6 23 / 0.45);
-  --theme-highlight: #f4f1ea;
+  --theme-highlight: #fbbf24;
 }
 
 /* Winter — falling snow, frosty headline, floating offer card */

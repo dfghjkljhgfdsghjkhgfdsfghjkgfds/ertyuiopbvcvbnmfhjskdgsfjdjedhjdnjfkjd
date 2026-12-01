@@ -243,7 +243,7 @@ export const storeConfig: StoreConfig = {
   currencyCode: "NPR",
   currencySymbol: "Rs.",
   currencyPosition: "prefix",
-  siteUrl: "https://batterymandu.com",
+  siteUrl: "https://www.batterymandu.com",
   locale: "en-NP",
   timezone: "Asia/Kathmandu",
   contact: {

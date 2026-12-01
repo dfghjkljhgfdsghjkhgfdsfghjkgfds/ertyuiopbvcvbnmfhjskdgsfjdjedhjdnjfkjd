@@ -3,11 +3,12 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useCatalog } from "@/providers/StoreProvider";
 import { getStorefrontPublishedProducts } from "@/lib/storefront-data";
-import { storeConfig } from "@/config/store";
+import { formatPrice, storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  clampDescription,
   jsonLdScript,
   productImageUrls,
   productJsonLd,
@@ -135,12 +136,19 @@ export const Route = createFileRoute("/product/$id")({
     const config = boot?.config ?? storeConfig;
     const storeName = config.name;
     const url = absoluteUrl(config.siteUrl, `/product/${product.id}`);
-    const title =
-      product.seo?.title || `${product.name}${brand ? ` — ${brand.name}` : ""} | ${storeName}`;
-    const description =
+    // Auto SEO when the product has none: "<name> Price in Nepal" is how people search.
+    const withBrand =
+      brand && !product.name.toLowerCase().includes(brand.name.toLowerCase())
+        ? `${brand.name} ${product.name}`
+        : product.name;
+    const title = product.seo?.title || `${withBrand} Price in Nepal | ${storeName}`;
+    const description = clampDescription(
       product.seo?.description ||
-      product.shortDescription ||
-      `Buy ${product.name} at ${storeName}. ${cat ? `Browse more ${cat.label}.` : ""}`;
+        `Buy ${withBrand} at ${formatPrice(product.price)} in Nepal. ${
+          product.shortDescription?.trim() ||
+          `Genuine ${cat ? cat.label.toLowerCase() : "product"} with warranty.`
+        } Delivery across Nepal from ${storeName}.`,
+    );
 
     return {
       meta: [

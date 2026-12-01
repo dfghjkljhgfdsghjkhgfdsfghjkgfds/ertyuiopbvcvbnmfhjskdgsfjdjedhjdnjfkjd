@@ -33,6 +33,12 @@ function Sitemap() {
         description: "Browse all electrical products and lighting",
       },
       {
+        label: "Blog",
+        href: "/blog",
+        icon: ShoppingBag,
+        description: "Buying guides and tips on inverters, batteries, solar and lights",
+      },
+      {
         label: "Cart",
         href: "/cart",
         icon: ShoppingBag,

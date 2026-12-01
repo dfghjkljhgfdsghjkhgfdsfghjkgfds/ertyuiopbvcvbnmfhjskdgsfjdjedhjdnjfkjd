@@ -20,7 +20,8 @@
     "db:studio": "drizzle-kit studio",
     "create-admin": "node --import tsx/esm src/lib/db/create-admin.ts",
     "verify-admin": "node --import tsx/esm src/lib/db/verify-admin.ts",
-    "test-db": "node --import tsx/esm src/lib/db/test-connection.ts"
+    "test-db": "node --import tsx/esm src/lib/db/test-connection.ts",
+    "db:migrate-blog": "npx tsx --env-file=.env scripts/db/apply-migration.ts src/lib/db/migrations/0015_blog_posts.sql"
   },
   "overrides": {
     "rolldown": "1.2.1"

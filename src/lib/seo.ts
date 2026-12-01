@@ -15,6 +15,14 @@ export function absoluteUrl(siteUrl: string, path = "/"): string {
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** Plain text trimmed to Google's ~160 character snippet, cut at a word. */
+export function clampDescription(text: string, max = 160): string {
+  const t = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[\s,.;:—-]+$/, "")}…`;
+}
+
 /** A `<script type="application/ld+json">` entry for a route's head `scripts`. */
 export function jsonLdScript(data: unknown) {
   // Escape "<" so product text can never close the script tag
@@ -72,6 +80,19 @@ export function storeJsonLd(config: StoreConfig, logoUrl: string | null) {
       },
     },
   ];
+}
+
+/** FAQ rich result for a list of visible questions & answers. */
+export function faqJsonLd(items: { q: string; a: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((it) => ({
+      "@type": "Question",
+      name: it.q,
+      acceptedAnswer: { "@type": "Answer", text: it.a },
+    })),
+  };
 }
 
 export function breadcrumbJsonLd(siteUrl: string, items: { name: string; path: string }[]) {

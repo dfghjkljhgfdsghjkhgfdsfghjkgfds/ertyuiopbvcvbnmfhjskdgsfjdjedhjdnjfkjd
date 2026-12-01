@@ -5,9 +5,16 @@ import { ProductListingLayout } from "@/components/shop/ProductListingLayout";
 import { filterProducts, sortProducts, paginateProducts, deriveFilterOptions } from "@/lib/listing";
 import { listingSearchSchema, PRODUCTS_PER_PAGE } from "@/lib/listingSchema";
 import { useCatalog } from "@/providers/StoreProvider";
-import { storeConfig } from "@/config/store";
+import { formatPrice, storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
-import { absoluteUrl, breadcrumbJsonLd, jsonLdScript, productListJsonLd } from "@/lib/seo";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  clampDescription,
+  jsonLdScript,
+  productImageUrls,
+  productListJsonLd,
+} from "@/lib/seo";
 import type { Product } from "@/lib/products";
 
 /**
@@ -66,25 +73,56 @@ export const Route = createFileRoute("/shop")({
     const storeName = boot?.config.name ?? storeConfig.name;
     const siteUrl = boot?.config.siteUrl ?? storeConfig.siteUrl;
 
-    let title = `Shop — ${storeName}`;
-    let description = `Browse all ${storeName} lighting & electrical products.`;
+    // Products on this listing (before pagination) — used for the price range,
+    // brand names and count in the auto-written description.
+    const scoped = filterProducts(loaderData?.products ?? [], {
+      ...search,
+      sort: undefined,
+      page: undefined,
+    } as typeof search);
+    const prices = scoped.map((p) => p.price).filter((n) => n > 0);
+    const range =
+      prices.length > 1 && Math.min(...prices) !== Math.max(...prices)
+        ? `from ${formatPrice(Math.min(...prices))} to ${formatPrice(Math.max(...prices))}`
+        : prices.length
+          ? `at ${formatPrice(prices[0]!)}`
+          : "";
+    const brandNames = [
+      ...new Set(scoped.map((p) => (p.brand ? getBrandById(p.brand)?.name : null)).filter(Boolean)),
+    ].slice(0, 4) as string[];
+    const pageSuffix = search.page && search.page > 1 ? ` (Page ${search.page})` : "";
+    const autoDescription = (label: string) =>
+      clampDescription(
+        `Buy ${label} online in Nepal at ${storeName}. ${scoped.length > 0 ? `${scoped.length} product${scoped.length === 1 ? "" : "s"} ${range}` : "Latest models and prices"}${brandNames.length ? ` from ${brandNames.join(", ")}` : ""}. Genuine products, warranty and delivery across Nepal.`,
+      );
+
+    let title = `Shop Inverters, Batteries & Lights Online in Nepal${pageSuffix} | ${storeName}`;
+    let description = autoDescription("inverters, batteries, solar and LED lights");
 
     if (search.cat) {
       const cat = getCategoryBySlug(search.cat);
       if (cat) {
-        title = `${cat.label} — ${storeName}`;
-        description = `Shop ${cat.label} at ${storeName}. Browse ${cat.subcategories.length > 0 ? cat.subcategories.map((s) => s.label).join(", ") : "our full range"}.`;
+        const sub = search.sub ? cat.subcategories.find((s) => s.slug === search.sub) : undefined;
+        const label = sub ? `${sub.label} ${cat.label}` : cat.label;
+        title = `${label} Price in Nepal — Buy Online${pageSuffix} | ${storeName}`;
+        description =
+          !sub && cat.description?.trim()
+            ? clampDescription(cat.description)
+            : autoDescription(label);
       }
     } else if (search.brand) {
       const brand = getBrandById(search.brand);
       if (brand) {
-        title = `${brand.name} — ${storeName}`;
-        description = brand.tagline ?? `Browse ${brand.name} products at ${storeName}.`;
+        title = `${brand.name} Products Price in Nepal${pageSuffix} | ${storeName}`;
+        description = brand.tagline?.trim()
+          ? clampDescription(`${brand.tagline} — ${autoDescription(`${brand.name} products`)}`)
+          : autoDescription(`${brand.name} products`);
       }
     } else if (search.q) {
       title = `Search: "${search.q}" — ${storeName}`;
       description = `Search results for "${search.q}" at ${storeName}.`;
     }
+    const shareImage = scoped.map((p) => productImageUrls(p)[0]).find(Boolean);
 
     // Canonical keeps only the params that define a distinct page (category,
     // subcategory, brand, page). Sorting / price filters point back to it.
@@ -118,6 +156,9 @@ export const Route = createFileRoute("/shop")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
+        ...(shareImage ? [{ property: "og:image", content: shareImage }] : []),
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
         // Search result pages shouldn't be indexed, but their links should be followed
         ...(search.q ? [{ name: "robots", content: "noindex, follow" }] : []),
       ],

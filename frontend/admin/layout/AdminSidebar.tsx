@@ -45,6 +45,7 @@ import {
   FileText,
   Sparkles,
   Palette,
+  Newspaper,
 } from "lucide-react";
 
 /** The nav href that best matches the current path (longest prefix wins). */
@@ -143,6 +144,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Offers & Banners",
         href: "/admin/offers",
         icon: Tag,
+        permission: "homepage.view",
+      },
+      {
+        label: "Blog",
+        href: "/admin/blog",
+        icon: Newspaper,
         permission: "homepage.view",
       },
       {

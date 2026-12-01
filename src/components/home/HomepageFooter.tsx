@@ -666,6 +666,9 @@ export function HomepageFooter({ className }: HomepageFooterProps) {
               © {year} {config.name}. All rights reserved.
             </p>
             <div className="flex gap-5 text-xs text-white/75">
+              <Link to="/blog" className="hover:text-white">
+                Blog
+              </Link>
               <Link to="/privacy" className="hover:text-white">
                 Privacy
               </Link>

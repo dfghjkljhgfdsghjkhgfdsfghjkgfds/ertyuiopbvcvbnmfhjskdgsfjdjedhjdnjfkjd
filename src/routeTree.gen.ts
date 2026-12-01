@@ -56,10 +56,13 @@ import { Route as AdminReviewsRouteImport } from './routes/admin/reviews'
 import { Route as AdminRolesRouteImport } from './routes/admin/roles'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as OrderConfirmationOrderIdRouteImport } from './routes/order-confirmation.$orderId'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders_.$orderId'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
-import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
+import { Route as AdminBlogIndexRouteImport } from './routes/admin/blog/index'
+import { Route as AdminBlogIdRouteImport } from './routes/admin/blog/$id'
 import { Route as AdminInventoryProductIdRouteImport } from './routes/admin/inventory_.$productId'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
 import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id'
@@ -310,6 +313,16 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrderConfirmationOrderIdRoute =
   OrderConfirmationOrderIdRouteImport.update({
     id: '/order-confirmation/$orderId',
@@ -326,10 +339,15 @@ const ProductIdRoute = ProductIdRouteImport.update({
   path: '/product/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SitemapXmlRoute = SitemapXmlRouteImport.update({
-  id: '/xml',
-  path: '/xml',
-  getParentRoute: () => SitemapRoute,
+const AdminBlogIndexRoute = AdminBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlogIdRoute = AdminBlogIdRouteImport.update({
+  id: '/blog/$id',
+  path: '/blog/$id',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminInventoryProductIdRoute = AdminInventoryProductIdRouteImport.update({
   id: '/inventory_/$productId',
@@ -423,7 +441,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/shop': typeof ShopRoute
-  '/sitemap': typeof SitemapRouteWithChildren
+  '/sitemap': typeof SitemapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
@@ -449,11 +467,13 @@ export interface FileRoutesByFullPath {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/login': typeof AdminLoginRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/product/$id': typeof ProductIdRoute
-  '/sitemap/xml': typeof SitemapXmlRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
+  '/admin/blog/$id': typeof AdminBlogIdRoute
   '/admin/inventory/$productId': typeof AdminInventoryProductIdRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/settings/festive': typeof AdminSettingsFestiveRoute
@@ -466,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
   '/admin/settings/theme': typeof AdminSettingsThemeRoute
+  '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
@@ -489,7 +510,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/shop': typeof ShopRoute
-  '/sitemap': typeof SitemapRouteWithChildren
+  '/sitemap': typeof SitemapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
@@ -515,11 +536,13 @@ export interface FileRoutesByTo {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/login': typeof AdminLoginRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/product/$id': typeof ProductIdRoute
-  '/sitemap/xml': typeof SitemapXmlRoute
   '/admin': typeof AdminIndexRoute
+  '/blog': typeof BlogIndexRoute
+  '/admin/blog/$id': typeof AdminBlogIdRoute
   '/admin/inventory/$productId': typeof AdminInventoryProductIdRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/settings/festive': typeof AdminSettingsFestiveRoute
@@ -532,6 +555,7 @@ export interface FileRoutesByTo {
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
   '/admin/settings/theme': typeof AdminSettingsThemeRoute
+  '/admin/blog': typeof AdminBlogIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
 }
@@ -557,7 +581,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/shop': typeof ShopRoute
-  '/sitemap': typeof SitemapRouteWithChildren
+  '/sitemap': typeof SitemapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/admin-users': typeof AdminAdminUsersRoute
@@ -583,11 +607,13 @@ export interface FileRoutesById {
   '/admin/roles': typeof AdminRolesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin_/login': typeof AdminLoginRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
   '/orders_/$orderId': typeof OrdersOrderIdRoute
   '/product/$id': typeof ProductIdRoute
-  '/sitemap/xml': typeof SitemapXmlRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
+  '/admin/blog/$id': typeof AdminBlogIdRoute
   '/admin/inventory_/$productId': typeof AdminInventoryProductIdRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/settings/festive': typeof AdminSettingsFestiveRoute
@@ -600,6 +626,7 @@ export interface FileRoutesById {
   '/admin/settings/shipping': typeof AdminSettingsShippingRoute
   '/admin/settings/tax': typeof AdminSettingsTaxRoute
   '/admin/settings/theme': typeof AdminSettingsThemeRoute
+  '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
@@ -652,11 +679,13 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/users'
     | '/admin/login'
+    | '/blog/$slug'
     | '/order-confirmation/$orderId'
     | '/orders/$orderId'
     | '/product/$id'
-    | '/sitemap/xml'
     | '/admin/'
+    | '/blog/'
+    | '/admin/blog/$id'
     | '/admin/inventory/$productId'
     | '/admin/products/$id'
     | '/admin/settings/festive'
@@ -669,6 +698,7 @@ export interface FileRouteTypes {
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
     | '/admin/settings/theme'
+    | '/admin/blog/'
     | '/admin/products/'
     | '/admin/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -718,11 +748,13 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/users'
     | '/admin/login'
+    | '/blog/$slug'
     | '/order-confirmation/$orderId'
     | '/orders/$orderId'
     | '/product/$id'
-    | '/sitemap/xml'
     | '/admin'
+    | '/blog'
+    | '/admin/blog/$id'
     | '/admin/inventory/$productId'
     | '/admin/products/$id'
     | '/admin/settings/festive'
@@ -735,6 +767,7 @@ export interface FileRouteTypes {
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
     | '/admin/settings/theme'
+    | '/admin/blog'
     | '/admin/products'
     | '/admin/settings'
   id:
@@ -785,11 +818,13 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/users'
     | '/admin_/login'
+    | '/blog/$slug'
     | '/order-confirmation/$orderId'
     | '/orders_/$orderId'
     | '/product/$id'
-    | '/sitemap/xml'
     | '/admin/'
+    | '/blog/'
+    | '/admin/blog/$id'
     | '/admin/inventory_/$productId'
     | '/admin/products/$id'
     | '/admin/settings/festive'
@@ -802,6 +837,7 @@ export interface FileRouteTypes {
     | '/admin/settings/shipping'
     | '/admin/settings/tax'
     | '/admin/settings/theme'
+    | '/admin/blog/'
     | '/admin/products/'
     | '/admin/settings/'
   fileRoutesById: FileRoutesById
@@ -827,13 +863,15 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ShippingPolicyRoute: typeof ShippingPolicyRoute
   ShopRoute: typeof ShopRoute
-  SitemapRoute: typeof SitemapRouteWithChildren
+  SitemapRoute: typeof SitemapRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   OrderConfirmationOrderIdRoute: typeof OrderConfirmationOrderIdRoute
   OrdersOrderIdRoute: typeof OrdersOrderIdRoute
   ProductIdRoute: typeof ProductIdRoute
+  BlogIndexRoute: typeof BlogIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1167,6 +1205,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/order-confirmation/$orderId': {
       id: '/order-confirmation/$orderId'
       path: '/order-confirmation/$orderId'
@@ -1188,12 +1240,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sitemap/xml': {
-      id: '/sitemap/xml'
-      path: '/xml'
-      fullPath: '/sitemap/xml'
-      preLoaderRoute: typeof SitemapXmlRouteImport
-      parentRoute: typeof SitemapRoute
+    '/admin/blog/': {
+      id: '/admin/blog/'
+      path: '/blog'
+      fullPath: '/admin/blog/'
+      preLoaderRoute: typeof AdminBlogIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blog/$id': {
+      id: '/admin/blog/$id'
+      path: '/blog/$id'
+      fullPath: '/admin/blog/$id'
+      preLoaderRoute: typeof AdminBlogIdRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/inventory_/$productId': {
       id: '/admin/inventory_/$productId'
@@ -1320,6 +1379,7 @@ interface AdminRouteChildren {
   AdminRolesRoute: typeof AdminRolesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminBlogIdRoute: typeof AdminBlogIdRoute
   AdminInventoryProductIdRoute: typeof AdminInventoryProductIdRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminSettingsFestiveRoute: typeof AdminSettingsFestiveRoute
@@ -1332,6 +1392,7 @@ interface AdminRouteChildren {
   AdminSettingsShippingRoute: typeof AdminSettingsShippingRoute
   AdminSettingsTaxRoute: typeof AdminSettingsTaxRoute
   AdminSettingsThemeRoute: typeof AdminSettingsThemeRoute
+  AdminBlogIndexRoute: typeof AdminBlogIndexRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
@@ -1360,6 +1421,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminRolesRoute: AdminRolesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminBlogIdRoute: AdminBlogIdRoute,
   AdminInventoryProductIdRoute: AdminInventoryProductIdRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminSettingsFestiveRoute: AdminSettingsFestiveRoute,
@@ -1372,22 +1434,12 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsShippingRoute: AdminSettingsShippingRoute,
   AdminSettingsTaxRoute: AdminSettingsTaxRoute,
   AdminSettingsThemeRoute: AdminSettingsThemeRoute,
+  AdminBlogIndexRoute: AdminBlogIndexRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
-
-interface SitemapRouteChildren {
-  SitemapXmlRoute: typeof SitemapXmlRoute
-}
-
-const SitemapRouteChildren: SitemapRouteChildren = {
-  SitemapXmlRoute: SitemapXmlRoute,
-}
-
-const SitemapRouteWithChildren =
-  SitemapRoute._addFileChildren(SitemapRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -1410,13 +1462,15 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ShippingPolicyRoute: ShippingPolicyRoute,
   ShopRoute: ShopRoute,
-  SitemapRoute: SitemapRouteWithChildren,
+  SitemapRoute: SitemapRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   AdminLoginRoute: AdminLoginRoute,
+  BlogSlugRoute: BlogSlugRoute,
   OrderConfirmationOrderIdRoute: OrderConfirmationOrderIdRoute,
   OrdersOrderIdRoute: OrdersOrderIdRoute,
   ProductIdRoute: ProductIdRoute,
+  BlogIndexRoute: BlogIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
