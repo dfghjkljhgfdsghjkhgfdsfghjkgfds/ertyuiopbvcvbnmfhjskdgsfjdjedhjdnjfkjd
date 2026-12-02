@@ -5,6 +5,7 @@
 
 import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import { RichTextEditor } from "@frontend/admin/products/RichTextEditor";
+import { DeleteProductDialog } from "@/components/admin/products/DeleteProductDialog";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { parseVideoLines, youtubeThumb, youtubeWatchUrl } from "@/lib/youtube";
@@ -514,6 +515,7 @@ function ProductFormPage() {
   const { id } = Route.useParams();
   const isNew = id === "new";
   const navigate = useNavigate();
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
   const qc = useQueryClient();
   const [customType, setCustomType] = React.useState<"category" | "subcategory" | "brand" | null>(
     null,
@@ -909,6 +911,17 @@ function ProductFormPage() {
             >
               <ChevronLeft className="size-4" /> Products
             </Link>
+            {!isNew && product && (
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                title="Delete permanently"
+                className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/60 dark:hover:bg-red-950/40"
+              >
+                <Trash2 className="size-4" />
+                <span className="hidden sm:inline">Delete</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={form.handleSubmit((v) => mutation.mutate({ ...v, isPublished: false }))}
@@ -933,6 +946,19 @@ function ProductFormPage() {
           </div>
         }
       />
+
+      {!isNew && product && (
+        <DeleteProductDialog
+          open={deleteOpen}
+          products={[{ id: product.id, name: product.name }]}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={() => {
+            setDeleteOpen(false);
+            void qc.invalidateQueries({ queryKey: ["admin", "products"] });
+            void navigate({ to: "/admin/products" });
+          }}
+        />
+      )}
 
       <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))}>
         <Tabs defaultValue="basic" className="space-y-4">
@@ -1606,7 +1632,7 @@ function SpecificationsEditor({
         .map((item) => {
           if (!item || typeof item !== "object") return null;
           const row = item as Record<string, unknown>;
-          return clean(row.groupName ?? row.group, row.label ?? row.name, row.value);
+          return clean(row["groupName"] ?? row["group"], row["label"] ?? row["name"], row["value"]);
         })
         .filter((row): row is SpecRow => row !== null);
     }

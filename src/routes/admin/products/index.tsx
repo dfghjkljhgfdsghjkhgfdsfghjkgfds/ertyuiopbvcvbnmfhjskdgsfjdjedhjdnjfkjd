@@ -21,6 +21,7 @@ import {
   StarOff,
   ChevronDown,
   Loader2,
+  Trash2,
   FileJson,
   Upload,
   X,
@@ -36,7 +37,9 @@ import {
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { imgUrl } from "@/lib/image-url";
 import { ProductJsonDialog } from "@/components/admin/products/ProductJsonDialog";
+import { DeleteProductDialog } from "@/components/admin/products/DeleteProductDialog";
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -102,6 +105,13 @@ export const listProducts = createServerFn({ method: "GET" })
           createdAt: products.createdAt,
           categoryLabel: categories.label,
           brandName: brands.name,
+          // Main photo: primary first, then gallery order
+          imageUrl: sql<string | null>`(
+            select pi.url from product_images pi
+            where pi.product_id = "products"."id"
+            order by pi.is_primary desc, pi.sort_order asc
+            limit 1
+          )`,
         })
         .from(products)
         .leftJoin(categories, eq(products.categoryId, categories.id))
@@ -206,6 +216,7 @@ function ProductsPage() {
   const [search, setSearch] = React.useState(routeSearch.q ?? "");
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [archiveId, setArchiveId] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<Array<{ id: string; name: string }>>([]);
   const [jsonImportOpen, setJsonImportOpen] = React.useState(false);
   const LIMIT = 20;
 
@@ -301,10 +312,18 @@ function ProductsPage() {
         description={`${data?.total ?? 0} products`}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setJsonImportOpen(true)} className="flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent">
+            <button
+              type="button"
+              onClick={() => setJsonImportOpen(true)}
+              className="flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+            >
               <FileJson className="size-4" /> Import / Export JSON
             </button>
-            <Link to="/admin/products/$id" params={{ id: "new" }} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors">
+            <Link
+              to="/admin/products/$id"
+              params={{ id: "new" }}
+              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
+            >
               <Plus className="size-4" /> Add Product
             </Link>
           </div>
@@ -348,7 +367,9 @@ function ProductsPage() {
           >
             <option value="">All categories</option>
             {(categoryOptions ?? []).map((category) => (
-              <option key={category.id} value={category.id}>{category.label}</option>
+              <option key={category.id} value={category.id}>
+                {category.label}
+              </option>
             ))}
           </select>
           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -403,6 +424,21 @@ function ProductsPage() {
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() =>
+                setDeleteTarget(
+                  Array.from(selected).map((id) => ({
+                    id,
+                    name: data?.rows.find((r) => r.id === id)?.name ?? id,
+                  })),
+                )
+              }
+              className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/60 dark:hover:bg-red-950/40"
+            >
+              <Trash2 className="size-3.5" />
+              Delete
+            </button>
             <select
               value=""
               disabled={sectionMutation.isPending}
@@ -431,7 +467,7 @@ function ProductsPage() {
       {/* Scrolls sideways on phones instead of cutting off columns */}
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <div className="min-w-[760px]">
-          <div className="grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_100px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
+          <div className="grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_112px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 items-center">
             <input
               type="checkbox"
               checked={selected.size > 0 && selected.size === data?.rows.length}
@@ -479,7 +515,7 @@ function ProductsPage() {
                   <div
                     key={p.id}
                     className={cn(
-                      "grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_100px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors",
+                      "grid grid-cols-[32px_auto_1fr_100px_80px_80px_80px_112px] gap-3 px-4 py-3 items-center hover:bg-accent/20 transition-colors",
                       selected.has(p.id) && "bg-primary/5",
                     )}
                   >
@@ -490,10 +526,24 @@ function ProductsPage() {
                       className="rounded"
                     />
 
-                    {/* Image placeholder */}
-                    <div className="size-10 rounded-lg bg-muted/30 flex items-center justify-center shrink-0 border border-border overflow-hidden">
-                      <Package className="size-4 text-muted-foreground" />
-                    </div>
+                    {/* Product photo (box icon when it has none) */}
+                    <Link
+                      to="/admin/products/$id"
+                      params={{ id: p.id }}
+                      className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-white"
+                      aria-label={`Edit ${p.name}`}
+                    >
+                      {p.imageUrl ? (
+                        <img
+                          src={imgUrl(p.imageUrl, 96)}
+                          alt=""
+                          loading="lazy"
+                          className="size-full object-contain p-0.5"
+                        />
+                      ) : (
+                        <Package className="size-4 text-muted-foreground" />
+                      )}
+                    </Link>
 
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
@@ -558,9 +608,19 @@ function ProductsPage() {
                       </Link>
                       <button
                         onClick={() => setArchiveId(p.id)}
+                        title="Archive (hide)"
+                        aria-label={`Archive ${p.name}`}
                         className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
                       >
                         <Archive className="size-3.5 text-muted-foreground" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget([{ id: p.id, name: p.name }])}
+                        title="Delete permanently"
+                        aria-label={`Delete ${p.name} permanently`}
+                        className="rounded-lg border border-red-200 p-1.5 transition-colors hover:bg-red-50 dark:border-red-900/60 dark:hover:bg-red-950/40"
+                      >
+                        <Trash2 className="size-3.5 text-red-600" />
                       </button>
                     </div>
                   </div>
@@ -596,6 +656,22 @@ function ProductsPage() {
           </div>
         </div>
       )}
+
+      {/* Permanent delete (needs the delete code) */}
+      <DeleteProductDialog
+        open={deleteTarget.length > 0}
+        products={deleteTarget}
+        onClose={() => setDeleteTarget([])}
+        onDeleted={(ids) => {
+          setDeleteTarget([]);
+          setSelected((s) => {
+            const n = new Set(s);
+            ids.forEach((id) => n.delete(id));
+            return n;
+          });
+          void qc.invalidateQueries({ queryKey: ["admin", "products"] });
+        }}
+      />
 
       {/* Archive confirm */}
       <ConfirmDialog
