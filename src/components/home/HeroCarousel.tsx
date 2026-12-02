@@ -40,7 +40,8 @@ const DEFAULT_HERO: HeroBanner[] = [
     id: "default-hero",
     eyebrow: "Battery Mandu",
     heading: "Brighten Every\nHome",
-    subtext: "LED lights, inverters, batteries and solar — genuine brands with delivery across Nepal.",
+    subtext:
+      "LED lights, inverters, batteries and solar — genuine brands with delivery across Nepal.",
     ctaLabel: "Shop now",
     ctaHref: "/shop",
     secondaryCta: { label: "Inverters & Batteries", href: "/shop?cat=battery" },
@@ -59,7 +60,7 @@ function CarouselSkeleton() {
   );
 }
 
-export function HeroCarousel() {
+export function HeroCarousel({ initialSlides }: { initialSlides?: HeroBanner[] | null }) {
   const theme = useSiteTheme();
   // Admin → Settings → Theme → "Built-in festival slide" (on unless switched off)
   const festiveSlideOn = useStoreConfig().display.festiveHeroSlide ?? true;
@@ -67,6 +68,8 @@ export function HeroCarousel() {
     queryKey: ["banners", "hero"],
     queryFn: () => getStorefrontHeroBanners() as Promise<HeroBanner[]>,
     staleTime: 120_000, // 2 min — matches live-data polling spec
+    // Server-fetched banners from the homepage loader (same first render on both sides)
+    ...(initialSlides ? { initialData: initialSlides } : {}),
   });
 
   if (isLoading) return <CarouselSkeleton />;

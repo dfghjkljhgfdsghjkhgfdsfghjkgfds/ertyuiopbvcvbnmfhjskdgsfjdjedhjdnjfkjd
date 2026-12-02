@@ -10,6 +10,7 @@
  * Non-intrusive: doesn't modify the underlying product data or checkout logic
  */
 
+import { cardKey } from "@/lib/variants";
 import React from "react";
 import type { Product } from "@/lib/products";
 import { ProductCard } from "@/components/shop/ProductCard";
@@ -101,7 +102,7 @@ export function FestiveProductGrid({
   return (
     <div className={cn("grid gap-4 md:gap-6", className)}>
       {products.map((product) => (
-        <FestiveProductCard key={product.id} product={product} />
+        <FestiveProductCard key={cardKey(product)} product={product} />
       ))}
     </div>
   );

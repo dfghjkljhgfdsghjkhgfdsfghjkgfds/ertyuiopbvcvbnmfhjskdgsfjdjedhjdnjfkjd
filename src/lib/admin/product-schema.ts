@@ -163,6 +163,8 @@ export const productSchema = z
     seoTitle: z.string().max(80).nullable().optional(),
     seoDescription: z.string().max(200).nullable().optional(),
     seoKeywords: z.string().max(300).nullable().optional(),
+    // Listing: show each value of this option (slug, e.g. "colour") as its own card
+    splitVariantsBy: z.string().max(60).nullable().optional(),
     // Homepage placement
     sectionIds: z.array(z.string()).optional(),
     // Variants — any number of option types (Colour, Storage, RAM, …)

@@ -161,6 +161,10 @@ export type Product = {
   isFeatured: boolean;
   /** Per-product SEO overrides set in admin (absent for static catalogue items) */
   seo?: { title: string | null; description: string | null; keywords: string | null };
+  /** Option slug (e.g. "colour") whose values are listed as separate cards */
+  splitVariantsBy?: string | null;
+  /** Set on a listing card made for one option value (see splitVariantCards) */
+  cardOption?: { slug: string; value: string; label: string } | null;
 
   // ── Shipping ──────────────────────────────────────────────────────────────
   shipping: ProductShipping;

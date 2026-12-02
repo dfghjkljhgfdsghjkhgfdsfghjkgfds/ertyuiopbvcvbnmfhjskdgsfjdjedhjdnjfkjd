@@ -1,4 +1,5 @@
 import * as React from "react";
+import { cardKey, splitVariantCards } from "@/lib/variants";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useCatalog } from "@/providers/StoreProvider";
@@ -111,6 +112,13 @@ const getStorefrontByBrand = createServerFn({ method: "GET" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/product/$id")({
+  // Optional option pre-selection from split listing cards, e.g. ?colour=Black
+  validateSearch: (s: Record<string, unknown>): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(s)
+        .filter(([k, v]) => /^[a-z0-9-]{1,40}$/.test(k) && typeof v === "string" && v.length <= 80)
+        .slice(0, 6),
+    ) as Record<string, string>,
   loader: async ({ params, context }) => {
     const [product, specifications, boot] = await Promise.all([
       getStorefrontProduct({ data: params.id }),
@@ -188,6 +196,7 @@ export const Route = createFileRoute("/product/$id")({
 // ─── Page component ───────────────────────────────────────────────────────────
 
 function ProductPage() {
+  const preset = Route.useSearch();
   const { product, specifications } = Route.useLoaderData();
   const config = useStoreConfig();
   const { getBrand } = useCatalog();
@@ -256,13 +265,22 @@ function ProductPage() {
           className="md:sticky md:top-[84px] md:self-start"
         />
         <div className="px-4 md:sticky md:top-[84px] md:self-start md:px-0">
-          <ProductBuyBox key={product.id} product={product} onImagesChange={setVariantImages} />
+          <ProductBuyBox
+            key={product.id}
+            product={product}
+            preset={preset}
+            onImagesChange={setVariantImages}
+          />
         </div>
       </div>
 
       {/* ── Product Tabs (target of "All details") ─────────────────── */}
       <div className="px-4 md:px-0">
-        <ProductTabs product={product} specifications={specifications} className="mt-8 scroll-mt-24" />
+        <ProductTabs
+          product={product}
+          specifications={specifications}
+          className="mt-8 scroll-mt-24"
+        />
       </div>
 
       {/* ── Related Products ───────────────────────────────────────── */}
@@ -277,8 +295,8 @@ function ProductPage() {
             className="mb-4"
           />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} variant="default" />
+            {splitVariantCards(related).map((p) => (
+              <ProductCard key={cardKey(p)} product={p} variant="default" />
             ))}
           </div>
         </section>
@@ -300,8 +318,8 @@ function ProductPage() {
             className="mb-4"
           />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {similar.map((p) => (
-              <ProductCard key={p.id} product={p} variant="default" />
+            {splitVariantCards(similar).map((p) => (
+              <ProductCard key={cardKey(p)} product={p} variant="default" />
             ))}
           </div>
         </section>

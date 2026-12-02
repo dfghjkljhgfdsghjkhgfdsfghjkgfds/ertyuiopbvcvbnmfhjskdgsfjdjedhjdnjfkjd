@@ -222,6 +222,7 @@ function normalizeProduct(p: DBAssembled): Product {
       description: p.seoDescription ?? null,
       keywords: p.seoKeywords ?? null,
     },
+    splitVariantsBy: p.splitVariantsBy ?? null,
     shipping: {
       weightKg: p.weightKg ?? null,
       packageWeightKg: p.packageWeightKg ?? null,

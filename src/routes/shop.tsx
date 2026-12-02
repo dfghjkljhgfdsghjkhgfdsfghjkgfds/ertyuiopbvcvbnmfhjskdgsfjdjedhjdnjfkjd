@@ -1,4 +1,6 @@
+import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { splitVariantCards } from "@/lib/variants";
 import { createServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ProductListingLayout } from "@/components/shop/ProductListingLayout";
@@ -75,7 +77,7 @@ export const Route = createFileRoute("/shop")({
 
     // Products on this listing (before pagination) — used for the price range,
     // brand names and count in the auto-written description.
-    const scoped = filterProducts(loaderData?.products ?? [], {
+    const scoped = filterProducts(splitVariantCards(loaderData?.products ?? []), {
       ...search,
       sort: undefined,
       page: undefined,
@@ -137,9 +139,9 @@ export const Route = createFileRoute("/shop")({
       `/shop${qs ? `?${qs}` : ""}`,
     );
 
-    const contextProducts = filterProducts(loaderData?.products ?? [], search);
+    const contextProducts = filterProducts(splitVariantCards(loaderData?.products ?? []), search);
     const listedProducts = paginateProducts(
-      sortProducts(contextProducts, search.sort ?? 'relevance', search.q),
+      sortProducts(contextProducts, search.sort ?? "relevance", search.q),
       search.page ?? 1,
       PRODUCTS_PER_PAGE,
     ).items;
@@ -147,7 +149,7 @@ export const Route = createFileRoute("/shop")({
       ? getCategoryBySlug(search.cat)?.label
       : search.brand
         ? getBrandById(search.brand)?.name
-        : 'Shop';
+        : "Shop";
 
     return {
       meta: [
@@ -163,13 +165,17 @@ export const Route = createFileRoute("/shop")({
         ...(search.q ? [{ name: "robots", content: "noindex, follow" }] : []),
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: search.q ? [] : [
-        jsonLdScript(productListJsonLd(siteUrl, listedProducts)),
-        jsonLdScript(breadcrumbJsonLd(siteUrl, [
-          { name: 'Home', path: '/' },
-          { name: crumbName || 'Shop', path: `/shop${qs ? `?${qs}` : ''}` },
-        ])),
-      ],
+      scripts: search.q
+        ? []
+        : [
+            jsonLdScript(productListJsonLd(siteUrl, listedProducts)),
+            jsonLdScript(
+              breadcrumbJsonLd(siteUrl, [
+                { name: "Home", path: "/" },
+                { name: crumbName || "Shop", path: `/shop${qs ? `?${qs}` : ""}` },
+              ]),
+            ),
+          ],
     };
   },
 
@@ -190,7 +196,9 @@ function ShopPage() {
   });
 
   // ── 2. Filter ─────────────────────────────────────────────────────────────
-  const filtered = filterProducts(allProducts, search);
+  // Products set to "show variants as separate products" become one card per value
+  const cards = React.useMemo(() => splitVariantCards(allProducts), [allProducts]);
+  const filtered = filterProducts(cards, search);
 
   // ── 3. Sort ───────────────────────────────────────────────────────────────
   const sorted = sortProducts(filtered, search.sort ?? "relevance", search.q);
@@ -201,7 +209,7 @@ function ShopPage() {
   // ── 5. Derive filter options from the full UNFILTERED set for this context
   //      (so counts reflect what's available in the current category/brand,
   //       not the currently active filters — prevents "impossible" combos)
-  const contextProducts = filterProducts(allProducts, {
+  const contextProducts = filterProducts(cards, {
     cat: search.cat,
     sub: undefined, // show all subcategory options
     brand: search.brand,

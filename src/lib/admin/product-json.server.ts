@@ -194,6 +194,9 @@ const itemSchema = z.object({
   specifications: specListSchema.max(300).optional(),
   options: z.array(optionSchema).max(5).optional(),
   variants: z.array(variantSchema).max(300).optional(),
+  splitVariantsBy: z
+    .preprocess((v) => (v === false || v === "" ? null : v), str(60).nullable())
+    .optional(),
   sections: z
     .array(z.preprocess((v) => String(v), str(160)))
     .max(30)
@@ -299,6 +302,7 @@ function normalizeItem(raw: Record<string, unknown>): Record<string, unknown> {
   set("isPublished", "published", "status");
   set("isFeatured", "featured");
   set("weightKg", "weight");
+  set("splitVariantsBy", "listVariantsSeparately", "splitBy", "separateCardsBy");
   set("packageWeightKg", "packageWeight", "shippingWeight");
   for (const k of [
     "badgeTone",
@@ -860,6 +864,21 @@ export async function importProducts(
           })()
         : undefined;
 
+      // One card per option value in listings: option name or slug
+      let splitVariantsBy: string | null | undefined;
+      if (item.splitVariantsBy === null) splitVariantsBy = null;
+      else if (item.splitVariantsBy !== undefined) {
+        splitVariantsBy = slugify(item.splitVariantsBy);
+        if (attrs && !attrs.some((a) => a.slug === splitVariantsBy))
+          throw new Error(
+            `splitVariantsBy: "${item.splitVariantsBy}" is not one of the options (${attrs.map((a) => a.name).join(", ")}).`,
+          );
+        if (!attrs && !isUpdate)
+          throw new Error(
+            'splitVariantsBy: add "options" too (e.g. {"Colour": ["Black", "White"]}).',
+          );
+      }
+
       if (opts.dryRun) {
         res.action = isUpdate ? "would-update" : "would-create";
         continue;
@@ -926,6 +945,7 @@ export async function importProducts(
           ? { seoDescription: item.seoDescription || null }
           : {}),
         ...(item.seoKeywords !== undefined ? { seoKeywords: item.seoKeywords || null } : {}),
+        ...(splitVariantsBy !== undefined ? { splitVariantsBy } : {}),
         ...(item.shippingChargeType !== undefined
           ? { freeShipping: item.shippingChargeType === "free" }
           : {}),
@@ -1190,6 +1210,9 @@ export async function exportProducts(ids: string[] | null) {
           }
         : {}),
       sections: secIdsOf(r.id),
+      splitVariantsBy: r.splitVariantsBy
+        ? (slugToName.get(r.splitVariantsBy) ?? r.splitVariantsBy)
+        : null,
       badge: r.badgeTone ? { tone: r.badgeTone, label: r.badgeLabel, color: r.badgeColor } : null,
       seo: { title: r.seoTitle, description: r.seoDescription, keywords: r.seoKeywords },
       weightKg: r.weightKg,

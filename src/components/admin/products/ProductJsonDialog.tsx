@@ -80,6 +80,7 @@ export const PRODUCT_JSON_TEMPLATE = JSON.stringify(
         brand: "Volmax",
         price: 19500,
         options: { Capacity: ["150Ah", "200Ah"] },
+        splitVariantsBy: "Capacity",
         variants: [
           { options: { Capacity: "150Ah" }, price: 19500, stock: 8, sku: "VMX-150" },
           { options: { Capacity: "200Ah" }, price: 24500, stock: 5, sku: "VMX-200" },
@@ -121,6 +122,10 @@ const FIELD_GUIDE: Array<[string, string]> = [
   [
     "options + variants",
     'options: { "Capacity": ["150Ah","200Ah"] }; variants: [{ options:{Capacity:"150Ah"}, price, stock, sku }]. No variants → one per combination.',
+  ],
+  [
+    "splitVariantsBy",
+    'Option name, e.g. "Colour" — the shop shows one card per colour (Product – Black, Product – White). Clicking a card opens it with that colour selected.',
   ],
   ["tags, sections", "Tags list; sections = homepage section headings to show the product in."],
   ["isPublished, isFeatured", "true / false."],

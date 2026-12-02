@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { cardKey, splitVariantCards } from "@/lib/variants";
 import { SectionHeading } from "@/components/shop/SectionHeading";
 import { ProductCard } from "@/components/shop/ProductCard";
 import type { FeaturedSection } from "@/config/banners";
@@ -67,9 +68,11 @@ function ProductSectionSkeleton({ count = 4 }: { count?: number }) {
 function ConfigDrivenSection({
   config,
   className,
+  initialProducts,
 }: {
   config: FeaturedSection;
   className?: string;
+  initialProducts?: Product[];
 }) {
   const { strategy, limit = 8, categorySlug, productIds } = config;
 
@@ -86,6 +89,7 @@ function ConfigDrivenSection({
         },
       }) as Promise<Product[]>,
     staleTime: 30_000,
+    ...(initialProducts ? { initialData: initialProducts } : {}),
   });
 
   if (!isLoading && products.length === 0) return null;
@@ -129,9 +133,11 @@ function ConfigDrivenSection({
         <ProductSectionSkeleton count={limit} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} variant="default" />
-          ))}
+          {splitVariantCards(products)
+            .slice(0, Math.max(limit, products.length))
+            .map((p) => (
+              <ProductCard key={cardKey(p)} product={p} variant="default" />
+            ))}
         </div>
       )}
     </section>
@@ -150,6 +156,8 @@ type ProductSectionProps =
       viewAllHref?: never;
       limit?: never;
       className?: string;
+      /** Products already fetched by the page loader (server-rendered first paint) */
+      initialProducts?: Product[] | null;
     }
   | {
       /** Direct mode — caller supplies the product list */
@@ -169,6 +177,7 @@ export function ProductSection(props: ProductSectionProps) {
       <ConfigDrivenSection
         config={props.config}
         {...(props.className ? { className: props.className } : {})}
+        {...(props.initialProducts ? { initialProducts: props.initialProducts } : {})}
       />
     );
   }
@@ -201,8 +210,8 @@ export function ProductSection(props: ProductSectionProps) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} variant="default" />
+        {splitVariantCards(products).map((p) => (
+          <ProductCard key={cardKey(p)} product={p} variant="default" />
         ))}
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { imgUrl } from "@/lib/image-url";
+import { cardSearch } from "@/lib/variants";
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -38,7 +39,7 @@ type ProductCardProps = {
   variant?: CardVariant;
   /** Prevent navigation — useful for cart/preview drawers */
   disableLink?: boolean;
-  className?: string;
+  className?: string | undefined;
 };
 
 export function ProductCard({
@@ -71,7 +72,11 @@ export function ProductCard({
     // Products with options (colour, size…) need a choice first
     if (hasOptions) {
       toast.info("Please choose an option first");
-      void navigate({ to: "/product/$id", params: { id: product.id } });
+      void navigate({
+        to: "/product/$id",
+        params: { id: product.id },
+        search: cardSearch(product),
+      });
       return;
     }
     const result = addItem(product, null, 1);
@@ -141,6 +146,7 @@ export function ProductCard({
     <Link
       to="/product/$id"
       params={{ id: product.id }}
+      search={cardSearch(product)}
       className={wrapperClass}
       aria-label={`View ${product.name}`}
     >
@@ -191,7 +197,10 @@ function DefaultLayout({
             loading="lazy"
             width={400}
             height={400}
-            className={cn("size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-50 grayscale")}
+            className={cn(
+              "size-full object-contain p-2 transition-transform duration-300 group-hover:scale-105",
+              soldOut && "opacity-50 grayscale",
+            )}
           />
         ) : (
           <ShoppingBag
@@ -230,7 +239,12 @@ function DefaultLayout({
             size="sm"
             showDiscount={true}
           />
-          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} disabled={soldOut} />
+          <AddToCartButton
+            onClick={onAddToCart}
+            label={product.name}
+            quantity={quantity}
+            disabled={soldOut}
+          />
         </div>
       </div>
     </div>
@@ -268,7 +282,10 @@ function CompactLayout({
             loading="lazy"
             width={200}
             height={200}
-            className={cn("size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-50 grayscale")}
+            className={cn(
+              "size-full object-contain p-1 transition-transform duration-300 group-hover:scale-105",
+              soldOut && "opacity-50 grayscale",
+            )}
           />
         ) : (
           <ShoppingBag
@@ -288,7 +305,13 @@ function CompactLayout({
       {/* Price */}
       <div className="mt-1 flex items-center justify-between">
         <PriceDisplay price={product.price} size="sm" />
-        <AddToCartButton onClick={onAddToCart} label={product.name} compact quantity={quantity} disabled={soldOut} />
+        <AddToCartButton
+          onClick={onAddToCart}
+          label={product.name}
+          compact
+          quantity={quantity}
+          disabled={soldOut}
+        />
       </div>
     </div>
   );
@@ -317,7 +340,10 @@ function HorizontalLayout({
             loading="lazy"
             width={160}
             height={160}
-            className={cn("size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105", soldOut && "opacity-50 grayscale")}
+            className={cn(
+              "size-full object-contain p-3 transition-transform duration-300 group-hover:scale-105",
+              soldOut && "opacity-50 grayscale",
+            )}
           />
         ) : (
           <ShoppingBag
@@ -356,7 +382,12 @@ function HorizontalLayout({
 
         <div className="flex items-center justify-between gap-3">
           <PriceDisplay price={product.price} compareAtPrice={product.compareAtPrice} size="sm" />
-          <AddToCartButton onClick={onAddToCart} label={product.name} quantity={quantity} disabled={soldOut} />
+          <AddToCartButton
+            onClick={onAddToCart}
+            label={product.name}
+            quantity={quantity}
+            disabled={soldOut}
+          />
         </div>
       </div>
     </>

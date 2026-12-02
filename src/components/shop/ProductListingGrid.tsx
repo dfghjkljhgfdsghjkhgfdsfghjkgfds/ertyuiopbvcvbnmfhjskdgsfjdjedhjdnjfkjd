@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { cardKey } from "@/lib/variants";
 import { ShoppingBag, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "@/components/shop/ProductCard";
@@ -113,7 +114,7 @@ export function ProductListingGrid({
         aria-label={`${result.totalCount} products`}
       >
         {result.items.map((product) => (
-          <ProductCard key={product.id} product={product} variant="default" />
+          <ProductCard key={cardKey(product)} product={product} variant="default" />
         ))}
       </div>
 

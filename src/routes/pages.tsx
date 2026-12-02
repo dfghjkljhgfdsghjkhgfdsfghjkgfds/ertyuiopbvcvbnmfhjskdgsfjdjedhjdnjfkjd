@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { cardKey } from "@/lib/variants";
 import { Heart } from "lucide-react";
 import { PageHeader } from "@/components/shop/PageHeader";
 import { ProductCard } from "@/components/shop/ProductCard";
@@ -39,7 +40,7 @@ function Wishlist() {
         {items.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {items.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard key={cardKey(p)} product={p} />
             ))}
           </div>
         ) : (

@@ -330,6 +330,8 @@ export type ProductInput = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   seoKeywords?: string | null;
+  /** Option slug whose values are listed as separate cards (null = off) */
+  splitVariantsBy?: string | null;
   /** Delivery, returns, warranty, guarantee, expiry & stock behaviour */
   fulfilment?: ProductFulfilmentInput;
 };
@@ -396,6 +398,7 @@ export async function dbCreateProduct(input: ProductInput): Promise<Product> {
     seoTitle: input.seoTitle ?? null,
     seoDescription: input.seoDescription ?? null,
     seoKeywords: input.seoKeywords ?? null,
+    splitVariantsBy: input.splitVariantsBy ?? null,
     ...(input.fulfilment ?? {}),
     createdAt: now,
     updatedAt: now,

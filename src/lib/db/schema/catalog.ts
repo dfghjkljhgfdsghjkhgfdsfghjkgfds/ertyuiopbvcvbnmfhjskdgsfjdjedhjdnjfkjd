@@ -217,6 +217,8 @@ export const products = pgTable(
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
     seoKeywords: text("seo_keywords"),
+    // Show each value of this option (e.g. "colour") as its own card in listings
+    splitVariantsBy: text("split_variants_by"),
     // Timestamps
     createdAt: text("created_at")
       .notNull()

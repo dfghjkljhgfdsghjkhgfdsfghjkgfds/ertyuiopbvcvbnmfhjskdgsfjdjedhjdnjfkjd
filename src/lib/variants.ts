@@ -76,19 +76,96 @@ export function optionState(
   return matches.some((v) => inStock(product, v)) ? "available" : "out_of_stock";
 }
 
-/** Pre-select attributes that only have one possible value. */
-export function initialSelections(product: Product): Selections {
+/**
+ * Starting selection on the product page.
+ *   • `preset` (from the URL, e.g. ?colour=Black — set by a split listing card)
+ *     is applied first when it names a real, active option value
+ *   • then any option left with a single possible value is pre-selected
+ */
+export function initialSelections(product: Product, preset?: Selections): Selections {
   const sel: Selections = {};
+  if (preset) {
+    for (const a of product.attributes) {
+      const wanted = preset[a.slug];
+      if (!wanted) continue;
+      // Match the stored value, case-insensitively (URLs get lower-cased by people)
+      const opt = a.options.find(
+        (o) => o.value === wanted || o.value.toLowerCase() === wanted.toLowerCase(),
+      );
+      if (opt && optionState(product, sel, a.slug, opt.value) !== "unavailable")
+        sel[a.slug] = opt.value;
+    }
+  }
+  const active = product.variants.filter((v) => v.isActive !== false);
   for (const a of product.attributes) {
+    if (sel[a.slug]) continue;
     const values = new Set(
-      product.variants
-        .filter((v) => v.isActive !== false)
+      active
+        .filter((v) =>
+          product.attributes.every((b) => !sel[b.slug] || v.attributes[b.slug] === sel[b.slug]),
+        )
         .map((v) => v.attributes[a.slug])
         .filter(Boolean),
     );
     if (values.size === 1) sel[a.slug] = [...values][0]!;
   }
   return sel;
+}
+
+/** React key for a listing card (split cards share the product id). */
+export function cardKey(product: Product): string {
+  return product.cardOption ? `${product.id}~${product.cardOption.value}` : product.id;
+}
+
+/** Search params that open the product page on a split card's option value. */
+export function cardSearch(product: Product): Record<string, string> {
+  return product.cardOption ? { [product.cardOption.slug]: product.cardOption.value } : {};
+}
+
+/**
+ * Listing cards. A product whose admin chose "show variants as separate
+ * products" (splitVariantsBy = option slug, e.g. "colour") becomes one card per
+ * value of that option — "Lamp – Black", "Lamp – White" — each with that
+ * value's photos, lowest price and stock. Everything else is unchanged.
+ * The cards still point to the same product; see cardSearch().
+ */
+export function splitVariantCards(products: Product[]): Product[] {
+  return products.flatMap((p) => {
+    const slug = p.splitVariantsBy;
+    if (!slug || p.cardOption) return [p];
+    const attr = p.attributes.find((a) => a.slug === slug);
+    const active = p.variants.filter((v) => v.isActive !== false);
+    if (!attr || active.length === 0) return [p];
+    const cards: Product[] = [];
+    for (const opt of attr.options) {
+      const own = active.filter((v) => v.attributes[slug] === opt.value);
+      if (own.length === 0) continue;
+      const cheapest = own.reduce((m, v) => (v.price < m.price ? v : m), own[0]!);
+      const label = opt.label || opt.value;
+      const urls =
+        opt.images && opt.images.length > 0
+          ? opt.images
+          : (own.find((v) => (v.imageUrls?.length ?? 0) > 0)?.imageUrls ?? []);
+      cards.push({
+        ...p,
+        name: `${p.name} – ${label}`,
+        images:
+          urls.length > 0
+            ? urls.map((url, i) => ({ url, alt: `${p.name} ${label}`, isPrimary: i === 0 }))
+            : p.images,
+        price: cheapest.price,
+        compareAtPrice:
+          cheapest.compareAtPrice && cheapest.compareAtPrice > cheapest.price
+            ? cheapest.compareAtPrice
+            : null,
+        discountPercent: null,
+        // Only this value's variants → price range, "sold out" and stock are per card
+        variants: own,
+        cardOption: { slug, value: opt.value, label },
+      });
+    }
+    return cards.length > 0 ? cards : [p];
+  });
 }
 
 /**

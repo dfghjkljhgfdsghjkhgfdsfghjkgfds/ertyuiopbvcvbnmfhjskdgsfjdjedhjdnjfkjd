@@ -60,30 +60,36 @@ import { RESOLUTION_LABEL, destinationKey, formatWeight, termLines } from "@/lib
 
 type Props = {
   product: Product;
+  /** Option values to start on, e.g. { colour: "Black" } from a split listing card */
+  preset?: Record<string, string>;
   /** Selected variant's / colour's photos (null = product photos) */
   onImagesChange?: (images: ProductImage[] | null) => void;
 };
 
-export function ProductBuyBox({ product, onImagesChange }: Props) {
+export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
   const config = useStoreConfig();
   const { getBrand } = useCatalog();
   const { items, addItem, selectOnly } = useCart();
   const navigate = useNavigate();
   const location = useDeliveryLocation();
 
-  const [selections, setSelections] = React.useState<Selections>(() => initialSelections(product));
+  const [selections, setSelections] = React.useState<Selections>(() =>
+    initialSelections(product, preset),
+  );
   const [touched, setTouched] = React.useState<Set<string>>(new Set());
   const [titleOpen, setTitleOpen] = React.useState(false);
   const [policyOpen, setPolicyOpen] = React.useState(true);
   const [adding, setAdding] = React.useState<null | "cart" | "buy">(null);
   const [justAdded, setJustAdded] = React.useState(false);
 
-  // New product (client navigation) → reset choices.
+  // New product, or another split card of the same product (client navigation) → reset choices.
+  const presetKey = JSON.stringify(preset ?? {});
   React.useEffect(() => {
-    setSelections(initialSelections(product));
+    setSelections(initialSelections(product, preset));
     setTouched(new Set());
     setJustAdded(false);
-  }, [product]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- presetKey stands in for preset
+  }, [product, presetKey]);
 
   const brand = getBrand(product.brand);
   const hasVariants = productHasVariants(product);
@@ -391,10 +397,10 @@ export function ProductBuyBox({ product, onImagesChange }: Props) {
                   {config.shipping.showFreeShippingThresholdMessage &&
                     quote.charge > 0 &&
                     quote.freeShippingAbove !== null && (
-                    <span className="block text-xs text-muted-foreground">
-                      Free delivery on orders above {formatPrice(quote.freeShippingAbove, config)}
-                    </span>
-                  )}
+                      <span className="block text-xs text-muted-foreground">
+                        Free delivery on orders above {formatPrice(quote.freeShippingAbove, config)}
+                      </span>
+                    )}
                 </span>
               ) : quote && !quote.available ? (
                 <span className="font-medium text-destructive">{quote.reason}</span>

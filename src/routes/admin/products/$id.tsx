@@ -287,6 +287,12 @@ export const upsertProduct = createServerFn({ method: "POST" })
       seoTitle: data.seoTitle || null,
       seoDescription: data.seoDescription || null,
       seoKeywords: data.seoKeywords || null,
+      // Only keep the split option if the product still has that option
+      splitVariantsBy:
+        data.splitVariantsBy &&
+        (data.attributes ?? []).some((a) => slugify(a.name) === data.splitVariantsBy)
+          ? data.splitVariantsBy
+          : null,
       fulfilment: {
         shippingChargeType: data.shippingChargeType,
         // Standard delivery always uses the zone delivery times
@@ -356,8 +362,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
       dbSetProductCategories,
       dbUpsertProductAttributes,
       dbUpsertProductVariants,
-    } =
-      await import("@/lib/db/repositories/catalog-write.repo");
+    } = await import("@/lib/db/repositories/catalog-write.repo");
     const { dbSetProductZoneRules } = await import("@/lib/db/repositories/shipping.repo");
     async function saveExtras(productId: string) {
       await dbSetProductCategories(productId, data.categoryId, data.additionalCategoryIds ?? []);
@@ -513,9 +518,9 @@ function ProductFormPage() {
   const [customType, setCustomType] = React.useState<"category" | "subcategory" | "brand" | null>(
     null,
   );
-  const [customCategoryTarget, setCustomCategoryTarget] = React.useState<
-    "primary" | "additional"
-  >("primary");
+  const [customCategoryTarget, setCustomCategoryTarget] = React.useState<"primary" | "additional">(
+    "primary",
+  );
   const [customName, setCustomName] = React.useState("");
 
   const { data: product, isLoading: loadingProduct } = useQuery({
@@ -589,6 +594,7 @@ function ProductFormPage() {
       seoTitle: null,
       seoDescription: null,
       seoKeywords: null,
+      splitVariantsBy: null,
       sectionIds: [],
       attributes: [],
       variants: [],
@@ -717,6 +723,7 @@ function ProductFormPage() {
         seoTitle: product.seoTitle ?? null,
         seoDescription: product.seoDescription ?? null,
         seoKeywords: product.seoKeywords ?? null,
+        splitVariantsBy: product.splitVariantsBy ?? null,
         sectionIds: product.sectionIds,
         attributes: product.attributes.map((a) => ({
           name: a.name,
@@ -1411,6 +1418,7 @@ function ProductFormPage() {
           {/* ── Variants ───────────────────────────────────────── */}
           <TabsContent value="variants" className="space-y-4">
             <VariantsEditor form={form} />
+            <SplitVariantsSetting form={form} />
           </TabsContent>
 
           {/* ── Delivery / Returns / Warranty / Expiry ─────────────── */}
@@ -1706,12 +1714,19 @@ function SpecificationsEditor({
           >
             <Trash2 className="size-3.5" /> Clear All
           </button>
-          <button type="button" onClick={copyJson} disabled={specs.length === 0}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50">
+          <button
+            type="button"
+            onClick={copyJson}
+            disabled={specs.length === 0}
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50"
+          >
             <Copy className="size-3.5" /> Copy JSON
           </button>
-          <button type="button" onClick={addRow}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+          <button
+            type="button"
+            onClick={addRow}
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          >
             <Plus className="size-3.5" /> Add Row
           </button>
         </div>
@@ -1724,7 +1739,10 @@ function SpecificationsEditor({
         </div>
         <textarea
           value={jsonText}
-          onChange={(event) => { setJsonText(event.target.value); setJsonError(null); }}
+          onChange={(event) => {
+            setJsonText(event.target.value);
+            setJsonError(null);
+          }}
           rows={5}
           spellCheck={false}
           placeholder={'{"Brand":"Philips","Wattage":"9W","Voltage":"220V"}'}
@@ -1732,20 +1750,28 @@ function SpecificationsEditor({
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <p className={cn("text-xs", jsonError ? "text-destructive" : "text-muted-foreground")}>
-            {jsonError ?? "Simple label/value JSON goes to General by default. Arrays and grouped JSON are also supported."}
+            {jsonError ??
+              "Simple label/value JSON goes to General by default. Arrays and grouped JSON are also supported."}
           </p>
           <div className="flex items-center gap-2">
             {jsonText && (
               <button
                 type="button"
-                onClick={() => { setJsonText(""); setJsonError(null); }}
+                onClick={() => {
+                  setJsonText("");
+                  setJsonError(null);
+                }}
                 className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-accent"
               >
                 Clear JSON
               </button>
             )}
-            <button type="button" onClick={addJson} disabled={!jsonText.trim()}
-              className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+            <button
+              type="button"
+              onClick={addJson}
+              disabled={!jsonText.trim()}
+              className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+            >
               Add from JSON
             </button>
           </div>
@@ -2298,6 +2324,62 @@ function GalleryOrderField({
           );
         })}
       </ol>
+    </div>
+  );
+}
+
+// ─── Listing: one card per option value ──────────────────────────────────────
+
+/**
+ * "Show each Colour as its own product card" — the variants stay in this one
+ * product (one stock, one page), but shop listings show a card per value.
+ * Clicking a card opens the product with that value already selected.
+ */
+function SplitVariantsSetting({ form }: { form: ReturnType<typeof useForm<ProductValues>> }) {
+  const attributes = form.watch("attributes") ?? [];
+  const current = form.watch("splitVariantsBy") ?? "";
+  const named = attributes.filter((a) => a.name.trim());
+  if (named.length === 0) return null;
+  const chosen = named.find((a) => slugify(a.name) === current);
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <p className="text-sm font-semibold text-foreground">
+        Show variants as separate products in the shop
+      </p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Each value gets its own card in listings (e.g. “{form.watch("name") || "Product"} – Black”,
+        “– White”). Everything is still managed here in one product, and on the product page the
+        clicked value is pre-selected with the others available to switch.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {[
+          { label: "Off — one card", value: "" },
+          ...named.map((a) => ({ label: `One card per ${a.name}`, value: slugify(a.name) })),
+        ].map((o) => (
+          <button
+            key={o.value || "off"}
+            type="button"
+            onClick={() => form.setValue("splitVariantsBy", o.value || null, { shouldDirty: true })}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              (current || "") === o.value
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border hover:border-primary",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {chosen && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {chosen.values.length} cards:{" "}
+          {chosen.values
+            .map((v) => v.label)
+            .filter(Boolean)
+            .join(", ")}
+        </p>
+      )}
     </div>
   );
 }
