@@ -224,3 +224,16 @@ export function variantLabel(product: Product, variant: ProductVariant): string 
     .filter(Boolean)
     .join(" · ");
 }
+
+/**
+ * Photo for one option value (e.g. colour "Blue"): the value's own photo,
+ * else the first active variant with that value that has photos.
+ */
+export function optionImage(product: Product, slug: string, value: string): string | undefined {
+  const attr = product.attributes.find((a) => a.slug === slug);
+  const own = attr?.options.find((o) => o.value === value)?.images?.[0];
+  if (own) return own;
+  return product.variants.find(
+    (v) => v.isActive !== false && v.attributes[slug] === value && (v.imageUrls?.length ?? 0) > 0,
+  )?.imageUrls?.[0];
+}

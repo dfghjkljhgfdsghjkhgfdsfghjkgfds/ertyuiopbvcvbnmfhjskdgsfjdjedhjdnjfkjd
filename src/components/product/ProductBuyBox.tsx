@@ -54,6 +54,7 @@ import {
   reconcile,
   selectionImages,
   type Selections,
+  optionImage,
 } from "@/lib/variants";
 import type { Product, ProductImage, ProductVariant } from "@/lib/products";
 import { RESOLUTION_LABEL, destinationKey, formatWeight, termLines } from "@/lib/fulfilment";
@@ -334,6 +335,7 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
           selections={selections}
           touched={touched}
           getState={(slug, value) => optionState(product, selections, slug, value)}
+          getImage={(slug, value) => optionImage(product, slug, value)}
           onSelect={(slug, value) => {
             setSelections((s) => reconcile(product, { ...s, [slug]: value }, slug));
             setTouched((t) => new Set([...t, slug]));
