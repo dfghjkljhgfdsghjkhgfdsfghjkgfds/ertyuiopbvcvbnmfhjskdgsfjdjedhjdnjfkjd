@@ -14,6 +14,7 @@ import {
   Filter,
   Package,
   Pencil,
+  ArchiveRestore,
   Archive,
   Eye,
   EyeOff,
@@ -51,6 +52,8 @@ const listProductsSchema = z.object({
   brandId: z.string().optional(),
   published: z.enum(["true", "false", "all"]).optional(),
   featured: z.enum(["true", "false", "all"]).optional(),
+  /** "true" = only archived products (hidden from the store) */
+  archived: z.enum(["true", "false"]).optional(),
 });
 
 export const listProducts = createServerFn({ method: "GET" })
@@ -62,9 +65,11 @@ export const listProducts = createServerFn({ method: "GET" })
     const { db } = await import("@/lib/db/client");
     const { products, productCategories, categories, brands } =
       await import("@/lib/db/schema/catalog");
-    const { eq, isNull, and, or, ilike, desc, sql } = await import("drizzle-orm");
+    const { eq, isNull, isNotNull, and, or, ilike, desc, sql } = await import("drizzle-orm");
 
-    const conditions = [isNull(products.deletedAt)];
+    const conditions = [
+      data.archived === "true" ? isNotNull(products.deletedAt) : isNull(products.deletedAt),
+    ];
     if (data.search) {
       conditions.push(
         or(
@@ -103,6 +108,7 @@ export const listProducts = createServerFn({ method: "GET" })
           brandId: products.brandId,
           badgeTone: products.badgeTone,
           createdAt: products.createdAt,
+          deletedAt: products.deletedAt,
           categoryLabel: categories.label,
           brandName: brands.name,
           // Main photo: primary first, then gallery order
@@ -117,7 +123,7 @@ export const listProducts = createServerFn({ method: "GET" })
         .leftJoin(categories, eq(products.categoryId, categories.id))
         .leftJoin(brands, eq(products.brandId, brands.id))
         .where(where)
-        .orderBy(desc(products.createdAt))
+        .orderBy(data.archived === "true" ? desc(products.deletedAt) : desc(products.createdAt))
         .limit(data.limit)
         .offset(offset),
       db
@@ -134,13 +140,36 @@ export const bulkProductAction = createServerFn({ method: "POST" })
   .validator(
     z.object({
       ids: z.array(z.string()),
-      action: z.enum(["publish", "unpublish", "feature", "unfeature", "archive"]),
+      action: z.enum(["publish", "unpublish", "feature", "unfeature", "archive", "restore"]),
     }),
   )
   .handler(async ({ data: { ids, action } }) => {
     const { requireAdmin, requirePermission } = await import("@/lib/admin/auth.server");
     const admin = await requireAdmin();
-    await requirePermission(admin, action === "archive" ? "products.delete" : "products.publish");
+    await requirePermission(
+      admin,
+      action === "archive" || action === "restore" ? "products.delete" : "products.publish",
+    );
+    if (action === "restore") {
+      // Back from the archive as a draft (not visible until published again)
+      const { db } = await import("@/lib/db/client");
+      const { products } = await import("@/lib/db/schema/catalog");
+      const { inArray } = await import("drizzle-orm");
+      const { writeAuditLog } = await import("@/lib/db/repositories/audit.repo");
+      await db
+        .update(products)
+        .set({ deletedAt: null, isPublished: false, updatedAt: new Date().toISOString() })
+        .where(inArray(products.id, ids));
+      for (const id of ids)
+        await writeAuditLog({
+          userId: admin.id,
+          action: "update",
+          resource: "products",
+          resourceId: id,
+          newValue: { restored: true },
+        });
+      return { success: true, count: ids.length };
+    }
     const { dbBulkPublishProducts, dbBulkArchiveProducts, dbBulkFeatureProducts } =
       await import("@/lib/db/repositories/catalog-write.repo");
     if (action === "publish") await dbBulkPublishProducts(ids, true);
@@ -198,7 +227,7 @@ const searchSchema = z.object({
   q: z.string().optional(),
   cat: z.string().optional(),
   brand: z.string().optional(),
-  status: z.enum(["all", "published", "draft"]).optional(),
+  status: z.enum(["all", "published", "draft", "archived"]).optional(),
 });
 
 export const Route = createFileRoute("/admin/products/")({
@@ -219,6 +248,7 @@ function ProductsPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<Array<{ id: string; name: string }>>([]);
   const [jsonImportOpen, setJsonImportOpen] = React.useState(false);
   const LIMIT = 20;
+  const isArchived = routeSearch.status === "archived";
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin", "products", page, search, routeSearch.status, routeSearch.cat],
@@ -235,6 +265,7 @@ function ProductsPage() {
               : routeSearch.status === "draft"
                 ? "false"
                 : undefined,
+          archived: isArchived ? "true" : undefined,
         },
       }),
     staleTime: 30_000,
@@ -269,8 +300,12 @@ function ProductsPage() {
       ids: string[];
       action: Parameters<typeof bulkProductAction>[0]["data"]["action"];
     }) => bulkProductAction({ data: { ids, action } }),
-    onSuccess: (result) => {
-      toast.success(`${result.count} product(s) updated.`);
+    onSuccess: (result, v) => {
+      toast.success(
+        v.action === "restore"
+          ? `${result.count} product(s) restored as draft.`
+          : `${result.count} product(s) updated.`,
+      );
       setSelected(new Set());
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
     },
@@ -376,10 +411,14 @@ function ProductsPage() {
         </div>
 
         {/* Status filter pills */}
-        {(["all", "published", "draft"] as const).map((s) => (
+        {(["all", "published", "draft", "archived"] as const).map((s) => (
           <button
             key={s}
-            onClick={() => navigate({ search: { ...routeSearch, status: s, page: 1 } })}
+            onClick={() => {
+              setSelected(new Set());
+              setPage(1);
+              void navigate({ search: { ...routeSearch, status: s, page: 1 } });
+            }}
             className={cn(
               "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
               (routeSearch.status ?? "all") === s
@@ -397,33 +436,47 @@ function ProductsPage() {
         <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5">
           <span className="text-sm font-medium text-foreground">{selected.size} selected</span>
           <div className="flex gap-1.5 ml-2">
-            {(
-              [
-                { label: "Publish", action: "publish" as const, icon: Eye },
-                { label: "Unpublish", action: "unpublish" as const, icon: EyeOff },
-                { label: "Feature", action: "feature" as const, icon: Star },
-                { label: "Unfeature", action: "unfeature" as const, icon: StarOff },
-                { label: "Archive", action: "archive" as const, icon: Archive },
-              ] as const
-            ).map(({ label, action, icon: Icon }) => (
+            {isArchived && (
               <button
-                key={action}
+                type="button"
                 onClick={() =>
-                  action === "archive"
-                    ? setArchiveId(`bulk:${Array.from(selected).join(",")}`)
-                    : bulkMutation.mutate({ ids: Array.from(selected), action })
+                  bulkMutation.mutate({ ids: Array.from(selected), action: "restore" })
                 }
                 disabled={bulkMutation.isPending}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-60 transition-colors",
-                  action === "archive" &&
-                    "hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30",
-                )}
+                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
               >
-                <Icon className="size-3.5" />
-                {label}
+                <ArchiveRestore className="size-3.5" />
+                Restore
               </button>
-            ))}
+            )}
+            {!isArchived &&
+              (
+                [
+                  { label: "Publish", action: "publish" as const, icon: Eye },
+                  { label: "Unpublish", action: "unpublish" as const, icon: EyeOff },
+                  { label: "Feature", action: "feature" as const, icon: Star },
+                  { label: "Unfeature", action: "unfeature" as const, icon: StarOff },
+                  { label: "Archive", action: "archive" as const, icon: Archive },
+                ] as const
+              ).map(({ label, action, icon: Icon }) => (
+                <button
+                  key={action}
+                  onClick={() =>
+                    action === "archive"
+                      ? setArchiveId(`bulk:${Array.from(selected).join(",")}`)
+                      : bulkMutation.mutate({ ids: Array.from(selected), action })
+                  }
+                  disabled={bulkMutation.isPending}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-60 transition-colors",
+                    action === "archive" &&
+                      "hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30",
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                  {label}
+                </button>
+              ))}
             <button
               type="button"
               onClick={() =>
@@ -439,24 +492,29 @@ function ProductsPage() {
               <Trash2 className="size-3.5" />
               Delete
             </button>
-            <select
-              value=""
-              disabled={sectionMutation.isPending}
-              onChange={(e) => {
-                if (e.target.value) {
-                  sectionMutation.mutate({ sectionId: e.target.value, ids: Array.from(selected) });
-                }
-              }}
-              className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs font-medium"
-              aria-label="Add selected products to a homepage section"
-            >
-              <option value="">+ Add to homepage section…</option>
-              {(sectionOptions ?? []).map((sec) => (
-                <option key={sec.id} value={sec.id}>
-                  {sec.heading}
-                </option>
-              ))}
-            </select>
+            {!isArchived && (
+              <select
+                value=""
+                disabled={sectionMutation.isPending}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    sectionMutation.mutate({
+                      sectionId: e.target.value,
+                      ids: Array.from(selected),
+                    });
+                  }
+                }}
+                className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs font-medium"
+                aria-label="Add selected products to a homepage section"
+              >
+                <option value="">+ Add to homepage section…</option>
+                {(sectionOptions ?? []).map((sec) => (
+                  <option key={sec.id} value={sec.id}>
+                    {sec.heading}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
       )}
@@ -490,8 +548,12 @@ function ProductsPage() {
             </div>
           ) : !data || data.rows.length === 0 ? (
             <AdminEmptyState
-              title="No products found"
-              description="Add your first product or adjust your filters."
+              title={isArchived ? "No archived products" : "No products found"}
+              description={
+                isArchived
+                  ? "Archived products appear here. You can restore them or delete them permanently."
+                  : "Add your first product or adjust your filters."
+              }
               icon={Package}
               action={
                 <Link
@@ -589,7 +651,7 @@ function ProductsPage() {
                           : "text-muted-foreground",
                       )}
                     >
-                      {p.isPublished ? "Live" : "Draft"}
+                      {p.deletedAt ? "Archived" : p.isPublished ? "Live" : "Draft"}
                     </Badge>
 
                     {p.isFeatured ? (
@@ -599,21 +661,35 @@ function ProductsPage() {
                     )}
 
                     <div className="flex gap-1.5">
-                      <Link
-                        to={`/admin/products/$id`}
-                        params={{ id: p.id }}
-                        className="rounded-lg border border-border p-1.5 hover:bg-accent transition-colors"
-                      >
-                        <Pencil className="size-3.5 text-muted-foreground" />
-                      </Link>
-                      <button
-                        onClick={() => setArchiveId(p.id)}
-                        title="Archive (hide)"
-                        aria-label={`Archive ${p.name}`}
-                        className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
-                      >
-                        <Archive className="size-3.5 text-muted-foreground" />
-                      </button>
+                      {p.deletedAt ? (
+                        <button
+                          onClick={() => bulkMutation.mutate({ ids: [p.id], action: "restore" })}
+                          disabled={bulkMutation.isPending}
+                          title="Restore (as draft)"
+                          aria-label={`Restore ${p.name}`}
+                          className="rounded-lg border border-border p-1.5 transition-colors hover:bg-accent disabled:opacity-50"
+                        >
+                          <ArchiveRestore className="size-3.5 text-muted-foreground" />
+                        </button>
+                      ) : (
+                        <>
+                          <Link
+                            to={`/admin/products/$id`}
+                            params={{ id: p.id }}
+                            className="rounded-lg border border-border p-1.5 hover:bg-accent transition-colors"
+                          >
+                            <Pencil className="size-3.5 text-muted-foreground" />
+                          </Link>
+                          <button
+                            onClick={() => setArchiveId(p.id)}
+                            title="Archive (hide)"
+                            aria-label={`Archive ${p.name}`}
+                            className="rounded-lg border border-border p-1.5 hover:bg-destructive/10 transition-colors"
+                          >
+                            <Archive className="size-3.5 text-muted-foreground" />
+                          </button>
+                        </>
+                      )}
                       <button
                         onClick={() => setDeleteTarget([{ id: p.id, name: p.name }])}
                         title="Delete permanently"
