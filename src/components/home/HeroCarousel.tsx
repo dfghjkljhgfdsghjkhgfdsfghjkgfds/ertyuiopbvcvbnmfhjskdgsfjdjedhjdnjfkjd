@@ -1,7 +1,7 @@
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { accentStyle, isCssColor } from "@/lib/banner-colors";
@@ -138,7 +138,9 @@ function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean 
         "relative w-full overflow-hidden bg-card h-[240px] sm:h-[300px] md:h-[360px] lg:h-[420px]",
         theme === "winter"
           ? "rounded-2xl shadow-[0_18px_40px_-18px_rgba(10,26,54,0.55)] ring-1 ring-sky-200/40"
-          : "rounded-2xl shadow-[0_10px_30px_-10px_rgba(122,15,18,0.45)] ring-1 ring-[#ffb703]/40",
+          : theme === "tihar"
+            ? "rounded-2xl shadow-[0_10px_30px_-10px_rgba(122,15,18,0.45)] ring-1 ring-[#ffb703]/40"
+            : "rounded-3xl shadow-[0_24px_50px_-28px_rgba(15,23,42,0.55)] ring-1 ring-black/5",
       )}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -262,6 +264,9 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
   const customBg = isCssColor(slide.bgColorClass);
   const customText = isCssColor(slide.textColorClass);
   const festive = festiveSeason && !customBg;
+  const lines = slide.heading.split("\n");
+  // Highlight the last headline line on theme-coloured banners ("Brighten Every / Home")
+  const highlightLast = lines.length > 1 && !customText;
   return (
     <div
       role="tabpanel"
@@ -270,14 +275,32 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
       aria-hidden={!isActive}
       style={customBg ? { background: slide.bgColorClass } : undefined}
       className={cn(
-        "relative w-full shrink-0 h-full",
-        // Two-column layout on md+: text left, image right
-        "grid grid-cols-1 md:grid-cols-2",
+        "relative h-full w-full shrink-0 overflow-hidden",
+        // Two columns on md+: text left, curved photo right (photo overlaps a little)
+        "grid grid-cols-1 md:grid-cols-[1.05fr_1fr]",
         festive
           ? "bg-[radial-gradient(ellipse_at_25%_40%,#c81e1e_0%,#9b111a_50%,#5e070c_100%)]"
           : !customBg && slide.bgColorClass,
       )}
     >
+      {/* Soft light + depth (decorative) */}
+      {!festive && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
+          <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.10)_0%,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
+          <div className="absolute -left-24 -top-28 size-80 rounded-full bg-white/10 blur-3xl" />
+          <div className="absolute -bottom-32 left-1/3 size-72 rounded-full bg-black/10 blur-3xl" />
+          <svg
+            className="absolute left-6 top-6 h-24 w-40 text-white/15 lg:left-10"
+            viewBox="0 0 160 96"
+            fill="currentColor"
+          >
+            {Array.from({ length: 6 * 10 }, (_, k) => (
+              <circle key={k} cx={(k % 10) * 16 + 4} cy={Math.floor(k / 10) * 16 + 4} r="1.6" />
+            ))}
+          </svg>
+        </div>
+      )}
+
       {/* Festive marigold strands framing the slide */}
       {festive && (
         <>
@@ -296,7 +319,7 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
       <div
         className={cn(
           "relative z-10 hidden md:flex md:flex-col md:justify-center",
-          "px-5 py-10 md:px-10 md:py-12 lg:px-14 lg:py-16",
+          "py-8 pl-10 pr-10 lg:py-8 lg:pl-14 lg:pr-12 xl:pl-16",
           customText ? undefined : festive ? "text-white" : slide.textColorClass,
         )}
         style={customText ? { color: slide.textColorClass } : undefined}
@@ -305,8 +328,8 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
         {slide.eyebrow && (
           <span
             className={cn(
-              "mb-2 md:mb-3 inline-flex self-start items-center rounded-full px-2.5 py-1 md:px-3 md:py-1",
-              "text-[10px] md:text-xs font-bold uppercase tracking-widest",
+              "mb-3 inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1",
+              "text-[11px] font-bold uppercase tracking-[0.18em] ring-1 ring-inset ring-white/20 backdrop-blur-sm",
               customText
                 ? undefined
                 : festive
@@ -315,70 +338,129 @@ function Slide({ slide, isActive, idx, total, festive: festiveSeason }: SlidePro
             )}
             style={customText ? accentStyle(slide.textColorClass) : undefined}
           >
+            <Sparkles aria-hidden className="size-3" />
             {slide.eyebrow}
           </span>
         )}
 
         {/* Headline — supports \n line break */}
-        <h2 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight">
-          {slide.heading.split("\n").map((line, i) => (
+        <h2 className="text-3xl font-extrabold leading-[1.08] tracking-tight lg:text-[2.75rem] xl:text-[3.25rem]">
+          {lines.map((line, i) => (
             <React.Fragment key={i}>
               {i > 0 && <br />}
-              {line}
+              {highlightLast && i === lines.length - 1 ? (
+                <span className="relative inline-block">
+                  <span className="relative z-10">{line}</span>
+                  {/* Curved underline swoosh */}
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 200 16"
+                    preserveAspectRatio="none"
+                    className="absolute -bottom-1.5 left-0 z-0 h-3 w-full text-amber-300/90 lg:-bottom-2 lg:h-4"
+                  >
+                    <path
+                      d="M3 12 C 50 2, 150 2, 197 9"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+              ) : (
+                line
+              )}
             </React.Fragment>
           ))}
         </h2>
 
         {/* Subtext */}
-        <p className="mt-2 md:mt-3 max-w-sm text-xs md:text-sm lg:text-base leading-relaxed opacity-90">
+        <p className="mt-4 max-w-sm text-sm leading-relaxed opacity-90 lg:text-base">
           {slide.subtext}
         </p>
 
         {/* CTA buttons */}
-        <div className="mt-4 md:mt-6 flex flex-wrap gap-2 md:gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3 lg:mt-6">
           <Link
             to={slide.ctaHref}
+            tabIndex={isActive ? 0 : -1}
             className={cn(
-              "inline-flex items-center rounded-lg md:rounded-xl px-4 py-2.5 md:px-6 md:py-3",
-              "text-xs md:text-sm font-bold",
-              "bg-card text-foreground",
-              "hover:bg-card/90 active:scale-95 transition-all shadow-[var(--shadow-sm)]",
+              "group/cta inline-flex items-center gap-2 rounded-full bg-white px-6 py-3",
+              "text-sm font-bold text-neutral-900 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)]",
+              "transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-10px_rgba(0,0,0,0.55)] active:scale-95",
             )}
           >
             {slide.ctaLabel}
+            <ArrowRight className="size-4 transition-transform group-hover/cta:translate-x-0.5" />
           </Link>
           {slide.secondaryCta && (
             <Link
               to={slide.secondaryCta.href}
+              tabIndex={isActive ? 0 : -1}
               className={cn(
-                "inline-flex items-center rounded-lg md:rounded-xl border px-4 py-2.5 md:px-6 md:py-3",
-                "text-xs md:text-sm font-semibold",
-                "border-current opacity-80 hover:opacity-100 active:opacity-90 transition-opacity",
+                "inline-flex items-center rounded-full px-5 py-3 text-sm font-semibold",
+                "bg-white/10 ring-1 ring-inset ring-current/40 backdrop-blur-sm",
+                "transition-colors hover:bg-white/20",
               )}
             >
               {slide.secondaryCta.label}
             </Link>
           )}
         </div>
+
+        {/* Trust chips */}
+        {!festive && (
+          <ul className="mt-5 hidden flex-wrap gap-x-5 gap-y-2 text-xs font-medium opacity-85 lg:flex">
+            <li className="inline-flex items-center gap-1.5">
+              <ShieldCheck aria-hidden className="size-4" /> Genuine brands
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <Truck aria-hidden className="size-4" /> Delivery across Nepal
+            </li>
+          </ul>
+        )}
       </div>
 
-      {/* Image column — tapping the picture opens the slide's link (phones show only the image) */}
-      <SlideLink
-        href={slide.ctaHref}
-        label={slide.ctaLabel || slide.heading.replace("\n", " ")}
-        tabIndex={isActive ? 0 : -1}
-        className="relative block overflow-hidden"
-      >
-        <img
-          src={imgUrl(slide.image, 1400)}
-          alt={slide.imageAlt}
-          width={800}
-          height={500}
-          loading={idx === 0 ? "eager" : "lazy"}
-          decoding="async"
-          className={cn("h-full w-full object-cover", "transition-transform duration-700")}
-        />
-      </SlideLink>
+      {/* Image column — curved left edge on md+. Tapping the picture opens the
+          slide's link (phones show only the image). */}
+      <div className="relative md:-ml-6 xl:-ml-14">
+        {/* Glowing curve line just outside the photo's edge */}
+        {!festive && (
+          <div
+            aria-hidden
+            className="absolute inset-0 hidden md:block"
+            style={{
+              clipPath: "ellipse(100% 72% at 100% 50%)",
+              background: "linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.15))",
+              transform: "translateX(-10px)",
+            }}
+          />
+        )}
+        <SlideLink
+          href={slide.ctaHref}
+          label={slide.ctaLabel || slide.heading.replace("\n", " ")}
+          tabIndex={isActive ? 0 : -1}
+          className="hero-curve relative block h-full overflow-hidden"
+        >
+          <img
+            src={imgUrl(slide.image, 1400)}
+            alt={slide.imageAlt}
+            width={800}
+            height={500}
+            loading={idx === 0 ? "eager" : "lazy"}
+            decoding="async"
+            className={cn(
+              "h-full w-full object-cover transition-transform duration-[1200ms] ease-out",
+              isActive && "md:scale-[1.03]",
+            )}
+          />
+          {/* Gentle shade toward the curve so the edge reads softly */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-gradient-to-r from-black/25 to-transparent md:block"
+          />
+        </SlideLink>
+      </div>
     </div>
   );
 }

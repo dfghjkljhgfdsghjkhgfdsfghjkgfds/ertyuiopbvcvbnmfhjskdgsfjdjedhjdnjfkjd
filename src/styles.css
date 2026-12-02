@@ -700,3 +700,8 @@ html.dark[data-theme] {
   --theme-footer-bg: oklch(0.17 0.02 var(--brand-hue));
   --theme-footer-divide: rgb(255 255 255 / 0.1);
 }
+
+/* Hero banner photo — curved left edge on tablet/desktop (see HeroCarousel Slide) */
+@media (min-width: 768px) {
+  .hero-curve { clip-path: ellipse(100% 72% at 100% 50%); }
+}
