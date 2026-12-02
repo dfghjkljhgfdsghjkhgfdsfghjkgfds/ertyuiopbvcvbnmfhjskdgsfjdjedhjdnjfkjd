@@ -12,6 +12,7 @@ import { useStoreConfig } from "@/providers/StoreProvider";
 import { DashainHeroSlide } from "./DashainHeroSlide";
 import { MarigoldStrand } from "./FestiveArt";
 import { WinterHeroSlide } from "./WinterArt";
+import defaultHeroImage from "@/assets/banner-lights.jpg";
 
 /**
  * HERO CAROUSEL — Battery Mandu Homepage
@@ -33,6 +34,24 @@ import { WinterHeroSlide } from "./WinterArt";
 
 const AUTOPLAY_INTERVAL_MS = 5000;
 
+/** Shown only when no Hero Banner is active and the theme has no seasonal slide. */
+const DEFAULT_HERO: HeroBanner[] = [
+  {
+    id: "default-hero",
+    eyebrow: "Battery Mandu",
+    heading: "Brighten Every\nHome",
+    subtext: "LED lights, inverters, batteries and solar — genuine brands with delivery across Nepal.",
+    ctaLabel: "Shop now",
+    ctaHref: "/shop",
+    secondaryCta: { label: "Inverters & Batteries", href: "/shop?cat=battery" },
+    image: defaultHeroImage,
+    imageAlt: "Modern pendant lights and smart LED bulbs",
+    bgColorClass: "bg-primary",
+    textColorClass: "text-primary-foreground",
+    accentClass: "bg-primary-foreground/15",
+  },
+];
+
 // Skeleton shown while banners are loading
 function CarouselSkeleton() {
   return (
@@ -51,10 +70,15 @@ export function HeroCarousel() {
   });
 
   if (isLoading) return <CarouselSkeleton />;
-  const festive = festiveSlideOn;
-  if (slides.length === 0 && !festive) return null;
+  // The built-in art slide belongs to its season only: the Dashain/Tihar slide
+  // shows with the Tihar theme, the Winter Sale slide with the Winter theme.
+  // Every other theme shows just the Hero Banners from the admin.
+  const festive = festiveSlideOn && (theme === "tihar" || theme === "winter");
+  // No active banners and no seasonal slide → a plain product-photo banner, so
+  // the top of the homepage is never empty.
+  const shown = slides.length > 0 || festive ? slides : DEFAULT_HERO;
 
-  return <Carousel slides={slides} festive={festive} />;
+  return <Carousel slides={shown} festive={festive} />;
 }
 
 function Carousel({ slides, festive }: { slides: HeroBanner[]; festive: boolean }) {
