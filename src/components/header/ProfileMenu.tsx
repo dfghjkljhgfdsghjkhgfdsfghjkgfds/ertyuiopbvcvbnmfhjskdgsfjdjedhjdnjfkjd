@@ -21,7 +21,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { logoutUser } from "@/lib/auth-server";
 
 /**
- * PROFILE MENU — Battery Mandu
+ * PROFILE MENU — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Guest  → Sign In / Register links → /auth
  * Logged → Avatar initials + name + account links + logout
@@ -145,9 +145,11 @@ export function ProfileMenu({ className, variant = "header", active = false }: P
           className={cn(
             "flex items-center gap-1.5 rounded-lg px-2.5 py-2 md:px-2.5 md:py-2",
             "text-sm font-semibold transition-all duration-150",
-            open
-              ? "bg-accent text-foreground"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            !user
+              ? "rounded-full bg-[#ffc619] px-3.5 text-[#1a1a1a] shadow-sm hover:bg-[#ffb800] hover:shadow-md md:px-4"
+              : open
+                ? "bg-accent text-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           )}
         >
@@ -164,7 +166,8 @@ export function ProfileMenu({ className, variant = "header", active = false }: P
           ) : (
             <span
               className={cn(
-                "grid size-8 md:size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
+                "grid shrink-0 place-items-center rounded-full font-bold",
+                user ? "size-9 text-sm md:size-10" : "size-8 text-xs md:size-7",
                 user
                   ? "bg-primary text-primary-foreground"
                   : "bg-secondary border border-border text-muted-foreground",
@@ -177,16 +180,18 @@ export function ProfileMenu({ className, variant = "header", active = false }: P
 
           {/* Label */}
           <span className="hidden lg:inline-block leading-tight">
-            <span className="block text-xs text-muted-foreground font-normal">
-              {user ? "Hello," : "Hello,"}
-            </span>
-            <span className="block text-sm font-semibold text-foreground leading-none">
-              {user ? user.name.split(" ")[0] : "Sign in"}
-            </span>
+            {user ? (
+              <span className="block text-base font-bold capitalize leading-none text-foreground">
+                {user.name.split(" ")[0]}
+              </span>
+            ) : (
+              <span className="block text-sm font-bold leading-none">Sign in</span>
+            )}
           </span>
           <ChevronDown
             className={cn(
-              "hidden lg:block size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+              "hidden lg:block size-3.5 shrink-0 transition-transform duration-150",
+              user ? "text-muted-foreground" : "text-[#1a1a1a]",
               open && "rotate-180",
             )}
           />

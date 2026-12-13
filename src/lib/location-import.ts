@@ -1,5 +1,5 @@
 /**
- * LOCATION IMPORT PIPELINE — LightMart (pure, no I/O)
+ * LOCATION IMPORT PIPELINE — ADS Wholesaler (pure, no I/O)
  * Parses CSV / JSON location files, validates every row against the reference
  * hierarchy and works out what an import would create / update / leave alone.
  * Used by Admin → Address Data → Import (preview + apply) and by

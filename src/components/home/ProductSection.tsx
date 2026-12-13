@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { cardKey, splitVariantCards } from "@/lib/variants";
 import { SectionHeading } from "@/components/shop/SectionHeading";
+import { SectionTitle } from "@/components/home/HomeSections";
 import { ProductCard } from "@/components/shop/ProductCard";
 import type { FeaturedSection } from "@/config/banners";
 import type { Product } from "@/lib/products";
@@ -8,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getStorefrontSectionProducts } from "@/lib/storefront-data";
 
 /**
- * PRODUCT SECTION — Battery Mandu Homepage
+ * PRODUCT SECTION — ADS Wholesaler Homepage
  * ─────────────────────────────────────────────────────────────────────────────
  * Reusable section component that renders a heading + responsive product grid.
  *
@@ -48,7 +49,7 @@ const badgeColorClass = {
 
 function ProductSectionSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-xl bg-muted/40 animate-pulse">
           <div className="aspect-square rounded-t-xl bg-muted/60" />
@@ -96,43 +97,16 @@ function ConfigDrivenSection({
 
   return (
     <section aria-label={config.heading} className={className}>
-      {/* Heading row */}
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
-              {config.heading}
-            </h2>
-            {config.badge && (
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-xs font-bold leading-none",
-                  badgeColorClass[config.badge.color],
-                )}
-              >
-                {config.badge.label}
-              </span>
-            )}
-          </div>
-          {config.subtitle && (
-            <p className="mt-0.5 text-sm text-muted-foreground">{config.subtitle}</p>
-          )}
-        </div>
-        {config.viewAllHref && (
-          <SectionHeading
-            title=""
-            viewAllHref={config.viewAllHref}
-            viewAllLabel="View all"
-            className="shrink-0"
-          />
-        )}
-      </div>
+      <SectionTitle
+        title={config.heading}
+        href={config.viewAllHref || undefined}
+      />
 
       {/* Product grid */}
       {isLoading ? (
         <ProductSectionSkeleton count={limit} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {splitVariantCards(products)
             .slice(0, Math.max(limit, products.length))
             .map((p) => (
@@ -209,7 +183,7 @@ export function ProductSection(props: ProductSectionProps) {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {splitVariantCards(products).map((p) => (
           <ProductCard key={cardKey(p)} product={p} variant="default" />
         ))}

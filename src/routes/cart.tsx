@@ -14,7 +14,7 @@ import { useCartQuote } from "@/lib/use-cart-quote";
 import { toDestination, useDeliveryLocation } from "@/lib/delivery-location";
 
 /**
- * CART PAGE — Battery Mandu (/cart), Daraz-style
+ * CART PAGE — ADS Wholesaler (/cart), Daraz-style
  * ─────────────────────────────────────────────────────────────────────────────
  *   [☐ SELECT ALL (n ITEMS)]                          [🗑 DELETE]
  *   [☐ Store name]
@@ -26,7 +26,7 @@ import { toDestination, useDeliveryLocation } from "@/lib/delivery-location";
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: `Cart — ${storeConfig.name}` },
+      { title: `Basket — ${storeConfig.name}` },
       { name: "description", content: "Review your selected items and proceed to checkout." },
       { name: "robots", content: "noindex" },
     ],
@@ -87,7 +87,7 @@ function CartPage() {
 
   function removeLines(lines: CartItem[]) {
     for (const l of lines) cart.removeItem(l.product.id, l.variant?.id);
-    toast.success(lines.length === 1 ? "Item removed from cart" : `${lines.length} items removed`);
+    toast.success(lines.length === 1 ? "Item removed from basket" : `${lines.length} items removed`);
     setConfirmDelete(null);
   }
 
@@ -123,11 +123,11 @@ function CartPage() {
         <div className="grid size-20 place-items-center rounded-full bg-muted text-muted-foreground">
           <ShoppingBag className="size-9" strokeWidth={1.5} />
         </div>
-        <p className="text-lg font-bold">There are no items in this cart</p>
+        <p className="text-lg font-bold">There are no items in this basket</p>
         <Link
           to="/shop"
           search={{}}
-          className="rounded-md border-2 border-primary px-8 py-2.5 text-sm font-bold uppercase text-primary hover:bg-primary/5"
+          className="rounded-md bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-[var(--primary-hover)]"
         >
           Continue shopping
         </Link>
@@ -335,7 +335,7 @@ function CartPage() {
             className="w-full max-w-sm rounded-lg bg-card p-5 shadow-2xl"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-bold">Remove from cart</h3>
+            <h3 className="text-base font-bold">Remove from basket</h3>
             <p className="mt-2 text-sm text-muted-foreground">
               {confirmDelete.length === 1
                 ? "Item(s) will be removed from your cart."

@@ -1,5 +1,5 @@
 /**
- * DELIVERY ENGINE — LightMart (SERVER ONLY)
+ * DELIVERY ENGINE — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * The single source of truth for:
  *   • which delivery zone a destination falls in
@@ -356,15 +356,23 @@ async function resolveDestination(
       localityName: dest.localityName ?? null,
     });
   }
-  const city = dest.city?.trim() ?? "";
-  if (!city) return { ok: false, error: "Please choose your district." };
-  const { matchLocation } = await import("@/lib/location-match");
-  const ids = matchLocation(await repo.dbGetLocationTree(), city);
-  if (!ids) {
-    return {
-      ok: false,
-      error: "Please choose your district from the list so we can work out delivery.",
-    };
-  }
-  return repo.dbResolveLocation(ids);
+  // US addresses arrive as free text: "Austin, TX 78701". There is no
+  // location reference data, so zones with no locations (the fallback /
+  // statewide zone) handle the quote.
+  const text = dest.city?.trim() ?? "";
+  if (!text) return { ok: false, error: "Please enter your city, state and ZIP code." };
+  const m = /^(.+?),\s*([A-Za-z]{2})(?:\s+(\d{5}(?:-\d{4})?))?$/.exec(text);
+  const city = (m?.[1] ?? text).trim();
+  const state = (m?.[2] ?? "").toUpperCase();
+  return {
+    ok: true,
+    location: {
+      provinceId: state,
+      province: state,
+      districtId: "",
+      district: city,
+      areaId: null,
+      area: null,
+    },
+  };
 }

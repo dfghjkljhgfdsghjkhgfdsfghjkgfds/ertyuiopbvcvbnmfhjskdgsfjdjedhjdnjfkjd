@@ -1,5 +1,5 @@
 /**
- * HOMEPAGE SCHEMA — LightMart
+ * HOMEPAGE SCHEMA — ADS Wholesaler
  * Tables: hero_banners, promo_banners, featured_sections,
  *         category_spotlights, festival_deals
  */

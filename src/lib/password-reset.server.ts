@@ -56,7 +56,7 @@ async function storeName(): Promise<string> {
     const { getServerStoreConfig } = await import("@/lib/orders");
     return (await getServerStoreConfig()).name;
   } catch {
-    return "Battery Mandu";
+    return "ADS Wholesaler";
   }
 }
 

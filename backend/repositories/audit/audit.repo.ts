@@ -1,5 +1,5 @@
 /**
- * AUDIT LOG REPOSITORY — LightMart
+ * AUDIT LOG REPOSITORY — ADS Wholesaler
  * Write-only utility for recording sensitive admin mutations.
  * Every admin server function that mutates data calls writeAuditLog().
  */

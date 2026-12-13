@@ -1,5 +1,5 @@
 /**
- * HERO BANNERS — Battery Mandu Admin (/admin/hero-banners)
+ * HERO BANNERS — ADS Wholesaler Admin (/admin/hero-banners)
  * Create, edit, reorder, toggle active, archive hero carousel slides.
  */
 
@@ -149,7 +149,7 @@ export const archiveBanner = createServerFn({ method: "POST" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/hero-banners")({
-  head: () => ({ meta: [{ title: "Hero Banners — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Hero Banners — ADS Wholesaler Admin" }] }),
   component: HeroBannersPage,
 });
 

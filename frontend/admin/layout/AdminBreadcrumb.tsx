@@ -1,5 +1,5 @@
 /**
- * ADMIN BREADCRUMB — LightMart
+ * ADMIN BREADCRUMB — ADS Wholesaler
  * Auto-generates breadcrumbs from the current URL path.
  */
 

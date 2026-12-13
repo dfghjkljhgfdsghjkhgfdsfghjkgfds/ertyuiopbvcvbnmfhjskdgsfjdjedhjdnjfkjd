@@ -9,7 +9,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { CategoryIcon, resolveCategoryIcon, type CategoryIconKey } from "./CategoryIcon";
 
 /**
- * CATEGORY NAVIGATION — Battery Mandu (Flipkart-style)
+ * CATEGORY NAVIGATION — ADS Wholesaler (Flipkart-style)
  * ─────────────────────────────────────────────────────────────────────────────
  * A single row directly under the search header: an illustrated icon above
  * each category name, "For You" first. The active item gets a tinted icon tile

@@ -1,5 +1,5 @@
 /**
- * ADMIN TOPBAR — LightMart
+ * ADMIN TOPBAR — ADS Wholesaler
  * Fixed top navigation with hamburger, breadcrumb slot, and profile menu.
  */
 

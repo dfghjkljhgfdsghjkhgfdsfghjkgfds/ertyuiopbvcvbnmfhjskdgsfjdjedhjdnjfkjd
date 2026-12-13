@@ -1,5 +1,5 @@
 /**
- * CART QUOTE HOOK — LightMart (client)
+ * CART QUOTE HOOK — ADS Wholesaler (client)
  * Server-authoritative cart totals: delivery charge + estimate for the chosen
  * destination, promo, tax and grand total. Re-fetched whenever the cart,
  * promo code or destination changes — never shows a previous destination's

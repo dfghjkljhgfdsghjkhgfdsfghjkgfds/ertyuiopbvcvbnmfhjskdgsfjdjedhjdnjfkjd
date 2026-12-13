@@ -9,7 +9,7 @@ import { formatPrice } from "@/config/store";
 import { getPrimaryImage, getDiscountPercent } from "@/lib/products";
 
 /**
- * CHECKOUT ORDER SUMMARY — Battery Mandu
+ * CHECKOUT ORDER SUMMARY — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Read-only sidebar shown on the checkout page.
  * Reads from CartContext — same source of truth as the cart page.
@@ -215,14 +215,6 @@ export function CheckoutOrderSummary({ className, quote, updating }: CheckoutOrd
         </div>
       </div>
 
-      {/* Savings callout */}
-      {discountTotal > 0 && (
-        <div className="mx-4 mb-3 rounded-lg bg-success/8 px-3 py-2">
-          <p className="text-xs font-semibold text-success">
-            🎉 You're saving {formatPrice(discountTotal, config)}!
-          </p>
-        </div>
-      )}
 
       {/* Edit cart link */}
       <div className="border-t border-border px-4 py-3">

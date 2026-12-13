@@ -44,7 +44,7 @@ import {
 import { openSellerChat } from "@/components/chat/chat-events";
 
 /**
- * ORDER DETAILS & TRACKING — Battery Mandu (/orders/:orderId)
+ * ORDER DETAILS & TRACKING — ADS Wholesaler (/orders/:orderId)
  * ─────────────────────────────────────────────────────────────────────────────
  *   ?placed=1     → celebration right after checkout (shown once, then removed)
  *   ?view=cancel  → Request Cancellation form
@@ -381,20 +381,19 @@ function OrderDetails({ order }: { order: MyOrder }) {
           <p className="font-medium">{order.address.fullName}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
-              Home
+              Business
             </span>
             {[
               order.address.address,
-              order.address.ward && `Ward ${order.address.ward}`,
+              order.address.apartment,
               order.address.city,
-              order.address.district,
+              [order.address.state, order.address.postalCode].filter(Boolean).join(" "),
             ]
               .filter(Boolean)
               .join(", ")}
-            , Nepal
           </p>
           {order.address.landmark && (
-            <p className="mt-1 text-xs text-muted-foreground">Near {order.address.landmark}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{order.address.landmark}</p>
           )}
           <p className="mt-3">{order.address.phone}</p>
           <p className="text-xs text-muted-foreground">{order.address.email}</p>
@@ -522,7 +521,7 @@ function Tracking({ order }: { order: MyOrder }) {
 const CANCEL_POLICY = [
   "Once you submit this form you agree to cancel the selected item(s) in your order. We will be unable to retrieve your order once it is cancelled.",
   "Orders can be cancelled until they are handed over to the courier. After that you can request a return once the order is delivered.",
-  "Cash on Delivery orders have nothing to refund. For prepaid orders the full amount is refunded to your original payment method after the store confirms it.",
+  "Pay on Delivery orders have nothing to refund. For prepaid orders the full amount is refunded to your original payment method after the store confirms it.",
   "Once your order has been cancelled you will see it under My Cancellations together with the refund status.",
 ];
 
@@ -649,7 +648,7 @@ function ReturnForm({ order }: { order: MyOrder }) {
   );
   const [reason, setReason] = React.useState<(typeof RETURN_REASONS)[number] | "">("");
   const [details, setDetails] = React.useState("");
-  const [refundMethod, setRefundMethod] = React.useState<(typeof REFUND_METHODS)[number]["value"]>("esewa");
+  const [refundMethod, setRefundMethod] = React.useState<(typeof REFUND_METHODS)[number]["value"]>("store_credit");
   // Refund / exchange — only what every picked item allows
   const pickedItems = returnable.filter((i) => (picked[i.id] ?? 0) > 0);
   const choices = (["refund", "exchange"] as const).filter((c) =>
@@ -888,7 +887,7 @@ function ReturnForm({ order }: { order: MyOrder }) {
         placeholder={
           resolution === "exchange"
             ? "What's wrong with the item? Mention the size / colour you want instead, if different."
-            : "What's wrong with the item? Include your eSewa/Khalti number or bank details for the refund."
+            : "What's wrong with the item? Include your bank details if you want a bank refund."
         }
       />
 

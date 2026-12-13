@@ -27,7 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Product } from "@/lib/products";
 
 /**
- * PRODUCT DETAIL PAGE — Battery Mandu
+ * PRODUCT DETAIL PAGE — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Flipkart-inspired product page structure:
  *
@@ -59,7 +59,7 @@ const getStorefrontProduct = createServerFn({ method: "GET" })
       return getProduct(id) ?? null;
     }
     const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
-    return (await import("@/lib/server-cache")).cachedRead("dbGetProduct", [id], () =>
+    return (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetProduct", [id], () =>
       dbGetProduct(id),
     );
   });
@@ -84,9 +84,7 @@ const getStorefrontRelated = createServerFn({ method: "GET" })
         .slice(0, limit);
     }
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
-    const products = await (
-      await import("@/lib/server-cache")
-    ).cachedRead("dbGetProductsByCategory", [categorySlug], () =>
+    const products = await (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetProductsByCategory", [categorySlug], () =>
       dbGetProductsByCategory(categorySlug),
     );
     return products.filter((p) => p.id !== productId).slice(0, limit);
@@ -103,9 +101,7 @@ const getStorefrontByBrand = createServerFn({ method: "GET" })
         .slice(0, 4);
     }
     const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
-    const products = await (
-      await import("@/lib/server-cache")
-    ).cachedRead("dbGetProductsByBrand", [brandId], () => dbGetProductsByBrand(brandId));
+    const products = await (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetProductsByBrand", [brandId], () => dbGetProductsByBrand(brandId));
     return products.filter((p) => p.id !== productId).slice(0, 4);
   });
 
@@ -144,18 +140,18 @@ export const Route = createFileRoute("/product/$id")({
     const config = boot?.config ?? storeConfig;
     const storeName = config.name;
     const url = absoluteUrl(config.siteUrl, `/product/${product.id}`);
-    // Auto SEO when the product has none: "<name> Price in Nepal" is how people search.
+    // Auto SEO when the product has none: "<name> Wholesale" is how buyers search.
     const withBrand =
       brand && !product.name.toLowerCase().includes(brand.name.toLowerCase())
         ? `${brand.name} ${product.name}`
         : product.name;
-    const title = product.seo?.title || `${withBrand} Price in Nepal | ${storeName}`;
+    const title = product.seo?.title || `${withBrand} Wholesale | ${storeName}`;
     const description = clampDescription(
       product.seo?.description ||
-        `Buy ${withBrand} at ${formatPrice(product.price)} in Nepal. ${
+        `Buy ${withBrand} wholesale for your business. ${
           product.shortDescription?.trim() ||
-          `Genuine ${cat ? cat.label.toLowerCase() : "product"} with warranty.`
-        } Delivery across Nepal from ${storeName}.`,
+          `Case-pack ${cat ? cat.label.toLowerCase() : "groceries"} at wholesale prices.`
+        } Delivery across Texas from ${storeName}.`,
     );
 
     return {

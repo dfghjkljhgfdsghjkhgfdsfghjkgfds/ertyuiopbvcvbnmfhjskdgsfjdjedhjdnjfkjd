@@ -1,7 +1,8 @@
 import { absoluteUrl } from "@/lib/seo";
 import { COLOR_MODE_SCRIPT, useApplyColorMode } from "@/lib/color-mode";
 import { ConfirmHost } from "@frontend/admin/shared/ConfirmHost";
-import { activeTheme } from "@/lib/theme";
+import { activeTheme, THEME_PREVIEW_SCRIPT } from "@/lib/theme";
+import { useThemePreview } from "@/components/theme/ThemeSwitcher";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -18,6 +19,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BottomNav } from "@/components/shop/BottomNav";
 import { Header } from "@/components/header/Header";
+import { SiteFooter } from "@/components/home/SiteFooter";
 import { StoreProvider } from "@/providers/StoreProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -25,9 +27,6 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Toaster } from "@/components/ui/sonner";
 import { storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
-import { FestiveAnnouncementBar } from "@/components/home/FestiveAnnouncementBar";
-import { FestiveDecorations } from "@/components/home/FestiveDecorations";
-import { FestiveWelcomeOverlay } from "@/components/home/FestiveWelcomeOverlay";
 import { NotFoundPage } from "@/components/NotFoundPage";
 
 function NotFoundComponent() {
@@ -72,11 +71,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-const FALLBACK_TITLE = "Battery Mandu — Inverters, Batteries, Lithium & LED Lights Online in Nepal";
+const FALLBACK_TITLE = "ADS Wholesaler — B2B Grocery Supplier in Texas";
 const FALLBACK_DESCRIPTION =
-  "Buy inverters, inverter batteries, lithium batteries, solar, LED wall & outdoor lights and electrical accessories online at Battery Mandu. Genuine brands and delivery across Nepal.";
+  "Wholesale groceries for Texas businesses — fresh produce, dairy, meat, pantry staples, beverages and household supplies by the case. Register free to see wholesale prices.";
 const FALLBACK_KEYWORDS =
-  "batteries online nepal, inverter price nepal, LED lights nepal, ceiling lights, pendant lights, wall lights, electrical accessories, power backup, solar panels";
+  "wholesale grocery texas, grocery distributor, restaurant supply, bulk groceries, wholesale produce, foodservice supplier";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Store settings + categories + brands from the DB (see getStorefrontBootstrap).
@@ -109,7 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: config.name },
-        { property: "og:locale", content: "en_NP" },
+        { property: "og:locale", content: "en_US" },
         // Share image: Admin → Settings → SEO image, else the store logo (absolute URL)
         {
           property: "og:image",
@@ -117,29 +116,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             ? /^https?:\/\//.test(seo.ogImageUrl)
               ? seo.ogImageUrl
               : absoluteUrl(config.siteUrl, seo.ogImageUrl)
-            : absoluteUrl(config.siteUrl, "/battery-mandu-512.png"),
+            : absoluteUrl(config.siteUrl, "/images/logoo.png"),
         },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
-        { name: "theme-color", content: "#3b82f6" },
+        { name: "theme-color", content: "#f26b1d" },
       ],
       links: [
         { rel: "stylesheet", href: appCss },
         { rel: "manifest", href: "/manifest.webmanifest" },
-        { rel: "apple-touch-icon", href: "/battery-mandu-192.png" },
+        { rel: "apple-touch-icon", href: "/images/logoo.png" },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
           rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rozha+One&family=Kaushan+Script&family=Mukta:wght@500;700;800&display=swap",
+          href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap",
         },
         {
           rel: "icon",
+          type: "image/png",
           href:
-            config.logoPath && config.logoPath !== storeConfig.logoPath
+            config.logoPath && config.logoPath !== storeConfig.logoPath && config.logoPath !== "/logo.svg" && config.logoPath !== "/images/logo.png"
               ? config.logoPath
-              : "/favicon.png",
+              : "/images/logoo.png",
         },
       ],
     };
@@ -155,10 +155,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const preview = useThemePreview();
   // Storefront theme (Admin → Settings → Theme); the admin panel keeps the base look.
   const theme = useRouterState({
     select: (s) => {
       if (s.location.pathname.startsWith("/admin")) return undefined;
+      if (preview) return preview;
       const root = s.matches.find((m) => m.routeId === "__root__");
       const data = root?.loaderData as { config?: { display?: { theme?: unknown } } } | undefined;
       return activeTheme(data?.config?.display?.theme);
@@ -167,8 +169,8 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
-        {/* Dark mode before first paint (Settings → Appearance) */}
-        <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT }} />
+        {/* Dark mode + previewed theme before first paint */}
+        <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT + THEME_PREVIEW_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -208,18 +210,11 @@ function RootComponent() {
             <Outlet />
           ) : (
             <div className="min-h-screen bg-background font-sans pb-20 md:pb-0">
-              {/* Festive Announcement Bar */}
-              <FestiveAnnouncementBar />
-
-              {/* Festive Floating Decorations */}
-              <FestiveDecorations />
-
-              {/* Festive Welcome Overlay (first visit only) */}
-              <FestiveWelcomeOverlay />
 
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <Outlet />
+              <SiteFooter />
               {/* Product pages use their own fixed "Add to cart / Buy now" bar on mobile */}
               {!pathname.startsWith("/product/") && <BottomNav />}
               {/* Cart drawer — mounted here so it's available on every page */}

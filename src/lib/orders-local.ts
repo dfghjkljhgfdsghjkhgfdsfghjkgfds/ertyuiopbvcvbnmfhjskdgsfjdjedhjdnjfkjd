@@ -1,5 +1,5 @@
 /**
- * LOCAL ORDERS — LightMart (Development Mode)
+ * LOCAL ORDERS — ADS Wholesaler (Development Mode)
  * ─────────────────────────────────────────────────────────────────────────────
  * In-memory order storage for development when USE_DB=false
  * This provides a fallback so checkout works without database setup
@@ -15,7 +15,7 @@ function generateOrderId(): string {
   const now = new Date();
   const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
   const randomStr = Math.random().toString(36).substring(2, 7).toUpperCase();
-  return `LM-${dateStr}-${randomStr}`;
+  return `FC-${dateStr}-${randomStr}`;
 }
 
 export async function placeOrderLocal(input: PlaceOrderInput): Promise<PlaceOrderResult> {

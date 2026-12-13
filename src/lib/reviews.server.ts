@@ -1,5 +1,5 @@
 /**
- * REVIEWS SERVER FUNCTIONS — LightMart (Storefront)
+ * REVIEWS SERVER FUNCTIONS — ADS Wholesaler (Storefront)
  * ─────────────────────────────────────────────────────────────────────────────
  * Public-facing: fetch approved reviews & submit a new review (with photos).
  * Only verified buyers can review: the shopper must be signed in and have an

@@ -1,5 +1,5 @@
 /**
- * BANNER & PROMOTIONAL SECTION CONFIGURATION — LightMart
+ * BANNER & PROMOTIONAL SECTION CONFIGURATION — grocery wholesale
  * ─────────────────────────────────────────────────────────────────────────────
  * Controls all content in hero sliders, promotional strips, and featured
  * sections. Change this file (and swap image assets) to rebrand for a new store.
@@ -8,8 +8,6 @@
  * the `image` field. For a CMS-driven store, replace with image URLs from an API.
  */
 
-import bannerLights from "@/assets/banner-lights.jpg";
-import bannerSpeaker from "@/assets/banner-speaker.jpg";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -84,112 +82,83 @@ export type FeaturedSection = {
 
 // ─── Hero Banners ─────────────────────────────────────────────────────────────
 //
-// 5 slides covering the main LightMart product themes.
+// 5 slides covering the main ADS Wholesaler product themes.
 // Images currently reuse the two available assets; swap them for proper
 // product photography when available.
 
 export const heroBanners: HeroBanner[] = [
   {
-    id: "hero-home-lighting",
-    eyebrow: "New Collection",
-    heading: "Modern Home\nLighting",
-    subtext: "Transform every room with our curated range of ceiling lights, pendants & LEDs.",
-    ctaLabel: "Shop Lighting",
-    ctaHref: "/shop",
-    secondaryCta: { label: "View Catalogue", href: "/shop?cat=ceiling-lights" },
-    image: bannerLights,
-    imageAlt: "Modern pendant lights and ceiling fixtures in a contemporary living room",
-    bgColorClass: "bg-primary",
-    textColorClass: "text-primary-foreground",
-    accentClass: "bg-primary-foreground/15",
+    "id": "hero-wholesale",
+    "eyebrow": "Texas wholesale grocery",
+    "heading": "Fresh stock for\nyour business",
+    "subtext": "Produce, dairy, pantry and household essentials at wholesale prices — delivered across Texas.",
+    "ctaLabel": "Shop Wholesale",
+    "ctaHref": "/shop",
+    "secondaryCta": {
+      "label": "Open a business account",
+      "href": "/auth?tab=register"
+    },
+    "image": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&q=80&auto=format&fit=crop",
+    "imageAlt": "Fresh produce stacked on grocery shelves",
+    "bgColorClass": "bg-primary",
+    "textColorClass": "text-primary-foreground",
+    "accentClass": "bg-primary-foreground/15"
   },
   {
-    id: "hero-ceiling-lights",
-    eyebrow: "Top Sellers",
-    heading: "Premium\nCeiling Lights",
-    subtext: "Flush mount, recessed & surface-mounted options for every space and budget.",
-    ctaLabel: "Browse Ceiling Lights",
-    ctaHref: "/shop",
-    image: bannerSpeaker,
-    imageAlt: "Range of premium LED ceiling lights and flush-mount fixtures",
-    bgColorClass: "bg-brand",
-    textColorClass: "text-brand-foreground",
-    accentClass: "bg-brand-foreground/15",
+    "id": "hero-produce",
+    "eyebrow": "Farm fresh daily",
+    "heading": "Fruits & veggies\nby the case",
+    "subtext": "Hand-picked produce packed the morning it ships. Restaurant and grocer grade.",
+    "ctaLabel": "Shop Produce",
+    "ctaHref": "/shop?cat=fruits-vegetables",
+    "image": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=1600&q=80&auto=format&fit=crop",
+    "imageAlt": "Colourful vegetable market display",
+    "bgColorClass": "bg-brand",
+    "textColorClass": "text-brand-foreground",
+    "accentClass": "bg-brand-foreground/15"
   },
   {
-    id: "hero-pendant-lights",
-    eyebrow: "Trending Now",
-    heading: "Decorative\nPendant Lights",
-    subtext: "Elevate your dining room, kitchen island or entryway with a statement pendant.",
-    ctaLabel: "Explore Pendants",
-    ctaHref: "/shop",
-    image: bannerLights,
-    imageAlt: "Decorative pendant lights hanging over a dining table",
-    bgColorClass: "bg-secondary",
-    textColorClass: "text-secondary-foreground",
-    accentClass: "bg-primary/10",
-  },
-  {
-    id: "hero-smart-lighting",
-    eyebrow: "Smart Home",
-    heading: "Smart LED\nLighting",
-    subtext: "App-controlled bulbs, strips & switches — set the perfect mood, every time.",
-    ctaLabel: "Discover Smart Lights",
-    ctaHref: "/shop",
-    image: bannerSpeaker,
-    imageAlt: "Smart LED lighting system with mobile app control",
-    bgColorClass: "bg-primary",
-    textColorClass: "text-primary-foreground",
-    accentClass: "bg-primary-foreground/15",
-  },
-  {
-    id: "hero-outdoor-garden",
-    eyebrow: "Outdoor Range",
-    heading: "Outdoor &\nGarden Lighting",
-    subtext: "Weatherproof lights for pathways, gardens, facades and security.",
-    ctaLabel: "Shop Outdoor Lights",
-    ctaHref: "/shop",
-    image: bannerLights,
-    imageAlt: "Garden pathway lights and outdoor wall lanterns",
-    bgColorClass: "bg-brand",
-    textColorClass: "text-brand-foreground",
-    accentClass: "bg-brand-foreground/10",
-  },
+    "id": "hero-pantry",
+    "eyebrow": "Stock up & save",
+    "heading": "Pantry staples\nin bulk",
+    "subtext": "Rice, oils, pasta and canned goods in case packs — lower cost per unit, every day.",
+    "ctaLabel": "Shop Pantry",
+    "ctaHref": "/shop?cat=pantry-staples",
+    "image": "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1600&q=80&auto=format&fit=crop",
+    "imageAlt": "Well-stocked grocery aisle",
+    "bgColorClass": "bg-secondary",
+    "textColorClass": "text-secondary-foreground",
+    "accentClass": "bg-primary/10"
+  }
 ];
 
 // ─── Promo Strip ──────────────────────────────────────────────────────────────
 
 export const promoBanners: PromoBanner[] = [
   {
-    id: "promo-genuine",
-    label: "100% Genuine",
-    description: "Brand-authentic products only",
-    icon: "shield",
+    "id": "promo-wholesale",
+    "label": "Wholesale Pricing",
+    "description": "Business-only case prices",
+    "icon": "star"
   },
   {
-    id: "promo-delivery",
-    label: "Fast Delivery",
-    description: "Delivered to your door",
-    icon: "truck",
+    "id": "promo-delivery",
+    "label": "Texas Delivery",
+    "description": "Next-day across the state",
+    "icon": "truck"
   },
   {
-    id: "promo-returns",
-    label: "Easy Returns",
-    description: "Clear return terms on every product",
-    icon: "refresh",
+    "id": "promo-fresh",
+    "label": "Freshness Promise",
+    "description": "Replace or refund, no hassle",
+    "icon": "refresh"
   },
   {
-    id: "promo-support",
-    label: "Expert Support",
-    description: "Electrical guidance from our team",
-    icon: "headset",
-  },
-  {
-    id: "promo-warranty",
-    label: "Warranty Covered",
-    description: "Warranty terms shown on every product",
-    icon: "zap",
-  },
+    "id": "promo-support",
+    "label": "Account Rep",
+    "description": "Real people, real fast",
+    "icon": "headset"
+  }
 ];
 
 // ─── Featured Product Sections ────────────────────────────────────────────────
@@ -200,48 +169,51 @@ export const promoBanners: PromoBanner[] = [
 
 export const featuredSections: FeaturedSection[] = [
   {
-    id: "deals-of-the-day",
-    heading: "Deals of the Day",
-    subtitle: "Limited-time offers — today only",
-    strategy: "on-sale",
-    limit: 8,
-    viewAllHref: "/shop",
-    badge: { label: "🔥 Hot Deals", color: "sale" },
+    "id": "best-sellers",
+    "heading": "Best Sellers",
+    "subtitle": "What Texas businesses reorder most",
+    "strategy": "best-selling",
+    "limit": 10,
+    "viewAllHref": "/shop"
   },
   {
-    id: "best-sellers",
-    heading: "Best Sellers",
-    subtitle: "Most popular products this month",
-    strategy: "best-selling",
-    limit: 8,
-    viewAllHref: "/shop",
+    "id": "fresh-produce",
+    "heading": "Fresh Produce",
+    "subtitle": "Packed the morning it ships",
+    "strategy": "category",
+    "categorySlug": "fruits-vegetables",
+    "limit": 10,
+    "viewAllHref": "/shop?cat=fruits-vegetables"
   },
   {
-    id: "new-arrivals",
-    heading: "New Arrivals",
-    subtitle: "Just added to our collection",
-    strategy: "newest",
-    limit: 8,
-    viewAllHref: "/shop",
-    badge: { label: "New", color: "new" },
+    "id": "new-arrivals",
+    "heading": "New Arrivals",
+    "subtitle": "Just added to the catalog",
+    "strategy": "newest",
+    "limit": 10,
+    "viewAllHref": "/shop",
+    "badge": {
+      "label": "New",
+      "color": "new"
+    }
   },
   {
-    id: "top-rated",
-    heading: "Top Rated",
-    subtitle: "Highest rated by our customers",
-    strategy: "top-rated",
-    limit: 8,
-    viewAllHref: "/shop",
+    "id": "pantry-picks",
+    "heading": "Pantry Staples",
+    "subtitle": "Stock up in case packs",
+    "strategy": "category",
+    "categorySlug": "pantry-staples",
+    "limit": 10,
+    "viewAllHref": "/shop?cat=pantry-staples"
   },
   {
-    id: "ceiling-lights-picks",
-    heading: "Ceiling Lights",
-    subtitle: "Brighten up your living space",
-    strategy: "category",
-    categorySlug: "ceiling-lights",
-    limit: 8,
-    viewAllHref: "/shop?cat=ceiling-lights",
-  },
+    "id": "top-rated",
+    "heading": "Top Rated",
+    "subtitle": "Highest rated by our customers",
+    "strategy": "top-rated",
+    "limit": 10,
+    "viewAllHref": "/shop"
+  }
 ];
 
 // ─── Popular Category Spotlights ──────────────────────────────────────────────
@@ -259,16 +231,114 @@ export type CategorySpotlight = {
 };
 
 export const categorySpotlights: CategorySpotlight[] = [
-  { categorySlug: "ceiling-lights", productCount: 124 },
-  { categorySlug: "pendant-lights", productCount: 86 },
-  { categorySlug: "wall-lights", productCount: 73 },
-  { categorySlug: "chandeliers", productCount: 41 },
-  { categorySlug: "table-lamps", productCount: 68 },
-  { categorySlug: "floor-lamps", productCount: 35 },
-  { categorySlug: "led-lights", productCount: 210 },
-  { categorySlug: "smart-lights", productCount: 57 },
-  { categorySlug: "outdoor-lights", productCount: 62 },
-  { categorySlug: "decorative-lights", productCount: 48 },
-  { categorySlug: "fans", productCount: 93 },
-  { categorySlug: "electrical-accessories", productCount: 145 },
+  {
+    "categorySlug": "fruits-vegetables"
+  },
+  {
+    "categorySlug": "dairy-eggs"
+  },
+  {
+    "categorySlug": "meat-seafood"
+  },
+  {
+    "categorySlug": "bakery"
+  },
+  {
+    "categorySlug": "pantry-staples"
+  },
+  {
+    "categorySlug": "beverages"
+  },
+  {
+    "categorySlug": "snacks-candy"
+  },
+  {
+    "categorySlug": "breakfast"
+  },
+  {
+    "categorySlug": "frozen"
+  },
+  {
+    "categorySlug": "household"
+  },
+  {
+    "categorySlug": "personal-care"
+  },
+  {
+    "categorySlug": "international"
+  }
+];
+
+// ─── Hero: designed image banners ────────────────────────────────────────────
+//
+// Full-artwork banners (text baked into the image) shown in the compact hero
+// slider. Artwork lives in /public/banners — 1250×315 (≈4:1). Swap or add files
+// there and list them here.
+
+export type HeroImageBanner = {
+  id: string;
+  image: string;
+  alt: string;
+  /** Where clicking the banner goes */
+  href: string;
+};
+
+export const heroImageBanners: HeroImageBanner[] = [
+  { id: "bn-produce", image: "/banners/fresh-produce.svg", alt: "Farm fresh fruits & veggies by the case — up to 25% off on case packs", href: "/shop?cat=fruits-vegetables" },
+  { id: "bn-pick-free", image: "/banners/pick-one-free.svg", alt: "Pick any one free with code BULK25 on orders of $250+, plus free gifts and up to $60 off", href: "/shop" },
+  { id: "bn-pantry", image: "/banners/pantry-bulk.svg", alt: "Stock up your pantry in bulk — extra $15 off on $299+", href: "/shop?cat=pantry-staples" },
+  { id: "bn-dairy", image: "/banners/dairy-fresh.svg", alt: "Dairy & eggs delivered fresh daily — flat 10% off on case packs", href: "/shop?cat=dairy-eggs" },
+  { id: "bn-account", image: "/banners/business-account.svg", alt: "Open a free business account — see wholesale prices, pay on delivery", href: "/auth?tab=register" },
+];
+
+// ─── Hero: department strip (3 tinted groups above the slider) ───────────────
+
+export type HeroGroup = { title: string; items: { slug: string; label: string }[] };
+
+export const heroGroups: HeroGroup[] = [
+  {
+    title: "Fresh Food",
+    items: [
+      { slug: "fruits-vegetables", label: "Fruits & Veg" },
+      { slug: "dairy-eggs", label: "Dairy & Eggs" },
+      { slug: "meat-seafood", label: "Meat & Fish" },
+    ],
+  },
+  {
+    title: "Pantry & Drinks",
+    items: [
+      { slug: "pantry-staples", label: "Pantry" },
+      { slug: "snacks-candy", label: "Snacks" },
+      { slug: "beverages", label: "Beverages" },
+    ],
+  },
+  {
+    title: "Home & More",
+    items: [
+      { slug: "household", label: "Household" },
+      { slug: "personal-care", label: "Personal Care" },
+      { slug: "frozen", label: "Frozen" },
+    ],
+  },
+];
+
+// ─── "Great products at amazing prices" tile grid ─────────────────────────────
+
+export type DealTile = { label: string; image: string; href: string };
+
+const DT = (id: string) => `https://images.unsplash.com/photo-${id}?w=400&q=75&auto=format&fit=crop`;
+
+export const dealTiles: DealTile[] = [
+  { label: "Fresh Fruits", image: DT("1610832958506-aa56368176cf"), href: "/shop?cat=fruits-vegetables" },
+  { label: "New Arrivals", image: DT("1542838132-92c53300491e"), href: "/shop" },
+  { label: "Dairy & Eggs", image: DT("1550583724-b2692b85b150"), href: "/shop?cat=dairy-eggs" },
+  { label: "Bakery", image: DT("1608198093002-ad4e005484ec"), href: "/shop?cat=bakery" },
+  { label: "Beverages", image: DT("1600271886742-f049cd451bba"), href: "/shop?cat=beverages" },
+  { label: "Snacks & Candy", image: DT("1599490659213-e2b9527bd087"), href: "/shop?cat=snacks-candy" },
+  { label: "Breakfast", image: DT("1521483451569-e33803c0330c"), href: "/shop?cat=breakfast" },
+  { label: "Rice & Grains", image: DT("1586201375761-83865001e31c"), href: "/shop?cat=pantry-staples" },
+  { label: "Meat & Seafood", image: DT("1607623814075-e51df1bdc82f"), href: "/shop?cat=meat-seafood" },
+  { label: "Frozen Foods", image: DT("1563636619-e9143da7973b"), href: "/shop?cat=frozen" },
+  { label: "Household", image: DT("1563453392212-326f5e854473"), href: "/shop?cat=household" },
+  { label: "World Foods", image: DT("1498837167922-ddd27525d352"), href: "/shop?cat=international" },
 ];

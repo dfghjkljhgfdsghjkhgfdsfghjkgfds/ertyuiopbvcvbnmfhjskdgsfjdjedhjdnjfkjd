@@ -1,5 +1,5 @@
 /**
- * HOMEPAGE REPOSITORY — LightMart
+ * HOMEPAGE REPOSITORY — ADS Wholesaler
  * DB-backed queries for hero banners, promo strip, featured sections,
  * and category spotlights.
  */

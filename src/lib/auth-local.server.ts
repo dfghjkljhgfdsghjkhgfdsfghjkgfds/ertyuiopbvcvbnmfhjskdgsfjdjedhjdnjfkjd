@@ -23,7 +23,10 @@ async function issueSession(user: User) {
 export async function registerImpl(data: {
   name: string;
   email: string;
-  phone?: string;
+  phone?: string | undefined;
+  businessName?: string | undefined;
+  businessType?: string | undefined;
+  taxId?: string | undefined;
   password: string;
 }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
   const email = data.email.trim().toLowerCase();

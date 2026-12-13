@@ -1,5 +1,5 @@
 /**
- * IMPORT THE NEPAL ADDRESS DATASETS — LightMart
+ * IMPORT THE NEPAL ADDRESS DATASETS — ADS Wholesaler
  * Loads database/seeds/nepal (see SOURCES.md) into the database through the
  * same validated, idempotent pipeline as Admin → Address Data → Import:
  *   1. official codes + Nepali names on the 7 provinces / 77 districts

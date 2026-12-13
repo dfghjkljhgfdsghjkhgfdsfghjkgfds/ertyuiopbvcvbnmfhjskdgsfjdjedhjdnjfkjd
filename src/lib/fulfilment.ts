@@ -1,11 +1,13 @@
 /**
- * FULFILMENT TYPES & LABELS — LightMart (client-safe)
+ * FULFILMENT TYPES & LABELS — ADS Wholesaler (client-safe)
  * ─────────────────────────────────────────────────────────────────────────────
  * Shared shapes for delivery estimates, shipping quotes and product policies
  * (returns / warranty / guarantee / expiry). The server computes every value;
  * these helpers only turn configured data into customer-facing text, so the
  * product page, cart, checkout and order snapshots all word things the same way.
  */
+
+import { storeConfig } from "@/config/store";
 
 // ─── Destination ──────────────────────────────────────────────────────────────
 
@@ -142,12 +144,25 @@ export type ProductPolicies = {
 
 // ─── Formatting helpers ───────────────────────────────────────────────────────
 
-/** 0.05 → "50 g", 1.5 → "1.5 kg", 1250 → "1,250 kg" */
-export function formatWeight(kg: number): string {
-  if (kg > 0 && kg < 1) {
-    return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(kg * 1000)} g`;
+const KG_TO_LB = 2.20462;
+
+/**
+ * Weights are stored in kg; US stores display pounds/ounces.
+ *   US:     0.2 → "7.1 oz", 2.27 → "5 lb"
+ *   Metric: 0.05 → "50 g", 1.5 → "1.5 kg"
+ */
+export function formatWeight(kg: number, locale: string = storeConfig.locale): string {
+  if (locale === "en-US") {
+    const lb = kg * KG_TO_LB;
+    if (lb > 0 && lb < 1) {
+      return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(lb * 16)} oz`;
+    }
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(lb)} lb`;
   }
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(kg)} kg`;
+  if (kg > 0 && kg < 1) {
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(kg * 1000)} g`;
+  }
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(kg)} kg`;
 }
 
 /** "1 Year", "6 Months", "15 Days" */

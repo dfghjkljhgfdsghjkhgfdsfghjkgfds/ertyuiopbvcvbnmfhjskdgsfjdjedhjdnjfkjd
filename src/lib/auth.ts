@@ -1,5 +1,5 @@
 /**
- * AUTH LIBRARY — LightMart
+ * AUTH LIBRARY — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Server-only auth utilities:
  *   • Password hashing with bcryptjs

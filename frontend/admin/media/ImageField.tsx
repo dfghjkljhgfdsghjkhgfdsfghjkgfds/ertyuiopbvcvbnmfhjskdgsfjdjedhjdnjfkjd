@@ -1,5 +1,5 @@
 /**
- * IMAGE FIELD — LightMart Admin
+ * IMAGE FIELD — ADS Wholesaler Admin
  * Drop-in form field wrapping MediaPicker for react-hook-form.
  */
 

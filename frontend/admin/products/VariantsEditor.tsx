@@ -1,5 +1,5 @@
 /**
- * VARIANTS EDITOR — LightMart Admin product form
+ * VARIANTS EDITOR — ADS Wholesaler Admin product form
  * ─────────────────────────────────────────────────────────────────────────────
  * 1. Options: any number of option types (Colour, Storage, RAM, Size, …), each
  *    with any number of values. A value can have a colour swatch and its own

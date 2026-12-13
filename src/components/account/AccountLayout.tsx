@@ -1,5 +1,5 @@
 /**
- * ACCOUNT LAYOUT — Battery Mandu
+ * ACCOUNT LAYOUT — ADS Wholesaler
  * Daraz-style "Hello, name" sidebar shared by My Orders, order details,
  * My Returns and My Cancellations. Collapses to a scrollable chip row on mobile.
  */

@@ -1,6 +1,6 @@
 import * as React from "react";
 /**
- * CONFIRM DIALOG — LightMart Admin
+ * CONFIRM DIALOG — ADS Wholesaler Admin
  * Used for all destructive actions. Never use window.confirm().
  */
 

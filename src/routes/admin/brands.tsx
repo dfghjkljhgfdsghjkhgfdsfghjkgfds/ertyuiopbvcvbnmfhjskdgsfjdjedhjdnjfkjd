@@ -1,5 +1,5 @@
 ﻿/**
- * BRANDS — Battery Mandu Admin (/admin/brands)
+ * BRANDS — ADS Wholesaler Admin (/admin/brands)
  * Full CRUD: list, create, edit, archive/delete.
  */
 
@@ -193,7 +193,7 @@ export const reorderBrands = createServerFn({ method: "POST" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/brands")({
-  head: () => ({ meta: [{ title: "Brands — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Brands — ADS Wholesaler Admin" }] }),
   component: BrandsPage,
 });
 

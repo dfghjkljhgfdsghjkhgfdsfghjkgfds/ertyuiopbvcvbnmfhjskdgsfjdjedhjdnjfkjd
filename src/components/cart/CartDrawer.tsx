@@ -7,7 +7,7 @@ import { CartItemRow } from "@/components/cart/CartItemRow";
 import { CartSummary } from "@/components/cart/CartSummary";
 
 /**
- * CART DRAWER — Battery Mandu Cart
+ * CART DRAWER — ADS Wholesaler Cart
  * ─────────────────────────────────────────────────────────────────────────────
  * Slide-in panel from the right. Renders inside __root.tsx so it's available
  * on every page. Controlled by useCart().isOpen / openCart / closeCart.
@@ -65,7 +65,7 @@ export function CartDrawer() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Shopping cart"
+        aria-label="Shopping basket"
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "absolute inset-y-0 right-0 flex flex-col",
@@ -79,7 +79,7 @@ export function CartDrawer() {
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="size-5 text-primary" />
             <h2 className="text-base font-bold text-foreground">
-              Cart
+              Basket
               {totalQty > 0 && (
                 <span className="ml-1.5 text-sm font-normal text-muted-foreground">
                   ({itemLabel})
@@ -126,7 +126,7 @@ export function CartDrawer() {
               <ShoppingBag className="size-7" strokeWidth={1.5} />
             </div>
             <div>
-              <p className="text-base font-semibold text-foreground">Your cart is empty</p>
+              <p className="text-base font-semibold text-foreground">Your basket is empty</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Add some products to get started.
               </p>

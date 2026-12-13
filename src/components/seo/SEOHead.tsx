@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /**
- * SEO HEAD COMPONENT — Battery Mandu
+ * SEO HEAD COMPONENT — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Manages SEO meta tags for better search engine optimization
  * Optimized for batteries, inverters, and lights e-commerce
@@ -26,12 +26,12 @@ type SEOHeadProps = {
   };
 };
 
-const DEFAULT_TITLE = "Battery Mandu - Best Batteries, Inverters & Lights Online Store in Nepal";
+const DEFAULT_TITLE = "ADS Wholesaler - Wholesale Grocery Supplier for Texas Businesses";
 const DEFAULT_DESCRIPTION =
-  "Buy premium quality batteries, inverters, LED lights, ceiling lights, pendant lights, wall lights, and electrical accessories online at Battery Mandu. Smarten, Havells, Philips, Brilliant brands..";
+  "Wholesale groceries for Texas restaurants, cafés, convenience stores and grocers — produce, dairy, meat, pantry staples, beverages and household supplies by the case.";
 const DEFAULT_KEYWORDS =
-  "batteries online nepal, inverter price nepal, LED lights nepal, Smarten battery, ceiling lights, pendant lights, wall lights, flood lights, jhumar lights, electrical accessories, power backup, solar panels, Havells, Philips, Brilliant, home lighting, outdoor lights, smart lights";
-const SITE_URL = "https://www.batterymandu.com";
+  "wholesale grocery texas, grocery distributor, restaurant supply, bulk groceries, wholesale produce, foodservice supplier, case pricing";
+const SITE_URL = "https://www.adswholesaler.com";
 
 export function SEOHead({
   title,
@@ -42,7 +42,7 @@ export function SEOHead({
   ogType = "website",
   productSchema,
 }: SEOHeadProps) {
-  const fullTitle = title ? `${title} | Battery Mandu` : DEFAULT_TITLE;
+  const fullTitle = title ? `${title} | ADS Wholesaler` : DEFAULT_TITLE;
   const canonicalUrl = canonical || SITE_URL;
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export function SEOHead({
     updateMetaTag("og:image", ogImage, "property");
     updateMetaTag("og:url", canonicalUrl, "property");
     updateMetaTag("og:type", ogType, "property");
-    updateMetaTag("og:site_name", "Battery Mandu", "property");
+    updateMetaTag("og:site_name", "ADS Wholesaler", "property");
 
     // Twitter Card tags
     updateMetaTag("twitter:card", "summary_large_image");
@@ -136,7 +136,7 @@ function updateProductSchema(product: SEOHeadProps["productSchema"]) {
       availability: `https://schema.org/${product.availability}`,
       seller: {
         "@type": "Organization",
-        name: "Battery Mandu",
+        name: "ADS Wholesaler",
       },
     },
   };
@@ -153,22 +153,20 @@ export function addOrganizationSchema() {
   const schema = {
     "@context": "https://schema.org",
     "@type": "OnlineStore",
-    name: "Battery Mandu",
+    name: "ADS Wholesaler",
     description:
-      "Best online store for batteries, inverters, LED lights, and electrical accessories in Nepal",
+      "Wholesale grocery supplier for Texas businesses",
     url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
+    logo: `${SITE_URL}/images/logoo.png`,
     image: `${SITE_URL}/og-image.jpg`,
-    priceRange: "₹₹",
+    priceRange: "$$",
     address: {
       "@type": "PostalAddress",
-      addressCountry: "NP",
+      addressRegion: "TX",
+      addressCountry: "US",
     },
     sameAs: [
       // Add your social media links
-      "https://www.facebook.com/lightmart",
-      "https://www.instagram.com/lightmart",
-      "https://twitter.com/lightmart",
     ],
   };
 

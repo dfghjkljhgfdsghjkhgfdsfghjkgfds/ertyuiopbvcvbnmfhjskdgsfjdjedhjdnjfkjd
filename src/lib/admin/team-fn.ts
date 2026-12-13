@@ -1,5 +1,5 @@
 /**
- * ADMIN TEAM & ROLES SERVER FUNCTIONS — LightMart
+ * ADMIN TEAM & ROLES SERVER FUNCTIONS — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Staff accounts (users with an admin role) and the role → permission matrix.
  * Safe to import from route files; server-only modules are lazy-imported.

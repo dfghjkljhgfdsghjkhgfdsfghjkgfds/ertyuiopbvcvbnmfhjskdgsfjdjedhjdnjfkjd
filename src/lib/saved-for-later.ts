@@ -1,5 +1,5 @@
 /**
- * SAVED FOR LATER — LightMart (client)
+ * SAVED FOR LATER — ADS Wholesaler (client)
  * Cart lines the shopper parked with "Save for later", kept in localStorage.
  * Products are refreshed from the server on load so prices/stock stay current.
  */

@@ -1,5 +1,5 @@
 /**
- * AUTH SERVER FUNCTIONS — LightMart
+ * AUTH SERVER FUNCTIONS — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * CLIENT-SAFE: Only createServerFn wrappers with dynamic imports.
  * Actual DB/crypto logic lives in auth-impl.server.ts — never imported here
@@ -24,8 +24,12 @@ const registerSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+0-9][0-9\s-]{6,19}$/, "Enter a valid phone number")
+    .regex(/^[+0-9(][0-9\s()-]{6,19}$/, "Enter a valid phone number")
     .optional(),
+  /** B2B: business details captured at registration */
+  businessName: z.string().trim().min(2, "Enter your business name").max(120),
+  businessType: z.string().trim().max(60).optional(),
+  taxId: z.string().trim().max(40).optional(),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")

@@ -1,5 +1,5 @@
 /**
- * BANNER COLOURS — LightMart (client-safe)
+ * BANNER COLOURS — ADS Wholesaler (client-safe)
  * Hero banners store either a Tailwind class (legacy, e.g. "bg-primary") or a
  * CSS colour picked in the admin (e.g. "#1e3a8a"). These helpers turn either
  * form into className + inline style.

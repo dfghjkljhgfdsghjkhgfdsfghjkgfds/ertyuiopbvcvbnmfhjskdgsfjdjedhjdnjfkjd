@@ -1,5 +1,5 @@
 /**
- * MEDIA PICKER — LightMart Admin
+ * MEDIA PICKER — ADS Wholesaler Admin
  * Reusable component used by every image field in the admin panel.
  * Supports: pick from library, upload new, clear.
  */

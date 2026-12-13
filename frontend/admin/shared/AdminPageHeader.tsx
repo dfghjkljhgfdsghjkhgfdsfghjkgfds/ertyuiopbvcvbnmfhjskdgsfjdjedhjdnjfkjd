@@ -1,5 +1,5 @@
 /**
- * ADMIN PAGE HEADER — LightMart Admin
+ * ADMIN PAGE HEADER — ADS Wholesaler Admin
  * Consistent heading + description + action slot for every admin page.
  */
 

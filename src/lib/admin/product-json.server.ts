@@ -1,5 +1,5 @@
 /**
- * PRODUCT JSON IMPORT / EXPORT (SERVER ONLY) — Battery Mandu Admin
+ * PRODUCT JSON IMPORT / EXPORT (SERVER ONLY) — ADS Wholesaler Admin
  * ─────────────────────────────────────────────────────────────────────────────
  * One JSON format controls everything about a product, and export produces the
  * same format, so you can: export → edit in any editor / ChatGPT → import.
@@ -58,12 +58,12 @@ const titleCase = (s: string) =>
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
 
-/** "Rs. 1,250", "1250.00", 1250 → 1250 ; "", null → null */
+/** "$1,250", "1250.00", 1250 → 1250 ; "", null → null */
 const toNumber = (v: unknown) => {
   if (v === null || v === undefined || v === "") return v === "" ? null : v;
   if (typeof v === "number") return v;
   if (typeof v === "string") {
-    const n = Number(v.replace(/rs\.?|npr|,|\s/gi, ""));
+    const n = Number(v.replace(/\$|usd|rs\.?|npr|,|\s/gi, ""));
     return Number.isFinite(n) ? n : v;
   }
   return v;

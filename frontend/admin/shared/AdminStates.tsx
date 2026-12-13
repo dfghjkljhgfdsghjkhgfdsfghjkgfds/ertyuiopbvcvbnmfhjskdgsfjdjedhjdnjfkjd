@@ -1,5 +1,5 @@
 /**
- * ADMIN STATES — LightMart Admin
+ * ADMIN STATES — ADS Wholesaler Admin
  * Reusable empty, error, and loading skeleton states for admin pages.
  */
 

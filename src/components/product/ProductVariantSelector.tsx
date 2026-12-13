@@ -4,7 +4,7 @@ import type { ProductAttribute, AttributeOption } from "@/lib/products";
 import type { OptionState } from "@/lib/variants";
 
 /**
- * PRODUCT VARIANT SELECTOR — Battery Mandu Product Detail Page
+ * PRODUCT VARIANT SELECTOR — ADS Wholesaler Product Detail Page
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders interactive attribute pickers for each product attribute.
  *

@@ -1,36 +1,25 @@
 import * as React from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, X, Star } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCatalog } from "@/providers/StoreProvider";
 import type { FilterOptions } from "@/lib/listing";
-import type { ListingSearch, SortKey } from "@/lib/listingSchema";
+import type { ListingSearch } from "@/lib/listingSchema";
 import {
-  SORT_LABELS,
-  SORT_KEYS,
   splitParam,
   joinParam,
   countActiveFilters,
 } from "@/lib/listingSchema";
 
 /**
- * FILTER SIDEBAR — Battery Mandu Product Listing
+ * FILTER SIDEBAR — ADS Wholesaler Product Listing
  * ─────────────────────────────────────────────────────────────────────────────
  * Desktop left-panel filter sidebar.
  * All changes update the URL search params via useNavigate — no local state
  * except for accordion expand/collapse.
  *
- * Filter groups:
- *  1. Sort (desktop — mirrors mobile sort bar)
- *  2. Category / Subcategory
- *  3. Brand
- *  4. Price range
- *  5. Discount
- *  6. Rating
- *  7. Availability
- *  8. Colour Temperature  (lighting-specific)
- *  9. Wattage             (lighting-specific)
- * 10. Colour
+ * Filter groups: Department (with aisles) · Brand · Price · Savings · Availability.
+ * Sorting lives in the listing toolbar.
  */
 
 type FilterSidebarProps = {
@@ -94,29 +83,8 @@ export function FilterSidebar({ search, options, totalCount, className }: Filter
         )}
       </div>
 
-      {/* ── Sort ──────────────────────────────────────────────────────── */}
-      <FilterGroup label="Sort By" defaultOpen>
-        <div className="flex flex-col gap-1">
-          {SORT_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => update({ sort: key as SortKey })}
-              className={cn(
-                "flex items-center rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
-                (search.sort ?? "relevance") === key
-                  ? "bg-primary/10 text-primary font-semibold"
-                  : "text-foreground hover:bg-accent",
-              )}
-            >
-              {SORT_LABELS[key as SortKey]}
-            </button>
-          ))}
-        </div>
-      </FilterGroup>
-
       {/* ── Category ──────────────────────────────────────────────────── */}
-      <FilterGroup label="Category" defaultOpen>
+      <FilterGroup label="Department" defaultOpen>
         <div className="flex flex-col gap-1">
           <button
             type="button"
@@ -128,7 +96,7 @@ export function FilterSidebar({ search, options, totalCount, className }: Filter
                 : "text-foreground hover:bg-accent",
             )}
           >
-            All Categories
+            All departments
           </button>
           {sortedCategories.map((cat) => (
             <div key={cat.slug}>
@@ -173,7 +141,7 @@ export function FilterSidebar({ search, options, totalCount, className }: Filter
 
       {/* ── Brand ─────────────────────────────────────────────────────── */}
       {options.brands.length > 0 && (
-        <FilterGroup label="Brand">
+        <FilterGroup label="Brand" defaultOpen>
           <div className="flex flex-col gap-1">
             {brands
               .filter((b) => options.brands.some((o) => o.id === b.id))
@@ -201,7 +169,7 @@ export function FilterSidebar({ search, options, totalCount, className }: Filter
 
       {/* ── Price range ───────────────────────────────────────────────── */}
       {options.priceMax > 0 && (
-        <FilterGroup label="Price Range">
+        <FilterGroup label="Price">
           <PriceRangeFilter
             min={options.priceMin}
             max={options.priceMax}
@@ -219,7 +187,7 @@ export function FilterSidebar({ search, options, totalCount, className }: Filter
 
       {/* ── Discount ──────────────────────────────────────────────────── */}
       {options.discounts.length > 0 && (
-        <FilterGroup label="Discount">
+        <FilterGroup label="Savings">
           <div className="flex flex-col gap-1">
             {options.discounts.map(({ minPct, count }) => (
               <CheckboxRow
@@ -234,151 +202,15 @@ export function FilterSidebar({ search, options, totalCount, className }: Filter
         </FilterGroup>
       )}
 
-      {/* ── Rating ────────────────────────────────────────────────────── */}
-      {options.ratings.length > 0 && (
-        <FilterGroup label="Customer Rating">
-          <div className="flex flex-col gap-1">
-            {options.ratings.map(({ value, count }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => update({ rating: search.rating === value ? undefined : value })}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors",
-                  search.rating === value
-                    ? "bg-primary/10 text-primary font-semibold"
-                    : "text-foreground hover:bg-accent",
-                )}
-              >
-                <span className="flex gap-0.5">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className={cn(
-                        "size-3",
-                        i < value ? "fill-star text-star" : "fill-star-empty text-star-empty",
-                      )}
-                      strokeWidth={0}
-                    />
-                  ))}
-                </span>
-                <span>& above</span>
-                <span className="ml-auto text-xs text-muted-foreground">({count})</span>
-              </button>
-            ))}
-          </div>
-        </FilterGroup>
-      )}
-
       {/* ── Availability ──────────────────────────────────────────────── */}
       <FilterGroup label="Availability">
         <CheckboxRow
-          label="In Stock Only"
+          label="In stock only"
           checked={search.inStock === "true"}
           onChange={(checked) => update({ inStock: checked ? "true" : undefined })}
         />
       </FilterGroup>
 
-      {/* ── Colour Temperature ────────────────────────────────────────── */}
-      {options.colorTemps.length > 0 && (
-        <FilterGroup label="Colour Temperature">
-          <div className="flex flex-col gap-1">
-            {options.colorTemps.map(({ value, label, count }) => (
-              <CheckboxRow
-                key={value}
-                label={label}
-                checked={splitParam(search.colorTemp).includes(value)}
-                count={count}
-                onChange={(checked) => {
-                  const current = splitParam(search.colorTemp);
-                  const next = checked ? [...current, value] : current.filter((v) => v !== value);
-                  update({ colorTemp: next.length ? joinParam(next) : undefined });
-                }}
-              />
-            ))}
-          </div>
-        </FilterGroup>
-      )}
-
-      {/* ── Wattage ───────────────────────────────────────────────────── */}
-      {options.wattages.length > 0 && (
-        <FilterGroup label="Wattage">
-          <div className="flex flex-col gap-1">
-            {options.wattages.map(({ value, label, count }) => (
-              <CheckboxRow
-                key={value}
-                label={label}
-                checked={splitParam(search.wattage).includes(value)}
-                count={count}
-                onChange={(checked) => {
-                  const current = splitParam(search.wattage);
-                  const next = checked ? [...current, value] : current.filter((v) => v !== value);
-                  update({ wattage: next.length ? joinParam(next) : undefined });
-                }}
-              />
-            ))}
-          </div>
-        </FilterGroup>
-      )}
-
-      {/* ── Colour ────────────────────────────────────────────────────── */}
-      {options.colors.length > 0 && (
-        <FilterGroup label="Colour">
-          <div className="flex flex-wrap gap-2">
-            {options.colors.map(({ value, label, swatch, count }) => {
-              const active = splitParam(search.color).includes(value);
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  title={`${label} (${count})`}
-                  onClick={() => {
-                    const current = splitParam(search.color);
-                    const next = active ? current.filter((v) => v !== value) : [...current, value];
-                    update({ color: next.length ? joinParam(next) : undefined });
-                  }}
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-full border-2 transition-all",
-                    active ? "border-primary scale-110" : "border-border hover:border-primary/50",
-                  )}
-                >
-                  {swatch ? (
-                    <span
-                      className="size-5 rounded-full"
-                      style={{ background: swatch }}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <span className="text-[9px] font-bold">{label.slice(0, 2)}</span>
-                  )}
-                  <span className="sr-only">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </FilterGroup>
-      )}
-
-      {/* ── Smart / Location ──────────────────────────────────────────── */}
-      <FilterGroup label="Light Type">
-        <div className="flex flex-col gap-1">
-          <CheckboxRow
-            label="Smart / Wi-Fi"
-            checked={search.smart === "true"}
-            onChange={(checked) => update({ smart: checked ? "true" : undefined })}
-          />
-          <CheckboxRow
-            label="Outdoor Rated"
-            checked={search.location === "outdoor"}
-            onChange={(checked) => update({ location: checked ? "outdoor" : undefined })}
-          />
-          <CheckboxRow
-            label="Indoor"
-            checked={search.location === "indoor"}
-            onChange={(checked) => update({ location: checked ? "indoor" : undefined })}
-          />
-        </div>
-      </FilterGroup>
     </aside>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * NEPAL LOCATIONS — LightMart (CLIENT-SAFE)
+ * NEPAL LOCATIONS — ADS Wholesaler (CLIENT-SAFE)
  * Reference data for the Province → District → Municipality dropdowns.
  * Used as the fallback when the DB has no rows, and by scripts/db/seed-locations.ts
  * to fill the location_* tables. Admins can edit the live data in Admin → Address Data.

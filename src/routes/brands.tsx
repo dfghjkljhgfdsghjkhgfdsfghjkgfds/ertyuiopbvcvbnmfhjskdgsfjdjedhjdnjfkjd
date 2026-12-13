@@ -1,5 +1,5 @@
 /**
- * ALL BRANDS — Battery Mandu storefront (/brands)
+ * ALL BRANDS — ADS Wholesaler storefront (/brands)
  * Every active brand (admin order); tapping one opens its products
  * (/shop?brand=…). Linked from "See all brands" on the homepage.
  */
@@ -94,15 +94,18 @@ function BrandsPage() {
                       className="max-h-20 max-w-[85%] object-contain"
                     />
                   ) : (
-                    <span className="grid size-16 place-items-center rounded-full bg-primary/10 text-2xl font-extrabold text-primary">
-                      {b.name.charAt(0)}
+                    // No logo yet: show the name as a clean wordmark (not a letter circle)
+                    <span className="px-2 text-lg font-semibold leading-tight tracking-tight text-foreground group-hover:text-primary">
+                      {b.name}
                     </span>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-foreground group-hover:text-primary">
-                    {b.name}
-                  </p>
+                  {b.logoUrl && (
+                    <p className="truncate text-sm font-bold text-foreground group-hover:text-primary">
+                      {b.name}
+                    </p>
+                  )}
                   {b.tagline && (
                     <p className="line-clamp-1 text-xs text-muted-foreground">{b.tagline}</p>
                   )}

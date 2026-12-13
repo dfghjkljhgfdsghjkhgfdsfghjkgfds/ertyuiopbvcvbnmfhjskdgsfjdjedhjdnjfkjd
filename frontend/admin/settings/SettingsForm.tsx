@@ -1,5 +1,5 @@
 /**
- * SETTINGS FORM — LightMart Admin
+ * SETTINGS FORM — ADS Wholesaler Admin
  * ─────────────────────────────────────────────────────────────────────────────
  * Declarative form used by every settings page. Each field names a setting key
  * (see settings-schema.ts) and how to read its current value from StoreConfig.

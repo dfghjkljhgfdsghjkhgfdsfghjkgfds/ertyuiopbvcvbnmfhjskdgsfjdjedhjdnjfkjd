@@ -1,5 +1,5 @@
 /**
- * PRODUCT FORM SCHEMA — LightMart Admin (client-safe)
+ * PRODUCT FORM SCHEMA — ADS Wholesaler Admin (client-safe)
  * Shared by the product form (client validation) and upsertProduct (server
  * validation) so both enforce exactly the same rules.
  */

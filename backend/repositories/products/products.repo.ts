@@ -1,5 +1,5 @@
 /**
- * PRODUCTS REPOSITORY — LightMart
+ * PRODUCTS REPOSITORY — ADS Wholesaler
  * DB-backed product queries that mirror the helper signatures in src/lib/products.ts.
  * The storefront's lookup helpers delegate to these functions when USE_DB=true.
  *

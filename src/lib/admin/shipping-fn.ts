@@ -1,5 +1,5 @@
 /**
- * ADMIN SHIPPING / POLICY SERVER FUNCTIONS — LightMart
+ * ADMIN SHIPPING / POLICY SERVER FUNCTIONS — ADS Wholesaler
  * Delivery zones, return policies and address reference data.
  * Every mutation checks permissions server-side and is audit-logged
  * (before / after values). Safe to import from route files.

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 315" width="1250" height="315">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7a1a"/>
+      <stop offset="1" stop-color="#e2470c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1250" height="315" fill="url(#bg)"/>
+  <circle cx="1150" cy="20" r="160" fill="#ffffff" opacity="0.08"/>
+  <circle cx="60" cy="320" r="140" fill="#ffffff" opacity="0.08"/>
+  <!-- left copy -->
+  <rect x="70" y="58" width="230" height="30" rx="15" fill="#ffffff" opacity="0.2"/>
+  <text x="185" y="79" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="15" font-weight="700" fill="#fff" letter-spacing="2">FOR TEXAS BUSINESSES</text>
+  <text x="70" y="140" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="46" font-weight="800" fill="#fff">Open a free</text>
+  <text x="70" y="192" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="46" font-weight="800" fill="#fff">business account</text>
+  <text x="70" y="230" font-family="'Segoe UI',Arial,sans-serif" font-size="20" fill="#fff" opacity="0.95">See wholesale prices instantly · Pay on delivery</text>
+  <rect x="70" y="248" width="200" height="42" rx="21" fill="#fff"/>
+  <text x="170" y="276" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="18" font-weight="700" fill="#e2470c">REGISTER FREE →</text>
+  <!-- storefront illustration -->
+  <g transform="translate(700 40)">
+    <rect x="0" y="70" width="330" height="200" rx="8" fill="#fff"/>
+    <path d="M-12 70 L 342 70 L 320 20 L 10 20Z" fill="#1c2541"/>
+    <g>
+      <path d="M-12 70 h59 v14 a29.5 16 0 0 1 -59 0z" fill="#fff"/>
+      <path d="M47 70 h59 v14 a29.5 16 0 0 1 -59 0z" fill="#ffc531"/>
+      <path d="M106 70 h59 v14 a29.5 16 0 0 1 -59 0z" fill="#fff"/>
+      <path d="M165 70 h59 v14 a29.5 16 0 0 1 -59 0z" fill="#ffc531"/>
+      <path d="M224 70 h59 v14 a29.5 16 0 0 1 -59 0z" fill="#fff"/>
+      <path d="M283 70 h59 v14 a29.5 16 0 0 1 -59 0z" fill="#ffc531"/>
+    </g>
+    <text x="165" y="54" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="22" font-weight="800" fill="#fff" letter-spacing="2">ADS WHOLESALER</text>
+    <rect x="20" y="118" width="170" height="130" rx="6" fill="#e8f1fb"/>
+    <rect x="215" y="128" width="95" height="142" rx="4" fill="#1c2541"/>
+    <circle cx="295" cy="200" r="4" fill="#ffc531"/>
+    <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+      <text x="30" y="178" font-size="46">🍎</text>
+      <text x="82" y="178" font-size="46">🥖</text>
+      <text x="134" y="178" font-size="46">🧃</text>
+      <text x="30" y="238" font-size="46">🥚</text>
+      <text x="82" y="238" font-size="46">🧀</text>
+      <text x="134" y="238" font-size="46">🥫</text>
+    </g>
+  </g>
+  <!-- delivery truck -->
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+    <text x="1060" y="290" font-size="96">🚚</text>
+  </g>
+</svg>

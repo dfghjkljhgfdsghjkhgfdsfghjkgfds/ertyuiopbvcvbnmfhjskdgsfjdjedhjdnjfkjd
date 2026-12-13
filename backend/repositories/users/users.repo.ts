@@ -1,5 +1,5 @@
 /**
- * USERS REPOSITORY — LightMart
+ * USERS REPOSITORY — ADS Wholesaler
  * DB-backed replacement for the in-memory userStore and refreshStore in auth.ts
  */
 
@@ -100,7 +100,7 @@ export async function dbCreateUser(
 
 export async function dbUpdateUser(
   id: string,
-  patch: Partial<Pick<NewUser, "name" | "email" | "phone" | "avatarUrl" | "isActive" | "gender" | "dateOfBirth">>,
+  patch: Partial<Pick<NewUser, "name" | "email" | "phone" | "avatarUrl" | "isActive" | "gender" | "dateOfBirth" | "businessName" | "businessType" | "taxId">>,
 ) {
   const { invalidateCache } = await import("@/lib/server-cache");
   invalidateCache(`user:${id}`);

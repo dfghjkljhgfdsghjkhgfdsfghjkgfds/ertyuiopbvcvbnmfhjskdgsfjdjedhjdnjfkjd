@@ -2,7 +2,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * QUANTITY SELECTOR — Battery Mandu Design System
+ * QUANTITY SELECTOR — ADS Wholesaler Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * +/- stepper for selecting product quantity in cart rows, product pages,
  * and any quantity-input context.

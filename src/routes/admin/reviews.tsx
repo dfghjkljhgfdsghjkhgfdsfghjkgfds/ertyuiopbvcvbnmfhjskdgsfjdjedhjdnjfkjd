@@ -213,7 +213,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/reviews")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Reviews — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Reviews — ADS Wholesaler Admin" }] }),
   component: ReviewsPage,
 });
 

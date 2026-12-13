@@ -1,5 +1,5 @@
 /**
- * CHAT EVENTS — Battery Mandu
+ * CHAT EVENTS — ADS Wholesaler
  * Open the "Chat with Seller" widget from anywhere (order page, product page…).
  */
 

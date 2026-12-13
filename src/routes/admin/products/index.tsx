@@ -1,5 +1,5 @@
 /**
- * PRODUCTS LIST — Battery Mandu Admin (/admin/products)
+ * PRODUCTS LIST — ADS Wholesaler Admin (/admin/products)
  * Search, filter by category/brand/status, bulk actions.
  */
 
@@ -232,7 +232,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/products/")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Products — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Products — ADS Wholesaler Admin" }] }),
   component: ProductsPage,
 });
 

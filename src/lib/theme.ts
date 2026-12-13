@@ -1,90 +1,244 @@
 /**
- * SITE THEMES — Battery Mandu storefront
+ * SITE THEMES — storefront looks
  * ─────────────────────────────────────────────────────────────────────────────
- * One active theme, picked in Admin → Settings → Theme (display.theme):
- *   normal — clean everyday look, no festival decorations
- *   tihar  — Dashain / Tihar: diyas, marigolds, kites, red & gold
- *   holi   — colour splashes, pink & purple accents
- *   winter — icy night winter sale, Winter deals row, sale tags
+ * The store's live theme is picked in Admin → Settings → Theme (display.theme).
+ * Shoppers/staff can preview any theme with the floating Theme switcher — that
+ * choice is stored in localStorage only (THEME_PREVIEW_KEY) and overrides the
+ * store default on that browser.
  *
- * Colours live in styles.css under html[data-theme="…"]; components that draw
- * festival art read useSiteTheme().
+ * Each theme lives in styles.css under html[data-theme="…"] and changes more
+ * than colour: font family, corner roundness, header nav bar, top bar, footer,
+ * page background and the "pop" colour used for deals.
  */
 
-import * as React from "react";
 import { useStoreConfig } from "@/providers/StoreProvider";
 
+export type ThemeGroup = "business" | "supermart" | "ecommerce" | "grocery";
+
+export const THEME_GROUPS: { id: ThemeGroup; label: string; hint: string }[] = [
+  { id: "business", label: "Business", hint: "Calm, professional, B2B" },
+  { id: "supermart", label: "Supermart", hint: "Loud, busy, deal-driven" },
+  { id: "ecommerce", label: "E-commerce", hint: "Clean, modern marketplace" },
+  { id: "grocery", label: "Grocery", hint: "Fresh, natural, friendly" },
+];
+
 export const SITE_THEMES = [
+  // ── Business ──
   {
-    id: "normal",
-    label: "Normal",
-    description: "Clean everyday look. No festival decorations.",
-    swatch: ["#2563eb", "#0f172a", "#f1f5f9"],
+    id: "pro",
+    group: "business",
+    label: "Professional Orange",
+    description: "Cream & white, orange nav and buttons, navy text — 60/30/10.",
+    font: "Inter",
+    swatch: ["#f56808", "#153153", "#faf9f6"],
+  },
+  // ── Supermart ──
+  {
+    id: "market",
+    group: "supermart",
+    label: "Market Orange",
+    description: "Bright orange nav, charcoal bars, tomato-red deals.",
+    font: "Plus Jakarta Sans",
+    swatch: ["#f26b1d", "#e0322a", "#fff7ed"],
   },
   {
-    id: "tihar",
-    label: "Dashain / Tihar",
-    description: "Diyas, marigolds, kites and the red & gold festive footer.",
-    swatch: ["#b3141b", "#ffc94d", "#fff8ec"],
+    id: "megamart",
+    group: "supermart",
+    label: "Mega Mart Blue",
+    description: "Royal blue bars with hot-magenta offers and yellow accents.",
+    font: "Rubik",
+    swatch: ["#0b5fb0", "#e5007e", "#eef5fd"],
   },
   {
-    id: "holi",
-    label: "Holi",
-    description: "Bright colour splashes with pink & purple accents.",
-    swatch: ["#db2777", "#7c3aed", "#facc15"],
+    id: "hyper",
+    group: "supermart",
+    label: "Hyper Red",
+    description: "Bold red & sunshine yellow — square, punchy hypermarket.",
+    font: "Montserrat",
+    swatch: ["#d71920", "#ffcc00", "#fff5f5"],
+  },
+  // ── E-commerce ──
+  {
+    id: "midnight",
+    group: "ecommerce",
+    label: "Midnight Amber",
+    description: "Deep navy bars with amber buttons — marketplace classic.",
+    font: "Inter",
+    swatch: ["#f59e0b", "#131a2a", "#f3f4f6"],
   },
   {
-    id: "winter",
-    label: "Winter Sale",
-    description: "Icy night winter sale: hero slide, Winter deals row and sale tags.",
-    swatch: ["#13233f", "#d7263d", "#f4f1ea"],
+    id: "violet",
+    group: "ecommerce",
+    label: "Violet Pop",
+    description: "Purple with pink deals, extra-rounded cards — app-like.",
+    font: "Outfit",
+    swatch: ["#6d28d9", "#ec4899", "#f6f3ff"],
+  },
+  {
+    id: "mono",
+    group: "ecommerce",
+    label: "Mono Minimal",
+    description: "Black & white with a lime highlight — sharp and premium.",
+    font: "Space Grotesk",
+    swatch: ["#111111", "#a3e635", "#fafafa"],
+  },
+  {
+    id: "ocean",
+    group: "ecommerce",
+    label: "Ocean Teal",
+    description: "Cool teal with a sunny yellow pop — clean and modern.",
+    font: "DM Sans",
+    swatch: ["#0f766e", "#eab308", "#f0fdfa"],
+  },
+  // ── Grocery ──
+  {
+    id: "fresh",
+    group: "grocery",
+    label: "Fresh Green",
+    description: "Leafy green with a tangerine pop — the classic grocery look.",
+    font: "Nunito",
+    swatch: ["#15803d", "#f97316", "#f0fdf4"],
+  },
+  {
+    id: "organic",
+    group: "grocery",
+    label: "Organic Olive",
+    description: "Earthy olive, terracotta and cream — farmers-market feel.",
+    font: "Lora",
+    swatch: ["#4d7c0f", "#c2410c", "#fbf7ec"],
+  },
+  {
+    id: "harvest",
+    group: "grocery",
+    label: "Harvest Orange",
+    description: "Warm orange and deep green — farm-stand feel.",
+    font: "Baloo 2",
+    swatch: ["#ea580c", "#166534", "#fff7ed"],
+  },
+  {
+    id: "berry",
+    group: "grocery",
+    label: "Berry Red",
+    description: "Raspberry red with a lime pop — bold and appetising.",
+    font: "Poppins",
+    swatch: ["#be123c", "#65a30d", "#fff1f2"],
   },
 ] as const;
 
 export type SiteTheme = (typeof SITE_THEMES)[number]["id"];
 
-export const DEFAULT_THEME: SiteTheme = "winter";
+export const DEFAULT_THEME: SiteTheme = "pro";
+
+const IDS = new Set<string>(SITE_THEMES.map((t) => t.id));
 
 export function normalizeTheme(value: unknown): SiteTheme {
-  return value === "normal" || value === "tihar" || value === "holi" || value === "winter"
-    ? value
-    : DEFAULT_THEME;
-}
-
-/**
- * Nepali winter (Mangsir–Falgun): 16 Nov – 14 Mar, Nepal time.
- * While it's winter, a saved "tihar" theme (a festival look that's out of
- * season by then) shows as "winter" instead. Normal / Holi / Winter picked
- * in the admin are always respected.
- */
-export function isWinterSeason(date = new Date()): boolean {
-  const npt = new Date(date.getTime() + (5 * 60 + 45) * 60_000); // UTC → Nepal time
-  const m = npt.getUTCMonth(); // 0 = Jan
-  const d = npt.getUTCDate();
-  return (m === 10 && d >= 16) || m === 11 || m === 0 || m === 1 || (m === 2 && d <= 14);
+  return typeof value === "string" && IDS.has(value) ? (value as SiteTheme) : DEFAULT_THEME;
 }
 
 /** Theme the storefront actually shows for a saved admin setting. */
 export function activeTheme(saved: unknown): SiteTheme {
-  const theme = normalizeTheme(saved);
-  return theme === "tihar" && isWinterSeason() ? "winter" : theme;
+  return normalizeTheme(saved);
 }
 
-/** Active storefront theme (older cached configs without the setting → default). */
+/** Store's default theme from admin settings (older cached configs → default). */
 export function useSiteTheme(): SiteTheme {
   return activeTheme(useStoreConfig().display.theme);
 }
 
-/** Forces Tihar artwork (diyas, marigolds…) on inside, whatever the theme. */
-const TiharArtForced = React.createContext(false);
+// ─── Fonts ───────────────────────────────────────────────────────────────────
+//
+// Google Fonts used by themes and the switcher's Font picker. Each font is
+// loaded on demand (one <link> per font) so the store only downloads the font
+// it is actually showing.
 
-export function TiharArtScope({ children }: { children: React.ReactNode }) {
-  return React.createElement(TiharArtForced.Provider, { value: true }, children);
+export const FONT_OPTIONS = [
+  { family: "Plus Jakarta Sans", style: "Modern", q: "Plus+Jakarta+Sans:wght@400;500;600;700;800" },
+  { family: "Poppins", style: "Geometric", q: "Poppins:wght@400;500;600;700;800" },
+  { family: "Rubik", style: "Bold & round", q: "Rubik:wght@400;500;600;700;800" },
+  { family: "Montserrat", style: "Wide", q: "Montserrat:wght@400;500;600;700;800" },
+  { family: "Inter", style: "Clean UI", q: "Inter:wght@400;500;600;700;800" },
+  { family: "Outfit", style: "Rounded geometric", q: "Outfit:wght@400;500;600;700;800" },
+  { family: "Space Grotesk", style: "Techy", q: "Space+Grotesk:wght@400;500;600;700" },
+  { family: "DM Sans", style: "Soft", q: "DM+Sans:opsz,wght@9..40,400..800" },
+  { family: "Nunito", style: "Friendly", q: "Nunito:wght@400;600;700;800" },
+  { family: "Baloo 2", style: "Playful", q: "Baloo+2:wght@400;500;600;700;800" },
+  { family: "Quicksand", style: "Light & round", q: "Quicksand:wght@400;500;600;700" },
+  { family: "Lora", style: "Serif · organic", q: "Lora:wght@400;500;600;700" },
+  { family: "Roboto Slab", style: "Slab · market", q: "Roboto+Slab:wght@400;500;600;700;800" },
+  { family: "Mukta", style: "Hindi + English", q: "Mukta:wght@400;500;600;700;800" },
+] as const;
+
+export type FontFamily = (typeof FONT_OPTIONS)[number]["family"];
+
+const FONT_Q: Record<string, string> = Object.fromEntries(FONT_OPTIONS.map((f) => [f.family, f.q]));
+const THEME_FONT: Record<string, string> = Object.fromEntries(SITE_THEMES.map((t) => [t.id, t.font]));
+
+export function themeFont(theme: SiteTheme): FontFamily {
+  return THEME_FONT[theme] as FontFamily;
 }
 
-/** True when Tihar artwork should draw here. */
-export function useTiharArt(): boolean {
-  const forced = React.useContext(TiharArtForced);
-  const theme = useSiteTheme();
-  return forced || theme === "tihar";
+export function fontHref(families: readonly string[]): string {
+  const qs = families.filter((f) => FONT_Q[f]).map((f) => `family=${FONT_Q[f]}`);
+  return `https://fonts.googleapis.com/css2?${qs.join("&")}&display=swap`;
 }
+
+/** Adds the Google Fonts stylesheet for `family` once (client only). */
+export function ensureFont(family: string) {
+  if (typeof document === "undefined" || !FONT_Q[family]) return;
+  const id = `gf-${family.replace(/\s+/g, "-").toLowerCase()}`;
+  if (document.getElementById(id)) return;
+  const l = document.createElement("link");
+  l.id = id;
+  l.rel = "stylesheet";
+  l.href = fontHref([family]);
+  document.head.appendChild(l);
+}
+
+// ─── Per-browser preview (Theme switcher) ────────────────────────────────────
+
+export const THEME_PREVIEW_KEY = "ads-theme-preview-v2";
+export const FONT_PREVIEW_KEY = "ads-font-preview-v2";
+const FONT_SET = new Set<string>(FONT_OPTIONS.map((f) => f.family));
+const listeners = new Set<() => void>();
+
+function read<T extends string>(key: string, valid: Set<string>): T | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const v = localStorage.getItem(key);
+    return v && valid.has(v) ? (v as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    /* private mode — still apply for this page view */
+  }
+  listeners.forEach((l) => l());
+}
+
+export const getThemePreview = () => read<SiteTheme>(THEME_PREVIEW_KEY, IDS);
+export const setThemePreview = (theme: SiteTheme | null) => write(THEME_PREVIEW_KEY, theme);
+export const getFontPreview = () => read<FontFamily>(FONT_PREVIEW_KEY, FONT_SET);
+export const setFontPreview = (font: FontFamily | null) => write(FONT_PREVIEW_KEY, font);
+
+export function subscribeThemePreview(cb: () => void) {
+  listeners.add(cb);
+  const onStorage = (e: StorageEvent) => (e.key === THEME_PREVIEW_KEY || e.key === FONT_PREVIEW_KEY) && cb();
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/**
+ * Runs in <head> before first paint: applies the previewed theme and font and
+ * starts loading the font the page will show (no flash of the wrong look).
+ * Skipped on /admin, which keeps the base look.
+ */
+export const THEME_PREVIEW_SCRIPT = `(function(){try{if(location.pathname.indexOf("/admin")===0)return;var h=document.documentElement,ids=${JSON.stringify([...IDS])},tf=${JSON.stringify(THEME_FONT)},fq=${JSON.stringify(FONT_Q)};var t=localStorage.getItem("${THEME_PREVIEW_KEY}");if(t&&ids.indexOf(t)>-1)h.setAttribute("data-theme",t);else t=h.getAttribute("data-theme");var f=localStorage.getItem("${FONT_PREVIEW_KEY}");if(f&&fq[f])h.style.setProperty("--theme-font",'"'+f+'"');else f=tf[t];if(f&&fq[f]){var l=document.createElement("link");l.id="gf-"+f.replace(/\s+/g,"-").toLowerCase();l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+fq[f]+"&display=swap";document.head.appendChild(l);}}catch(e){}})();`;

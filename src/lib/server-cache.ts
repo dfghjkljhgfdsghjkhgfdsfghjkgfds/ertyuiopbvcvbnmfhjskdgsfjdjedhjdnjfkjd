@@ -1,5 +1,5 @@
 /**
- * SERVER CACHE — LightMart (SERVER ONLY)
+ * SERVER CACHE — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * The database is far away (every query is a few hundred ms round trip), so
  * read-mostly storefront data is kept in process memory for a short time.

@@ -20,7 +20,7 @@ import {
 import type { Product } from "@/lib/products";
 
 /**
- * SHOP / LISTING ROUTE — Battery Mandu
+ * SHOP / LISTING ROUTE — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Single route that powers ALL product listing surfaces:
  *
@@ -29,7 +29,7 @@ import type { Product } from "@/lib/products";
  *   /shop?cat=bulbs&sub=e27-bulbs → Subcategory page
  *   /shop?q=led+strip            → Search results
  *   /shop?brand=lumina           → Brand page
- *   /shop?cat=led-lights&sort=price-asc&minPrice=500 → Filtered + sorted
+ *   /shop?cat=dairy-eggs&sort=price-asc&minPrice=20 → Filtered + sorted
  *
  * All filtering, sorting and pagination happens in pure functions from
  * src/lib/listing.ts — no logic lives inside the component.
@@ -48,7 +48,7 @@ const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async
     return getPublishedProducts();
   }
   const { dbGetPublishedProducts } = await import("@/lib/db/repositories/products.repo");
-  return (await import("@/lib/server-cache")).cachedRead("dbGetPublishedProducts", [], () =>
+  return (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetPublishedProducts", [], () =>
     dbGetPublishedProducts(),
   );
 });
@@ -95,18 +95,18 @@ export const Route = createFileRoute("/shop")({
     const pageSuffix = search.page && search.page > 1 ? ` (Page ${search.page})` : "";
     const autoDescription = (label: string) =>
       clampDescription(
-        `Buy ${label} online in Nepal at ${storeName}. ${scoped.length > 0 ? `${scoped.length} product${scoped.length === 1 ? "" : "s"} ${range}` : "Latest models and prices"}${brandNames.length ? ` from ${brandNames.join(", ")}` : ""}. Genuine products, warranty and delivery across Nepal.`,
+        `Buy ${label} wholesale at ${storeName}. ${scoped.length > 0 ? `${scoped.length} product${scoped.length === 1 ? "" : "s"} ${range}` : "Wholesale case pricing"}${brandNames.length ? ` from ${brandNames.join(", ")}` : ""}. Case packs for Texas businesses with fast delivery.`,
       );
 
-    let title = `Shop Inverters, Batteries & Lights Online in Nepal${pageSuffix} | ${storeName}`;
-    let description = autoDescription("inverters, batteries, solar and LED lights");
+    let title = `Shop Wholesale Groceries${pageSuffix} | ${storeName}`;
+    let description = autoDescription("groceries, produce, dairy and pantry staples");
 
     if (search.cat) {
       const cat = getCategoryBySlug(search.cat);
       if (cat) {
         const sub = search.sub ? cat.subcategories.find((s) => s.slug === search.sub) : undefined;
         const label = sub ? `${sub.label} ${cat.label}` : cat.label;
-        title = `${label} Price in Nepal — Buy Online${pageSuffix} | ${storeName}`;
+        title = `Wholesale ${label}${pageSuffix} | ${storeName}`;
         description =
           !sub && cat.description?.trim()
             ? clampDescription(cat.description)
@@ -115,7 +115,7 @@ export const Route = createFileRoute("/shop")({
     } else if (search.brand) {
       const brand = getBrandById(search.brand);
       if (brand) {
-        title = `${brand.name} Products Price in Nepal${pageSuffix} | ${storeName}`;
+        title = `${brand.name} Wholesale Products${pageSuffix} | ${storeName}`;
         description = brand.tagline?.trim()
           ? clampDescription(`${brand.tagline} — ${autoDescription(`${brand.name} products`)}`)
           : autoDescription(`${brand.name} products`);
@@ -227,9 +227,7 @@ function ShopPage() {
       title = cat.label;
       subtitle = search.sub
         ? cat.subcategories.find((s) => s.slug === search.sub)?.label
-        : cat.subcategories.length > 0
-          ? `${cat.subcategories.length} subcategories`
-          : (cat.description ?? undefined);
+        : (cat.description ?? undefined);
     }
   } else if (search.brand) {
     const brand = getBrandById(search.brand);

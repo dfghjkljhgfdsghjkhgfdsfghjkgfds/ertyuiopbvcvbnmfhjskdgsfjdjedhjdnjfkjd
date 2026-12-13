@@ -1,5 +1,5 @@
 /**
- * AFTER-SALES — LightMart (SERVER ONLY)
+ * AFTER-SALES — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * Customer order history, tracking, cancellations, returns and seller chat.
  * Every customer function takes the user id from the verified session (never
@@ -108,7 +108,10 @@ export type MyOrder = {
     phone: string;
     email: string;
     address: string;
+    apartment: string | null;
     city: string;
+    state: string;
+    postalCode: string;
     district: string | null;
     ward: string | null;
     landmark: string | null;
@@ -349,7 +352,10 @@ async function buildOrder(order: DbOrder, userId: string): Promise<MyOrder> {
       phone: order.phone,
       email: order.email,
       address: order.address,
+      apartment: order.apartment ?? null,
       city: order.city,
+      state: order.state ?? "",
+      postalCode: order.postalCode ?? "",
       district: order.district,
       ward: order.ward,
       landmark: order.landmark,

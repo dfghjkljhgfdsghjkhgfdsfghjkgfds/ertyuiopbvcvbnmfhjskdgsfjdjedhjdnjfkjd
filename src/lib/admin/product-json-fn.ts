@@ -50,7 +50,7 @@ export const exportProductsJson = createServerFn({ method: "POST" })
     const { exportProducts } = await import("@/lib/admin/product-json.server");
     const products = await exportProducts(data.ids);
     return {
-      format: "batterymandu-products",
+      format: "ads-products",
       version: 1,
       exportedAt: new Date().toISOString(),
       mode: "upsert",

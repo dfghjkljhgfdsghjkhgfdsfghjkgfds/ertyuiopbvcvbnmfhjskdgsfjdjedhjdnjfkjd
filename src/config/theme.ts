@@ -31,7 +31,7 @@ export type ThemeConfig = {
    * `hue` is an oklch hue angle (0–360). Changing it shifts ALL brand colours.
    */
   brand: {
-    /** oklch hue 0–360. 255 = indigo-violet (LightMart default) */
+    /** oklch hue 0–360. 255 = indigo-violet (ADS Wholesaler default) */
     hue: number;
     /** oklch chroma 0–0.37. Higher = more saturated. 0.22 = vivid but not neon */
     chroma: number;
@@ -126,7 +126,7 @@ export type ThemeConfig = {
   };
 };
 
-// ─── LightMart Theme ─────────────────────────────────────────────────────────
+// ─── ADS Wholesaler Theme ─────────────────────────────────────────────────────────
 
 export const themeConfig: ThemeConfig = {
   brand: {

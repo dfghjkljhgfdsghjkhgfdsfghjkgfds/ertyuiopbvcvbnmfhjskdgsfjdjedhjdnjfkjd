@@ -1,5 +1,5 @@
 /**
- * HOMEPAGE SEO CONTENT — Battery Mandu
+ * HOMEPAGE SEO CONTENT — grocery wholesale
  * ─────────────────────────────────────────────────────────────────────────────
  * A short, readable "about the store" block + FAQ at the bottom of the
  * homepage. Search engines rank pages on visible text and internal links, and
@@ -17,28 +17,28 @@ import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
 
 export function homeSeoDefaults(name: string) {
   return {
-    title: `${name} — Inverters, Batteries, Lithium & LED Lights Online in Nepal`,
-    description: `Shop inverters, inverter batteries, lithium batteries, solar, online UPS, LED wall & outdoor lights, CCTV and switches at ${name}. Genuine brands, best prices and fast delivery across Nepal.`,
-    h1: `${name} — Buy Inverters, Batteries, Lithium Batteries & LED Lights Online in Nepal`,
+    title: `${name} — Wholesale Grocery Supplier for Texas Businesses`,
+    description: `${name} supplies Texas restaurants, cafés, convenience stores and grocers with fresh produce, dairy, meat, pantry staples, beverages and household goods by the case. Register free to see wholesale prices.`,
+    h1: `${name} — B2B wholesale groceries delivered across Texas`,
   };
 }
 
 export const HOME_FAQ = (name: string) => [
   {
-    q: `What does ${name} sell?`,
-    a: `${name} sells inverters, inverter and tubular batteries, lithium batteries, solar products, online UPS, LED wall lights, outdoor and gate lights, festival lights, CCTV cameras, switches and other electrical products.`,
+    q: `Who can buy from ${name}?`,
+    a: "We sell wholesale to businesses — restaurants, cafés, food trucks, caterers, convenience stores, grocers and offices. Create a free business account to see prices and order.",
   },
   {
-    q: "Do you deliver all over Nepal?",
-    a: "Yes. We deliver inside Kathmandu valley and to other cities across Nepal. Delivery time and charges are shown at checkout for your address.",
+    q: "Why can't I see prices?",
+    a: "Wholesale prices are only shown to registered business customers. Register or sign in and every price on the site unlocks instantly.",
   },
   {
-    q: "Which inverter and battery should I buy for my home?",
-    a: "Add up the watts of the appliances you want to run during a power cut, then pick an inverter rated above that load and a battery big enough for the hours you need. Our team can help you choose — contact us with your load and backup hours.",
+    q: "Where do you deliver?",
+    a: "We deliver across Texas on scheduled routes. Your delivery day and any delivery charge are shown at checkout for your address.",
   },
   {
-    q: "Are the products genuine and under warranty?",
-    a: "We sell genuine branded products. Warranty terms are listed on each product page.",
+    q: "How do I pay?",
+    a: "Pay on delivery by cash or business check. Card payments are coming soon.",
   },
 ];
 
@@ -62,26 +62,26 @@ export function HomeSeoContent({ className }: { className?: string }) {
           id="home-about-title"
           className="text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
         >
-          Inverters, batteries &amp; lights — shop online in Nepal
+          Wholesale groceries for Texas businesses
         </h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
           <p>
-            <strong className="text-foreground">{name}</strong> is an online store for power
-            backup and lighting. Find home and office <strong>inverters</strong>, long-life{" "}
-            <strong>inverter batteries</strong>, <strong>lithium batteries</strong> and solar
-            products to stay ready for load-shedding, plus modern <strong>LED wall lights</strong>,
-            outdoor and gate lights, festival lights, CCTV cameras and switches.
+            <strong className="text-foreground">{name}</strong> is a B2B grocery supplier for
+            Texas restaurants, cafés, convenience stores, caterers and independent grocers. Order{" "}
+            <strong>fresh produce</strong>, <strong>dairy &amp; eggs</strong>,{" "}
+            <strong>meat &amp; seafood</strong>, <strong>pantry staples</strong>, beverages and
+            household supplies by the case — all in one delivery.
           </p>
           <p>
-            Compare prices and specifications, read customer reviews and order in a few taps.
-            {config.shipping.codAvailable ? " Pay with cash on delivery or online." : ""}
+            Register free to unlock wholesale case pricing, then reorder your regulars in a few taps.
+            {config.shipping.codAvailable ? " Pay on delivery by cash or business check." : ""}
             {free ? ` Orders above ${formatPrice(free)} qualify for free delivery.` : ""}
           </p>
         </div>
 
         {categories.length > 0 && (
           <>
-            <h3 className="mt-5 text-sm font-bold text-foreground">Popular categories</h3>
+            <h3 className="mt-5 text-sm font-bold text-foreground">Popular departments</h3>
             <ul className="mt-2 flex flex-wrap gap-2">
               {categories.slice(0, 14).map((c) => (
                 <li key={c.id}>
@@ -94,14 +94,6 @@ export function HomeSeoContent({ className }: { className?: string }) {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  to="/blog"
-                  className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-                >
-                  Buying guides &amp; blog
-                </Link>
-              </li>
             </ul>
           </>
         )}

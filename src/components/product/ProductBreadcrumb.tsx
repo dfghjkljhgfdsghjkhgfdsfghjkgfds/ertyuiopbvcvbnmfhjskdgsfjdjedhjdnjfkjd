@@ -4,7 +4,7 @@ import { useCatalog } from "@/providers/StoreProvider";
 import type { Product } from "@/lib/products";
 
 /**
- * PRODUCT BREADCRUMB — Battery Mandu Product Detail Page
+ * PRODUCT BREADCRUMB — ADS Wholesaler Product Detail Page
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders structured breadcrumb navigation:
  *   Home → Category → Subcategory (if set) → Product name

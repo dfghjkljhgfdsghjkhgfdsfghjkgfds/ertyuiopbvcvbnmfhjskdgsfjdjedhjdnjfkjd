@@ -10,7 +10,7 @@ import { useCartQuote } from "@/lib/use-cart-quote";
 import { openLocationPicker, toDestination, useDeliveryLocation } from "@/lib/delivery-location";
 
 /**
- * CART SUMMARY — Battery Mandu Cart
+ * CART SUMMARY — ADS Wholesaler Cart
  * ─────────────────────────────────────────────────────────────────────────────
  * Order cost breakdown + checkout CTA.
  * All values come directly from CartContext (computed in cart.tsx) — no
@@ -255,14 +255,6 @@ export function CartSummary({ variant = "drawer", onCheckout, className }: CartS
         </div>
       </div>
 
-      {/* Savings callout */}
-      {discountTotal > 0 && (
-        <div className="mx-4 mb-3 rounded-lg bg-success/8 px-3 py-2">
-          <p className="text-xs font-semibold text-success">
-            🎉 You're saving {formatPrice(discountTotal, config)} on this order!
-          </p>
-        </div>
-      )}
 
       <div className="px-4 pb-4">
         <Link

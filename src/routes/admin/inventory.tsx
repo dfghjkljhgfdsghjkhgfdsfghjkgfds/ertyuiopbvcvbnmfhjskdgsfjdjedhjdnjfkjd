@@ -1,5 +1,5 @@
 /**
- * INVENTORY — Battery Mandu Admin (/admin/inventory)
+ * INVENTORY — ADS Wholesaler Admin (/admin/inventory)
  * Stock levels at a glance, quick adjustments, and the full movement log.
  */
 
@@ -45,7 +45,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/inventory")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Inventory — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Inventory — ADS Wholesaler Admin" }] }),
   component: InventoryPage,
 });
 
@@ -185,7 +185,7 @@ function StockTab({
     a.href = URL.createObjectURL(
       new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv" }),
     );
-    a.download = `lightmart-stock-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `ads-stock-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -555,7 +555,7 @@ function LogTab() {
                   {log.beforeQty ?? "?"} → {log.afterQty ?? "?"}
                 </p>
                 <div className="min-w-0 text-xs">
-                  {log.reference?.startsWith("LM-") ? (
+                  {/^(LM|FC)-/.test(log.reference ?? "") ? (
                     <Link
                       to="/admin/orders"
                       search={{ page: 1, q: log.reference }}

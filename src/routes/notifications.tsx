@@ -24,10 +24,10 @@ import {
 export const Route = createFileRoute("/notifications")({
   head: () => ({
     meta: [
-      { title: "Notifications - Battery Mandu" },
+      { title: "Notifications - ADS Wholesaler" },
       {
         name: "description",
-        content: "View your Battery Mandu order, offer, and stock updates.",
+        content: "View your ADS Wholesaler order, offer, and stock updates.",
       },
     ],
   }),

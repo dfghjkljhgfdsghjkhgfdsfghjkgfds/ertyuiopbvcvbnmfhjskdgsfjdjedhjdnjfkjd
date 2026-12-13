@@ -1,5 +1,5 @@
 /**
- * PRODUCT STOCK — Battery Mandu Admin (/admin/inventory/:productId)
+ * PRODUCT STOCK — ADS Wholesaler Admin (/admin/inventory/:productId)
  * Full page for one product: every variation with its own stock, quick
  * +1 / −1 buttons and the full "Adjust stock" sheet.
  */
@@ -35,7 +35,7 @@ import {
 } from "@/lib/admin/inventory-fn";
 
 export const Route = createFileRoute("/admin/inventory_/$productId")({
-  head: () => ({ meta: [{ title: "Product stock — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Product stock — ADS Wholesaler Admin" }] }),
   component: ProductStockPage,
 });
 

@@ -1,5 +1,5 @@
 /**
- * SEARCH SUGGESTIONS — LightMart
+ * SEARCH SUGGESTIONS — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Provides auto-complete suggestions for the search bar.
  * Returns products (photo + price, open the product page), brands, categories
@@ -25,6 +25,8 @@ export type SearchSuggestion =
       image: string | null;
       price: number;
       compareAtPrice: number | null;
+      /** Guest viewer: price withheld (B2B — sign in to see prices) */
+      priceHidden?: boolean;
     }
   | { type: "brand" | "category"; label: string; href: string; image: string | null }
   /** Plain search term — submits a search */
@@ -54,7 +56,12 @@ export const getSearchSuggestions = createServerFn({ method: "GET" })
         }));
       } else {
         // Database mode: query real products and brands
-        return await getDbSuggestions(normalizedQuery);
+        const list = await getDbSuggestions(normalizedQuery);
+        const { viewerCanSeePrices } = await import("@/lib/price-gate.server");
+        if (await viewerCanSeePrices()) return list;
+        return list.map((x) =>
+          x.type === "product" ? { ...x, price: 0, compareAtPrice: null, priceHidden: true } : x,
+        );
       }
     } catch (error) {
       console.error("Error getting search suggestions:", error);

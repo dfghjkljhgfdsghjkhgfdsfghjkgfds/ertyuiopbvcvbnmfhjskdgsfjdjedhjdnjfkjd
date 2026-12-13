@@ -1,5 +1,5 @@
 /**
- * REVIEW PHOTOS — LightMart (SERVER ONLY)
+ * REVIEW PHOTOS — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * Customer review photos: JPG / PNG / WEBP only, max 5 MB each.
  *   • The file type is detected from the bytes (magic numbers) — the client's

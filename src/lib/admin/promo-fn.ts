@@ -1,5 +1,5 @@
 /**
- * PROMO CODE ADMIN SERVER FUNCTIONS — LightMart
+ * PROMO CODE ADMIN SERVER FUNCTIONS — ADS Wholesaler
  * Safe to import from route files; server-only modules are lazy-imported.
  */
 

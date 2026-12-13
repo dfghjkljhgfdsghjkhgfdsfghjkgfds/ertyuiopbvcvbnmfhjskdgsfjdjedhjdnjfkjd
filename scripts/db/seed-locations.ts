@@ -1,5 +1,5 @@
 /**
- * SEED NEPAL LOCATIONS — LightMart
+ * SEED NEPAL LOCATIONS — ADS Wholesaler
  * Fills location_provinces / location_districts / location_areas from
  * shared/constants/nepal-locations.ts. Safe to re-run: existing rows are kept
  * (only sort order is refreshed so Bagmati / Kathmandu stay on top).

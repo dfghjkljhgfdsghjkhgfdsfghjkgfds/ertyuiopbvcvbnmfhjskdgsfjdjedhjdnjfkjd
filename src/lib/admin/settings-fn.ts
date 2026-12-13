@@ -1,5 +1,5 @@
 /**
- * ADMIN SETTINGS SERVER FUNCTIONS — LightMart
+ * ADMIN SETTINGS SERVER FUNCTIONS — ADS Wholesaler
  * Safe to import from route files; server-only modules are lazy-imported.
  */
 

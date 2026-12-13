@@ -1,5 +1,5 @@
 /**
- * STOREFRONT DELIVERY / ADDRESS SERVER FUNCTIONS — LightMart
+ * STOREFRONT DELIVERY / ADDRESS SERVER FUNCTIONS — ADS Wholesaler
  * Safe to import from components; server code is lazy-loaded in handlers.
  *
  *   getLocationTree        province → district → area dropdown data
@@ -186,8 +186,8 @@ const phone = z
   .trim()
   .transform((v) => v.replace(/[\s()-]/g, ""))
   .refine(
-    (v) => /^(\+?977[\s-]?)?(9[6-8]\d{8}|0?\d{1,2}[\s-]?\d{6,7})$/.test(v),
-    "Enter a valid Nepal phone number",
+    (v) => /^(\+?1)?[2-9]\d{2}[2-9]\d{6}$/.test(v),
+    "Enter a valid US phone number",
   );
 
 export const addressInputSchema = z.object({
@@ -244,7 +244,45 @@ export type GeocodedLocation = {
   municipality: string | null;
   district: string | null;
   province: string | null;
+  /** ZIP / postal code */
+  postcode: string | null;
+  /** Two-letter state code (US), e.g. "TX" */
+  stateCode: string | null;
+  /** "Austin, TX 78701" — the format the delivery quote understands */
+  label: string;
 };
+
+function toGeocoded(a: Record<string, string | undefined>): GeocodedLocation | null {
+  const area =
+    a["neighbourhood"] ?? a["suburb"] ?? a["quarter"] ?? a["hamlet"] ?? a["residential"] ?? null;
+  const municipality =
+    a["city"] ?? a["town"] ?? a["village"] ?? a["municipality"] ?? a["city_district"] ?? null;
+  const district = (a["county"] ?? a["state_district"] ?? null)?.replace(/ District$/i, "") ?? null;
+  const province = a["state"] ?? null;
+  const postcode = a["postcode"]?.split(/[;,]/)[0]?.trim() || null;
+  const iso = a["ISO3166-2-lvl4"] ?? "";
+  const stateCode = /^US-([A-Z]{2})$/.test(iso) ? iso.slice(3) : null;
+  const place = municipality ?? district ?? area;
+  if (!place) return null;
+  const city = [area, municipality ?? district]
+    .filter((v, i, arr): v is string => !!v && arr.indexOf(v) === i)
+    .join(", ");
+  const label = stateCode
+    ? `${place}, ${stateCode}${postcode ? ` ${postcode}` : ""}`
+    : [place, province].filter(Boolean).join(", ");
+  const street = [a["house_number"], a["road"]].filter(Boolean).join(" ");
+  return {
+    city: (city || place).slice(0, 100),
+    fullAddress: [street, area, municipality, district, province, postcode].filter(Boolean).join(", "),
+    area,
+    municipality,
+    district,
+    province,
+    postcode,
+    stateCode,
+    label: label.slice(0, 100),
+  };
+}
 
 /**
  * Coordinates → street-level address via OpenStreetMap Nominatim. Runs on the
@@ -267,7 +305,7 @@ export const reverseGeocode = createServerFn({ method: "GET" })
     url.searchParams.set("accept-language", "en");
     try {
       const res = await fetch(url, {
-        headers: { "User-Agent": "BatteryMandu/1.0 (delivery location lookup)" },
+        headers: { "User-Agent": "ADSWholesaler/1.0 (delivery location lookup)" },
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) return null;
@@ -275,28 +313,45 @@ export const reverseGeocode = createServerFn({ method: "GET" })
         display_name?: string;
         address?: Record<string, string | undefined>;
       };
-      const a = json.address ?? {};
-      const area =
-        a["neighbourhood"] ?? a["suburb"] ?? a["quarter"] ?? a["hamlet"] ?? a["residential"] ?? null;
-      const municipality =
-        a["city"] ?? a["town"] ?? a["village"] ?? a["municipality"] ?? a["city_district"] ?? null;
-      const district = (a["county"] ?? a["state_district"] ?? null)?.replace(/ District$/i, "") ?? null;
-      const province = a["state"] ?? null;
-      const city = [area, municipality ?? district]
-        .filter((v, i, arr): v is string => !!v && arr.indexOf(v) === i)
-        .join(", ");
-      if (!city) return null;
-      const street = [a["house_number"], a["road"]].filter(Boolean).join(" ");
-      return {
-        city: city.slice(0, 100),
-        fullAddress: [street, area, municipality, district, province].filter(Boolean).join(", "),
-        area,
-        municipality,
-        district,
-        province,
-      };
+      return toGeocoded(json.address ?? {});
     } catch (err) {
       console.error("[reverseGeocode]", err instanceof Error ? err.message : err);
       return null;
+    }
+  });
+
+/**
+ * "Search delivery location" — city or ZIP → up to 5 US places
+ * (OpenStreetMap Nominatim, server-side for the User-Agent policy).
+ */
+export const searchPlaces = createServerFn({ method: "GET" })
+  .validator(z.object({ q: z.string().trim().min(2).max(100) }))
+  .handler(async ({ data }): Promise<GeocodedLocation[]> => {
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("q", data.q);
+    url.searchParams.set("countrycodes", "us");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("limit", "6");
+    url.searchParams.set("accept-language", "en");
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "ADSWholesaler/1.0 (delivery location lookup)" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return [];
+      const json = (await res.json()) as { address?: Record<string, string | undefined> }[];
+      const seen = new Set<string>();
+      return json
+        .map((r) => toGeocoded(r.address ?? {}))
+        .filter((g): g is GeocodedLocation => {
+          if (!g || seen.has(g.label)) return false;
+          seen.add(g.label);
+          return true;
+        })
+        .slice(0, 5);
+    } catch (err) {
+      console.error("[searchPlaces]", err instanceof Error ? err.message : err);
+      return [];
     }
   });

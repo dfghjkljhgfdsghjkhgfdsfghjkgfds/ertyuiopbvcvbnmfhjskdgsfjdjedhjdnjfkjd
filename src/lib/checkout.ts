@@ -1,11 +1,11 @@
 /**
- * CHECKOUT SERVER FUNCTIONS — LightMart
+ * CHECKOUT SERVER FUNCTIONS — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * quoteCart       — server-authoritative totals for the cart (shipping for the
  *                   chosen destination, delivery estimate, promo, tax, total).
  *                   The cart drawer, cart page and checkout all display this.
  * validatePromoFn — quoteCart with a promo code (kept for the promo UI).
- * placeOrder      — validates the Nepal address and re-prices everything.
+ * placeOrder      — validates the US address and re-prices everything.
  *
  * The client only ever sends product ids, variant ids, quantities, a promo
  * code and a destination (province / district / area ids). Prices, stock,
@@ -174,16 +174,18 @@ export const validatePromoFn = createServerFn({ method: "POST" })
 
 // ─── Place order ──────────────────────────────────────────────────────────────
 
-/** Nepal mobile (98/97/96…) or landline numbers, with optional +977 / spaces / dashes. */
-export const NEPAL_PHONE = /^(\+?977[\s-]?)?(9[6-8]\d{8}|0?\d{1,2}[\s-]?\d{6,7})$/;
+/** US phone: 10 digits, optional +1 / 1 prefix (spaces, dashes, dots and brackets are stripped first). */
+export const US_PHONE = /^(\+?1)?[2-9]\d{2}[2-9]\d{6}$/;
+/** 5-digit ZIP or ZIP+4 */
+export const US_ZIP = /^\d{5}(-\d{4})?$/;
 
 const addressSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required").max(100),
   phone: z
     .string()
     .trim()
-    .transform((v) => v.replace(/[\s()-]/g, ""))
-    .refine((v) => NEPAL_PHONE.test(v), "Enter a valid Nepal phone number"),
+    .transform((v) => v.replace(/[\s().-]/g, ""))
+    .refine((v) => US_PHONE.test(v), "Enter a valid US phone number"),
   email: z.string().trim().email("Valid email address is required").max(160),
   // Required for delivery orders (checked below); empty for store pickup
   city: z.string().trim().max(100),
@@ -194,6 +196,9 @@ const addressSchema = z.object({
   localityId: z.string().max(160).nullable().optional(),
   localityName: z.string().trim().max(120).nullable().optional(),
   address: z.string().trim().max(250),
+  apartment: z.string().trim().max(60).nullable().optional(),
+  state: z.string().trim().max(2).nullable().optional(),
+  postalCode: z.string().trim().max(10).nullable().optional(),
   ward: z.string().trim().max(20).nullable(),
   landmark: z.string().trim().max(120).nullable(),
 });
@@ -229,7 +234,19 @@ const placeOrderInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["shippingAddress", "city"],
-        message: "City or area is required",
+        message: "City is required",
+      });
+    if (!/^[A-Z]{2}$/i.test(d.shippingAddress.state ?? ""))
+      ctx.addIssue({
+        code: "custom",
+        path: ["shippingAddress", "state"],
+        message: "Choose a state",
+      });
+    if (!US_ZIP.test(d.shippingAddress.postalCode ?? ""))
+      ctx.addIssue({
+        code: "custom",
+        path: ["shippingAddress", "postalCode"],
+        message: "Enter a valid ZIP code",
       });
     if (d.shippingAddress.address.length < 5)
       ctx.addIssue({

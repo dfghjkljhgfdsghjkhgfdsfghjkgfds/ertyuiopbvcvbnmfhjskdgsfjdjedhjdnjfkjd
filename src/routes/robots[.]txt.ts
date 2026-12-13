@@ -1,5 +1,5 @@
 /**
- * ROBOTS.TXT — Battery Mandu
+ * ROBOTS.TXT — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Served at /robots.txt. Uses the Website URL and "Allow indexing" switch from
  * Admin → Settings, so the sitemap link always points at the live domain.

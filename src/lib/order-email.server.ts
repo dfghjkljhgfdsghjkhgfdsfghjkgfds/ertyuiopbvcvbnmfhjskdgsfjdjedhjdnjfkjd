@@ -1,5 +1,5 @@
 /**
- * ORDER EMAILS — Battery Mandu (server only)
+ * ORDER EMAILS — ADS Wholesaler (server only)
  * ─────────────────────────────────────────────────────────────────────────────
  * After every successful order two emails go out through Gmail SMTP:
  *   1. "New order" alert to the store inbox (ORDER_NOTIFY_EMAIL)
@@ -21,7 +21,7 @@ import type { Order } from "@/lib/orders";
 const SEND_TIMEOUT_MS = 10_000;
 
 const PAYMENT_LABELS: Record<string, string> = {
-  cash_on_delivery: "Cash on Delivery",
+  cash_on_delivery: "Pay on Delivery",
   bank_transfer: "Bank Transfer",
   online_payment: "Online Payment",
 };
@@ -37,8 +37,8 @@ function esc(v: string | null | undefined): string {
 }
 
 function money(order: Order, amount: number): string {
-  const code = order.currencyCode === "NPR" ? "Rs." : order.currencyCode;
-  return `${code} ${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  const code = order.currencyCode === "USD" ? "$" : `${order.currencyCode} `;
+  return `${code}${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function addressLines(order: Order): string {
@@ -89,7 +89,7 @@ function orderTable(order: Order): string {
 
 function details(order: Order): string {
   const a = order.shippingAddress;
-  const placed = new Date(order.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Kathmandu" });
+  const placed = new Date(order.createdAt).toLocaleString("en-US", { timeZone: "America/Chicago" });
   return `<table style="font-size:14px;margin:12px 0">
     <tr><td style="color:#777;padding-right:12px">Order ID</td><td><b>${esc(order.id)}</b></td></tr>
     <tr><td style="color:#777;padding-right:12px">Placed on</td><td>${esc(placed)}</td></tr>

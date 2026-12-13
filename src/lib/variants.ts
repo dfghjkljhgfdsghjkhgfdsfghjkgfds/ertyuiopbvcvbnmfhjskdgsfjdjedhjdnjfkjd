@@ -1,5 +1,5 @@
 /**
- * VARIANT HELPERS — LightMart (client-safe)
+ * VARIANT HELPERS — ADS Wholesaler (client-safe)
  * Selection logic for products with any number of option types
  * (Colour × Storage × RAM × …). Only combinations the admin created exist —
  * not every theoretical combination has to.

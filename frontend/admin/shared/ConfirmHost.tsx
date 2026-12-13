@@ -1,5 +1,5 @@
 /**
- * CONFIRM HOST — LightMart Admin
+ * CONFIRM HOST — ADS Wholesaler Admin
  * ─────────────────────────────────────────────────────────────────────────────
  * One styled confirmation dialog for the whole admin panel, usable from any
  * event handler without wiring state:

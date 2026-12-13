@@ -1,5 +1,5 @@
 /**
- * PRODUCT CREATE / EDIT FORM — Battery Mandu Admin
+ * PRODUCT CREATE / EDIT FORM — ADS Wholesaler Admin
  * /admin/products/new (id = "new") | /admin/products/:id
  */
 
@@ -505,7 +505,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
 export const Route = createFileRoute("/admin/products/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: `${params.id === "new" ? "New Product" : "Edit Product"} — Battery Mandu Admin` },
+      { title: `${params.id === "new" ? "New Product" : "Edit Product"} — ADS Wholesaler Admin` },
     ],
   }),
   component: ProductFormPage,
@@ -1116,7 +1116,7 @@ function ProductFormPage() {
             <Field label="SKU">
               <input
                 {...form.register("sku")}
-                placeholder="LM-PRODUCT-001"
+                placeholder="GW-0001"
                 className={inputCls(false)}
               />
             </Field>
@@ -1165,7 +1165,7 @@ function ProductFormPage() {
                     maxLength={30}
                     placeholder={
                       form.watch("badgeTone") === "custom"
-                        ? "e.g. Best Seller, Limited, Made in Nepal"
+                        ? "e.g. Best Seller, Limited, Texas Grown"
                         : BADGE_DEFAULT_LABEL[
                             form.watch("badgeTone") as keyof typeof BADGE_DEFAULT_LABEL
                           ]
@@ -1435,7 +1435,7 @@ function ProductFormPage() {
             <Field label="SEO keywords (comma-separated)">
               <input
                 {...form.register("seoKeywords")}
-                placeholder="led bulb, 9w bulb, philips bulb nepal"
+                placeholder="eggs wholesale, grade a eggs, egg case"
                 className={inputCls(false)}
               />
             </Field>

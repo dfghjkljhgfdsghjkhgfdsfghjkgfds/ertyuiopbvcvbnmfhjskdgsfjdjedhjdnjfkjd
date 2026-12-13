@@ -180,7 +180,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/orders")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Orders — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Orders — ADS Wholesaler Admin" }] }),
   component: OrdersPage,
 });
 
@@ -580,7 +580,7 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                   {order.address}
                   {order.ward && `, Ward ${order.ward}`}
                 </p>
-                {order.landmark && <p>Near {order.landmark}</p>}
+                {order.landmark && <p>Business: {order.landmark}</p>}
                 <p>{[order.city, order.district, order.state].filter(Boolean).join(", ")}</p>
                 <p>{order.country}</p>
                 {order.deliveryLabel && (

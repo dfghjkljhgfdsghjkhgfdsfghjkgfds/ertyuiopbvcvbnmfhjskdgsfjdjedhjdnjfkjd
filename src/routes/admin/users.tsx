@@ -1,6 +1,6 @@
 import { imgUrl } from "@/lib/image-url";
 /**
- * USERS — Battery Mandu Admin (/admin/users)
+ * USERS — ADS Wholesaler Admin (/admin/users)
  * Every shopper account created through sign-up, with full profile detail:
  * contact info, addresses, orders, spend, logins, promo usage and reviews.
  */
@@ -267,7 +267,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/users")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Users — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Users — ADS Wholesaler Admin" }] }),
   component: UsersPage,
 });
 
@@ -329,7 +329,7 @@ function UsersPage() {
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `lightmart-users-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `ads-users-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }

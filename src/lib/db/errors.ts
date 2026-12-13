@@ -1,5 +1,5 @@
 /**
- * DB ERROR HELPERS — LightMart
+ * DB ERROR HELPERS — ADS Wholesaler
  * Postgres error-code checks shared by repositories and server functions.
  */
 

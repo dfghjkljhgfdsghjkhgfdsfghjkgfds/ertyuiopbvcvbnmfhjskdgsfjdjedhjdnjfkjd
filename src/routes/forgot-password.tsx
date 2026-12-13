@@ -1,5 +1,5 @@
 /**
- * FORGOT PASSWORD — Battery Mandu (/forgot-password)
+ * FORGOT PASSWORD — ADS Wholesaler (/forgot-password)
  * 1. Email → 6-digit code sent by email   2. Enter the code   3. New password
  * Shoppers are signed in afterwards; staff (?for=admin) go back to the admin login.
  */

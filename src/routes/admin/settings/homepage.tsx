@@ -38,14 +38,14 @@ const SECTIONS: SettingsSection[] = TRUST_BAR_SLOTS.map((n) => ({
       label: "Subtitle",
       type: "text",
       get: (c) => c.display.trustBar[n - 1]?.sub,
-      placeholder: "Above Rs. 5,000",
+      placeholder: "Orders over $500",
       showIf: `trustBar.${n}.enabled`,
     },
   ],
 }));
 
 export const Route = createFileRoute("/admin/settings/homepage")({
-  head: () => ({ meta: [{ title: "Homepage Settings — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Homepage Settings — ADS Wholesaler Admin" }] }),
   component: HomepageSettingsPage,
 });
 

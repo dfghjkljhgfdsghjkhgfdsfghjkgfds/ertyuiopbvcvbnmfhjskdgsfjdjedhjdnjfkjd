@@ -1,5 +1,5 @@
 /**
- * DASHBOARD REPOSITORY — LightMart
+ * DASHBOARD REPOSITORY — ADS Wholesaler
  * Real DB queries for admin dashboard KPIs, charts, and tables.
  * All queries operate on real data — no hardcoded or fake numbers.
  */

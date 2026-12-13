@@ -1,5 +1,5 @@
 /**
- * ROLES & PERMISSIONS SCHEMA — LightMart
+ * ROLES & PERMISSIONS SCHEMA — ADS Wholesaler
  * Tables: admin_roles, admin_permissions, user_permission_grants
  */
 

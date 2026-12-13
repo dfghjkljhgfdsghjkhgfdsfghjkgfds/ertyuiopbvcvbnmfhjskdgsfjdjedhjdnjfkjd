@@ -1,5 +1,5 @@
 /**
- * AFTER-SALES SCHEMA — LightMart
+ * AFTER-SALES SCHEMA — ADS Wholesaler
  * Tables: order_requests (cancellations + returns), chat_threads, chat_messages
  */
 

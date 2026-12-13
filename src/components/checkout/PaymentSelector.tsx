@@ -5,7 +5,7 @@ import type { PaymentMethodId } from "@/lib/payments";
 import { useStoreConfig } from "@/providers/StoreProvider";
 
 /**
- * PAYMENT SELECTOR — Battery Mandu Checkout
+ * PAYMENT SELECTOR — ADS Wholesaler Checkout
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders available payment methods as selectable cards.
  * Only methods where `available === true` in payments.ts are shown.

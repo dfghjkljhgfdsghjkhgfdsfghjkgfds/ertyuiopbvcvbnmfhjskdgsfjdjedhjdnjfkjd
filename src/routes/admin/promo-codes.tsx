@@ -1,5 +1,5 @@
 /**
- * PROMO CODES — Battery Mandu Admin (/admin/promo-codes)
+ * PROMO CODES — ADS Wholesaler Admin (/admin/promo-codes)
  * Create and manage discount codes: what they discount (whole cart, products,
  * categories), who can use them (everyone or chosen customer accounts),
  * limits, schedule and usage history.
@@ -54,7 +54,7 @@ const searchSchema = z.object({ page: z.coerce.number().default(1), q: z.string(
 
 export const Route = createFileRoute("/admin/promo-codes")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: "Promo Codes — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Promo Codes — ADS Wholesaler Admin" }] }),
   component: PromoCodesPage,
 });
 

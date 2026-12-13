@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 315" width="1250" height="315">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f6e3cf"/>
+      <stop offset="1" stop-color="#fbf1e6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1250" height="315" fill="url(#bg)"/>
+  <circle cx="640" cy="160" r="150" fill="#ffffff" opacity="0.55"/>
+  <!-- frame -->
+  <rect x="80" y="60" width="300" height="190" fill="none" stroke="#b5651d" stroke-width="2"/>
+  <path d="M195 50 C 205 30, 225 30, 230 50 C 235 30, 255 30, 265 50" fill="none" stroke="#b5651d" stroke-width="2"/>
+  <text x="230" y="122" text-anchor="middle" font-family="Impact,'Arial Narrow Bold','Segoe UI',sans-serif" font-size="58" fill="#b5651d">DAIRY</text>
+  <text x="230" y="182" text-anchor="middle" font-family="Impact,'Arial Narrow Bold','Segoe UI',sans-serif" font-size="58" fill="#b5651d">&amp; EGGS</text>
+  <text x="230" y="224" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="22" fill="#b5651d">Delivered fresh daily!</text>
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+    <text x="470" y="200" font-size="110">🥛</text>
+    <text x="590" y="170" font-size="96">🧀</text>
+    <text x="700" y="210" font-size="96">🥚</text>
+    <text x="560" y="290" font-size="74">🧈</text>
+    <text x="650" y="292" font-size="70">🍦</text>
+  </g>
+  <!-- offer -->
+  <text x="1035" y="70" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="26" font-weight="500" fill="#b5651d" letter-spacing="8">FLAT</text>
+  <text x="1035" y="150" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="80" font-weight="300" fill="#b5651d">10% OFF!</text>
+  <line x1="880" y1="172" x2="1010" y2="172" stroke="#b5651d" stroke-width="1.5"/>
+  <text x="1035" y="182" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="30" fill="#b5651d">+</text>
+  <line x1="1060" y1="172" x2="1190" y2="172" stroke="#b5651d" stroke-width="1.5"/>
+  <text x="1035" y="226" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="26" font-weight="500" fill="#b5651d" letter-spacing="6">ON CASE PACKS</text>
+  <rect x="945" y="244" width="180" height="40" fill="#111"/>
+  <text x="1035" y="271" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="20" font-weight="600" fill="#fff" letter-spacing="1">CLICK TO BUY</text>
+</svg>

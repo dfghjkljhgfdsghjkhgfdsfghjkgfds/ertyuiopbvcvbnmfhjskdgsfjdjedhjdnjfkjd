@@ -1,5 +1,5 @@
 /**
- * LOCATION MATCHING — LightMart (client-safe)
+ * LOCATION MATCHING — ADS Wholesaler (client-safe)
  * Turns free text ("Baneshwor, Kathmandu", a GPS address, an old saved
  * location) into a province / district / area from Admin → Address Data, so
  * the delivery zone — and with it the charge and days — can be worked out.

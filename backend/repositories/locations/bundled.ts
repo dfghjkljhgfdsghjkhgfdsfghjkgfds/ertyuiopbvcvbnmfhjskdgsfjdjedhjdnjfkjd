@@ -1,5 +1,5 @@
 /**
- * BUNDLED NEPAL LOCATION DATASETS — LightMart (SERVER ONLY)
+ * BUNDLED NEPAL LOCATION DATASETS — ADS Wholesaler (SERVER ONLY)
  * database/seeds/nepal/*.json, produced from the sources listed in
  * database/seeds/nepal/SOURCES.md. They are what `npm run db:import-locations`
  * loads into the database, and what the address dropdowns fall back to (read

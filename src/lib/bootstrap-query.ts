@@ -1,5 +1,5 @@
 /**
- * STOREFRONT BOOTSTRAP QUERY — LightMart
+ * STOREFRONT BOOTSTRAP QUERY — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Store settings + categories + brands, shared through the router's
  * QueryClient. The root loader and page loaders both call

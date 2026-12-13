@@ -1,5 +1,5 @@
 /**
- * STORE SETTINGS SCHEMA — LightMart (client-safe)
+ * STORE SETTINGS SCHEMA — ADS Wholesaler (client-safe)
  * ─────────────────────────────────────────────────────────────────────────────
  * Every key the admin settings pages may write, with its validator. The server
  * rejects unknown keys, so a page can only change what is declared here.
@@ -25,14 +25,14 @@ const cloudinaryUrl = z
   .nullable();
 const money = z.number().min(0).max(10_000_000).nullable();
 const days = z.number().int().min(0).max(60);
-// Phone / WhatsApp number with country code, e.g. +977 9714528160
+// Phone / WhatsApp number with country code, e.g. +1 512 555 0123
 const phoneNumber = z
   .string()
   .trim()
   .max(25)
   .refine(
     (v) => v === "" || /^\+?[0-9][0-9\s-]{6,20}$/.test(v),
-    "Use digits only, e.g. +977 9800000000",
+    "Use digits only, e.g. +1 512 555 0123",
   );
 
 type TrustBarKey =
@@ -99,8 +99,8 @@ export const SETTINGS_SCHEMA = {
       } catch {
         return false;
       }
-    }, "Unknown time zone (use e.g. Asia/Kathmandu)"),
-  "currency.code": z.string().trim().length(3, "Use a 3-letter code like NPR"),
+    }, "Unknown time zone (use e.g. America/Chicago)"),
+  "currency.code": z.string().trim().length(3, "Use a 3-letter code like USD"),
   "currency.symbol": z.string().trim().min(1).max(6),
   "currency.position": z.enum(["prefix", "suffix"]),
   "contact.email": z.string().trim().email("Enter a valid email").nullable().or(z.literal("")),
@@ -123,7 +123,9 @@ export const SETTINGS_SCHEMA = {
   "social.youtube": url,
   "social.whatsapp": url,
   "social.tiktok": url,
+  "social.linkedin": url,
   "apps.googlePlay": url,
+  "apps.appStore": url,
   "display.productsPerPage": z.number().int().min(4).max(100),
   "display.relatedProductsCount": z.number().int().min(0).max(24),
   "display.lowStockThreshold": z.number().int().min(0).max(1000).nullable(),
@@ -172,7 +174,7 @@ export const SETTINGS_SCHEMA = {
   "display.offerPosition": z.enum(["below_hero", "below_section_1"]),
   // Display - Festive Welcome Overlay
   "display.chatWidgetEnabled": z.boolean(),
-  "display.theme": z.enum(["normal", "tihar", "holi", "winter"]),
+  "display.theme": z.enum(["pro", "market", "fresh", "harvest", "berry", "ocean", "organic"]),
   "display.festiveHeroSlide": z.boolean(),
   "display.navBeam": z.boolean(),
   // Product page "Order on WhatsApp" / "Call Now" buttons

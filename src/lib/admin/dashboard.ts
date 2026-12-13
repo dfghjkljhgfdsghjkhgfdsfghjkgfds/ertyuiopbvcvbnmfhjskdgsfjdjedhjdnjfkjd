@@ -1,5 +1,5 @@
 /**
- * DASHBOARD SERVER FUNCTIONS — LightMart Admin
+ * DASHBOARD SERVER FUNCTIONS — ADS Wholesaler Admin
  * All queries return real database data. No hardcoded numbers.
  */
 

@@ -1,5 +1,5 @@
 /**
- * PRODUCT BUY BOX — Battery Mandu (Flipkart-style product page, right column)
+ * PRODUCT BUY BOX — ADS Wholesaler (Flipkart-style product page, right column)
  * ─────────────────────────────────────────────────────────────────────────────
  *   Title · rating pill
  *   ↓82%  ~~7,391~~  Rs. 1,300          ← price of the exact chosen variant
@@ -11,7 +11,7 @@
  *
  * Nothing here is invented on the client: delivery dates and charges come from
  * getProductDeliveryQuote, policies from the product's admin settings, and
- * "Add to cart" re-checks stock on the server first.
+ * "Add to basket" re-checks stock on the server first.
  */
 
 import * as React from "react";
@@ -31,7 +31,7 @@ import {
   CalendarClock,
   RotateCcw,
   BadgeCheck,
-  Weight,
+  Package,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,7 @@ import { useCart } from "@/lib/cart";
 import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice, storeConfig } from "@/config/store";
 import { ProductVariantSelector } from "@/components/product/ProductVariantSelector";
+import { LockedPrice } from "@/components/shop/LockedPrice";
 import {
   locationLabel,
   openLocationPicker,
@@ -57,7 +58,7 @@ import {
   optionImage,
 } from "@/lib/variants";
 import type { Product, ProductImage, ProductVariant } from "@/lib/products";
-import { RESOLUTION_LABEL, destinationKey, formatWeight, termLines } from "@/lib/fulfilment";
+import { RESOLUTION_LABEL, destinationKey, termLines } from "@/lib/fulfilment";
 
 type Props = {
   product: Product;
@@ -79,7 +80,7 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
   );
   const [touched, setTouched] = React.useState<Set<string>>(new Set());
   const [titleOpen, setTitleOpen] = React.useState(false);
-  const [policyOpen, setPolicyOpen] = React.useState(true);
+  const [policyOpen, setPolicyOpen] = React.useState(false);
   const [adding, setAdding] = React.useState<null | "cart" | "buy">(null);
   const [justAdded, setJustAdded] = React.useState(false);
 
@@ -214,7 +215,7 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
         return;
       }
       if (result === "max_reached" && mode === "cart") {
-        toast.info("You already have the maximum available quantity in your cart.");
+        toast.info("You already have the maximum available quantity in your basket.");
         setAdding(null);
         return;
       }
@@ -224,13 +225,13 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
         navigate({ to: "/checkout", search: { promo: undefined, pay: undefined } });
       } else {
         setJustAdded(true);
-        toast.success("Added to cart", {
-          action: { label: "View cart", onClick: () => navigate({ to: "/cart" }) },
+        toast.success("Added to basket", {
+          action: { label: "View basket", onClick: () => navigate({ to: "/cart" }) },
         });
       }
     } catch (err) {
       console.error("[ProductBuyBox] Add to cart error:", err);
-      toast.error("Couldn't add to cart. Please try again.");
+      toast.error("Couldn't add to basket. Please try again.");
     } finally {
       setAdding(null);
     }
@@ -238,6 +239,8 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
 
   const titleTooLong = product.name.length > 90;
   const policies = product.policies;
+  // Guests: the server zeroes prices (B2B price gate) — never show "$0.00".
+  const priceHidden = !!product.priceHidden;
 
   return (
     <div className="flex flex-col">
@@ -280,53 +283,72 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
       </div>
 
       {/* ── Price ──────────────────────────────────────────────────────── */}
-      <div className="mt-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {pct > 0 && (
-            <span className="flex items-baseline text-[26px] font-bold leading-none text-[#1C8D3F] md:text-[30px]">
-              <span aria-hidden className="mr-0.5 text-[0.8em]">
-                ↓
-              </span>
-              {pct}%<span className="sr-only"> off</span>
-            </span>
-          )}
-          {mrp && mrp > price && (
-            <span className="text-lg text-muted-foreground line-through decoration-1 md:text-xl">
-              <span className="sr-only">MRP </span>
-              {formatNumber(mrp, config.locale)}
-            </span>
-          )}
-          <span className="text-[26px] font-bold leading-none text-foreground md:text-[30px]">
-            {hasVariants && !variant && activeVariants.some((v) => v.price !== price) && (
-              <span className="mr-1 text-base font-medium text-muted-foreground">from</span>
-            )}
-            {formatPrice(price, config)}
-          </span>
+      {priceHidden ? (
+        <div className="mt-4 rounded-xl border border-border bg-secondary/60 p-4">
+          <LockedPrice size="lg" />
+          <p className="mt-2 text-sm text-muted-foreground">
+            Wholesale prices are shown to registered business customers.{" "}
+            <Link
+              to="/auth"
+              search={{ tab: "register" }}
+              className="font-semibold text-primary hover:underline"
+            >
+              Open a free business account
+            </Link>
+          </p>
+          {product.sku && <p className="mt-2 text-xs text-muted-foreground">SKU: {product.sku}</p>}
         </div>
-        {config.tax.pricesIncludeTax && (
-          <p className="mt-1.5 text-xs text-muted-foreground">Inclusive of all taxes</p>
-        )}
-        {variant?.sku && <p className="mt-1 text-xs text-muted-foreground">SKU: {variant.sku}</p>}
-        {(outOfStock || lowStock) && (
-          <p
-            className={cn(
-              "mt-2 text-sm font-semibold",
-              outOfStock ? "text-destructive" : "text-[#E8590C]",
+      ) : (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {pct > 0 && (
+              <span className="flex items-baseline text-[26px] font-bold leading-none text-[#1C8D3F] md:text-[30px]">
+                <span aria-hidden className="mr-0.5 text-[0.8em]">
+                  ↓
+                </span>
+                {pct}%<span className="sr-only"> off</span>
+              </span>
             )}
-          >
-            {comboMissing || variantInactive
-              ? "This combination is not available"
-              : outOfStock
-                ? "Currently out of stock"
-                : `Hurry, only ${stock} left!`}
-          </p>
-        )}
-        {preorder && (
-          <p className="mt-2 text-sm font-semibold text-[#2A55E5]">
-            Out of stock — available on pre-order. We'll deliver as soon as it's back.
-          </p>
-        )}
-      </div>
+            {mrp && mrp > price && (
+              <span className="text-lg text-muted-foreground line-through decoration-1 md:text-xl">
+                <span className="sr-only">MRP </span>
+                {formatNumber(mrp, config.locale)}
+              </span>
+            )}
+            <span className="text-[26px] font-bold leading-none text-foreground md:text-[30px]">
+              {hasVariants && !variant && activeVariants.some((v) => v.price !== price) && (
+                <span className="mr-1 text-base font-medium text-muted-foreground">from</span>
+              )}
+              {formatPrice(price, config)}
+            </span>
+          </div>
+          {config.tax.pricesIncludeTax && (
+            <p className="mt-1.5 text-xs text-muted-foreground">Inclusive of all taxes</p>
+          )}
+          {(variant?.sku ?? product.sku) && (
+            <p className="mt-1 text-xs text-muted-foreground">SKU: {variant?.sku ?? product.sku}</p>
+          )}
+          {(outOfStock || lowStock) && (
+            <p
+              className={cn(
+                "mt-2 text-sm font-semibold",
+                outOfStock ? "text-destructive" : "text-[#E8590C]",
+              )}
+            >
+              {comboMissing || variantInactive
+                ? "This combination is not available"
+                : outOfStock
+                  ? "Currently out of stock"
+                  : `Hurry, only ${stock} left!`}
+            </p>
+          )}
+          {preorder && (
+            <p className="mt-2 text-sm font-semibold text-[#2A55E5]">
+              Out of stock — available on pre-order. We'll deliver as soon as it's back.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* ── Variants ───────────────────────────────────────────────────── */}
       {hasVariants && (
@@ -410,26 +432,23 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
             </div>
           )}
 
-          <WeightRow
-            unitKg={product.shipping.weightKg}
-            packageKg={product.shipping.packageWeightKg ?? null}
-            quantity={inCart?.quantity ?? 0}
-          />
+          {product.shortDescription && (
+            <div className="flex items-center gap-2.5 rounded-lg bg-[#F5F6F8] px-3 py-3 text-sm">
+              <Package className="size-[18px] shrink-0" />
+              <span className="min-w-0 flex-1">
+                Pack size: <span className="font-semibold">{product.shortDescription}</span>
+              </span>
+            </div>
+          )}
 
-          <div className="flex items-center gap-2.5 rounded-lg bg-[#F5F6F8] px-3 py-3 text-sm">
-            <Store className="size-[18px] shrink-0" />
-            <span className="min-w-0 flex-1">
-              Seller: <span className="font-semibold">{config.name}</span>
-              <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-[#1C8D3F] px-1 text-[11px] font-semibold text-white">
-                Verified
+          {config.payments.cod.enabled && (
+            <div className="flex items-center gap-2.5 rounded-lg bg-[#F5F6F8] px-3 py-3 text-sm">
+              <Store className="size-[18px] shrink-0" />
+              <span className="min-w-0 flex-1">
+                Payment: <span className="font-semibold">{config.payments.cod.label}</span>
               </span>
-            </span>
-            {config.payments.cod.enabled && (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {config.payments.cod.label}
-              </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -442,7 +461,9 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
             aria-expanded={policyOpen}
             className="flex w-full items-center justify-between"
           >
-            <h2 className="text-lg font-semibold text-foreground">Returns & warranty</h2>
+            <h2 className="text-lg font-semibold text-foreground">
+              {policies.warranty.label ? "Returns & warranty" : "Returns & quality guarantee"}
+            </h2>
             <span className="grid size-8 place-items-center rounded-lg bg-[#F5F6F8]">
               <ChevronDown
                 className={cn("size-4 transition-transform", policyOpen && "rotate-180")}
@@ -493,13 +514,15 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
                   details={[policies.guarantee.terms]}
                 />
               )}
-              <PolicyRow
-                icon={<ShieldCheck className="size-[18px]" />}
-                title="Warranty"
-                value={policies.warranty.label ?? "No warranty"}
-                muted={!policies.warranty.label}
-                details={[policies.warranty.terms]}
-              />
+              {/* Groceries rarely carry a warranty — only show the row when one exists */}
+              {policies.warranty.label && (
+                <PolicyRow
+                  icon={<ShieldCheck className="size-[18px]" />}
+                  title="Warranty"
+                  value={policies.warranty.label}
+                  details={[policies.warranty.terms]}
+                />
+              )}
               {policies.expiry.label && (
                 <PolicyRow
                   icon={<CalendarClock className="size-[18px]" />}
@@ -544,13 +567,30 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
           "md:sticky md:bottom-0 md:mt-6 md:border-0 md:px-0 md:py-3 md:shadow-none",
         )}
       >
-        {inCart && !justAdded ? (
+        {priceHidden ? (
+          <>
+            <Link
+              to="/auth"
+              search={{ tab: "register" }}
+              className="flex items-center justify-center rounded-xl border border-[#C2C2C2] bg-white py-3 text-base font-semibold text-foreground transition-colors hover:bg-[#F5F6F8]"
+            >
+              Open account
+            </Link>
+            <Link
+              to="/auth"
+              search={{ tab: "login" }}
+              className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Sign in to order
+            </Link>
+          </>
+        ) : inCart && !justAdded ? (
           <button
             type="button"
             onClick={() => navigate({ to: "/cart" })}
             className="flex items-center justify-center gap-2 rounded-xl border border-[#2A55E5] bg-white py-3 text-base font-semibold text-[#2A55E5] transition-colors hover:bg-[#EAF1FF]"
           >
-            <ShoppingCart className="size-[18px]" /> Go to cart
+            <ShoppingCart className="size-[18px]" /> Go to basket
           </button>
         ) : (
           <button
@@ -571,39 +611,41 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
               </>
             ) : justAdded ? (
               <>
-                <Check className="size-[18px]" /> Added to cart
+                <Check className="size-[18px]" /> Added to basket
               </>
             ) : preorder ? (
-              "Pre-order to cart"
+              "Pre-order to basket"
             ) : (
-              "Add to cart"
+              "Add to basket"
             )}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => add("buy")}
-          disabled={outOfStock || adding !== null}
-          className={cn(
-            "flex flex-col items-center justify-center rounded-xl py-1.5 font-semibold leading-tight transition-colors active:scale-[0.99] disabled:opacity-50",
-            preorder
-              ? "bg-[#2A55E5] text-white hover:bg-[#2347C4]"
-              : "bg-[#FFD43B] text-foreground hover:bg-[#FFC800]",
-          )}
-        >
-          {adding === "buy" ? (
-            <Loader2 className="size-5 animate-spin" />
-          ) : outOfStock ? (
-            <span className="text-base">
-              {comboMissing || variantInactive ? "Unavailable" : "Out of stock"}
-            </span>
-          ) : (
-            <>
-              <span className="text-base">{preorder ? "Pre-order now" : "Buy now"}</span>
-              <span className="text-xs font-medium">at {formatPrice(price, config)}</span>
-            </>
-          )}
-        </button>
+        {!priceHidden && (
+          <button
+            type="button"
+            onClick={() => add("buy")}
+            disabled={outOfStock || adding !== null}
+            className={cn(
+              "flex flex-col items-center justify-center rounded-xl py-1.5 font-semibold leading-tight transition-colors active:scale-[0.99] disabled:opacity-50",
+              preorder
+                ? "bg-[#2A55E5] text-white hover:bg-[#2347C4]"
+                : "bg-[#FFD43B] text-foreground hover:bg-[#FFC800]",
+            )}
+          >
+            {adding === "buy" ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : outOfStock ? (
+              <span className="text-base">
+                {comboMissing || variantInactive ? "Unavailable" : "Out of stock"}
+              </span>
+            ) : (
+              <>
+                <span className="text-base">{preorder ? "Pre-order now" : "Buy now"}</span>
+                <span className="text-xs font-medium">at {formatPrice(price, config)}</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -670,43 +712,6 @@ function PolicyRow({
         </div>
       )}
     </details>
-  );
-}
-
-/** Per-unit weight, whole-product weight and the total for the quantity in the cart. */
-function WeightRow({
-  unitKg,
-  packageKg,
-  quantity,
-}: {
-  unitKg: number | null;
-  packageKg: number | null;
-  quantity: number;
-}) {
-  const unit = unitKg && unitKg > 0 ? unitKg : null;
-  const pack = packageKg && packageKg > 0 ? packageKg : null;
-  if (!unit && !pack) return null;
-  return (
-    <div className="flex items-start gap-2.5 rounded-lg bg-[#F5F6F8] px-3 py-3 text-sm">
-      <Weight className="mt-0.5 size-[18px] shrink-0" />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        {unit && (
-          <p>
-            Weight per unit: <span className="font-semibold">{formatWeight(unit)}</span>
-          </p>
-        )}
-        {pack && (
-          <p>
-            Whole product weight: <span className="font-semibold">{formatWeight(pack)}</span>
-          </p>
-        )}
-        {unit && quantity > 1 && (
-          <p className="text-xs text-muted-foreground">
-            {quantity} in your cart = {formatWeight(unit * quantity)} total
-          </p>
-        )}
-      </div>
-    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 /**
- * ADMIN LOGOUT SERVER FUNCTION — LightMart
+ * ADMIN LOGOUT SERVER FUNCTION — ADS Wholesaler
  * Safe to import from client components.
  */
 

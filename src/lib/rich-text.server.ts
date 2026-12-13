@@ -1,5 +1,5 @@
 /**
- * RICH TEXT (SERVER ONLY) — LightMart
+ * RICH TEXT (SERVER ONLY) — ADS Wholesaler
  * Prepares an admin-written / pasted HTML description for storage:
  *   1. sanitize (allowlist — see shared/utils/sanitize-html.ts)
  *   2. move embedded images to Cloudinary:

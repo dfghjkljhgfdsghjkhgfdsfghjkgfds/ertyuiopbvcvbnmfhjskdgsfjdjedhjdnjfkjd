@@ -1,5 +1,5 @@
 /**
- * LOCATION SEARCH HELPERS — LightMart (client-safe, no I/O)
+ * LOCATION SEARCH HELPERS — ADS Wholesaler (client-safe, no I/O)
  * Name normalisation and ranking shared by the address dropdowns, the server
  * search endpoint and the import pipeline, so "Maitidevi", "Maiti Devi",
  * "maitidebi" and "मैतीदेवी" all find the same place.

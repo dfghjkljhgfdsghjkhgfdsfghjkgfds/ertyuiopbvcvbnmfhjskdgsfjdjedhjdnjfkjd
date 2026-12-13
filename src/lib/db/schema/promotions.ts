@@ -1,5 +1,5 @@
 /**
- * PROMOTIONS SCHEMA — LightMart
+ * PROMOTIONS SCHEMA — ADS Wholesaler
  * Tables: vouchers, voucher_product_restrictions,
  *         voucher_category_restrictions, voucher_user_restrictions, voucher_uses
  */

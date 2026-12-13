@@ -1,5 +1,5 @@
 /**
- * ADMIN AUTH TYPES — LightMart (client-safe, no server imports)
+ * ADMIN AUTH TYPES — ADS Wholesaler (client-safe, no server imports)
  * ─────────────────────────────────────────────────────────────────────────────
  * Shared types imported by both client routes and server functions.
  * MUST NOT import from @tanstack/react-start/server or any DB module.

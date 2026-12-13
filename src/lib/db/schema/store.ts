@@ -1,5 +1,5 @@
 /**
- * STORE SCHEMA — LightMart
+ * STORE SCHEMA — ADS Wholesaler
  * Tables: store_settings, shipping_zones, shipping_methods, tax_rules,
  *         payment_method_configs, seo_settings, media_files, audit_logs,
  *         admin_notifications

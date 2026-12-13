@@ -1,5 +1,5 @@
 /**
- * SETTINGS PAGE — Battery Mandu (/settings)
+ * SETTINGS PAGE — ADS Wholesaler (/settings)
  * ─────────────────────────────────────────────────────────────────────────────
  * Account management for authenticated users.
  * Redirects guests to /auth.

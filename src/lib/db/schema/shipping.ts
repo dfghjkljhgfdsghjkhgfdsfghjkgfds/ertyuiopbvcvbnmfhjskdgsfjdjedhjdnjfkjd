@@ -1,5 +1,5 @@
 /**
- * SHIPPING & LOCATION SCHEMA — LightMart
+ * SHIPPING & LOCATION SCHEMA — ADS Wholesaler
  * Tables: location_provinces, location_districts, location_areas,
  *         delivery_zones, delivery_zone_locations, product_zone_rules
  *

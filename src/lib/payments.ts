@@ -1,5 +1,5 @@
 /**
- * PAYMENT ABSTRACTION — LightMart
+ * PAYMENT ABSTRACTION — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Defines the payment provider interface and all available payment methods.
  *
@@ -8,7 +8,7 @@
  * • No payment method is faked as successful unless real money changes hands.
  * • Cash on Delivery is genuinely fulfilled — no payment gateway required.
  * • Online payment methods are registered but show as "pending integration"
- *   until a real provider (Stripe, Khalti, eSewa, PayPal, etc.) is wired.
+ *   until a real provider (Stripe, PayPal, etc.) is wired.
  * • The checkout UI shows only methods where `available === true`.
  *
  * ADDING A REAL PAYMENT PROVIDER

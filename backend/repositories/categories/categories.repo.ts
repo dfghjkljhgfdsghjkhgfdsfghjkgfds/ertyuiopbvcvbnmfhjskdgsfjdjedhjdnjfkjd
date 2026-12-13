@@ -1,5 +1,5 @@
 /**
- * CATEGORIES REPOSITORY — LightMart
+ * CATEGORIES REPOSITORY — ADS Wholesaler
  * DB-backed category queries matching the signatures of src/config/categories.ts helpers.
  */
 

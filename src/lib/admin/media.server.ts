@@ -1,5 +1,5 @@
 /**
- * MEDIA UPLOAD SERVER FUNCTIONS — LightMart Admin
+ * MEDIA UPLOAD SERVER FUNCTIONS — ADS Wholesaler Admin
  * Uploads all images to Cloudinary
  *
  * NEVER import this file from client components directly.

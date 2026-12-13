@@ -1,5 +1,5 @@
 /**
- * DATABASE SEED — LightMart
+ * DATABASE SEED — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Migrates all static TypeScript data into the database.
  * Safe to re-run — uses INSERT OR IGNORE (onConflictDoNothing) throughout.
@@ -498,7 +498,7 @@ async function seedStoreSettings() {
     {
       key: "shipping.freeThreshold",
       value: storeConfig.shipping.freeShippingThreshold,
-      description: "Minimum order for free shipping (NPR)",
+      description: "Minimum order for free shipping (USD)",
     },
     {
       key: "shipping.processingDays",
@@ -556,7 +556,7 @@ async function seedPaymentMethods() {
     {
       id: "pmc_cod",
       methodId: "cash_on_delivery",
-      label: "Cash on Delivery",
+      label: "Pay on Delivery",
       isAvailable: true,
       config: "{}",
       updatedAt: now,
@@ -581,7 +581,7 @@ async function seedPaymentMethods() {
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 async function seed() {
-  console.log("\n🌱 LightMart Database Seed\n");
+  console.log("\n🌱 ADS Wholesaler Database Seed\n");
   console.log("  Applying migrations...");
 
   await migrate(db, { migrationsFolder: "./src/lib/db/migrations" });

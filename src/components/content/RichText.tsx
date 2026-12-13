@@ -1,5 +1,5 @@
 /**
- * RICH TEXT — Battery Mandu
+ * RICH TEXT — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders the simple formatting admins use for policy pages into React
  * elements (never raw HTML, so pasted text can't inject scripts):

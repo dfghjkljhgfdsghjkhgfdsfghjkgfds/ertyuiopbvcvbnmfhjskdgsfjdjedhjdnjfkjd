@@ -29,7 +29,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Keywords",
         type: "textarea",
         get: (c) => c.seo.keywords,
-        placeholder: "LED lights nepal, inverter price nepal, …",
+        placeholder: "wholesale grocery texas, restaurant supply, …",
       },
     ],
   },
@@ -70,7 +70,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/seo")({
-  head: () => ({ meta: [{ title: "SEO Settings — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "SEO Settings — ADS Wholesaler Admin" }] }),
   component: function SeoSettingsPage() {
     return (
       <div>

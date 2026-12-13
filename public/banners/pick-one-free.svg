@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 315" width="1250" height="315">
+  <defs>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a1670"/>
+      <stop offset="1" stop-color="#2b0b45"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="1.6" fill="#ffffff" opacity="0.08"/>
+    </pattern>
+  </defs>
+  <!-- left yellow panel -->
+  <rect width="790" height="315" fill="#ffb000"/>
+  <circle cx="380" cy="40" r="90" fill="#ffc23d"/>
+  <circle cx="720" cy="300" r="110" fill="#ffc23d"/>
+  <!-- hexagon -->
+  <polygon points="175,30 300,100 300,230 175,300 50,230 50,100" fill="#ffcf4a"/>
+  <polygon points="175,44 288,108 288,222 175,286 62,222 62,108" fill="#5b1a86"/>
+  <text x="175" y="132" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="38" font-weight="600" fill="#ffc531">PICK</text>
+  <text x="175" y="176" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="38" font-weight="600" fill="#ffc531">ANY ONE</text>
+  <text x="175" y="220" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="38" font-weight="600" fill="#ffc531">FREE</text>
+  <!-- products -->
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+    <text x="320" y="200" font-size="96">🍯</text>
+    <text x="420" y="225" font-size="92">🫙</text>
+    <text x="350" y="285" font-size="64">🥫</text>
+    <text x="430" y="292" font-size="60">🧂</text>
+  </g>
+  <!-- code -->
+  <rect x="560" y="74" width="190" height="86" fill="none" stroke="#3a1a00" stroke-width="1.5"/>
+  <rect x="590" y="64" width="130" height="20" fill="#ffb000"/>
+  <text x="655" y="81" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="19" font-weight="500" fill="#3a1a00">USE CODE</text>
+  <text x="655" y="140" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="46" font-weight="500" fill="#1a0a00">BULK25</text>
+  <text x="655" y="188" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="17" fill="#3a1a00">ON ORDERS OF $250+</text>
+  <rect x="572" y="214" width="166" height="38" fill="#5b1a86"/>
+  <text x="655" y="240" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="19" font-weight="600" fill="#fff" letter-spacing="1">CLICK TO BUY</text>
+  <text x="770" y="296" text-anchor="end" font-family="'Segoe UI',Arial,sans-serif" font-size="13" fill="#3a1a00">*Not applicable on tobacco &amp; alcohol.</text>
+  <!-- right purple panel -->
+  <rect x="790" width="460" height="315" fill="url(#purple)"/>
+  <rect x="790" width="460" height="315" fill="url(#dots)"/>
+  <text x="1020" y="52" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="30" font-weight="700" fill="#ffc531" font-style="italic">AMAZING DEALS</text>
+  <text x="840" y="100" font-family="'Segoe UI',Arial,sans-serif" font-size="22" fill="#ffc531">GET A</text>
+  <text x="838" y="138" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="38" font-weight="500" fill="#ffc531">FREE GIFT</text>
+  <text x="840" y="158" font-family="'Segoe UI',Arial,sans-serif" font-size="12" fill="#ffffff">ON ORDERS WORTH $499+</text>
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+    <text x="1060" y="150" font-size="56">🍫</text>
+    <text x="1135" y="150" font-size="56">☕</text>
+  </g>
+  <polygon points="830,172 1210,172 1196,186 1210,200 830,200 844,186" fill="#ffb000"/>
+  <text x="1020" y="193" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="18" font-weight="600" fill="#2b0b45">FREE GIFT +</text>
+  <line x1="1020" y1="212" x2="1020" y2="290" stroke="#ffc531" stroke-width="1"/>
+  <text x="925" y="252" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="40" font-weight="400" fill="#ffc531">$20 OFF</text>
+  <text x="925" y="278" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="13" fill="#fff">on orders of $999+</text>
+  <text x="1118" y="252" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="40" font-weight="400" fill="#ffc531">$60 OFF</text>
+  <text x="1118" y="278" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="13" fill="#fff">on orders of $2,499+</text>
+</svg>

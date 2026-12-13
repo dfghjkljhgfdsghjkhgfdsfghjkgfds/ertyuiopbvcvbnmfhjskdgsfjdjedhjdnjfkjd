@@ -1,12 +1,12 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, Search, ShoppingBag, Heart } from "lucide-react";
+import { Bell, Search, ShoppingBag, ShoppingBasket, Heart } from "lucide-react";
 import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
 
 /**
- * DESKTOP NAV — Battery Mandu Design System
+ * DESKTOP NAV — ADS Wholesaler Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Sticky top navigation for md+ viewports.
  * - Store name + logo from StoreConfig context (no hard-coding)
@@ -47,11 +47,8 @@ export function DesktopNav() {
             <img
               src={logo}
               alt={`${name} logo`}
-              width={36}
-              height={36}
-              className="size-9 rounded-lg object-contain transition-opacity group-hover:opacity-80"
+              className="h-12 w-auto object-contain transition-opacity group-hover:opacity-80"
             />
-            <span className="text-lg font-extrabold tracking-tight text-foreground">{name}</span>
           </Link>
 
           {/* Nav links */}
@@ -112,7 +109,7 @@ export function DesktopNav() {
 
             {/* Cart with badge */}
             <button
-              aria-label={`Cart${totalQty > 0 ? `, ${totalQty} items` : ""}`}
+              aria-label={`Basket${totalQty > 0 ? `, ${totalQty} items` : ""}`}
               onClick={openCart}
               className={cn(
                 "relative flex items-center gap-2 rounded-lg px-3 py-2",
@@ -122,11 +119,11 @@ export function DesktopNav() {
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
-              <ShoppingBag className="size-4.5 shrink-0" />
+              <ShoppingBasket className="size-4.5 shrink-0" />
               {totalQty > 0 ? (
                 <span className="tabular-nums">{totalQty > 99 ? "99+" : totalQty}</span>
               ) : (
-                <span>Cart</span>
+                <span>Basket</span>
               )}
             </button>
           </div>

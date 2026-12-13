@@ -1,5 +1,5 @@
 /**
- * PRODUCT GALLERY — Battery Mandu (Daraz-style)
+ * PRODUCT GALLERY — ADS Wholesaler (Daraz-style)
  * ─────────────────────────────────────────────────────────────────────────────
  * One large image at a time with a row of thumbnails underneath. Clicking (or
  * hovering, on desktop) a thumbnail shows it large. Swipe or use the arrows to
@@ -25,7 +25,6 @@ import {
 import { youtubeEmbedUrl, youtubeThumb } from "@/lib/youtube";
 import { applyMediaOrder, imageKey, videoKey } from "@/lib/media-order";
 import { toast } from "sonner";
-import { FestiveOfferBadge } from "@/components/shop/FestiveOfferBadge";
 import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/lib/products";
 
@@ -171,11 +170,8 @@ export function ProductGallery({
             <Share2 className="size-[17px] text-foreground" strokeWidth={1.8} />
           </RoundBtn>
         </div>
-        {current.kind === "image" && (
-          <FestiveOfferBadge size="md" className="absolute bottom-3 right-3" />
-        )}
         {discountPercent > 0 && (
-          <span className="absolute left-3 top-3 rounded-md bg-[#26A541] px-2 py-0.5 text-xs font-bold text-white md:hidden">
+          <span className="absolute left-3 top-3 rounded-md bg-pop px-2 py-0.5 text-xs font-bold text-pop-foreground md:hidden">
             {discountPercent}% off
           </span>
         )}

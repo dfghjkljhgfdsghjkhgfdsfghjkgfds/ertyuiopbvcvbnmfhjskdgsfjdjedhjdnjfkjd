@@ -1,5 +1,5 @@
 /**
- * LISTING SEARCH SCHEMA — LightMart
+ * LISTING SEARCH SCHEMA — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Single source of truth for all URL search parameters used across every
  * product listing surface: /shop, category pages, search results, brand pages.
@@ -41,14 +41,20 @@ export const SORT_KEYS = [
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export const SORT_LABELS: Record<SortKey, string> = {
-  relevance: "Relevance",
+  relevance: "Best match",
   newest: "Newest",
   "price-asc": "Price: Low to High",
   "price-desc": "Price: High to Low",
   rating: "Highest Rated",
   "best-selling": "Best Selling",
-  discount: "Biggest Discount",
+  discount: "Biggest saving",
 };
+
+/** Sort choices offered in the UI (rating / best-selling stay valid in URLs). */
+export const SORT_MENU: SortKey[] = ["relevance", "newest", "price-asc", "price-desc", "discount"];
+
+/** Sorts that need prices — hidden from guests, who don't see prices. */
+export const PRICE_SORTS: SortKey[] = ["price-asc", "price-desc", "discount"];
 
 // ─── Pagination ───────────────────────────────────────────────────────────────
 
@@ -87,6 +93,7 @@ export const listingSearchSchema = z.object({
 
   // ── Sorting + pagination ─────────────────────────────────────────────────────
   sort: z.enum(SORT_KEYS).optional(),
+  view: z.enum(["grid", "list"]).optional(),
   page: z.coerce.number().optional(),
 });
 

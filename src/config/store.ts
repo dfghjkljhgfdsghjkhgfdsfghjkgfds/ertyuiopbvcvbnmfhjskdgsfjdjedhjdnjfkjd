@@ -33,8 +33,8 @@ export const TRUST_BAR_ICONS = [
   { value: "clock", label: "Clock" },
   { value: "star", label: "Star" },
   { value: "zap", label: "Lightning" },
-  { value: "battery", label: "Battery" },
-  { value: "lightbulb", label: "Light bulb" },
+  { value: "leaf", label: "Leaf / fresh" },
+  { value: "box", label: "Box / bulk" },
   { value: "phone", label: "Phone" },
   { value: "wallet", label: "Wallet / cash" },
 ] as const;
@@ -96,10 +96,12 @@ export type StoreConfig = {
     youtube: string | null;
     whatsapp: string | null;
     tiktok: string | null;
+    linkedin: string | null;
   };
   /** Mobile app store links (null = hide the "Download App" button) */
   apps: {
     googlePlay: string | null;
+    appStore: string | null;
   };
   /**
    * Shipping settings. Charges and delivery times per destination live in the
@@ -197,8 +199,8 @@ export type StoreConfig = {
     offerLinkUrl: string | null;
     /** Offer banner placement: under the hero slider or under the first homepage section */
     offerPosition: "below_hero" | "below_section_1";
-    /** Storefront theme: normal / tihar / holi / winter (Admin → Settings → Theme) */
-    theme: "normal" | "tihar" | "holi" | "winter";
+    /** Storefront colour palette (Admin → Settings → Theme) — see SITE_THEMES */
+    theme: "pro" | "market" | "fresh" | "harvest" | "berry" | "ocean" | "organic";
     /** Show the built-in Dashain / Tihar slide first in the hero slider */
     festiveHeroSlide: boolean;
     /** Mobile bottom nav: "spaceship" light beam on the active tab */
@@ -225,32 +227,32 @@ export type StoreConfig = {
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- * LIGHTMART — Nepal
- * Lighting & Electrical Products
+ * ADS WHOLESALER — Texas, USA
+ * B2B grocery supply (prices only for registered business customers)
  * ─────────────────────────────────────────────────────────────────────────────
  */
 export const storeConfig: StoreConfig = {
-  name: "Battery Mandu",
-  tagline: "Everyday deals on lighting & electrical products",
-  slogan: "Brighten Every Home",
+  name: "ADS Wholesaler",
+  tagline: "Wholesale groceries for Texas businesses — delivered fresh",
+  slogan: "Fresh stock for your business",
   /**
    * logoPath is resolved at runtime.
    * During development the logo is imported directly in components via:
    *   import logo from "@/assets/logo.png"
    * This field is used for any runtime/SSR contexts that need the URL.
    */
-  logoPath: "/favicon.png",
-  currencyCode: "NPR",
-  currencySymbol: "Rs.",
+  logoPath: "/images/logoo.png",
+  currencyCode: "USD",
+  currencySymbol: "$",
   currencyPosition: "prefix",
-  siteUrl: "https://www.batterymandu.com",
-  locale: "en-NP",
-  timezone: "Asia/Kathmandu",
+  siteUrl: "https://www.adswholesaler.com",
+  locale: "en-US",
+  timezone: "America/Chicago",
   contact: {
     email: null, // TODO: add support email
     phone: null, // TODO: add phone number
     address: null, // TODO: add physical address
-    hours: null, // TODO: add business hours
+    hours: "Mon – Sat: 6 AM – 6 PM CT",
     intro: DEFAULT_CONTACT_INTRO,
     mapEmbedUrl: null,
   },
@@ -263,26 +265,31 @@ export const storeConfig: StoreConfig = {
     youtube: null, // TODO: add YouTube channel URL
     whatsapp: null, // TODO: add WhatsApp contact URL
     tiktok: null, // TODO: add TikTok profile URL
+    linkedin: null, // TODO: add LinkedIn page URL
   },
   apps: {
     googlePlay: null, // TODO: add Google Play listing URL
+    appStore: null, // TODO: add App Store listing URL
   },
   shipping: {
-    freeShippingThreshold: 5000, // Free delivery on orders of Rs. 5,000+ (Admin → Settings → Shipping)
+    freeShippingThreshold: 500, // Free delivery on orders of $500+ (Admin → Settings → Shipping)
     showFreeShippingThresholdMessage: false,
     processingDays: 1,
     cutoffHour: null,
     pickupEnabled: true,
-    nonWorkingDays: [6], // Saturday
+    nonWorkingDays: [0], // Sunday
     holidays: [],
     estimateDisplay: "range",
     cartRule: "highest",
     codAvailable: true,
   },
   returns: {
-    policyText: "Returns are accepted within each item's return window (shown next to the item), counted from the delivery date.\nItems must be unused, in their original packaging with all accessories, manuals and free gifts.\nAfter your request is approved our rider will pick up the item (or we'll tell you where to drop it). Keep the item packed and ready.",
-    refundTerms: "Once we receive and check the item, the refund is sent to the method you choose.\nDamaged, wrong or defective items are refunded in full, including the delivery charge.",
-    exchangeTerms: "You get a replacement of the same product, or another size / colour of the same price.\nIf the item you want costs more, you pay the difference; we don't give cash back on exchanges.\nThe replacement is sent after we receive and check the returned item.",
+    policyText:
+      "Perishables: report damaged, short or spoiled items within 24 hours of delivery with a photo.\nShelf-stable goods: unopened cases may be returned within 7 days of delivery.\nApproved returns are picked up on your next delivery or credited to your account.",
+    refundTerms:
+      "Approved refunds are issued as account credit or to your original payment method.\nDamaged, short or wrong items are credited in full, including any delivery charge.",
+    exchangeTerms:
+      "Replacements ship with your next scheduled delivery.\nIf a replacement costs more, the difference is added to that order.",
   },
   reviews: {
     requireLogin: true,
@@ -292,9 +299,9 @@ export const storeConfig: StoreConfig = {
     maxPhotos: 5,
   },
   tax: {
-    pricesIncludeTax: true,
-    defaultRate: null, // TODO: set tax rate e.g. 0.13 for 13% VAT
-    label: "VAT",
+    pricesIncludeTax: false,
+    defaultRate: null, // Most groceries are sales-tax exempt in Texas; set a rate for taxable items
+    label: "Sales tax",
     registrationNumber: null,
   },
   seo: {
@@ -308,8 +315,8 @@ export const storeConfig: StoreConfig = {
   payments: {
     cod: {
       enabled: true,
-      label: "Cash on Delivery",
-      description: "Pay in cash when your order arrives at your door.",
+      label: "Pay on Delivery",
+      description: "Pay by cash or business check when your order is delivered.",
     },
     bankTransfer: {
       enabled: false,
@@ -320,38 +327,36 @@ export const storeConfig: StoreConfig = {
   },
   contactButtons: {
     whatsapp: {
-      enabled: true,
-      number: "+977 971452816",
+      enabled: false,
+      number: "",
       label: "Order on WhatsApp",
       message: "Hi! I want to order {product}. {url}",
     },
-    call: { enabled: true, number: "+977 971452816", label: "Call Now" },
+    call: { enabled: false, number: "", label: "Call Now" },
   },
   display: {
     productsPerPage: 20,
     relatedProductsCount: 4,
     lowStockThreshold: 5,
-    offerImageUrl: "/offers/battery-mandu-dashain.png",
-    offerLinkUrl: "/shop?q=battery",
+    offerImageUrl: null,
+    offerLinkUrl: null,
     offerPosition: "below_hero",
-    theme: "winter",
-    festiveHeroSlide: true,
+    theme: "pro",
+    festiveHeroSlide: false,
     navBeam: true,
     chatWidgetEnabled: true,
     festiveOverlay: {
-      enabled: true,
+      enabled: false,
       imageUrl: null,
       heading: null,
       description: null,
       buttonText: null,
     },
     trustBar: [
-      { enabled: true, icon: "truck", title: "Free Delivery", sub: "Above Rs. 5,000" },
-      { enabled: true, icon: "shield", title: "Genuine Products", sub: "with Warranty" },
-      { enabled: true, icon: "returns", title: "Easy Returns", sub: "7 Days Policy" },
-      { enabled: true, icon: "support", title: "Expert Support", sub: "Call & Chat" },
-      { enabled: true, icon: "percent", title: "Festival Offers", sub: "Upto 40% Off" },
-      { enabled: true, icon: "card", title: "Secure Payments", sub: "Esewa / Khalti / Cards" },
+      { enabled: true, icon: "truck", title: "Free delivery", sub: "On orders over $500" },
+      { enabled: true, icon: "clock", title: "Next-day delivery", sub: "Order by 2 PM" },
+      { enabled: true, icon: "wallet", title: "Pay on delivery", sub: "Cash or business check" },
+      { enabled: true, icon: "shield", title: "Freshness promise", sub: "Credit for damaged items" },
     ],
   },
 };
@@ -360,19 +365,21 @@ export const storeConfig: StoreConfig = {
  * Format a numeric price according to the store's currency configuration.
  *
  * @example
- *   formatPrice(1299)          // => "Rs. 1,299"
+ *   formatPrice(1299)          // => "$1,299.00"
  *   formatPrice(1299, config)  // => uses provided config instead of default
  */
 export function formatPrice(
   amount: number,
   config: Pick<StoreConfig, "currencySymbol" | "currencyPosition" | "locale"> = storeConfig,
 ): string {
+  // Single-character symbols ($, €, £) sit tight against the amount with cents: $23.50
+  const tight = config.currencySymbol.length === 1;
   const formatted = new Intl.NumberFormat(config.locale, {
-    minimumFractionDigits: 0,
+    minimumFractionDigits: tight ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(amount);
-
+  const gap = tight ? "" : " ";
   return config.currencyPosition === "prefix"
-    ? `${config.currencySymbol} ${formatted}`
-    : `${formatted} ${config.currencySymbol}`;
+    ? `${config.currencySymbol}${gap}${formatted}`
+    : `${formatted}${gap}${config.currencySymbol}`;
 }

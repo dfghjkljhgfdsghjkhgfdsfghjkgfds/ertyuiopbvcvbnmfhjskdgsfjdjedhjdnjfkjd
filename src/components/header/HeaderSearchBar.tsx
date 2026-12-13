@@ -9,7 +9,7 @@ import { imgUrl } from "@/lib/image-url";
 import { formatPrice } from "@/config/store";
 
 /**
- * HEADER SEARCH BAR — Battery Mandu
+ * HEADER SEARCH BAR — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Prominent marketplace-style search bar supporting:
  *   • Free-text product search
@@ -382,7 +382,9 @@ export function HeaderSearchBar({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-foreground">{s.label}</span>
-                {s.type === "product" ? (
+                {s.type === "product" && s.priceHidden ? (
+                  <span className="block text-xs font-medium text-primary">Sign in to see price</span>
+                ) : s.type === "product" ? (
                   <span className="flex items-center gap-1.5 text-xs">
                     <span className="font-bold text-primary">{formatPrice(s.price, storeCfg)}</span>
                     {s.compareAtPrice != null && s.compareAtPrice > s.price && (

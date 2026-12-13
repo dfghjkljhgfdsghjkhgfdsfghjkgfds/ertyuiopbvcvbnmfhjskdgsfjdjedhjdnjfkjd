@@ -1,5 +1,5 @@
 /**
- * MEDIA REPOSITORY — LightMart
+ * MEDIA REPOSITORY — ADS Wholesaler
  * DB queries for the media_files table.
  */
 

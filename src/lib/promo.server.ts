@@ -1,5 +1,5 @@
 /**
- * PROMO CODE ENGINE — LightMart (SERVER ONLY)
+ * PROMO CODE ENGINE — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * validatePromoCode() decides whether a code can be used on a cart and how
  * much it takes off. It is called twice: when the shopper taps "Apply" (for
@@ -57,7 +57,7 @@ function parseDate(value: string | null): number | null {
 }
 
 function money(n: number): string {
-  return `Rs. ${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export async function validatePromoCode(

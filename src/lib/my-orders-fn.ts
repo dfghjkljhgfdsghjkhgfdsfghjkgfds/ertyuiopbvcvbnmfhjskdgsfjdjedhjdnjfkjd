@@ -1,5 +1,5 @@
 /**
- * MY ORDERS SERVER FUNCTIONS — LightMart
+ * MY ORDERS SERVER FUNCTIONS — ADS Wholesaler
  * Client-safe wrappers: order list / details / tracking, cancellations, returns
  * and seller chat for the signed-in customer. Logic lives in aftersales.server.ts.
  */
@@ -154,8 +154,6 @@ export const RETURN_REASONS = [
 ] as const;
 
 export const REFUND_METHODS = [
-  { value: "esewa", label: "eSewa wallet" },
-  { value: "khalti", label: "Khalti wallet" },
   { value: "bank", label: "Bank transfer" },
   { value: "store_credit", label: "Store credit (fastest)" },
 ] as const;

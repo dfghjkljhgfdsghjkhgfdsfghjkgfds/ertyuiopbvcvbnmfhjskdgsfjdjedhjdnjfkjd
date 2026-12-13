@@ -1,5 +1,5 @@
 /**
- * SHIPPING REPOSITORY — LightMart
+ * SHIPPING REPOSITORY — ADS Wholesaler
  * Locations (province → district → area), delivery zones, per-product zone
  * rules and return policies.
  *
@@ -178,19 +178,19 @@ export async function dbGetActiveZones(): Promise<ZoneWithLocations[]> {
       "[dbGetActiveZones] Database query failed, using fallback zone:",
       error instanceof Error ? error.message : error,
     );
-    // Return a fallback zone that covers all Nepal for development/testing
+    // Return a fallback zone that covers the whole service area for development/testing
     // This allows checkout to proceed when USE_DB=false (database migration period)
     const fallbackZone: ZoneWithLocations = {
-      id: "fallback-nepal-delivery",
-      name: "Nepal Delivery (Default)",
-      code: "NPL_FALLBACK",
-      description: "Fallback delivery zone covering all Nepal (used during database migration)",
+      id: "fallback-texas-delivery",
+      name: "Texas Delivery (Default)",
+      code: "TX_FALLBACK",
+      description: "Fallback delivery zone covering all of Texas (used during database migration)",
       priority: 0,
       isActive: true,
       isFallback: true, // Catch-all zone
       minDays: 2,
       maxDays: 5,
-      standardCharge: 100,
+      standardCharge: 25,
       freeShippingAbove: null,
       sortOrder: 0,
       createdAt: new Date().toISOString(),

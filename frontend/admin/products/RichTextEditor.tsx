@@ -1,5 +1,5 @@
 /**
- * RICH TEXT EDITOR — LightMart Admin
+ * RICH TEXT EDITOR — ADS Wholesaler Admin
  * ─────────────────────────────────────────────────────────────────────────────
  * Word / Google-Docs-like editor for product descriptions (no dependencies).
  *   • Toolbar: headings, bold / italic / underline / strike, text colour,
@@ -22,6 +22,7 @@ import {
   Code2,
   Eraser,
   Highlighter,
+  Images,
   ImagePlus,
   Indent,
   Italic,
@@ -41,6 +42,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isHtml, sanitizeHtml, textToHtml } from "@shared/utils/sanitize-html";
+import { ImageToolbar, galleryHtml } from "./RichTextImageTools";
 
 /** Lets a host page add its own toolbar buttons (e.g. the blog's "Insert product"). */
 export type RichTextEditorApi = {
@@ -58,6 +60,16 @@ type Props = {
   toolbarExtra?: (api: RichTextEditorApi) => React.ReactNode;
   /** Min height of the writing area, e.g. "520px" (default 320px). */
   minHeight?: string;
+  /**
+   * Upload a photo right away and return its link. When set, photos are never
+   * stored inside the text (keeps long posts small enough to save).
+   */
+  uploadImage?: (dataUrl: string, filename: string) => Promise<string | null>;
+  /** Grow with the content (no inner scroll); toolbar sticks under this offset. */
+  autoGrow?: boolean;
+  stickyTop?: string;
+  /** Accessible name for the writing area */
+  ariaLabel?: string;
 };
 
 const MAX_IMAGE_SIDE = 1600;
@@ -120,7 +132,15 @@ export function RichTextEditor({
   className,
   toolbarExtra,
   minHeight,
+  uploadImage,
+  autoGrow,
+  stickyTop = "0px",
+  ariaLabel = "Product description",
 }: Props) {
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const galleryRef = React.useRef<HTMLInputElement>(null);
+  const [activeImg, setActiveImg] = React.useState<HTMLImageElement | null>(null);
+  const [uploading, setUploading] = React.useState(0);
   const ref = React.useRef<HTMLDivElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const savedRange = React.useRef<Range | null>(null);
@@ -188,11 +208,54 @@ export function RichTextEditor({
     emit();
   };
 
+  /** Photo file → link (uploaded) or, without an uploader, an embedded data URL. */
+  async function toSrc(f: Blob, name: string): Promise<string> {
+    const data = await imageToDataUrl(f);
+    if (!uploadImage) return data;
+    setUploading((n) => n + 1);
+    try {
+      return (await uploadImage(data, name)) ?? data;
+    } finally {
+      setUploading((n) => n - 1);
+    }
+  }
+
   async function insertImages(files: File[]) {
     for (const f of files.filter((f) => f.type.startsWith("image/"))) {
-      const src = await imageToDataUrl(f);
-      insertHtml(`<img src="${src}" alt="" style="max-width: 100%">`);
+      const src = await toSrc(f, f.name);
+      insertHtml(
+        `<img src="${src}" alt="" style="display: block; width: 75%; max-width: 100%; height: auto; margin: 16px auto">`,
+      );
     }
+  }
+
+  /** Several photos in one row (stacks on phones). */
+  async function insertGallery(files: File[]) {
+    const imgs = files.filter((f) => f.type.startsWith("image/")).slice(0, 4);
+    if (imgs.length === 0) return;
+    const urls: string[] = [];
+    for (const f of imgs) urls.push(await toSrc(f, f.name));
+    insertHtml(galleryHtml(urls));
+  }
+
+  /** Upload photos that ended up embedded (pasted from Word / Docs) and swap in links. */
+  async function uploadEmbeddedImages() {
+    if (!uploadImage) return;
+    const imgs = [...(ref.current?.querySelectorAll("img") ?? [])].filter((i) =>
+      (i.getAttribute("src") ?? "").startsWith("data:image"),
+    );
+    if (imgs.length === 0) return;
+    setUploading((n) => n + imgs.length);
+    for (let k = 0; k < imgs.length; k++) {
+      const img = imgs[k]!;
+      const url = await uploadImage(
+        img.getAttribute("src")!,
+        `pasted-photo-${Date.now()}-${k + 1}`,
+      ).catch(() => null);
+      if (url) img.setAttribute("src", url);
+      setUploading((n) => n - 1);
+    }
+    emit();
   }
 
   /** Inline remote <img> sources (Google Docs) after a paste */
@@ -213,6 +276,7 @@ export function RichTextEditor({
       }),
     );
     if (changed) emit();
+    await uploadEmbeddedImages();
   }
 
   function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
@@ -260,6 +324,12 @@ export function RichTextEditor({
       ?.querySelectorAll("a:not([target])")
       .forEach((a) => a.setAttribute("target", "_blank"));
     emit();
+  }
+
+  function onEditorClick(e: React.MouseEvent<HTMLDivElement>) {
+    const t = e.target as HTMLElement;
+    if (t.tagName === "IMG") setActiveImg(t as HTMLImageElement);
+    else setActiveImg(null);
   }
 
   function addImageUrl() {
@@ -337,8 +407,21 @@ export function RichTextEditor({
   const Sep = () => <span className="mx-0.5 h-6 w-px bg-border" />;
 
   return (
-    <div className={cn("overflow-hidden rounded-lg border border-input bg-background", className)}>
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/50 p-1.5">
+    <div
+      ref={wrapRef}
+      className={cn(
+        "relative rounded-lg border border-input bg-background",
+        !autoGrow && "overflow-hidden",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "sticky z-20 flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/95 p-1.5 backdrop-blur",
+          autoGrow && "rounded-t-lg",
+        )}
+        style={{ top: stickyTop }}
+      >
         <Btn title="Undo" onClick={() => run("undo")}>
           <Undo2 className="size-4" />
         </Btn>
@@ -481,6 +564,9 @@ export function RichTextEditor({
         <Btn title="Upload image" onClick={() => fileRef.current?.click()}>
           <ImagePlus className="size-4" />
         </Btn>
+        <Btn title="Photos side by side (pick 2–4)" onClick={() => galleryRef.current?.click()}>
+          <Images className="size-4" />
+        </Btn>
         <Btn title="Image from URL" onClick={addImageUrl}>
           <span className="text-[10px] font-bold">URL</span>
         </Btn>
@@ -514,6 +600,17 @@ export function RichTextEditor({
             e.target.value = "";
           }}
         />
+        <input
+          ref={galleryRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            void insertGallery([...(e.target.files ?? [])]);
+            e.target.value = "";
+          }}
+        />
       </div>
 
       {source ? (
@@ -530,7 +627,7 @@ export function RichTextEditor({
           suppressContentEditableWarning
           role="textbox"
           aria-multiline="true"
-          aria-label="Product description"
+          aria-label={ariaLabel}
           data-placeholder={
             placeholder ?? "Write the description, or paste it from Google Docs / Word…"
           }
@@ -549,13 +646,33 @@ export function RichTextEditor({
           }}
           onPaste={onPaste}
           onDrop={onDrop}
+          onClick={onEditorClick}
           style={minHeight ? { minHeight } : undefined}
-          className="rich-text min-h-[320px] max-h-[70vh] overflow-y-auto px-4 py-3 text-sm outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]"
+          className={cn(
+            "rich-text min-h-[320px] px-4 py-3 text-sm outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_img]:cursor-pointer",
+            autoGrow ? "rte-autogrow" : "max-h-[70vh] overflow-y-auto",
+          )}
+        />
+      )}
+      {activeImg && !source && wrapRef.current && (
+        <ImageToolbar
+          img={activeImg}
+          container={wrapRef.current}
+          onChange={emit}
+          onClose={() => setActiveImg(null)}
         />
       )}
       <p className="border-t border-border bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
-        Tip: copy from Google Docs / Word and paste — formatting and images are kept. Images are
-        uploaded to the media library when you save.
+        {uploading > 0 ? (
+          <span className="font-semibold text-primary">
+            Uploading {uploading} photo{uploading === 1 ? "" : "s"}… you can keep writing.
+          </span>
+        ) : (
+          <>
+            Tip: paste from Google Docs / Word — formatting and photos are kept. Click a photo to
+            place it left / centre / right, change its size or add a caption.
+          </>
+        )}
       </p>
     </div>
   );

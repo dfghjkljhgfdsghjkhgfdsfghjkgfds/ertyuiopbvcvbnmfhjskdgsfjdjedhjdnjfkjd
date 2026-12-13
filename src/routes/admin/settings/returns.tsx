@@ -52,7 +52,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/returns")({
-  head: () => ({ meta: [{ title: "Returns & Exchange — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Returns & Exchange — ADS Wholesaler Admin" }] }),
   component: function ReturnSettingsPage() {
     return (
       <div>

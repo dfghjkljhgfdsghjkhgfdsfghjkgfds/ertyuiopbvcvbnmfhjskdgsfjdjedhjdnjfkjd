@@ -1,16 +1,14 @@
 import { imgUrl } from "@/lib/image-url";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCatalog } from "@/providers/StoreProvider";
 import type { StorefrontBrand as Brand } from "@/lib/storefront-data";
+import { SectionTitle } from "@/components/home/HomeSections";
 
 /**
- * BRANDS SECTION — Battery Mandu Homepage
+ * BRANDS SECTION — ADS Wholesaler Homepage
  * ─────────────────────────────────────────────────────────────────────────────
- * Infinite auto-scrolling marquee of brand logos, right → left.
- * Logos are duplicated so the loop is seamless.
- * CSS animation only — no JS scroll logic, no dependencies.
+ * Static grid of up to 10 brands (logo, or name + tagline when no logo yet).
  */
 
 type BrandsSectionProps = {
@@ -26,97 +24,62 @@ export function BrandsSection({ brands: brandsProp, className }: BrandsSectionPr
   const brands = brandsProp ?? (featured.length > 0 ? featured : catalog.brands);
   if (brands.length === 0) return null;
 
-  // Duplicate the list to create a seamless loop
-  const doubled = [...brands, ...brands];
-
   return (
     <section aria-label="Popular brands" className={className}>
-      {/* Heading */}
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight text-foreground md:text-xl">
-            Popular Brands
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Shop by your favourite brands</p>
-        </div>
-        <Link
-          to="/brands"
-          className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
-        >
-          See all brands <ChevronRight className="size-4" />
-        </Link>
-      </div>
-
-      {/* Marquee wrapper — clips overflow, fades edges */}
+      <SectionTitle title="Brands we carry" href="/brands" linkLabel="All brands" />
       <div
-        className="relative overflow-hidden"
-        style={{
-          maskImage:
-            "linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)",
-        }}
+        className="brands-marquee overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
       >
-        {/* Scrolling track */}
-        <div
-          className="flex gap-4 w-max"
-          style={{
-            animation: "marquee-rtl 28s linear infinite",
-          }}
-        >
-          {doubled.map((brand, idx) => (
-            <BrandCard key={`${brand.id}-${idx}`} brand={brand} />
+        {/* The list is rendered twice; the track slides by exactly half its width for a seamless loop */}
+        <div className="brands-marquee-track flex w-max">
+          {[0, 1].map((copy) => (
+            <ul key={copy} className="flex shrink-0 items-center gap-10 pr-10 md:gap-16 md:pr-16" aria-hidden={copy === 1}>
+              {brands.map((brand) => (
+                <li key={brand.id} className="shrink-0">
+                  <BrandCard brand={brand} tabIndex={copy === 1 ? -1 : 0} />
+                </li>
+              ))}
+            </ul>
           ))}
         </div>
       </div>
-
-      {/* Keyframe injected as a style tag — avoids needing a tailwind plugin */}
-      <style>{`
-        @keyframes marquee-rtl {
-          0%   { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-      `}</style>
     </section>
   );
 }
 
 // ─── Brand Card ───────────────────────────────────────────────────────────────
 
-function BrandCard({ brand }: { brand: Brand }) {
+function BrandCard({ brand, tabIndex }: { brand: Brand; tabIndex?: number }) {
   return (
     <Link
       to={brand.shopUrl as "/"}
       aria-label={`Shop ${brand.name}`}
+      {...(tabIndex !== undefined ? { tabIndex } : {})}
       className={cn(
-        "group flex flex-col items-center justify-center gap-2 shrink-0",
-        "rounded-xl border border-border bg-card",
-        "px-5 py-3.5 min-w-[130px] min-h-[80px]",
-        "shadow-[var(--shadow-card)]",
-        "transition-all duration-200 hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 hover:border-primary/30",
+        "group flex h-16 min-w-[110px] flex-col items-center justify-center px-2 text-center",
+        "transition-opacity duration-200 hover:opacity-80",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       )}
     >
-      {/* Logo (falls back to the initial when no logo was uploaded) */}
       {brand.logoUrl ? (
         <img
           src={imgUrl(brand.logoUrl, 160)}
           alt={`${brand.name} logo`}
-          width={90}
-          height={40}
+          width={100}
+          height={44}
           loading="lazy"
-          className="h-9 w-auto max-w-[90px] object-contain transition-all duration-300"
+          className="h-12 w-auto max-w-[150px] object-contain"
         />
       ) : (
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-base font-extrabold text-primary">
-          {brand.name.charAt(0)}
-        </span>
+        <>
+          <span className="whitespace-nowrap text-lg font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
+            {brand.name}
+          </span>
+          {brand.tagline && (
+            <span className="mt-0.5 whitespace-nowrap text-xs text-muted-foreground">{brand.tagline}</span>
+          )}
+        </>
       )}
-
-      {/* Name */}
-      <span className="text-[11px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors text-center leading-tight">
-        {brand.name}
-      </span>
     </Link>
   );
 }

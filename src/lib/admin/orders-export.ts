@@ -1,5 +1,5 @@
 /**
- * ORDERS → EXCEL — Battery Mandu Admin
+ * ORDERS → EXCEL — ADS Wholesaler Admin
  * Builds a formatted .xlsx on the server (exceljs) for the current Orders
  * filter: an "Orders" sheet (one row per order, totals row) and an "Items"
  * sheet (one row per product line). Returned as base64 for the browser to save.

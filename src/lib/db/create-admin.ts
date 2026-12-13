@@ -1,5 +1,5 @@
 /**
- * CREATE DEFAULT ADMIN USER — LightMart
+ * CREATE DEFAULT ADMIN USER — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Creates a default super_admin user for initial setup.
  *

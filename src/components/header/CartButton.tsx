@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBasket } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 
 /**
- * CART BUTTON — Battery Mandu
+ * CART BUTTON — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Cart icon button with a live item-count badge.
  * Opens the cart page (/cart).
@@ -31,7 +31,7 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
   const isEmpty = totalQty === 0;
   const displayQty = totalQty > 99 ? "99+" : String(totalQty);
 
-  const label = isEmpty ? "Open cart" : `Open cart, ${totalQty} item${totalQty === 1 ? "" : "s"}`;
+  const label = isEmpty ? "Open basket" : `Open basket, ${totalQty} item${totalQty === 1 ? "" : "s"}`;
 
   if (variant === "icon") {
     return (
@@ -47,7 +47,7 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
           className,
         )}
       >
-        <ShoppingBag className="size-5.5" strokeWidth={2} />
+        <ShoppingBasket className="size-5.5" strokeWidth={2} />
         {!isEmpty && (
           <span
             aria-hidden="true"
@@ -65,41 +65,26 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
     );
   }
 
-  // Pill variant — used in desktop header
+  // Pill variant — used in desktop header: orange button, "Basket" label, white count badge
   return (
     <button
       type="button"
       onClick={openCart}
       aria-label={label}
       className={cn(
-        "flex items-center gap-2 rounded-xl px-3.5 py-2.5",
-        "text-sm font-semibold transition-all duration-150",
+        "flex items-center gap-2.5 rounded-xl bg-primary px-4 py-2.5",
+        "text-sm font-bold text-primary-foreground shadow-[var(--shadow-sm)]",
+        "transition-all duration-150 hover:bg-primary-hover",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         "active:scale-95",
-        isEmpty
-          ? [
-              "bg-secondary border border-border text-foreground",
-              "hover:bg-accent hover:border-border/60",
-            ]
-          : [
-              "bg-primary text-primary-foreground shadow-[var(--shadow-sm)]",
-              "hover:bg-primary-hover",
-            ],
         className,
       )}
     >
-      {/* Icon */}
-      <ShoppingBag className="size-4.5 shrink-0" strokeWidth={2} />
-
-      {/* Label / count */}
-      {isEmpty ? (
-        <span>Cart</span>
-      ) : (
-        <span className="flex items-center gap-1.5">
-          <span className="tabular-nums">{displayQty}</span>
-          <span className="hidden sm:inline font-normal opacity-80">
-            {totalQty === 1 ? "item" : "items"}
-          </span>
+      <ShoppingBasket className="size-5 shrink-0" strokeWidth={2} />
+      <span>Basket</span>
+      {!isEmpty && (
+        <span className="grid size-6 min-w-6 place-items-center rounded-full bg-white px-1 text-xs font-extrabold leading-none text-primary tabular-nums">
+          {displayQty}
         </span>
       )}
     </button>

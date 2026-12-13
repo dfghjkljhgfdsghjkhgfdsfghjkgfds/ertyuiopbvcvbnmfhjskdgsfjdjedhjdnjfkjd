@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { useStoreConfig } from "@/providers/StoreProvider";
 
 /**
- * SEARCH INPUT — Battery Mandu Design System
+ * SEARCH INPUT — ADS Wholesaler Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Prominent search bar with icon, clear button, and optional filter trigger.
  * Styled for marketplace-style search — wide, rounded, elevated.

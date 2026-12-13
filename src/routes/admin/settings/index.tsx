@@ -14,7 +14,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Website URL",
         type: "text",
         get: (c) => c.siteUrl,
-        placeholder: "https://www.batterymandu.com",
+        placeholder: "https://www.adswholesaler.com",
         help: "Used for links in sitemaps and social previews.",
       },
       {
@@ -73,7 +73,7 @@ const SECTIONS: SettingsSection[] = [
         type: "select",
         get: (c) => c.currencyPosition,
         options: [
-          { value: "prefix", label: "Before amount (Rs. 1,299)" },
+          { value: "prefix", label: "Before amount ($1,299)" },
           { value: "suffix", label: "After amount (1,299 Rs.)" },
         ],
       },
@@ -102,11 +102,12 @@ const SECTIONS: SettingsSection[] = [
         placeholder: "https://wa.me/97798XXXXXXXX",
       },
       { key: "social.tiktok", label: "TikTok", type: "text", get: (c) => c.social.tiktok },
+      { key: "social.linkedin", label: "LinkedIn", type: "text", get: (c) => c.social.linkedin },
     ],
   },
   {
     title: "Mobile app",
-    description: 'Shown as the "Download App" button in the footer. Leave blank to hide it.',
+    description: 'Shown as the "Download App" badges in the footer. Leave blank to hide a badge.',
     fields: [
       {
         key: "apps.googlePlay",
@@ -114,6 +115,14 @@ const SECTIONS: SettingsSection[] = [
         type: "text",
         get: (c) => c.apps.googlePlay,
         placeholder: "https://play.google.com/store/apps/details?id=com.example.app",
+        wide: true,
+      },
+      {
+        key: "apps.appStore",
+        label: "App Store link",
+        type: "text",
+        get: (c) => c.apps.appStore,
+        placeholder: "https://apps.apple.com/app/id0000000000",
         wide: true,
       },
     ],
@@ -160,7 +169,7 @@ const SECTIONS: SettingsSection[] = [
         label: "WhatsApp number",
         type: "text",
         get: (c) => c.contactButtons.whatsapp.number,
-        placeholder: "+977 9800000000",
+        placeholder: "+1 512 555 0123",
         help: "With country code. The button opens a WhatsApp chat with this number.",
         showIf: "contactButtons.whatsapp.enabled",
       },
@@ -193,7 +202,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Phone number to call",
         type: "text",
         get: (c) => c.contactButtons.call.number,
-        placeholder: "+977 9800000000",
+        placeholder: "+1 512 555 0123",
         showIf: "contactButtons.call.enabled",
       },
       {
@@ -224,7 +233,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/")({
-  head: () => ({ meta: [{ title: "Settings — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Settings — ADS Wholesaler Admin" }] }),
   component: GeneralSettingsPage,
 });
 

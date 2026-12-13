@@ -1,5 +1,5 @@
 ﻿/**
- * CATEGORIES — Battery Mandu Admin (/admin/categories)
+ * CATEGORIES — ADS Wholesaler Admin (/admin/categories)
  * Full CRUD: list, create, edit, archive. Subcategory management inline.
  */
 
@@ -145,7 +145,7 @@ export const archiveCategory = createServerFn({ method: "POST" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/categories")({
-  head: () => ({ meta: [{ title: "Categories — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Categories — ADS Wholesaler Admin" }] }),
   component: CategoriesPage,
 });
 

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Home, LayoutGrid, ShoppingBag, Heart } from "lucide-react";
+import { Home, LayoutGrid, ShoppingBasket, Heart } from "lucide-react";
 import type { ReactNode } from "react";
 import { ProfileMenu } from "@/components/header/ProfileMenu";
 import { useCart } from "@/lib/cart";
@@ -9,7 +9,7 @@ import { useStoreConfig } from "@/providers/StoreProvider";
 import type { LucideIcon } from "lucide-react";
 
 /**
- * BOTTOM NAV — Battery Mandu Design System
+ * BOTTOM NAV — ADS Wholesaler Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Mobile fixed bottom navigation. Hidden on md+ (DesktopNav takes over).
  *   Home · Category · Cart · Wishlist · Profile
@@ -112,7 +112,7 @@ export function BottomNav() {
             <button
               type="button"
               onClick={() => navigate({ to: "/cart" })}
-              aria-label={`Cart${totalQty > 0 ? `, ${totalQty} items` : ""}`}
+              aria-label={`Basket${totalQty > 0 ? `, ${totalQty} items` : ""}`}
               aria-current={cartActive ? "page" : undefined}
               className="flex w-full flex-col items-center gap-0.5 px-1 py-2.5"
             >
@@ -124,7 +124,7 @@ export function BottomNav() {
                     : "shadow-[var(--shadow-sm)]",
                 )}
               >
-                <ShoppingBag className="size-5" />
+                <ShoppingBasket className="size-5" />
                 {totalQty > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sale px-1 text-[9px] font-bold leading-none text-sale-foreground">
                     {totalQty > 99 ? "99+" : totalQty}
@@ -137,7 +137,7 @@ export function BottomNav() {
                   cartActive ? "font-bold text-primary" : "font-semibold text-muted-foreground",
                 )}
               >
-                Cart
+                Basket
               </span>
             </button>
           </li>

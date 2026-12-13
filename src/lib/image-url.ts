@@ -1,5 +1,5 @@
 /**
- * IMAGE URLS — LightMart (client-safe)
+ * IMAGE URLS — ADS Wholesaler (client-safe)
  * Cloudinary serves any size on the fly. Uploads are stored with large
  * transformations (e.g. w_2000), so ask for the size actually displayed:
  * a 40px logo no longer downloads a 300 KB, 2000px image.

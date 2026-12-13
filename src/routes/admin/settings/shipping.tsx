@@ -33,7 +33,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Store time zone",
         type: "text",
         get: (c) => c.timezone,
-        placeholder: "Asia/Kathmandu",
+        placeholder: "America/Chicago",
       },
       {
         key: "shipping.nonWorkingDays",
@@ -106,7 +106,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/shipping")({
-  head: () => ({ meta: [{ title: "Shipping Settings — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Shipping Settings — ADS Wholesaler Admin" }] }),
   component: function ShippingSettingsPage() {
     return (
       <div>
@@ -121,7 +121,7 @@ export const Route = createFileRoute("/admin/settings/shipping")({
             <span>
               <span className="block text-sm font-semibold">Delivery zones →</span>
               <span className="block text-xs text-muted-foreground">
-                Kathmandu Valley, Outside Valley… — areas covered, delivery days and standard
+                Austin Metro, Rest of Texas… — areas covered, delivery days and standard
                 charge.
               </span>
             </span>

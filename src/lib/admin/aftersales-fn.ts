@@ -1,5 +1,5 @@
 /**
- * ADMIN AFTER-SALES SERVER FUNCTIONS — LightMart
+ * ADMIN AFTER-SALES SERVER FUNCTIONS — ADS Wholesaler
  * Cancellations / returns handling and the seller chat inbox.
  */
 

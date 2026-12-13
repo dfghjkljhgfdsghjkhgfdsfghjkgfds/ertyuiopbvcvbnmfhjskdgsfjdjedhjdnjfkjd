@@ -4,11 +4,11 @@ import { SlidersHorizontal, ArrowUpDown, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FilterOptions } from "@/lib/listing";
 import type { ListingSearch, SortKey } from "@/lib/listingSchema";
-import { SORT_KEYS, SORT_LABELS, countActiveFilters } from "@/lib/listingSchema";
+import { PRICE_SORTS, SORT_LABELS, SORT_MENU, countActiveFilters } from "@/lib/listingSchema";
 import { FilterSidebar } from "@/components/shop/FilterSidebar";
 
 /**
- * MOBILE FILTER BAR — Battery Mandu Product Listing
+ * MOBILE FILTER BAR — ADS Wholesaler Product Listing
  * ─────────────────────────────────────────────────────────────────────────────
  * Sticky top bar with:
  *  • Sort dropdown (opens an inline select-style popover)
@@ -31,6 +31,8 @@ export function MobileFilterBar({ search, options, totalCount, className }: Mobi
   const navigate = useNavigate();
   const activeCount = countActiveFilters(search);
   const currentSort = search.sort ?? "relevance";
+  const pricesHidden = options.priceMax <= 0;
+  const sortMenu = SORT_MENU.filter((k) => !pricesHidden || !PRICE_SORTS.includes(k));
 
   function applySort(key: SortKey) {
     navigate({ to: "/shop", search: { ...search, sort: key, page: undefined } });
@@ -83,7 +85,7 @@ export function MobileFilterBar({ search, options, totalCount, className }: Mobi
                 "animate-in fade-in-0 zoom-in-95 duration-100",
               )}
             >
-              {SORT_KEYS.map((key) => (
+              {sortMenu.map((key) => (
                 <button
                   key={key}
                   type="button"

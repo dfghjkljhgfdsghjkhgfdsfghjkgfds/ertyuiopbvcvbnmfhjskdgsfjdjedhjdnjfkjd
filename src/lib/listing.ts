@@ -1,5 +1,5 @@
 /**
- * PRODUCT LISTING ENGINE — LightMart
+ * PRODUCT LISTING ENGINE — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Pure functions for filtering, sorting, and paginating products.
  * No React, no side effects — fully testable in isolation.

@@ -1,5 +1,5 @@
 /**
- * ADMIN SIDEBAR — LightMart
+ * ADMIN SIDEBAR — Store
  * Responsive sidebar with collapsible navigation groups.
  * Respects permissions — hidden items are not rendered at all.
  */
@@ -28,7 +28,6 @@ import {
   Truck,
   MapPinned,
   RotateCcw,
-  Map as MapIcon,
   DollarSign,
   CreditCard,
   Search,
@@ -43,9 +42,7 @@ import {
   MessageSquareText,
   BadgeCheck,
   FileText,
-  Sparkles,
   Palette,
-  Newspaper,
 } from "lucide-react";
 
 /** The nav href that best matches the current path (longest prefix wins). */
@@ -147,18 +144,6 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "homepage.view",
       },
       {
-        label: "Blog",
-        href: "/admin/blog",
-        icon: Newspaper,
-        permission: "homepage.view",
-      },
-      {
-        label: "Announcements",
-        href: "/admin/announcements",
-        icon: ScrollText,
-        permission: "homepage.view",
-      },
-      {
         label: "Trust Badges",
         href: "/admin/settings/homepage",
         icon: BadgeCheck,
@@ -168,12 +153,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Theme",
         href: "/admin/settings/theme",
         icon: Palette,
-        permission: "settings.view",
-      },
-      {
-        label: "Festive Overlay",
-        href: "/admin/settings/festive",
-        icon: Sparkles,
         permission: "settings.view",
       },
     ],
@@ -250,12 +229,6 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/return-policies",
         icon: RotateCcw,
         permission: "policies.view",
-      },
-      {
-        label: "Address Data",
-        href: "/admin/locations",
-        icon: MapIcon,
-        permission: "shipping.view",
       },
       {
         label: "Tax",

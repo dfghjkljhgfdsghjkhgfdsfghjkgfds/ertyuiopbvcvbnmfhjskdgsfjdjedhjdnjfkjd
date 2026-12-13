@@ -1,5 +1,5 @@
 /**
- * REVIEWS SCHEMA — LightMart
+ * REVIEWS SCHEMA — ADS Wholesaler
  * Tables: reviews
  */
 

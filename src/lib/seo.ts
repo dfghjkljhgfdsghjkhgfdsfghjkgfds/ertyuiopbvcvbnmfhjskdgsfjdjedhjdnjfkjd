@@ -1,5 +1,5 @@
 /**
- * SEO HELPERS — LightMart (client-safe)
+ * SEO HELPERS — ADS Wholesaler (client-safe)
  * ─────────────────────────────────────────────────────────────────────────────
  * Canonical URLs and schema.org JSON-LD used by route `head()` functions so
  * crawlers get correct, server-rendered SEO data on every page.
@@ -17,7 +17,10 @@ export function absoluteUrl(siteUrl: string, path = "/"): string {
 
 /** Plain text trimmed to Google's ~160 character snippet, cut at a word. */
 export function clampDescription(text: string, max = 160): string {
-  const t = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const t = text
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (t.length <= max) return t;
   const cut = t.slice(0, max - 1);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[\s,.;:—-]+$/, "")}…`;
@@ -32,43 +35,104 @@ export function jsonLdScript(data: unknown) {
   };
 }
 
-const sameAs = (config: StoreConfig) =>
-  Object.values(config.social).filter((v): v is string => !!v && /^https?:\/\//.test(v));
+/** Social profile links (unique). */
+const sameAs = (config: StoreConfig) => [
+  ...new Set(
+    Object.values(config.social)
+      .filter((v): v is string => !!v && /^https?:\/\//.test(v))
+      .map((v) => v.trim()),
+  ),
+];
 
-/** Store / organisation + site search box (homepage). */
-export function storeJsonLd(config: StoreConfig, logoUrl: string | null) {
+/** US phone numbers in international form: "(512) 555-0123" → "+1-5125550123". */
+export function intlPhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/[^\d+]/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("+")) return digits;
+  const local = digits.replace(/^001|^1(?=\d{10}$)/, "");
+  return local.length === 10 ? `+1-${local}` : digits;
+}
+
+/** Best-effort structured address from one US address line: "123 Main St, Austin, TX 78701". */
+function postalAddress(line: string) {
+  const m = /,\s*([^,]+),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)\s*$/.exec(line);
+  const locality = m?.[1]?.trim();
+  const region = m?.[2];
+  const postalCode = m?.[3];
+  return {
+    "@type": "PostalAddress",
+    streetAddress: line,
+    ...(locality ? { addressLocality: locality } : {}),
+    ...(region ? { addressRegion: region } : {}),
+    ...(postalCode ? { postalCode } : {}),
+    addressCountry: "US",
+  };
+}
+
+/** Names people type for the brand (joined / lower-case / site host). */
+export function brandAlternateNames(name: string, siteUrl: string): string[] {
+  const joined = name.replace(/\s+/g, "");
+  const host = siteUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "");
+  return [...new Set([joined, joined.toLowerCase(), host])].filter(
+    (n) => n && n !== name,
+  );
+}
+
+/**
+ * Store / organisation + website (homepage): an online wholesale grocery store with
+ * address, phone and opening hours for brand and local searches.
+ */
+export function storeJsonLd(config: StoreConfig, logoUrl: string | null, description?: string) {
   const url = absoluteUrl(config.siteUrl);
+  const phone = intlPhone(config.contact.phone);
+  const logo = logoUrl
+    ? /^https?:\/\//.test(logoUrl)
+      ? logoUrl
+      : absoluteUrl(config.siteUrl, logoUrl)
+    : absoluteUrl(config.siteUrl, "/images/logoo.png");
+  const alt = brandAlternateNames(config.name, config.siteUrl);
+  const social = sameAs(config);
   return [
     {
       "@context": "https://schema.org",
-      "@type": "OnlineStore",
+      "@type": ["OnlineStore", "GroceryStore"],
       "@id": `${url}#store`,
       name: config.name,
-      description: config.tagline,
+      ...(alt.length ? { alternateName: alt } : {}),
+      description: description || config.tagline,
       url,
-      ...(logoUrl
-        ? { logo: /^https?:\/\//.test(logoUrl) ? logoUrl : absoluteUrl(config.siteUrl, logoUrl) }
-        : {}),
+      logo,
+      image: logo,
       ...(config.contact.email ? { email: config.contact.email } : {}),
-      ...(config.contact.phone ? { telephone: config.contact.phone } : {}),
-      ...(config.contact.address
+      ...(phone ? { telephone: phone } : {}),
+      ...(config.contact.address ? { address: postalAddress(config.contact.address) } : {}),
+      ...(config.contact.hours ? { openingHours: config.contact.hours } : {}),
+      areaServed: { "@type": "State", name: "Texas" },
+      currenciesAccepted: config.currencyCode,
+      paymentAccepted: "Cash, business check",
+      priceRange: "$",
+      ...(phone
         ? {
-            address: {
-              "@type": "PostalAddress",
-              streetAddress: config.contact.address,
-              addressCountry: "NP",
+            contactPoint: {
+              "@type": "ContactPoint",
+              contactType: "customer service",
+              telephone: phone,
+              areaServed: "US",
+              availableLanguage: ["en", "es"],
             },
           }
         : {}),
-      currenciesAccepted: config.currencyCode,
-      ...(sameAs(config).length ? { sameAs: sameAs(config) } : {}),
+      ...(social.length ? { sameAs: social } : {}),
     },
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
       "@id": `${url}#website`,
       name: config.name,
+      ...(alt.length ? { alternateName: alt } : {}),
       url,
+      inLanguage: "en-US",
       publisher: { "@id": `${url}#store` },
       potentialAction: {
         "@type": "SearchAction",
@@ -111,10 +175,10 @@ export function breadcrumbJsonLd(siteUrl: string, items: { name: string; path: s
 /** Product links on category/brand pages, helping crawlers understand listing order. */
 export function productListJsonLd(siteUrl: string, products: Product[]) {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
+    "@context": "https://schema.org",
+    "@type": "ItemList",
     itemListElement: products.map((product, index) => ({
-      '@type': 'ListItem',
+      "@type": "ListItem",
       position: index + 1,
       name: product.name,
       url: absoluteUrl(siteUrl, `/product/${product.id}`),

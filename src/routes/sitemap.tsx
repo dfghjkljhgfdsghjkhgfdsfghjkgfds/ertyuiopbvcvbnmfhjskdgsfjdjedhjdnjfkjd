@@ -5,10 +5,10 @@ import { useCatalog } from "@/providers/StoreProvider";
 export const Route = createFileRoute("/sitemap")({
   head: () => ({
     meta: [
-      { title: "Sitemap - Battery Mandu" },
+      { title: "Sitemap - ADS Wholesaler" },
       {
         name: "description",
-        content: "Complete site navigation and page directory for Battery Mandu website.",
+        content: "Complete site navigation and page directory for ADS Wholesaler website.",
       },
     ],
   }),
@@ -24,19 +24,13 @@ function Sitemap() {
         label: "Home",
         href: "/",
         icon: Home,
-        description: "Battery Mandu homepage with featured products",
+        description: "Homepage with deals, departments and featured products",
       },
       {
         label: "Shop",
         href: "/shop",
         icon: ShoppingBag,
-        description: "Browse all electrical products and lighting",
-      },
-      {
-        label: "Blog",
-        href: "/blog",
-        icon: ShoppingBag,
-        description: "Buying guides and tips on inverters, batteries, solar and lights",
+        description: "Browse all wholesale grocery products",
       },
       {
         label: "Cart",
@@ -127,7 +121,7 @@ function Sitemap() {
             </div>
           </div>
           <p className="text-lg text-muted-foreground max-w-3xl">
-            Find all pages and sections of the Battery Mandu website organized by category. Use this
+            Find all pages and sections of the ADS Wholesaler website organized by category. Use this
             sitemap to quickly navigate to any part of our site.
           </p>
         </div>
@@ -177,7 +171,7 @@ function Sitemap() {
 
             <div className="bg-card rounded-lg border border-border p-6">
               <p className="text-muted-foreground mb-6">
-                All product categories available on Battery Mandu. Click any category to browse
+                All product categories available on ADS Wholesaler. Click any category to browse
                 products.
               </p>
 

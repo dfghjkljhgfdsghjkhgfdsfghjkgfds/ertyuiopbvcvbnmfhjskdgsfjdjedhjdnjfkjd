@@ -1,5 +1,5 @@
 /**
- * BRAND DATA — LightMart
+ * BRAND DATA — store
  * ─────────────────────────────────────────────────────────────────────────────
  * Placeholder brand data for the homepage Brands section.
  *
@@ -38,7 +38,7 @@ export type Brand = {
 };
 
 /**
- * LightMart placeholder brands.
+ * store placeholder brands.
  *
  * These represent the types of brands a lighting & electrical store would carry.
  * Replace with real brand data once supplier relationships are established.
@@ -46,122 +46,95 @@ export type Brand = {
  */
 export const brands: Brand[] = [
   {
-    id: "philips",
-    name: "Philips",
-    logoUrl: "/brands/Philips.jpg",
-    tagline: "Lighting Innovation",
-    shopUrl: "/shop?brand=philips",
-    featured: true,
-    productCount: null,
+    "id": "farmhouse-fresh",
+    "name": "Farmhouse Fresh",
+    "logoUrl": null,
+    "tagline": "Farm-direct produce",
+    "shopUrl": "/shop?brand=farmhouse-fresh",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "havells",
-    name: "Havells",
-    logoUrl: "/brands/havells.svg",
-    tagline: "Wires & Electrical",
-    shopUrl: "/shop?brand=havells",
-    featured: true,
-    productCount: null,
+    "id": "prairie-dairy",
+    "name": "Prairie Dairy",
+    "logoUrl": null,
+    "tagline": "Dairy & eggs",
+    "shopUrl": "/shop?brand=prairie-dairy",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "bajaj",
-    name: "Bajaj",
-    logoUrl: "/brands/bajaj.avif",
-    tagline: "LED & Fans",
-    shopUrl: "/shop?brand=bajaj",
-    featured: true,
-    productCount: null,
+    "id": "lone-star-pantry",
+    "name": "Lone Star Pantry",
+    "logoUrl": null,
+    "tagline": "Texas pantry staples",
+    "shopUrl": "/shop?brand=lone-star-pantry",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "crompton",
-    name: "Crompton",
-    logoUrl: "/brands/crompton.webp",
-    tagline: "Fans & Pumps",
-    shopUrl: "/shop?brand=crompton",
-    featured: true,
-    productCount: null,
+    "id": "golden-harvest",
+    "name": "Golden Harvest",
+    "logoUrl": null,
+    "tagline": "Rice, grains & pasta",
+    "shopUrl": "/shop?brand=golden-harvest",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "syska",
-    name: "Syska",
-    logoUrl: "/brands/syska.svg",
-    tagline: "Smart LED Lighting",
-    shopUrl: "/shop?brand=syska",
-    featured: true,
-    productCount: null,
+    "id": "casa-del-sol",
+    "name": "Casa del Sol",
+    "logoUrl": null,
+    "tagline": "Latin & Mediterranean",
+    "shopUrl": "/shop?brand=casa-del-sol",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "halonix",
-    name: "Halonix",
-    logoUrl: "/brands/halonix.png",
-    tagline: "LED Bulbs & Battens",
-    shopUrl: "/shop?brand=halonix",
-    featured: true,
-    productCount: null,
+    "id": "gulf-coast-catch",
+    "name": "Gulf Coast Catch",
+    "logoUrl": null,
+    "tagline": "Wild-caught seafood",
+    "shopUrl": "/shop?brand=gulf-coast-catch",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "orient",
-    name: "Orient Electric",
-    logoUrl: "/brands/orient_electric.png",
-    tagline: "Fans & Appliances",
-    shopUrl: "/shop?brand=orient",
-    featured: true,
-    productCount: null,
+    "id": "sunrise-bakery",
+    "name": "Sunrise Bakery",
+    "logoUrl": null,
+    "tagline": "Baked fresh daily",
+    "shopUrl": "/shop?brand=sunrise-bakery",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "legrand",
-    name: "Legrand",
-    logoUrl: "/brands/Legrand-logo.jpg",
-    tagline: "Switches & Sockets",
-    shopUrl: "/shop?brand=legrand",
-    featured: true,
-    productCount: null,
+    "id": "hill-country-roasters",
+    "name": "Hill Country Roasters",
+    "logoUrl": null,
+    "tagline": "Coffee & tea",
+    "shopUrl": "/shop?brand=hill-country-roasters",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "schneider",
-    name: "Schneider Electric",
-    logoUrl: "/brands/schneider_electric.jfif",
-    tagline: "Energy Management",
-    shopUrl: "/shop?brand=schneider",
-    featured: true,
-    productCount: null,
+    "id": "clearspring",
+    "name": "ClearSpring",
+    "logoUrl": null,
+    "tagline": "Spring water",
+    "shopUrl": "/shop?brand=clearspring",
+    "featured": true,
+    "productCount": null
   },
   {
-    id: "smarten",
-    name: "Smarten",
-    logoUrl: "/brands/smarten.svg",
-    tagline: "Solar & Inverters",
-    shopUrl: "/shop?brand=smarten",
-    featured: true,
-    productCount: null,
-  },
-  {
-    id: "brilliant",
-    name: "Brilliant",
-    logoUrl: "/brands/Brilliant.svg",
-    tagline: "Smart Home Lighting",
-    shopUrl: "/shop?brand=brilliant",
-    featured: true,
-    productCount: null,
-  },
-  {
-    id: "janaki",
-    name: "Janaki Cable",
-    logoUrl: "/brands/janakicable.png",
-    tagline: "Wires & Cables",
-    shopUrl: "/shop?brand=janaki",
-    featured: true,
-    productCount: null,
-  },
-  {
-    id: "kangaro",
-    name: "Kangaro",
-    logoUrl: "/brands/Kangaro.png",
-    tagline: "Office & Electrical",
-    shopUrl: "/shop?brand=kangaro",
-    featured: true,
-    productCount: null,
-  },
+    "id": "brightclean",
+    "name": "BrightClean",
+    "logoUrl": null,
+    "tagline": "Cleaning & paper",
+    "shopUrl": "/shop?brand=brightclean",
+    "featured": true,
+    "productCount": null
+  }
 ];
 
 /** Get only the brands marked for the homepage spotlight. */

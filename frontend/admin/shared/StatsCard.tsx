@@ -1,5 +1,5 @@
 /**
- * STATS CARD — LightMart Admin
+ * STATS CARD — ADS Wholesaler Admin
  * KPI card for dashboard metrics. Always sourced from real DB data.
  */
 

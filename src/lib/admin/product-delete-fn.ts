@@ -1,5 +1,5 @@
 /**
- * PERMANENT PRODUCT DELETE — Battery Mandu Admin
+ * PERMANENT PRODUCT DELETE — ADS Wholesaler Admin
  * ─────────────────────────────────────────────────────────────────────────────
  * Removes products for good (photos, variants, specifications, reviews, stock
  * log and homepage-section pins go with them). Past orders are NOT affected:

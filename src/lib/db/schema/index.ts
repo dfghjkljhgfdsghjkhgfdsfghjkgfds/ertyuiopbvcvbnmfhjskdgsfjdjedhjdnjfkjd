@@ -1,5 +1,5 @@
 /**
- * SCHEMA BARREL — LightMart
+ * SCHEMA BARREL — ADS Wholesaler
  * Single import point for all Drizzle table definitions.
  * Used by: drizzle.config.ts, src/lib/db/client.ts
  */
@@ -15,4 +15,3 @@ export * from "./store";
 export * from "./policies";
 export * from "./shipping";
 export * from "./aftersales";
-export * from "./blog";

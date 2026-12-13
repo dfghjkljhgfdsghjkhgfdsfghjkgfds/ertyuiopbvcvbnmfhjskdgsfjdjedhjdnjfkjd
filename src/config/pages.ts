@@ -1,5 +1,5 @@
 /**
- * CONTENT PAGES — LightMart
+ * CONTENT PAGES — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Policy pages (Shipping, Returns, Privacy, Terms) and the footer "Support"
  * links. Admins edit all of this in Admin → Settings → Pages; the text below is
@@ -43,136 +43,134 @@ export const DEFAULT_SUPPORT_LINKS: FooterLink[] = [
 ];
 
 export const DEFAULT_CONTACT_INTRO =
-  "Have a question about a product, an order or a delivery? Call, message or chat with us — we usually reply within a few minutes during business hours.";
+  "Questions about wholesale pricing, an order or a delivery? Call or email our account team — we reply within one business day, usually much faster.";
 
 export const DEFAULT_PAGES: Record<ContentPageKey, ContentPage> = {
   shipping: {
-    title: "Shipping Policy",
-    intro: "Where we deliver, how long it takes and what it costs.",
+    title: "Shipping & Delivery Policy",
+    intro: "Where we deliver, delivery windows and what it costs.",
     body: `## Delivery areas
-We deliver across Nepal through our own riders inside the Kathmandu Valley and trusted courier partners outside the valley.
+We deliver to businesses across Texas with our own refrigerated trucks in major metro areas (Austin, San Antonio, Houston, Dallas–Fort Worth) and trusted carriers everywhere else in the state.
 
 ## Delivery time
-- **Kathmandu Valley:** 1–2 working days
-- **Major cities** (Pokhara, Biratnagar, Butwal, Chitwan, Birgunj…): 3–5 working days
-- **Other areas:** 5–7 working days
+- **Metro areas:** next business day for orders placed before 2 PM CT
+- **Rest of Texas:** 1–3 business days
 
-The exact estimate for your location is shown on each product page and at checkout. Orders placed on public holidays or non-working days are dispatched on the next working day.
+The estimate for your address is shown at checkout. Orders placed on Sundays or public holidays go out on the next business day.
 
 ## Delivery charges
-- Delivery charges depend on your location and are shown at checkout before you pay.
-- Orders above the free-delivery amount shown on our site are delivered free.
-- Heavy items such as inverters and large batteries may have an extra handling charge, shown at checkout.
+- The delivery charge is shown at checkout before you place the order.
+- Orders above the free-delivery amount shown on our site ship free.
+- Chilled and frozen items travel in temperature-controlled vehicles at no extra cost.
+
+## Receiving your order
+Please have someone available to receive the delivery during your business hours. Check the items and temperatures on arrival and note any shortage or damage on the delivery slip.
+
+## Pay on Delivery
+Pay the driver by cash or business check when your order arrives. Card and online payments are coming soon.
 
 ## Order tracking
-You can follow your order anytime from **My Orders**. We will also call you before delivery.
-
-## Cash on Delivery
-Cash on Delivery is available in most areas. Please keep the exact amount ready when the rider arrives.
-
-## Inspection on delivery
-Please check the package in front of the rider. If the box is damaged or an item is missing, tell the rider and contact us the same day.
+Follow every order from **My Orders**. We will contact you if anything changes.
 
 > Questions about a delivery? [Contact us](/contact) or call {phone}.`,
   },
   returns: {
-    title: "Return & Refund Policy",
-    intro: "Easy returns on eligible products — here is how it works.",
-    body: `## Return window
-You can request a return within **7 days** of delivery. Some products have their own return or warranty terms — these are shown on the product page.
+    title: "Returns & Credits Policy",
+    intro: "Short, damaged or wrong items — here is how we make it right.",
+    body: `## Report problems quickly
+- **Fresh, chilled and frozen items:** report within **24 hours** of delivery.
+- **Shelf-stable and household items:** report within **7 days** of delivery.
 
-## Items that can be returned
-- Wrong item delivered
-- Item damaged or defective on arrival
-- Item that does not match the description
+## What we credit or replace
+- Items missing from your delivery (shortages)
+- Items damaged in transit or delivered out of temperature
+- Wrong items or items that do not match the description
+- Products past their best-by date on arrival
 
-Items must be unused, with all accessories, manuals and original packaging.
+## What cannot be returned
+- Perishable items that were accepted without a note and reported after 24 hours
+- Opened or partly used cases, unless the product is defective
+- Products stored incorrectly after delivery
 
-## Items that cannot be returned
-- Products that have been installed, used or physically damaged after delivery
-- Batteries and inverters with broken seals, unless defective
-- Products marked "non-returnable" on the product page
-
-## How to request a return
+## How to request a credit
 1. Go to **My Orders** and open the order.
-2. Choose **Request return** and tell us the reason (photos help).
-3. Our team will review it within 1–2 working days and arrange a pickup.
+2. Choose **Request return** and tell us what is wrong — photos help.
+3. Our team reviews it within one business day and arranges a pickup, replacement or credit.
 
-## Refunds
-- Refunds are made after the returned item passes inspection.
-- Refunds go back to the original payment method, or to your bank / eSewa / Khalti wallet for Cash on Delivery orders.
-- Refunds are usually processed within 5–7 working days.
-
-## Warranty claims
-Products with manufacturer warranty (batteries, inverters, lights) are repaired or replaced as per the brand's warranty terms. Keep your invoice — it is your warranty proof.
+## Credits and refunds
+- Approved claims are issued as store credit on your account (fastest), or as a refund by check or bank transfer.
+- Refunds are usually processed within 5–7 business days.
 
 > Need help with a return? [Contact us](/contact).`,
   },
   privacy: {
     title: "Privacy Policy",
-    intro: "How {store} collects, uses and protects your personal information.",
+    intro: "How {store} collects, uses and protects your business and personal information.",
     body: `## Information we collect
-- **Account details:** name, phone number, email address
-- **Order details:** delivery address, items bought, payment method
-- **Usage information:** pages visited, device and browser type, approximate location for delivery estimates
+- **Account details:** business name, business type, contact name, phone number, email address and optional sales-tax / resale ID
+- **Order details:** delivery address, items ordered, payment method
+- **Usage information:** pages visited, device and browser type
 
 ## How we use your information
+- To open and manage your wholesale account and show you wholesale prices
 - To process, deliver and support your orders
-- To contact you about your orders, returns and support requests
-- To improve our website, products and service
+- To contact you about orders, credits and support requests
 - To send offers, only if you agree to receive them
 
 ## Sharing your information
-We never sell your personal information. We only share what is needed with:
+We never sell your information. We only share what is needed with:
 - Delivery partners, to deliver your order
 - Payment providers, to process payments securely
-- Authorities, when required by Nepal law
+- Authorities, when required by law
 
 ## How we protect your data
-Your data is sent over secure (HTTPS) connections and stored on protected servers. Only authorised staff can access customer information. We do not store your card details.
+Your data is sent over secure (HTTPS) connections and stored on protected servers. Only authorized staff can access customer information. We do not store card details.
 
 ## Cookies
-We use cookies to keep you signed in, remember your cart and understand how the site is used. You can clear cookies in your browser settings at any time.
+We use cookies to keep you signed in, remember your cart and understand how the site is used. You can clear cookies in your browser at any time.
 
 ## Your rights
-You can view and update your details in your account, or ask us to delete your account and personal data by contacting us.
+You can view and update your details in your account, or ask us to delete your account and data by contacting us.
 
 ## Contact
 For privacy questions, email {email} or call {phone}.`,
   },
   terms: {
     title: "Terms & Conditions",
-    intro: "The rules for using {store} and buying from us.",
+    intro: "The terms for wholesale accounts and orders with {store}.",
     body: `## Agreement
-By using this website or placing an order, you agree to these terms. Please read them carefully.
+By opening an account or placing an order, you agree to these terms.
+
+## Wholesale accounts
+- {store} sells to businesses. Wholesale prices are shown only to signed-in account holders and may not be shared publicly.
+- You confirm the business information you give us is accurate. We may ask for a sales-tax permit or resale certificate.
+- We may suspend accounts that misuse the site or our pricing.
 
 ## Products and prices
-- We try to show every product, photo and price accurately. Colours and finishes may look slightly different on screen.
-- Prices are in Nepali Rupees and may change without notice. The price at the time of your order is the price you pay.
-- If an item is listed at a wrong price by mistake, we may cancel the order and refund any payment.
+- Prices are in US dollars and may change without notice. The price at the time of your order is the price you pay.
+- Sales tax is added where it applies, unless we have a valid resale or exemption certificate on file.
+- Product photos are for illustration; brands and pack sizes can vary slightly with supply.
+- If an item is listed at a wrong price by mistake, we may cancel it from the order.
 
 ## Orders
-- An order is confirmed only when we accept it and confirm it with you.
-- We may cancel orders for stock problems, pricing errors or suspected fraud.
+- An order is confirmed only when we accept it.
+- We may substitute an equivalent product when an item is out of stock, or remove it from the order.
 - You can cancel an order before it is dispatched from **My Orders**.
 
 ## Payment
-We accept Cash on Delivery and other payment methods shown at checkout. Online payments are processed securely by the payment provider.
+We currently accept pay on delivery (cash or business check). Returned checks may incur a fee.
 
 ## Delivery and returns
-Delivery is covered by our [Shipping Policy](/shipping-policy) and returns by our [Return Policy](/return-policy).
-
-## Warranty
-Manufacturer warranties apply as stated by each brand. Warranty does not cover misuse, wrong installation, power fluctuation damage or physical damage.
+Delivery is covered by our [Shipping Policy](/shipping-policy) and credits by our [Returns Policy](/return-policy).
 
 ## Your account
-You are responsible for keeping your account and password safe and for all activity on your account.
+You are responsible for keeping your login safe and for all orders placed from your account.
 
 ## Limitation of liability
-{store} is not responsible for indirect losses arising from the use of products bought from us, beyond the value of the product.
+{store} is not responsible for indirect or consequential losses beyond the value of the products ordered.
 
 ## Governing law
-These terms are governed by the laws of Nepal.
+These terms are governed by the laws of the State of Texas.
 
 ## Contact
 Questions about these terms? Email {email} or call {phone}.`,

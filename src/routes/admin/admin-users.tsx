@@ -1,5 +1,5 @@
 /**
- * ADMIN USERS — Battery Mandu Admin (/admin/admin-users)
+ * ADMIN USERS — ADS Wholesaler Admin (/admin/admin-users)
  * Staff accounts: add, promote a customer, change role, deactivate,
  * reset password, and per-person permission overrides.
  */
@@ -32,7 +32,7 @@ import {
 } from "@/lib/admin/team-fn";
 
 export const Route = createFileRoute("/admin/admin-users")({
-  head: () => ({ meta: [{ title: "Admin Users — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Admin Users — ADS Wholesaler Admin" }] }),
   component: AdminUsersPage,
 });
 

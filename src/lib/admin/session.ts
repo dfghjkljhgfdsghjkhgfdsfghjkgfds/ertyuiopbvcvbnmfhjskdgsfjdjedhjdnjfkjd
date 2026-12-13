@@ -1,5 +1,5 @@
 /**
- * ADMIN SESSION SERVER FUNCTION — LightMart
+ * ADMIN SESSION SERVER FUNCTION — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Exports ONLY the createServerFn wrapper.
  * Route files (admin.tsx, login.tsx) import from THIS file — never from

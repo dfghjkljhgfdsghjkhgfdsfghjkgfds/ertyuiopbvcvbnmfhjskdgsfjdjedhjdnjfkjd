@@ -3,7 +3,7 @@ import { contrastText } from "@/lib/banner-colors";
 import type { ProductBadge as ProductBadgeType } from "@/lib/products";
 
 /**
- * PRODUCT BADGE — Battery Mandu Design System
+ * PRODUCT BADGE — ADS Wholesaler Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders product label badges: Sale, New, Hot, % Off.
  * Badge colours are driven entirely by CSS tokens — no raw colour values here.

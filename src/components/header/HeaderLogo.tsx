@@ -3,7 +3,7 @@ import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { cn } from "@/lib/utils";
 
 /**
- * HEADER LOGO — Battery Mandu
+ * HEADER LOGO — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders the brand logo image + store name as a home link.
  * Store name and logo are read from StoreConfig — zero hard-coding.
@@ -36,27 +36,12 @@ export function HeaderLogo({ compact = false, className }: HeaderLogoProps) {
         src={logo}
         alt="" /* decorative — link label covers it */
         aria-hidden="true"
-        width={40}
-        height={40}
         className={cn(
           "object-contain transition-all duration-150",
           "group-hover:opacity-85 active:scale-95",
-          compact ? "size-8 md:size-8" : "size-9 md:size-10",
+          "h-11 w-auto md:h-14",
         )}
       />
-
-      {/* Store name — hidden in compact mode */}
-      {!compact && (
-        <span
-          className={cn(
-            "select-none font-extrabold tracking-tight text-foreground",
-            "transition-colors duration-150 group-hover:text-primary",
-            "text-lg md:text-xl leading-none",
-          )}
-        >
-          {name}
-        </span>
-      )}
     </Link>
   );
 }

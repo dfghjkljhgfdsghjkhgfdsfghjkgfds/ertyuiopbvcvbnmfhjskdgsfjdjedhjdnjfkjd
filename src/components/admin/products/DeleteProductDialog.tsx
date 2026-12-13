@@ -1,5 +1,5 @@
 /**
- * DELETE PRODUCT DIALOG — Battery Mandu Admin
+ * DELETE PRODUCT DIALOG — ADS Wholesaler Admin
  * Permanent delete with a delete code. The code is checked on the server
  * (product-delete-fn.ts) — it is not stored anywhere in the browser code.
  */

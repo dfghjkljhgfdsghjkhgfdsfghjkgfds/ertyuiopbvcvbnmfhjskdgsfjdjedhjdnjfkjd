@@ -1,5 +1,5 @@
 /**
- * CATALOG WRITE REPOSITORY — LightMart
+ * CATALOG WRITE REPOSITORY — ADS Wholesaler
  * Create, update, delete for categories, subcategories, brands, products,
  * product images, attributes, options, and variants.
  * All mutations write audit logs and use transactions for multi-table ops.

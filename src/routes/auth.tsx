@@ -1,5 +1,6 @@
 /**
- * AUTH PAGE — Battery Mandu (/auth)
+ * AUTH PAGE — grocery wholesale (/auth)
+ * B2B: registering unlocks wholesale prices instantly.
  * ─────────────────────────────────────────────────────────────────────────────
  * Unified Sign In / Register page with tab switcher.
  * Redirects to `redirect` search param (or `/`) after success.
@@ -17,6 +18,8 @@ import { loginUser, registerUser } from "@/lib/auth-server";
 import type { PublicUser } from "@/lib/auth-types";
 import { useAuth } from "@/providers/AuthProvider";
 import { storeConfig } from "@/config/store";
+import { useCatalog } from "@/providers/StoreProvider";
+import { imgUrl } from "@/lib/image-url";
 
 // ─── Route ────────────────────────────────────────────────────────────────────
 
@@ -30,7 +33,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: `Sign In — ${storeConfig.name}` },
-      { name: "description", content: "Sign in or create your Battery Mandu account." },
+      { name: "description", content: `Sign in or open a free business account with ${storeConfig.name} to see wholesale prices.` },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -46,12 +49,15 @@ const loginSchema = z.object({
 
 const registerSchema = z
   .object({
+    businessName: z.string().trim().min(2, "Enter your business name"),
+    businessType: z.string().trim(),
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Enter a valid email address"),
     phone: z
       .string()
       .trim()
-      .refine((v) => v === "" || /^[+0-9][0-9\s-]{6,19}$/.test(v), "Enter a valid phone number"),
+      .refine((v) => /^[+0-9(][0-9\s()-]{6,19}$/.test(v), "Enter a valid phone number"),
+    taxId: z.string().trim(),
     password: z
       .string()
       .min(8, "Must be at least 8 characters")
@@ -79,21 +85,25 @@ function AuthPage() {
 
   function handleSuccess(user: import("@/lib/auth").PublicUser) {
     setUser(user);
-    navigate({ to: redirectTo as "/" });
+    // Full reload: every page is re-rendered by the server with wholesale prices unlocked.
+    if (typeof window !== "undefined") window.location.assign(redirectTo);
+    else navigate({ to: redirectTo as "/" });
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4 pb-28 pt-6 md:py-12">
-      <div className="w-full max-w-md">
+    <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 pb-28 pt-6 md:py-12 lg:grid-cols-[1fr_480px]">
+      <BenefitsPanel />
+      <div className="w-full max-w-md justify-self-center lg:max-w-none">
+        <BenefitsStrip />
         {/* Logo + heading */}
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-extrabold text-foreground">
-            {activeTab === "login" ? "Welcome back" : "Create your account"}
+            {activeTab === "login" ? "Welcome back" : "Open a business account"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {activeTab === "login"
-              ? "Sign in to your account to continue shopping"
-              : "Join Battery Mandu and start shopping today"}
+              ? "Sign in to see wholesale prices and place orders"
+              : "Free for Texas businesses — prices unlock as soon as you register"}
           </p>
         </div>
 
@@ -206,7 +216,7 @@ function LoginForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
         <input
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder="you@yourbusiness.com"
           disabled={mutation.isPending}
           {...form.register("email")}
           className={inputClass(!!form.formState.errors.email, mutation.isPending)}
@@ -263,7 +273,16 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", phone: "", password: "", confirmPassword: "" },
+    defaultValues: {
+      businessName: "",
+      businessType: "",
+      name: "",
+      email: "",
+      phone: "",
+      taxId: "",
+      password: "",
+      confirmPassword: "",
+    },
   });
 
   const mutation = useMutation({
@@ -272,7 +291,10 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
         data: {
           name: data.name,
           email: data.email,
-          phone: data.phone || undefined,
+          phone: data.phone,
+          businessName: data.businessName,
+          ...(data.businessType ? { businessType: data.businessType } : {}),
+          ...(data.taxId ? { taxId: data.taxId } : {}),
           password: data.password,
         },
       }),
@@ -304,14 +326,44 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
       )}
 
       <FormField
-        label="Full name"
+        label="Business name"
+        error={form.formState.errors.businessName?.message}
+        disabled={mutation.isPending}
+      >
+        <input
+          type="text"
+          autoComplete="organization"
+          placeholder="e.g. Austin Corner Café LLC"
+          disabled={mutation.isPending}
+          {...form.register("businessName")}
+          className={inputClass(!!form.formState.errors.businessName, mutation.isPending)}
+        />
+      </FormField>
+
+      <FormField label="Business type" disabled={mutation.isPending}>
+        <select
+          disabled={mutation.isPending}
+          {...form.register("businessType")}
+          className={inputClass(false, mutation.isPending)}
+        >
+          <option value="">Select…</option>
+          {BUSINESS_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </FormField>
+
+      <FormField
+        label="Your name"
         error={form.formState.errors.name?.message}
         disabled={mutation.isPending}
       >
         <input
           type="text"
           autoComplete="name"
-          placeholder="Your name"
+          placeholder="Contact person"
           disabled={mutation.isPending}
           {...form.register("name")}
           className={inputClass(!!form.formState.errors.name, mutation.isPending)}
@@ -334,17 +386,30 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
       </FormField>
 
       <FormField
-        label="Mobile number (optional)"
+        label="Business phone"
         error={form.formState.errors.phone?.message}
         disabled={mutation.isPending}
       >
         <input
           type="tel"
           autoComplete="tel"
-          placeholder="98XXXXXXXX"
+          placeholder="(512) 555-0123"
           disabled={mutation.isPending}
           {...form.register("phone")}
           className={inputClass(!!form.formState.errors.phone, mutation.isPending)}
+        />
+      </FormField>
+
+      <FormField
+        label="Texas sales tax permit / resale certificate # (optional)"
+        disabled={mutation.isPending}
+      >
+        <input
+          type="text"
+          placeholder="Helps us apply tax-exempt pricing"
+          disabled={mutation.isPending}
+          {...form.register("taxId")}
+          className={inputClass(false, mutation.isPending)}
         />
       </FormField>
 
@@ -517,5 +582,113 @@ function PasswordStrength({ password }: { password: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// ─── B2B extras ───────────────────────────────────────────────────────────────
+
+const BUSINESS_TYPES = [
+  "Restaurant",
+  "Café / Bakery",
+  "Convenience store",
+  "Grocery / Market",
+  "Caterer",
+  "Food truck",
+  "Hotel / Hospitality",
+  "Office / Institution",
+  "Other",
+];
+
+/** Fallback photos when a department has no image set in Admin → Categories. */
+const PANEL_PHOTOS: { slug: string; alt: string; fallback: string }[] = [
+  {
+    slug: "fruits-vegetables",
+    alt: "Crates of fresh apples and lemons",
+    fallback: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=600&q=80&auto=format&fit=crop",
+  },
+  {
+    slug: "meat-seafood",
+    alt: "Fresh fish and meat",
+    fallback: "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=600&q=80&auto=format&fit=crop",
+  },
+  {
+    slug: "dairy-eggs",
+    alt: "Milk and dairy",
+    fallback: "https://images.unsplash.com/photo-1550583724-b2692b85b150?w=600&q=80&auto=format&fit=crop",
+  },
+];
+
+/** Orange brush-stroke underline under the headline. */
+function Swoosh({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 220 24" fill="none" aria-hidden className={className}>
+      <path d="M4 18C60 6 140 2 216 10" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Sign-up / sign-in side panel — cream card, "Business Wholesale at Best
+ * Prices" headline with an orange swoosh, three tilted department photos and
+ * the four account benefits.
+ */
+function BenefitsPanel() {
+  const { categories } = useCatalog();
+  const photos = PANEL_PHOTOS.map((p) => {
+    const img = categories.find((c) => c.slug === p.slug)?.image;
+    return { ...p, src: img ? imgUrl(img, 600) : p.fallback };
+  });
+  const tilt = ["-rotate-[5deg] z-30", "rotate-[4deg] z-20 -mt-10 ml-8", "-rotate-[3deg] z-10 -mt-10"];
+
+  return (
+    <div className="sticky top-36 hidden overflow-hidden rounded-2xl border border-[#f3e3d3] bg-gradient-to-br from-[#fff8f1] via-[#fffdfa] to-[#fff1e4] lg:block">
+      {/* Decorative orange shapes */}
+      <span aria-hidden className="absolute -right-16 top-24 size-56 rounded-full bg-primary/90" />
+      <span aria-hidden className="absolute -bottom-24 -left-10 h-48 w-[120%] -rotate-6 rounded-[50%] bg-gradient-to-r from-primary/90 to-[#f9a03f]/80" />
+
+      <div className="relative grid grid-cols-[1.05fr_1fr] items-center gap-4 px-9 py-12">
+        <div>
+          <h2 className="text-[2.35rem] font-extrabold leading-[1.05] tracking-tight text-[#14325a]">
+            Business <span className="block">Wholesale</span>
+            <span className="block whitespace-nowrap text-primary">at Best Prices</span>
+          </h2>
+          <Swoosh className="mt-2 w-44 text-primary" />
+        </div>
+
+        {/* Tilted photo stack */}
+        <div className="relative">
+          <span aria-hidden className="absolute -top-2 right-2 flex gap-1.5 text-primary">
+            <span className="h-4 w-1 -rotate-[25deg] rounded-full bg-current" />
+            <span className="h-5 w-1 rounded-full bg-current" />
+            <span className="h-4 w-1 rotate-[25deg] rounded-full bg-current" />
+          </span>
+          {photos.map((p, i) => (
+            <div
+              key={p.slug}
+              className={cn(
+                "relative w-[88%] overflow-hidden rounded-2xl border-[5px] border-white bg-white shadow-[0_14px_30px_-12px_rgba(20,50,90,0.45)]",
+                tilt[i],
+              )}
+            >
+              <img src={p.src} alt={p.alt} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+/** Phones / tablets: a slim version of the panel above the form. */
+function BenefitsStrip() {
+  return (
+    <div className="relative mb-6 overflow-hidden rounded-2xl border border-[#f3e3d3] bg-gradient-to-br from-[#fff8f1] to-[#fff1e4] px-5 py-5 lg:hidden">
+      <span aria-hidden className="absolute -right-14 -top-14 size-28 rounded-full bg-primary/85" />
+      <p className="relative text-2xl font-extrabold leading-tight tracking-tight text-[#14325a]">
+        Business Wholesale <span className="block whitespace-nowrap text-primary">at Best Prices</span>
+      </p>
+      <Swoosh className="relative mt-1 w-32 text-primary" />
+    </div>
   );
 }

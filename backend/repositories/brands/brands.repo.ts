@@ -1,5 +1,5 @@
 /**
- * BRANDS REPOSITORY — LightMart
+ * BRANDS REPOSITORY — ADS Wholesaler
  * DB-backed brand queries matching the signatures of src/lib/brands.ts helpers.
  */
 

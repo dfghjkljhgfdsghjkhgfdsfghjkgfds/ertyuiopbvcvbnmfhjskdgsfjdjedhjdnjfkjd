@@ -7,7 +7,6 @@ import { storeConfig } from "@/config/store";
 import { placeOrder } from "@/lib/checkout";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSession } from "@/lib/auth-server";
-import { saveMyAddress } from "@/lib/delivery-fn";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { useAuth } from "@/providers/AuthProvider";
 import type { Destination } from "@/lib/fulfilment";
@@ -25,7 +24,7 @@ const checkoutSearch = {
 };
 
 /**
- * CHECKOUT PAGE — Battery Mandu (/checkout)
+ * CHECKOUT PAGE — ADS Wholesaler (/checkout)
  * ─────────────────────────────────────────────────────────────────────────────
  * Full checkout flow assembled from reusable components.
  *
@@ -137,7 +136,10 @@ function CheckoutPage() {
       localityId: meta.location.localityId,
       localityName: meta.location.localityName,
       address: formValues.address,
-      ward: formValues.ward?.trim() || null,
+      apartment: formValues.apartment?.trim() || null,
+      state: formValues.state || null,
+      postalCode: formValues.postalCode?.trim() || null,
+      ward: null,
       landmark: formValues.landmark?.trim() || null,
     };
 
@@ -165,7 +167,7 @@ function CheckoutPage() {
         void qc.invalidateQueries({ queryKey: ["my-addresses"] });
         // Navigate FIRST — TanStack Router keeps checkout mounted while the confirmation
         // loader runs. Clearing the cart before navigate() makes isEmpty=true immediately,
-        // which triggers the empty-cart guard and shows "Your cart is empty" for the entire
+        // which triggers the empty-cart guard and shows "Your basket is empty" for the entire
         // loader round-trip. Awaiting navigate() ensures the confirmation route has loaded
         // and checkout is unmounted before the cart is cleared.
         await navigate({
@@ -231,7 +233,7 @@ function CheckoutPage() {
       <div className="mb-6 flex items-center gap-3">
         <Link
           to="/cart"
-          aria-label="Back to cart"
+          aria-label="Back to basket"
           className={cn(
             "grid size-9 place-items-center rounded-lg border border-border",
             "text-muted-foreground hover:bg-accent hover:text-foreground transition-colors",

@@ -17,7 +17,7 @@ import { getMyReviewEligibility, getProductReviews, submitReview } from "@/lib/r
 import type { PublicReview, GetReviewsResult } from "@/lib/reviews.server";
 
 /**
- * PRODUCT TABS — Battery Mandu Product Detail Page
+ * PRODUCT TABS — ADS Wholesaler Product Detail Page
  * ─────────────────────────────────────────────────────────────────────────────
  * Tabbed panel below the product hero containing:
  *   1. Highlights  — marketing bullet points from shortDescription + tags
@@ -105,11 +105,11 @@ export function ProductTabs({ product, specifications = [], className }: Product
             specifications={specifications}
             extra={[
               product.shipping.weightKg
-                ? { name: "Weight per unit", value: formatWeight(product.shipping.weightKg) }
+                ? { name: "Shipping weight", value: formatWeight(product.shipping.weightKg) }
                 : null,
               product.shipping.packageWeightKg
                 ? {
-                    name: "Whole product weight",
+                    name: "Shipping weight (whole case)",
                     value: formatWeight(product.shipping.packageWeightKg),
                   }
                 : null,

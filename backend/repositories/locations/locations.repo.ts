@@ -1,5 +1,5 @@
 /**
- * LOCATION MASTER DATA — LightMart (SERVER ONLY)
+ * LOCATION MASTER DATA — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * Nepal → Province → District → Local level (municipality / rural
  * municipality, table location_areas) → Ward → Locality (tole / village /

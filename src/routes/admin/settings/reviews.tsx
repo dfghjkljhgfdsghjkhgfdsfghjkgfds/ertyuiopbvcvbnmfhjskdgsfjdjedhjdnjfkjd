@@ -26,7 +26,7 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 export const Route = createFileRoute("/admin/settings/reviews")({
-  head: () => ({ meta: [{ title: "Review Settings — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Review Settings — ADS Wholesaler Admin" }] }),
   component: function ReviewSettingsPage() {
     return (
       <div>

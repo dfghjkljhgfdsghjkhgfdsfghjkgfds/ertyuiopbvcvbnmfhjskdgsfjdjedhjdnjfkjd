@@ -167,13 +167,13 @@ const getOfferImageUrl = createServerFn({ method: "GET" }).handler(async () => {
     const { storeConfig } = await import("@/config/store");
     const config = await dbGetStoreConfig(storeConfig);
     return {
-      imageUrl: config.display.offerImageUrl ?? "/offers/battery-mandu-dashain.png",
+      imageUrl: config.display.offerImageUrl ?? "/images/logoo.png",
       linkUrl: config.display.offerLinkUrl ?? "",
       position: config.display.offerPosition ?? "below_hero",
     };
   } catch {
     return {
-      imageUrl: "/offers/battery-mandu-dashain.png",
+      imageUrl: "/images/logoo.png",
       linkUrl: "",
       position: "below_hero" as const,
     };
@@ -244,7 +244,7 @@ function OffersAdmin() {
     queryKey: ["offerImage"],
     queryFn: () => getOfferImageUrl(),
   });
-  const currentImageUrl = banner?.imageUrl ?? "/offers/battery-mandu-dashain.png";
+  const currentImageUrl = banner?.imageUrl ?? "/images/logoo.png";
   const currentLinkUrl = banner?.linkUrl ?? "";
   const currentPosition = banner?.position ?? "below_hero";
 
@@ -704,7 +704,7 @@ function OfferForm({ offer, onSubmit, isLoading }: OfferFormProps) {
         <Textarea
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          placeholder="e.g., On orders over Rs. 2,000"
+          placeholder="e.g., On orders over $500"
           required
         />
       </div>

@@ -1,5 +1,5 @@
 /**
- * INVENTORY ADMIN SERVER FUNCTIONS — LightMart
+ * INVENTORY ADMIN SERVER FUNCTIONS — ADS Wholesaler
  * Stock overview, manual adjustments and the movement log.
  */
 

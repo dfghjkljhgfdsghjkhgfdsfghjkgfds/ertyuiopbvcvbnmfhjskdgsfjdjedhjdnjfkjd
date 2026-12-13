@@ -2,12 +2,13 @@ import { cn } from "@/lib/utils";
 import { FilterSidebar } from "@/components/shop/FilterSidebar";
 import { MobileFilterBar } from "@/components/shop/MobileFilterBar";
 import { ProductListingGrid } from "@/components/shop/ProductListingGrid";
-import { FestiveListingBanner } from "@/components/shop/FestiveListingBanner";
+import { ListingBanner } from "@/components/shop/ListingBanner";
+import { AislePills, ListingToolbar } from "@/components/shop/ListingToolbar";
 import type { FilterOptions, PaginatedResult } from "@/lib/listing";
 import type { ListingSearch } from "@/lib/listingSchema";
 
 /**
- * PRODUCT LISTING LAYOUT — Battery Mandu
+ * PRODUCT LISTING LAYOUT — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Reusable two-panel layout used by ALL listing surfaces:
  *   /shop            — all products
@@ -53,8 +54,8 @@ export function ProductListingLayout({
 }: ProductListingLayoutProps) {
   return (
     <div className={cn("mx-auto max-w-7xl px-4 pb-12 md:px-6", className)}>
-      {/* ── Page title (desktop) — festive banner ───────────────────── */}
-      <FestiveListingBanner title={title} subtitle={subtitle} className="my-4 hidden md:block" />
+      {/* ── Page title (desktop) ───────────────────────────────────── */}
+      <ListingBanner title={title} subtitle={subtitle} className="my-4 hidden md:block" />
 
       {/* ── Mobile filter bar ────────────────────────────────────────── */}
       <MobileFilterBar
@@ -65,19 +66,21 @@ export function ProductListingLayout({
       />
 
       {/* ── Page title (mobile — below filter bar) ───────────────────── */}
-      <FestiveListingBanner title={title} subtitle={subtitle} className="my-3 md:hidden" />
+      <ListingBanner title={title} subtitle={subtitle} className="my-3 md:hidden" />
 
       {/* ── Main content: sidebar + grid ─────────────────────────────── */}
       <div className="flex items-start gap-6">
         {/* Desktop filter sidebar — sticky so it stays visible while scrolling */}
         <div className="hidden w-56 shrink-0 md:block lg:w-64">
-          <div className="sticky top-[120px]">
+          <div className="sticky top-[150px] max-h-[calc(100vh-170px)] overflow-y-auto rounded-xl [scrollbar-width:thin]">
             <FilterSidebar search={search} options={options} totalCount={result.totalCount} />
           </div>
         </div>
 
         {/* Product grid */}
         <div className="min-w-0 flex-1">
+          <AislePills search={search} className="mb-3" />
+          <ListingToolbar search={search} result={result} className="mb-4" />
           <ProductListingGrid result={result} search={search} loading={loading} />
         </div>
       </div>

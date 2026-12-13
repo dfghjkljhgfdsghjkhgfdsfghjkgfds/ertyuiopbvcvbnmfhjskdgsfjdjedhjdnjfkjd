@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 315" width="1250" height="315">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#aecdf2"/>
+      <stop offset="1" stop-color="#e4effb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1250" height="315" fill="url(#bg)"/>
+  <!-- shelves -->
+  <rect x="470" y="150" width="330" height="12" rx="3" fill="#8a5a33"/>
+  <rect x="470" y="262" width="330" height="12" rx="3" fill="#8a5a33"/>
+  <rect x="470" y="150" width="10" height="165" fill="#6f4526"/>
+  <rect x="790" y="150" width="10" height="165" fill="#6f4526"/>
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">
+    <text x="486" y="148" font-size="70">🍚</text>
+    <text x="566" y="148" font-size="70">🫒</text>
+    <text x="646" y="148" font-size="70">🍝</text>
+    <text x="722" y="148" font-size="64">🧂</text>
+    <text x="490" y="258" font-size="68">🥫</text>
+    <text x="568" y="258" font-size="68">🫘</text>
+    <text x="648" y="258" font-size="68">🌾</text>
+    <text x="722" y="258" font-size="64">🥫</text>
+  </g>
+  <!-- brush label -->
+  <path d="M60 66 C 140 50, 330 54, 440 60 L 462 78 L 440 98 L 466 120 L 442 142 L 468 166 L 440 188 L 456 212 C 340 226, 150 224, 72 216 L 88 196 L 62 176 L 86 154 L 58 132 L 84 110 L 60 88Z" fill="#c98a9a"/>
+  <text x="262" y="110" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="32" font-weight="400" fill="#fff">STOCK UP YOUR</text>
+  <text x="262" y="150" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="32" font-weight="400" fill="#fff">PANTRY IN BULK!</text>
+  <text x="262" y="194" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="28" font-weight="700" fill="#fff">RICE · OILS · PASTA</text>
+  <!-- offer -->
+  <text x="880" y="158" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="22" font-weight="500" fill="#1c2541" letter-spacing="6" transform="rotate(-90 880 158)">EXTRA</text>
+  <text x="896" y="164" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="84" font-weight="300" fill="#1c2541">$15 OFF!</text>
+  <text x="1010" y="212" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="32" font-weight="400" fill="#1c2541">ON $299+</text>
+  <rect x="1000" y="230" width="180" height="40" fill="#1c2541"/>
+  <text x="1090" y="257" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="20" font-weight="600" fill="#fff" letter-spacing="1">CLICK TO BUY</text>
+  <text x="1090" y="296" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="11" fill="#1c2541">*Terms &amp; conditions apply.</text>
+</svg>

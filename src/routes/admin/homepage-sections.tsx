@@ -1,5 +1,5 @@
 /**
- * HOMEPAGE SECTIONS — Battery Mandu Admin (/admin/homepage-sections)
+ * HOMEPAGE SECTIONS — ADS Wholesaler Admin (/admin/homepage-sections)
  * Product rows on the homepage (Deals of the Day, Best Sellers, New Arrivals,
  * Top Rated, …). Each section shows its pinned products first, then fills the
  * remaining slots using its strategy.
@@ -274,7 +274,7 @@ export const searchProductsForSection = createServerFn({ method: "GET" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/homepage-sections")({
-  head: () => ({ meta: [{ title: "Homepage Sections — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Homepage Sections — ADS Wholesaler Admin" }] }),
   component: HomepageSectionsPage,
 });
 

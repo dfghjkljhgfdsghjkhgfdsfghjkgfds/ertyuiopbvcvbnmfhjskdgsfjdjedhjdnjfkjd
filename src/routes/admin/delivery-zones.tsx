@@ -1,7 +1,7 @@
 /**
- * DELIVERY ZONES — Battery Mandu Admin (/admin/delivery-zones)
+ * DELIVERY ZONES — ADS Wholesaler Admin (/admin/delivery-zones)
  * Groups of provinces / districts / areas with their own delivery window and
- * standard charge (e.g. Kathmandu Valley 1–2 days Rs. 100, Outside Valley 3–7
+ * standard charge (e.g. Austin Metro 1 day $15, Rest of Texas 2–3
  * days). Products can override both per zone in their Delivery & Shipping tab.
  */
 
@@ -31,7 +31,7 @@ import {
 import { searchLocalitiesAdmin } from "@/lib/admin/locations-fn";
 
 export const Route = createFileRoute("/admin/delivery-zones")({
-  head: () => ({ meta: [{ title: "Delivery Zones — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Delivery Zones — ADS Wholesaler Admin" }] }),
   component: DeliveryZonesPage,
 });
 
@@ -92,7 +92,7 @@ function DeliveryZonesPage() {
       ) : data.zones.length === 0 ? (
         <AdminEmptyState
           title="No delivery zones yet"
-          description="Create a zone like “Kathmandu Valley” to start quoting delivery."
+          description="Create a zone like “Austin Metro” to start quoting delivery."
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
@@ -327,7 +327,7 @@ function ZoneSheet({
                           .replace(/(^_|_$)/g, ""),
                   }));
                 }}
-                placeholder="Kathmandu Valley"
+                placeholder="Austin Metro"
                 className={input}
               />
             </Field>

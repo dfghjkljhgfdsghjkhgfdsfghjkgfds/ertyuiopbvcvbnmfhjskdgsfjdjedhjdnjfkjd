@@ -1,5 +1,5 @@
 /**
- * SETTINGS REPOSITORY — LightMart
+ * SETTINGS REPOSITORY — ADS Wholesaler
  * DB-backed store settings queries.
  * Settings are stored as key/value JSON rows in store_settings.
  */
@@ -155,9 +155,11 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       youtube: get("social.youtube", fallback.social.youtube),
       whatsapp: get("social.whatsapp", fallback.social.whatsapp),
       tiktok: get("social.tiktok", fallback.social.tiktok),
+      linkedin: get("social.linkedin", fallback.social.linkedin),
     },
     apps: {
       googlePlay: get("apps.googlePlay", fallback.apps.googlePlay),
+      appStore: get("apps.appStore", fallback.apps.appStore),
     },
     shipping: {
       freeShippingThreshold: get("shipping.freeThreshold", fallback.shipping.freeShippingThreshold),

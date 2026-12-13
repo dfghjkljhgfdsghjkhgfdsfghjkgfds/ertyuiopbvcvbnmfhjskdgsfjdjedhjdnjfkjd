@@ -1,5 +1,5 @@
 /**
- * ADMIN LAYOUT ROUTE — Battery Mandu (/admin)
+ * ADMIN LAYOUT ROUTE — ADS Wholesaler (/admin)
  * ─────────────────────────────────────────────────────────────────────────────
  * Parent layout for all /admin/* routes.
  * beforeLoad performs server-side session check — unauthenticated requests

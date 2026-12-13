@@ -1,7 +1,7 @@
 /**
- * STOREFRONT ADDRESS SEARCH — LightMart
+ * STOREFRONT ADDRESS SEARCH — ADS Wholesaler
  * Tole / village / neighbourhood lookup for the address forms. Results come
- * from LightMart's own database (or the bundled verified dataset until it is
+ * from ADS Wholesaler's own database (or the bundled verified dataset until it is
  * imported) — never from a remote service at checkout. Safe to import from
  * components; server code is lazy-loaded in the handler.
  */

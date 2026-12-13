@@ -1,5 +1,5 @@
 /**
- * CATALOG SCHEMA — LightMart
+ * CATALOG SCHEMA — ADS Wholesaler
  * Tables: categories, subcategories, brands, products, product_images,
  *         product_attributes, attribute_options, product_variants,
  *         product_specifications

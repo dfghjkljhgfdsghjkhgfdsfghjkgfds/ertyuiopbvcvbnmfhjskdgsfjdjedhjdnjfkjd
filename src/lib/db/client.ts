@@ -1,5 +1,5 @@
 /**
- * DATABASE CLIENT — LightMart
+ * DATABASE CLIENT — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Drizzle ORM client backed by Supabase (PostgreSQL via the `postgres` driver).
  *

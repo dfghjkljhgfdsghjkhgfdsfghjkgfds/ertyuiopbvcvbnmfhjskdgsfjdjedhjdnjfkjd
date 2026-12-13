@@ -1,5 +1,5 @@
 /**
- * AUTH CONTEXT — LightMart
+ * AUTH CONTEXT — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Provides the authenticated user to the entire component tree.
  * Wraps StoreProvider in __root.tsx.
@@ -57,8 +57,13 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
 
   const logout = useCallback(() => {
     setUserState(null);
-    // Always end the server session too (idempotent if already signed out).
-    logoutUser().catch(() => {});
+    // Always end the server session too (idempotent if already signed out), then
+    // hard-reload so every page re-renders with prices hidden (B2B price gate).
+    logoutUser()
+      .catch(() => {})
+      .finally(() => {
+        if (typeof window !== "undefined") window.location.assign("/");
+      });
   }, []);
 
   return <AuthCtx.Provider value={{ user, setUser, logout }}>{children}</AuthCtx.Provider>;

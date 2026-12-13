@@ -1,5 +1,5 @@
 /**
- * ADMIN USERS REPOSITORY — LightMart
+ * ADMIN USERS REPOSITORY — ADS Wholesaler
  * CRUD for admin user management. Only callable from admin server functions.
  */
 

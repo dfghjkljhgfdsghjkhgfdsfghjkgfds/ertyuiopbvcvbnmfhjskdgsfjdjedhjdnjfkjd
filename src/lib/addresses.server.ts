@@ -1,5 +1,5 @@
 /**
- * CUSTOMER ADDRESS BOOK — LightMart (SERVER ONLY)
+ * CUSTOMER ADDRESS BOOK — ADS Wholesaler (SERVER ONLY)
  * Saved delivery addresses ("Home", "Office"…) for signed-in customers.
  * Every function takes the user id from the verified session (never the client)
  * and validates province → district → area against reference data.

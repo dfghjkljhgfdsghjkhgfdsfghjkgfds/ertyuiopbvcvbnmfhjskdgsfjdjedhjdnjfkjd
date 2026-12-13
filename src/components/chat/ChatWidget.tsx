@@ -1,5 +1,5 @@
 /**
- * CHAT WIDGET — Battery Mandu storefront
+ * CHAT WIDGET — ADS Wholesaler storefront
  * Daraz-style floating "Messages" button (bottom-right). Customers chat with
  * the seller about an order, a product or anything else; the store replies
  * from Admin → Messages. Polls for new messages while open.
@@ -15,9 +15,10 @@ import { playNotifySound, primeNotifySound } from "@/lib/notify-sound";
 import { useAuth } from "@/providers/AuthProvider";
 import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { getMyChat, listMyChats, sendMyChatMessage } from "@/lib/my-orders-fn";
+import { askAdsBot } from "@/lib/ads-bot-fn";
 import { OPEN_CHAT_EVENT, type ChatContext } from "./chat-events";
 
-type View = { kind: "list" } | { kind: "thread"; id: string } | { kind: "new"; ctx: ChatContext };
+type View = { kind: "bot" } | { kind: "list" } | { kind: "thread"; id: string } | { kind: "new"; ctx: ChatContext };
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
@@ -43,7 +44,7 @@ export function ChatWidget({
   const logo = useStoreLogo();
   const qc = useQueryClient();
   const [open, setOpen] = React.useState(false);
-  const [view, setView] = React.useState<View>({ kind: "list" });
+  const [view, setView] = React.useState<View>({ kind: "bot" });
 
   const { data: chats } = useQuery({
     queryKey: ["my-chats"],
@@ -93,7 +94,7 @@ export function ChatWidget({
       const ctx = (e as CustomEvent<ChatContext>).detail ?? {};
       setOpen(true);
       if (!ctx.orderId && !ctx.productId) {
-        setView({ kind: "list" });
+        setView({ kind: "bot" });
         return;
       }
       const match = threads.find(
@@ -116,18 +117,19 @@ export function ChatWidget({
           type="button"
           onClick={() => {
             setOpen(true);
-            setView({ kind: "list" });
+            setView({ kind: "bot" });
           }}
           className={cn(
             compact
-              ? "fixed bottom-24 right-3 z-40 grid size-12 place-items-center rounded-full border border-border bg-card shadow-lg hover:bg-accent md:bottom-28 md:right-6"
-              : "fixed bottom-20 right-3 z-40 flex items-center gap-2 rounded-t-lg rounded-bl-lg border border-border bg-card px-4 py-2.5 text-sm font-semibold shadow-lg hover:bg-accent md:bottom-0 md:right-6 md:rounded-b-none md:px-8 md:py-3 md:text-base",
+              ? "fixed bottom-24 right-6 z-40 hidden size-12 place-items-center rounded-full border border-border bg-card shadow-lg hover:bg-accent md:grid"
+              : // Phones: hidden (it covered products) — chat opens from Contact → Start chat
+                "fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg transition-colors hover:bg-[var(--primary-hover)] md:flex",
             className,
           )}
           aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
         >
           <MessageSquareText className="size-5" />
-          {!compact && <span className="hidden sm:inline">Messages</span>}
+          {!compact && <span>Chat with us</span>}
           {unread > 0 && (
             <span
               className={cn(
@@ -157,7 +159,7 @@ export function ChatWidget({
               "fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden border border-border bg-card shadow-2xl",
               "rounded-t-2xl",
               // List / sign-in: only as tall as needed. Open chat: room to scroll.
-              user && view.kind !== "list"
+              (user || view.kind === "bot") && view.kind !== "list"
                 ? "h-[min(75dvh,560px)] sm:h-[min(520px,calc(100dvh-2rem))]"
                 : "max-h-[75dvh] sm:max-h-[min(460px,calc(100dvh-2rem))]",
               // Laptop / desktop: a card that always fits the window, never cut off at the top
@@ -167,7 +169,7 @@ export function ChatWidget({
           >
             {/* Header */}
             <div className="flex shrink-0 items-center gap-2.5 bg-gradient-to-r from-primary to-primary/85 px-3 py-2.5 text-primary-foreground">
-              {view.kind !== "list" && (
+              {view.kind !== "list" && view.kind !== "bot" && (
                 <button
                   type="button"
                   onClick={() => setView({ kind: "list" })}
@@ -188,7 +190,7 @@ export function ChatWidget({
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-sm font-bold">{storeName}</p>
                 <p className="truncate text-[11px] opacity-85">
-                  Usually replies within a few hours
+                  {view.kind === "bot" ? "Virtual assistant · replies instantly" : "Usually replies within a few hours"}
                 </p>
               </div>
               <button
@@ -201,7 +203,13 @@ export function ChatWidget({
               </button>
             </div>
 
-            {!user ? (
+            {view.kind === "bot" ? (
+              <BotConversation
+                storeName={storeName}
+                signedIn={!!user}
+                onSeller={() => setView({ kind: "list" })}
+              />
+            ) : !user ? (
               <div className="flex flex-col items-center justify-center gap-2 px-6 py-6 text-center">
                 <span className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
                   <Store className="size-5" />
@@ -487,6 +495,151 @@ function Conversation({
           )}
         </button>
       </form>
+    </div>
+  );
+}
+
+// ─── ADS Assistant (AI bot) ───────────────────────────────────────────────────
+
+type BotChatMessage = { id: number; role: "user" | "assistant"; content: string };
+
+const QUICK_QUESTIONS = [
+  "How do I see prices?",
+  "Delivery & free shipping",
+  "Payment methods",
+  "Returns policy",
+];
+
+function BotConversation({
+  storeName,
+  signedIn,
+  onSeller,
+}: {
+  storeName: string;
+  signedIn: boolean;
+  onSeller: () => void;
+}) {
+  const [messages, setMessages] = React.useState<BotChatMessage[]>([
+    {
+      id: 0,
+      role: "assistant",
+      content: `Hello! 👋 I'm the ${storeName} assistant. Ask me about prices, delivery, payment, returns or how to order.`,
+    },
+  ]);
+  const [text, setText] = React.useState("");
+  const [thinking, setThinking] = React.useState(false);
+  const idRef = React.useRef(1);
+  const endRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, thinking]);
+
+  const ask = async (raw: string) => {
+    const body = raw.trim();
+    if (!body || thinking) return;
+    const next: BotChatMessage[] = [...messages, { id: idRef.current++, role: "user", content: body }];
+    setMessages(next);
+    setText("");
+    setThinking(true);
+    try {
+      const res = await askAdsBot({
+        data: { messages: next.map((m) => ({ role: m.role, content: m.content })) },
+      });
+      setMessages((cur) => [...cur, { id: idRef.current++, role: "assistant", content: res.reply }]);
+    } catch {
+      setMessages((cur) => [
+        ...cur,
+        {
+          id: idRef.current++,
+          role: "assistant",
+          content: "Sorry, I couldn't answer that just now. Please try again in a moment.",
+        },
+      ]);
+    } finally {
+      setThinking(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-muted/40 px-3 py-3 [scrollbar-width:thin]">
+        {messages.map((m) => (
+          <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+            <div
+              className={cn(
+                "max-w-[82%] rounded-2xl px-3 py-2 text-sm shadow-sm",
+                m.role === "user"
+                  ? "rounded-br-md bg-primary text-primary-foreground"
+                  : "rounded-bl-md border border-border/60 bg-card text-foreground",
+              )}
+            >
+              <p className="whitespace-pre-wrap break-words leading-snug">{m.content}</p>
+            </div>
+          </div>
+        ))}
+        {thinking && (
+          <div className="flex justify-start">
+            <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-border/60 bg-card px-3 py-2.5 shadow-sm">
+              {[0, 150, 300].map((d) => (
+                <span
+                  key={d}
+                  className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60"
+                  style={{ animationDelay: `${d}ms` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {messages.length === 1 && !thinking && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {QUICK_QUESTIONS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => void ask(q)}
+                className="rounded-full border border-primary/30 bg-card px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/10"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+      <form
+        className="flex shrink-0 items-center gap-2 border-t border-border bg-card p-2.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask(text);
+        }}
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={500}
+          placeholder="Type your question…"
+          aria-label="Type your question"
+          className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm outline-none focus:border-primary"
+        />
+        <button
+          type="submit"
+          disabled={!text.trim() || thinking}
+          aria-label="Send"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50"
+        >
+          <Send className="size-4" />
+        </button>
+      </form>
+      {signedIn && (
+        <button
+          type="button"
+          onClick={onSeller}
+          className="shrink-0 border-t border-border bg-card py-2 text-xs font-semibold text-muted-foreground hover:text-primary"
+        >
+          Prefer a person? Message the seller →
+        </button>
+      )}
     </div>
   );
 }

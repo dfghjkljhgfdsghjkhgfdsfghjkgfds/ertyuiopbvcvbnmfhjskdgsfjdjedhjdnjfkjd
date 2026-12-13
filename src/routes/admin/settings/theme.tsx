@@ -1,6 +1,6 @@
 /**
- * THEME — Battery Mandu Admin (/admin/settings/theme)
- * Pick the storefront theme: Normal, Dashain / Tihar or Holi.
+ * THEME — Admin (/admin/settings/theme)
+ * Pick the storefront colour palette (grocery themes).
  */
 
 import * as React from "react";
@@ -16,62 +16,21 @@ import { getAdminStoreConfig, saveAdminSettings } from "@/lib/admin/settings-fn"
 import { SITE_THEMES, normalizeTheme, type SiteTheme } from "@/lib/theme";
 
 export const Route = createFileRoute("/admin/settings/theme")({
-  head: () => ({ meta: [{ title: "Theme — Battery Mandu Admin" }] }),
+  head: () => ({ meta: [{ title: "Theme — Admin" }] }),
   component: ThemeSettingsPage,
 });
 
-/** Mini storefront mock-up in the theme's colours. */
-const PREVIEW: Record<
-  SiteTheme,
-  { bar: string; primary: string; footer: string; band: string; art: React.ReactNode }
-> = {
-  normal: {
-    bar: "linear-gradient(90deg,#1e3a8a,#2563eb,#1e3a8a)",
-    primary: "#2563eb",
-    footer: "#f1f5f9",
-    band: "linear-gradient(90deg,#0f172a,#1e293b,#0f172a)",
-    art: null,
-  },
-  tihar: {
-    bar: "linear-gradient(90deg,#b30f1f,#e31b23,#b30f1f)",
-    primary: "#2563eb",
-    footer: "#fff8ec",
-    band: "linear-gradient(90deg,#7a0f12,#b3141b,#7a0f12)",
-    art: (
-      <span className="absolute right-2 top-7 flex gap-0.5 text-sm" aria-hidden>
-        🪔🌼🪁
-      </span>
-    ),
-  },
-  holi: {
-    bar: "linear-gradient(90deg,#db2777,#9333ea,#f59e0b)",
-    primary: "#db2777",
-    footer: "#fdf4ff",
-    band: "linear-gradient(90deg,#5b21b6,#be185d,#5b21b6)",
-    art: (
-      <span aria-hidden>
-        <span className="absolute right-3 top-8 size-5 rounded-full bg-pink-500/60 blur-[2px]" />
-        <span className="absolute right-7 top-11 size-4 rounded-full bg-yellow-400/70 blur-[2px]" />
-        <span className="absolute left-3 top-12 size-4 rounded-full bg-purple-500/60 blur-[2px]" />
-        <span className="absolute left-7 top-8 size-3 rounded-full bg-green-500/60 blur-[2px]" />
-      </span>
-    ),
-  },
-  winter: {
-    bar: "#0c2147",
-    primary: "#2563eb",
-    footer: "#f0f7ff",
-    band: "#143a73",
-    art: (
-      <span
-        className="absolute right-2 top-7 rounded-full bg-[#e11d48] px-1 text-[8px] font-black uppercase text-white"
-        aria-hidden
-      >
-        Winter sale
-      </span>
-    ),
-  },
-};
+/** Mini storefront mock-up in the theme's colours (from each palette's swatch). */
+function preview(t: (typeof SITE_THEMES)[number]) {
+  const [primary, pop, soft] = t.swatch;
+  return {
+    bar: `linear-gradient(90deg,${primary},${primary})`,
+    primary,
+    pop,
+    footer: soft,
+    band: primary,
+  };
+}
 
 function ThemeSettingsPage() {
   const qc = useQueryClient();
@@ -82,8 +41,6 @@ function ThemeSettingsPage() {
   const saved = normalizeTheme(data?.display.theme);
   const [picked, setPicked] = React.useState<SiteTheme | null>(null);
   const current = picked ?? saved;
-
-  const slideOn = data?.display.festiveHeroSlide ?? true;
   const beamOn = data?.display.navBeam ?? true;
   const beamMutation = useMutation({
     mutationFn: async (on: boolean) => {
@@ -93,18 +50,6 @@ function ThemeSettingsPage() {
     },
     onSuccess: (on) => {
       toast.success(on ? "Spaceship light turned on." : "Spaceship light turned off.");
-      qc.invalidateQueries({ queryKey: ["admin", "store-config"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const slideMutation = useMutation({
-    mutationFn: async (on: boolean) => {
-      const r = await saveAdminSettings({ data: { values: { "display.festiveHeroSlide": on } } });
-      if (!r.success) throw new Error(Object.values(r.errors)[0] ?? "Could not save.");
-      return on;
-    },
-    onSuccess: (on) => {
-      toast.success(on ? "Festival slide is back in the hero slider." : "Festival slide hidden.");
       qc.invalidateQueries({ queryKey: ["admin", "store-config"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -130,7 +75,7 @@ function ThemeSettingsPage() {
     <div>
       <AdminPageHeader
         title="Theme"
-        description="Choose how the storefront looks: everyday, Dashain / Tihar or Holi."
+        description="Choose the storefront colour palette. Every palette is built for a grocery store."
       />
       <SettingsTabs />
 
@@ -143,10 +88,10 @@ function ThemeSettingsPage() {
           <div
             role="radiogroup"
             aria-label="Storefront theme"
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+            className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
           >
             {SITE_THEMES.map((t) => {
-              const p = PREVIEW[t.id];
+              const p = preview(t);
               const selected = current === t.id;
               const live = saved === t.id;
               return (
@@ -192,7 +137,12 @@ function ThemeSettingsPage() {
                         style={{ background: p.band }}
                       />
                     </div>
-                    {p.art}
+                    <span
+                      className="absolute right-2 top-6 rounded px-1.5 py-0.5 text-[9px] font-extrabold text-white"
+                      style={{ background: p.pop }}
+                    >
+                      -20%
+                    </span>
                   </div>
 
                   <div className="space-y-1 p-4">
@@ -220,28 +170,6 @@ function ThemeSettingsPage() {
               );
             })}
           </div>
-
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
-            <input
-              type="checkbox"
-              checked={slideOn}
-              disabled={slideMutation.isPending}
-              onChange={(e) => slideMutation.mutate(e.target.checked)}
-              className="mt-0.5 size-4 accent-primary"
-            />
-            <span className="flex-1">
-              <span className="block text-sm font-semibold text-foreground">
-                Built-in festival slide
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                The red Dashain / Tihar slide (“Shop Festival Deals”) shown first in the homepage
-                hero slider. Works with every theme.
-              </span>
-            </span>
-            {slideMutation.isPending && (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
-            )}
-          </label>
 
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
             <input

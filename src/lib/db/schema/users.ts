@@ -1,5 +1,5 @@
 /**
- * USERS SCHEMA — LightMart
+ * USERS SCHEMA — ADS Wholesaler
  * Tables: users, refresh_tokens, admin_sessions, password_resets
  */
 
@@ -35,6 +35,11 @@ export const users = pgTable(
     phone: text("phone"),
     gender: text("gender"), // "male" | "female" | "other" — free text, optional
     dateOfBirth: text("date_of_birth"), // YYYY-MM-DD
+    /** B2B wholesale — business details given at registration */
+    businessName: text("business_name"),
+    businessType: text("business_type"),
+    /** Texas sales-tax permit / resale certificate number (optional) */
+    taxId: text("tax_id"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`now()`),

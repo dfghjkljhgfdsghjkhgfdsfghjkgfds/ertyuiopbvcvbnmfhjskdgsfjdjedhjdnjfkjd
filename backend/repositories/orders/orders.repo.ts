@@ -1,5 +1,5 @@
 /**
- * ORDERS REPOSITORY — LightMart
+ * ORDERS REPOSITORY — ADS Wholesaler
  * DB-backed replacement for in-memory orderStore and inventoryDeltas in orders.ts.
  */
 
@@ -32,7 +32,7 @@ export function generateOrderId(): string {
   const date = new Date();
   const ymd = date.toISOString().slice(0, 10).replace(/-/g, "");
   const random = Math.random().toString(36).slice(2, 7).toUpperCase();
-  return `LM-${ymd}-${random}`;
+  return `FC-${ymd}-${random}`;
 }
 
 function genId(prefix: string): string {

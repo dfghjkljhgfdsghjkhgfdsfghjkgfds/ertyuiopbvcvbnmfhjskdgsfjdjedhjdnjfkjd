@@ -1,5 +1,5 @@
 /**
- * AUTH TYPES — LightMart (CLIENT-SAFE)
+ * AUTH TYPES — ADS Wholesaler (CLIENT-SAFE)
  * ─────────────────────────────────────────────────────────────────────────────
  * Pure type definitions — no imports of bcryptjs, jose, or any Node modules.
  * Safe to import from client routes and components.

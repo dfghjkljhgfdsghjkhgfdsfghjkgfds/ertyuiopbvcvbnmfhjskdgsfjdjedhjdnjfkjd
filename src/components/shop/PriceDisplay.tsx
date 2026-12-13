@@ -3,7 +3,7 @@ import { useStoreConfig } from "@/providers/StoreProvider";
 import { formatPrice } from "@/config/store";
 
 /**
- * PRICE DISPLAY — Battery Mandu Design System
+ * PRICE DISPLAY — ADS Wholesaler Design System
  * ─────────────────────────────────────────────────────────────────────────────
  * Renders a product price with optional compare-at (strikethrough) price and
  * discount percentage pill. All formatting uses the store's currency config.

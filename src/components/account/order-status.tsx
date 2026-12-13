@@ -1,5 +1,5 @@
 /**
- * ORDER STATUS UI — Battery Mandu
+ * ORDER STATUS UI — ADS Wholesaler
  * Labels, badges and tracking steps shared by the customer order pages.
  */
 
@@ -102,7 +102,7 @@ export function formatDate(iso: string | null): string | null {
 }
 
 export const PAYMENT_LABEL: Record<string, string> = {
-  cash_on_delivery: "Cash on Delivery",
+  cash_on_delivery: "Pay on Delivery",
   bank_transfer: "Bank Transfer",
   online_payment: "Online Payment",
 };

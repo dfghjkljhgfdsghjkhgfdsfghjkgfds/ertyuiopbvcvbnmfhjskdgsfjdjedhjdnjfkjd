@@ -1,5 +1,5 @@
 /**
- * TEST DATABASE CONNECTION — LightMart
+ * TEST DATABASE CONNECTION — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Tests if the database is reachable and credentials are correct.
  *

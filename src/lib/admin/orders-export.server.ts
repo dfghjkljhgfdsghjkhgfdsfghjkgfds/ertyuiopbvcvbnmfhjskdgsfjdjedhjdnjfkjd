@@ -15,12 +15,12 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
-  cash_on_delivery: "Cash on Delivery",
+  cash_on_delivery: "Pay on Delivery",
   bank_transfer: "Bank Transfer",
   online_payment: "Online Payment",
 };
 
-const MONEY = '"Rs." #,##0.00';
+const MONEY = '"$"#,##0.00';
 const DATE = "dd-mmm-yyyy hh:mm";
 const HEADER_FILL = "FF1E3A8A";
 const ZEBRA_FILL = "FFF3F6FB";
@@ -77,7 +77,7 @@ export async function buildOrdersXlsx(data: {
 
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Battery Mandu Admin";
+  wb.creator = "ADS Wholesaler Admin";
   wb.created = new Date();
 
   const toDate = (iso: string) => {
@@ -215,7 +215,7 @@ export async function buildOrdersXlsx(data: {
   const stamp = new Date().toISOString().slice(0, 10);
   const statusPart = data.status && data.status !== "all" ? `-${data.status}` : "";
   return {
-    filename: `battery-mandu-orders${statusPart}-${stamp}.xlsx`,
+    filename: `ads-orders${statusPart}-${stamp}.xlsx`,
     base64: Buffer.from(buf as ArrayBuffer).toString("base64"),
     count: rows.length,
   };

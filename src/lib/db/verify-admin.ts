@@ -1,5 +1,5 @@
 /**
- * VERIFY ADMIN USER — LightMart
+ * VERIFY ADMIN USER — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Checks if admin user exists and verifies password hash.
  *

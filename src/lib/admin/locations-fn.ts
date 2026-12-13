@@ -1,5 +1,5 @@
 /**
- * ADMIN ADDRESS DATA SERVER FUNCTIONS — LightMart
+ * ADMIN ADDRESS DATA SERVER FUNCTIONS — ADS Wholesaler
  * Admin → Address Data: overview, local levels, wards, localities (toles /
  * villages), customer suggestions, CSV / JSON import + export, import history.
  * Reads need `shipping.view`; every change needs `shipping.manage` and is

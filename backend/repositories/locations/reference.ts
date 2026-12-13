@@ -1,5 +1,5 @@
 /**
- * LOCATION REFERENCE — LightMart (pure, no I/O)
+ * LOCATION REFERENCE — ADS Wholesaler (pure, no I/O)
  * Builds the Province → District → Local level reference from database rows
  * plus the bundled official dataset, and validates a whole address chain
  * against it. Kept free of database imports so it can be unit-tested.

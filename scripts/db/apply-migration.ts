@@ -1,5 +1,5 @@
 /**
- * APPLY A HAND-WRITTEN SQL MIGRATION — LightMart
+ * APPLY A HAND-WRITTEN SQL MIGRATION — ADS Wholesaler
  * Migrations after 0005 are plain SQL files applied once, in one transaction.
  *
  *   npm run db:migrate-address

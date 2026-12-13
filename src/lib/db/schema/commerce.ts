@@ -1,5 +1,5 @@
 /**
- * COMMERCE SCHEMA — LightMart
+ * COMMERCE SCHEMA — ADS Wholesaler
  * Tables: orders, order_items, order_status_history, inventory_logs,
  *         customer_addresses
  */
@@ -23,7 +23,7 @@ import { locationAreas, locationDistricts, locationProvinces } from "./shipping"
 export const orders = pgTable(
   "orders",
   {
-    id: text("id").primaryKey(), // format: "LM-YYYYMMDD-XXXXX"
+    id: text("id").primaryKey(), // format: "FC-YYYYMMDD-XXXXX"
     userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     status: text("status", {
       enum: [

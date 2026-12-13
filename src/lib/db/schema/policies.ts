@@ -1,5 +1,5 @@
 /**
- * POLICIES SCHEMA — LightMart
+ * POLICIES SCHEMA — ADS Wholesaler
  * Tables: return_policies
  *
  * Return policies are admin-defined templates ("No Returns", "7 Days Return",

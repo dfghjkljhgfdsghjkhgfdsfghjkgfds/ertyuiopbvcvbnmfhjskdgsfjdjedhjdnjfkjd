@@ -1,5 +1,5 @@
 /**
- * RICH TEXT SANITIZER — LightMart (client + server, no dependencies)
+ * RICH TEXT SANITIZER — ADS Wholesaler (client + server, no dependencies)
  * ─────────────────────────────────────────────────────────────────────────────
  * Product descriptions are written in the admin rich-text editor or pasted
  * from Google Docs / Word. Only an allowlist of tags, attributes and inline
@@ -127,6 +127,19 @@ const ALLOWED_STYLES = new Set([
   "border-left",
   "border-right",
   "list-style-type",
+  // Photo placement & layout (blog / description image tools)
+  "margin",
+  "padding",
+  "float",
+  "clear",
+  "display",
+  "gap",
+  "flex",
+  "flex-wrap",
+  "flex-basis",
+  "min-width",
+  "object-fit",
+  "border-radius",
 ]);
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };

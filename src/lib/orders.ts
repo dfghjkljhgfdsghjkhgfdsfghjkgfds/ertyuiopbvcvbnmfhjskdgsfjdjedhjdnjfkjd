@@ -1,5 +1,5 @@
 /**
- * ORDER SERVICE — LightMart
+ * ORDER SERVICE — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Server-side order business logic.
  *
@@ -114,6 +114,10 @@ export type CheckoutAddressInput = {
   localityId?: string | null | undefined;
   localityName?: string | null | undefined;
   address: string;
+  /** US address extras: suite / unit, 2-letter state, ZIP code */
+  apartment?: string | null | undefined;
+  state?: string | null | undefined;
+  postalCode?: string | null | undefined;
   landmark: string | null;
 };
 
@@ -624,12 +628,11 @@ export async function placeOrderService(input: PlaceOrderInput): Promise<PlaceOr
             250,
           )
         : addr.address.trim(),
-      apartment: null,
+      apartment: pickup ? null : addr.apartment?.trim() || null,
       city: areaName,
-      // Names come from reference data (resolved on the server), never the client
-      state: totals.resolvedLocation?.province ?? "",
-      postalCode: "",
-      country: "Nepal",
+      state: pickup ? "" : (addr.state?.trim().toUpperCase() ?? totals.resolvedLocation?.province ?? ""),
+      postalCode: pickup ? "" : (addr.postalCode?.trim() ?? ""),
+      country: "United States",
       provinceId: totals.resolvedLocation?.provinceId || null,
       districtId: totals.resolvedLocation?.districtId || null,
       areaId: totals.resolvedLocation?.areaId ?? null,

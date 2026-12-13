@@ -1,5 +1,5 @@
 /**
- * FESTIVE THEME UTILITIES — LightMart
+ * FESTIVE THEME UTILITIES — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Nepal-focused Dashain & Chhath Puja theme
  *

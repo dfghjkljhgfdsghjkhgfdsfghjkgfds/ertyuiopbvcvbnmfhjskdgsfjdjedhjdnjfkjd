@@ -1,5 +1,5 @@
 /**
- * ADMIN AUTH SERVER — LightMart
+ * ADMIN AUTH SERVER — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Pure server-side implementation functions.
  * NEVER import this file directly from route files or client components.
@@ -228,6 +228,35 @@ export function hasPermission(admin: AdminSession, permission: Permission): bool
 // ─── Cookie config (shared) ───────────────────────────────────────────────────
 
 export { cookieBase } from "@/lib/session.server";
+
+// ─── adminPinLoginImpl (TEMPORARY hardcoded PIN — dev only) ──────────────────
+
+const TEMP_ADMIN_PIN = "9090";
+
+export async function adminPinLoginImpl(data: {
+  pin: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
+  const rate = checkRateLimit(ip);
+  if (!rate.allowed) {
+    return { success: false, error: "Too many attempts. Please wait 1 minute." };
+  }
+  if (process.env["NODE_ENV"] !== "development" || data.pin !== TEMP_ADMIN_PIN) {
+    return { success: false, error: "Incorrect PIN." };
+  }
+  // Access-token cookie only: no DB refresh-token row, so this works offline.
+  const { setCookie } = await import("@tanstack/react-start/server");
+  const { signAccessToken, ACCESS_TTL } = await import("@/lib/auth");
+  const { cookieBase } = await import("@/lib/session.server");
+  const token = await signAccessToken({
+    sub: "dev_admin_001",
+    email: "admin@lightmart.com",
+    name: "Admin User",
+    role: "super_admin",
+  });
+  setCookie("lm_admin_access", token, { ...cookieBase, maxAge: ACCESS_TTL });
+  return { success: true };
+}
 
 // ─── adminLoginImpl ───────────────────────────────────────────────────────────
 

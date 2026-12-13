@@ -105,7 +105,7 @@ export function DeliveryTab({
               form.setValue("deliveryMode", "default", { shouldDirty: true });
             }}
             title="Standard delivery"
-            description="Each zone's standard charge (e.g. Kathmandu Valley Rs. 100)."
+            description="Each zone's standard charge (e.g. Austin Metro $15)."
           />
           <Choice
             checked={chargeType === "custom"}
@@ -117,7 +117,7 @@ export function DeliveryTab({
             checked={chargeType === "free"}
             onSelect={() => form.setValue("shippingChargeType", "free", { shouldDirty: true })}
             title="Free delivery"
-            description="Rs. 0 everywhere it's delivered."
+            description="$0 everywhere it's delivered."
           />
         </div>
       </section>

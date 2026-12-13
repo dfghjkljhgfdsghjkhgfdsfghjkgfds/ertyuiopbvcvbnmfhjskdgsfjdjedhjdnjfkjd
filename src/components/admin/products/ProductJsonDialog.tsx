@@ -1,5 +1,5 @@
 /**
- * PRODUCT JSON IMPORT / EXPORT DIALOG — Battery Mandu Admin (Products page)
+ * PRODUCT JSON IMPORT / EXPORT DIALOG — ADS Wholesaler Admin (Products page)
  * ─────────────────────────────────────────────────────────────────────────────
  * Import tab
  *   • Paste JSON or choose a .json file — or a .zip with products.json and
@@ -54,7 +54,7 @@ export const PRODUCT_JSON_TEMPLATE = JSON.stringify(
         mrp: 16000,
         stock: 12,
         shortDescription: "Pure sine wave home inverter for fans, lights, TV and Wi-Fi.",
-        description: "<p>Silent, efficient pure sine wave inverter for Nepali homes.</p>",
+        description: "<p>Farm-fresh large grade A eggs, packed 15 dozen per case.</p>",
         images: ["https://res.cloudinary.com/your-cloud/image/upload/inverter-front.jpg"],
         tags: ["inverter", "home ups", "pure sine wave"],
         specifications: {
@@ -68,9 +68,9 @@ export const PRODUCT_JSON_TEMPLATE = JSON.stringify(
           terms: "Replacement for manufacturing defects.",
         },
         seo: {
-          title: "Smarten 1100VA Inverter Price in Nepal",
+          title: "Large Grade A Eggs, 15 Dozen Case — Wholesale",
           description:
-            "Buy Smarten 1100VA pure sine wave inverter online in Nepal with 2-year warranty and delivery.",
+            "Wholesale large grade A eggs by the case for Texas restaurants and grocers.",
         },
         isPublished: true,
       },
@@ -105,7 +105,7 @@ const FIELD_GUIDE: Array<[string, string]> = [
   ],
   [
     "price *",
-    'Selling price. Text like "Rs. 1,250" is fine. mrp / compareAtPrice = crossed-out price.',
+    'Selling price. Text like "$1,250.00" is fine. mrp / compareAtPrice = crossed-out price.',
   ],
   ["brand", 'Brand name (e.g. "Smarten"), slug or id.'],
   ["sku, stock, trackInventory", "Stock fields. stock = stockQty."],
@@ -345,7 +345,7 @@ export function ProductJsonDialog({
     mutationFn: (ids: string[] | null) => exportProductsJson({ data: { ids } }),
     onSuccess: (data) => {
       const stamp = new Date().toISOString().slice(0, 10);
-      download(`batterymandu-products-${stamp}.json`, JSON.stringify(data, null, 2));
+      download(`ads-products-${stamp}.json`, JSON.stringify(data, null, 2));
       toast.success(`Exported ${data.products.length} product(s).`);
     },
     onError: (e: Error) => toast.error(e.message || "Export failed."),

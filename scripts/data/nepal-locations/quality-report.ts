@@ -1,5 +1,5 @@
 /**
- * NEPAL ADDRESS DATA-QUALITY REPORT — LightMart
+ * NEPAL ADDRESS DATA-QUALITY REPORT — ADS Wholesaler
  * Checks the bundled datasets and writes database/seeds/nepal/DATA-QUALITY.md.
  *
  *   npx tsx scripts/data/nepal-locations/quality-report.ts

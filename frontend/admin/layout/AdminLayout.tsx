@@ -1,5 +1,5 @@
 /**
- * ADMIN LAYOUT — LightMart
+ * ADMIN LAYOUT — ADS Wholesaler
  * Root wrapper for all /admin/* pages.
  * Composes sidebar + topbar around the page content.
  */

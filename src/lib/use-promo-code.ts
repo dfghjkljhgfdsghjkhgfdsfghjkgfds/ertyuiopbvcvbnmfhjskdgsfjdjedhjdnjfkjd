@@ -1,5 +1,5 @@
 /**
- * PROMO CODE HOOK — LightMart (client)
+ * PROMO CODE HOOK — ADS Wholesaler (client)
  * Applies a promo code to the current cart via validatePromoFn and re-checks it
  * whenever the cart changes (eligibility and amount depend on the contents).
  * Shared by the cart drawer summary and the cart page.

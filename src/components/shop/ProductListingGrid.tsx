@@ -3,12 +3,13 @@ import { cardKey } from "@/lib/variants";
 import { ShoppingBag, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { ProductListRow } from "@/components/shop/ProductListRow";
 import { ProductCardSkeleton } from "@/components/shop/states/LoadingSkeleton";
 import type { PaginatedResult } from "@/lib/listing";
 import type { ListingSearch } from "@/lib/listingSchema";
 
 /**
- * PRODUCT LISTING GRID — Battery Mandu
+ * PRODUCT LISTING GRID — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * Responsive product grid with:
  *  • Loading skeleton state
@@ -31,6 +32,7 @@ export function ProductListingGrid({
   className,
 }: ProductListingGridProps) {
   const navigate = useNavigate();
+  const listView = search.view === "list";
 
   function goToPage(page: number) {
     navigate({ to: "/shop", search: { ...search, page } });
@@ -39,6 +41,23 @@ export function ProductListingGrid({
   }
 
   // ── Loading state ──────────────────────────────────────────────────────────
+  if (loading && listView) {
+    return (
+      <ul className={cn("divide-y divide-border rounded-xl border border-border bg-card", className)} aria-hidden>
+        {Array.from({ length: 8 }).map((_, i) => (
+          <li key={i} className="flex items-center gap-4 px-4 py-3">
+            <span className="skeleton size-16 shrink-0 rounded-lg" />
+            <span className="flex-1 space-y-2">
+              <span className="skeleton block h-3 w-1/4 rounded" />
+              <span className="skeleton block h-3.5 w-2/3 rounded" />
+            </span>
+            <span className="skeleton hidden h-10 w-36 rounded-lg sm:block" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   if (loading) {
     return (
       <div
@@ -97,26 +116,25 @@ export function ProductListingGrid({
   // ── Product grid ───────────────────────────────────────────────────────────
   return (
     <div className={className}>
-      {/* Result count */}
-      <p className="mb-3 text-sm text-muted-foreground">
-        {result.totalCount.toLocaleString()} {result.totalCount === 1 ? "product" : "products"}
-        {result.totalPages > 1 && (
-          <>
-            {" "}
-            — page {result.currentPage} of {result.totalPages}
-          </>
-        )}
-      </p>
-
-      {/* Grid */}
-      <div
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4"
-        aria-label={`${result.totalCount} products`}
-      >
-        {result.items.map((product) => (
-          <ProductCard key={cardKey(product)} product={product} variant="default" />
-        ))}
-      </div>
+      {listView ? (
+        <ul
+          className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+          aria-label={`${result.totalCount} products`}
+        >
+          {result.items.map((product) => (
+            <ProductListRow key={cardKey(product)} product={product} />
+          ))}
+        </ul>
+      ) : (
+        <div
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4"
+          aria-label={`${result.totalCount} products`}
+        >
+          {result.items.map((product) => (
+            <ProductCard key={cardKey(product)} product={product} variant="default" />
+          ))}
+        </div>
+      )}
 
       {/* Pagination */}
       {result.totalPages > 1 && (

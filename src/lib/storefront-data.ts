@@ -1,5 +1,5 @@
 /**
- * STOREFRONT DATA BRIDGE — LightMart
+ * STOREFRONT DATA BRIDGE — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
  * When USE_DB=true, all storefront data reads come from the database.
  * When USE_DB is not set, the static TypeScript arrays are used as fallback.
@@ -28,7 +28,13 @@ async function sfCached<T>(
   const { cachedRead, TTL: T } = await import("@/lib/server-cache");
   const isConfig =
     /Banner|Section|Spotlight|Brand|bootstrap/.test(name) && name !== "dbGetSectionProducts";
-  return cachedRead(name, args, load, ttl ?? (isConfig ? T.config : T.products));
+  const result = await cachedRead(name, args, load, ttl ?? (isConfig ? T.config : T.products));
+  // B2B: product prices only for signed-in customers (see price-gate.server.ts)
+  if (/Product/.test(name)) {
+    const { gatePrices } = await import("@/lib/price-gate.server");
+    return gatePrices(result);
+  }
+  return result;
 }
 const TTL = { config: 5 * 60_000 } as const;
 

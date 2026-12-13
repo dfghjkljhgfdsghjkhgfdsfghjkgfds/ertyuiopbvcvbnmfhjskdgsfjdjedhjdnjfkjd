@@ -1,5 +1,5 @@
 /**
- * AUTH IMPLEMENTATION — LightMart (SERVER ONLY)
+ * AUTH IMPLEMENTATION — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * Pure implementation functions — never import this from route files.
  * Only imported dynamically from auth-server.ts createServerFn handlers.
@@ -47,6 +47,9 @@ export async function registerImpl(data: {
   name: string;
   email: string;
   phone?: string | undefined;
+  businessName?: string | undefined;
+  businessType?: string | undefined;
+  taxId?: string | undefined;
   password: string;
 }): Promise<{ success: true; user: PublicUser } | { success: false; error: string }> {
   const { name, email, password } = data;
@@ -59,7 +62,13 @@ export async function registerImpl(data: {
 
   const passwordHash = await hashPassword(password);
   let user = await dbCreateUser(name, email, passwordHash, "customer");
-  if (data.phone) user = (await dbUpdateUser(user.id, { phone: data.phone })) ?? user;
+  user =
+    (await dbUpdateUser(user.id, {
+      ...(data.phone ? { phone: data.phone } : {}),
+      businessName: data.businessName ?? null,
+      businessType: data.businessType || null,
+      taxId: data.taxId || null,
+    })) ?? user;
 
   await issueTokens(user.id, user.email, user.name, user.role);
 

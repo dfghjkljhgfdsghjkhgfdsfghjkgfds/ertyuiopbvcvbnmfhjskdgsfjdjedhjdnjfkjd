@@ -1,5 +1,5 @@
 /**
- * ADMIN CLIENT HELPERS — LightMart
+ * ADMIN CLIENT HELPERS — ADS Wholesaler
  * Permission check for UI (buttons/forms). Servers enforce the same
  * permissions independently — this only hides controls the admin can't use.
  */

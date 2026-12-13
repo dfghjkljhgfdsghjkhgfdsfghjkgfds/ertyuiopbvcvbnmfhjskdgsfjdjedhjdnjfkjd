@@ -12,7 +12,7 @@ import { AccountLayout } from "@/components/account/AccountLayout";
 import { StatusPill, REQUEST_BADGE, formatDate } from "@/components/account/order-status";
 
 /**
- * MY ORDERS — Battery Mandu (/orders), Daraz-style
+ * MY ORDERS — ADS Wholesaler (/orders), Daraz-style
  * Tabs: All · To Pay · To Ship · To Receive · To Review, plus search by
  * order ID or product name. Each card opens the order details / tracking page.
  */

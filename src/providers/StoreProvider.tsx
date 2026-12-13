@@ -18,7 +18,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { storeConfig, type StoreConfig } from "@/config/store";
-import defaultLogo from "@/assets/logo.png";
+const defaultLogo = "/images/logoo.png";
 import { imgUrl } from "@/lib/image-url";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
@@ -45,7 +45,7 @@ export function useStoreConfig(): StoreConfig {
 export function useStoreLogo(): string {
   const { logoPath } = useStoreConfig();
   // Logos render at ≤ 64px — don't download the full-size upload
-  return logoPath && logoPath !== storeConfig.logoPath ? imgUrl(logoPath, 64) : defaultLogo;
+  return logoPath && logoPath !== storeConfig.logoPath && logoPath !== "/logo.svg" && logoPath !== "/images/logo.png" ? imgUrl(logoPath, 64) : defaultLogo;
 }
 
 // ─── Catalog Context ──────────────────────────────────────────────────────────

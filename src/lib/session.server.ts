@@ -1,5 +1,5 @@
 /**
- * SESSION COOKIES — LightMart (SERVER ONLY)
+ * SESSION COOKIES — ADS Wholesaler (SERVER ONLY)
  * ─────────────────────────────────────────────────────────────────────────────
  * Customers and admin staff have separate cookie pairs, so signing in to the
  * storefront never logs you out of the admin panel (and vice versa).
