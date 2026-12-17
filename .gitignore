@@ -52,3 +52,8 @@ test-homepage.mjs
 =======
 .env*
 >>>>>>> b81311d69b21d3dee2a5964c3fef10f7ec27014b
+
+.env
+.env.*
+!.env.example
+env
