@@ -210,6 +210,12 @@ export async function dbGetStoreConfig(fallback: StoreConfig): Promise<StoreConf
       festiveHeroSlide: get("display.festiveHeroSlide", fallback.display.festiveHeroSlide),
       navBeam: get("display.navBeam", fallback.display.navBeam),
       chatWidgetEnabled: get("display.chatWidgetEnabled", fallback.display.chatWidgetEnabled),
+      promoPopup: {
+        enabled: get("display.popupEnabled", fallback.display.promoPopup.enabled),
+        imageUrl: get("display.popupImageUrl", fallback.display.promoPopup.imageUrl),
+        linkUrl: get("display.popupLinkUrl", fallback.display.promoPopup.linkUrl),
+        delaySeconds: get("display.popupDelaySeconds", fallback.display.promoPopup.delaySeconds),
+      },
       festiveOverlay: {
         enabled: get("display.festiveOverlayEnabled", fallback.display.festiveOverlay.enabled),
         imageUrl: get("display.festiveOverlayImageUrl", fallback.display.festiveOverlay.imageUrl),

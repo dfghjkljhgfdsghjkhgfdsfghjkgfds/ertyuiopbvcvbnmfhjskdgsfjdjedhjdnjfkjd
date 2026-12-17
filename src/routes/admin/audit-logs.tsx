@@ -193,7 +193,7 @@ function AuditLogsPage() {
 
                 {/* Timestamp */}
                 <p className="text-xs text-muted-foreground whitespace-nowrap">
-                  {new Intl.DateTimeFormat("en-NP", {
+                  {new Intl.DateTimeFormat("en-US", {
                     dateStyle: "medium",
                     timeStyle: "short",
                   }).format(new Date(row.createdAt))}

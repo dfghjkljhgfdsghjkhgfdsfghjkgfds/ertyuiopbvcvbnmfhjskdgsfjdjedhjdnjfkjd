@@ -45,7 +45,7 @@ export function useStoreConfig(): StoreConfig {
 export function useStoreLogo(): string {
   const { logoPath } = useStoreConfig();
   // Logos render at ≤ 64px — don't download the full-size upload
-  return logoPath && logoPath !== storeConfig.logoPath && logoPath !== "/logo.svg" && logoPath !== "/images/logo.png" ? imgUrl(logoPath, 64) : defaultLogo;
+  return logoPath && logoPath !== storeConfig.logoPath && logoPath !== "/logo.svg" && logoPath !== "/images/logo.png" ? imgUrl(logoPath, 320) : defaultLogo;
 }
 
 // ─── Catalog Context ──────────────────────────────────────────────────────────

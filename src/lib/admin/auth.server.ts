@@ -229,35 +229,6 @@ export function hasPermission(admin: AdminSession, permission: Permission): bool
 
 export { cookieBase } from "@/lib/session.server";
 
-// ─── adminPinLoginImpl (TEMPORARY hardcoded PIN — dev only) ──────────────────
-
-const TEMP_ADMIN_PIN = "9090";
-
-export async function adminPinLoginImpl(data: {
-  pin: string;
-}): Promise<{ success: true } | { success: false; error: string }> {
-  const ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
-  const rate = checkRateLimit(ip);
-  if (!rate.allowed) {
-    return { success: false, error: "Too many attempts. Please wait 1 minute." };
-  }
-  if (process.env["NODE_ENV"] !== "development" || data.pin !== TEMP_ADMIN_PIN) {
-    return { success: false, error: "Incorrect PIN." };
-  }
-  // Access-token cookie only: no DB refresh-token row, so this works offline.
-  const { setCookie } = await import("@tanstack/react-start/server");
-  const { signAccessToken, ACCESS_TTL } = await import("@/lib/auth");
-  const { cookieBase } = await import("@/lib/session.server");
-  const token = await signAccessToken({
-    sub: "dev_admin_001",
-    email: "admin@lightmart.com",
-    name: "Admin User",
-    role: "super_admin",
-  });
-  setCookie("lm_admin_access", token, { ...cookieBase, maxAge: ACCESS_TTL });
-  return { success: true };
-}
-
 // ─── adminLoginImpl ───────────────────────────────────────────────────────────
 
 export async function adminLoginImpl(data: {
@@ -322,6 +293,12 @@ export async function adminLoginImpl(data: {
     return { success: true, user: toPublicUser(devUser) };
   }
 
+  // ─── Supabase Authentication (Supabase → Authentication → Users) ─────────
+  // The password is checked by Supabase. Access still needs an admin role in
+  // the app, or the email listed in ADMIN_EMAILS (first login makes it super admin).
+  const supa = await supabaseAdminLogin(email, password, ip);
+  if (supa) return supa;
+
   // ─── Try database user ───────────────────────────────────────────────────
 
   try {
@@ -363,6 +340,98 @@ export async function adminLoginImpl(data: {
     console.error("Database error during login:", error);
     return { success: false, error: "Database connection failed. Please try again." };
   }
+}
+
+// ─── Supabase Auth helper ─────────────────────────────────────────────────────
+
+/** Emails allowed into admin through Supabase Auth (comma-separated ADMIN_EMAILS). */
+function allowedAdminEmails(): Set<string> {
+  return new Set(
+    (process.env["ADMIN_EMAILS"] ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+async function supabasePasswordOk(email: string, password: string): Promise<boolean> {
+  const url = process.env["SUPABASE_URL"] ?? process.env["NEXT_PUBLIC_SUPABASE_URL"];
+  const key =
+    process.env["SUPABASE_ANON_KEY"] ??
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ??
+    process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) {
+    console.warn("[adminLogin] Supabase Auth skipped: SUPABASE_URL / SUPABASE_ANON_KEY not set");
+    return false;
+  }
+  try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: key, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error_code?: string; msg?: string };
+      console.warn(`[adminLogin] Supabase rejected sign-in (${res.status} ${body.error_code ?? body.msg ?? ""})`);
+    }
+    return res.ok;
+  } catch (error) {
+    console.error("[adminLogin] Supabase Auth unreachable:", error);
+    return false;
+  }
+}
+
+/**
+ * Signs in an admin whose password lives in Supabase Auth. Returns null when
+ * Supabase does not accept the password, or the person is not allowed in.
+ */
+async function supabaseAdminLogin(
+  email: string,
+  password: string,
+  ip: string,
+): Promise<{ success: true; user: PublicUser } | null> {
+  if (!(await supabasePasswordOk(email, password))) return null;
+
+  const lower = email.trim().toLowerCase();
+  let user = await dbGetUserByEmail(lower);
+  const listed = allowedAdminEmails().has(lower);
+
+  if (!user || !isAdminRole(user.role)) {
+    if (!listed) {
+      console.warn("[adminLogin] Supabase sign-in OK but email is not in ADMIN_EMAILS and has no admin role");
+      return null;
+    }
+    if (!user) {
+      // Random password hash: this account signs in through Supabase only.
+      const { randomBytes } = await import("node:crypto");
+      const { dbCreateUser } = await import("@/lib/db/repositories/users.repo");
+      const hash = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
+      user = await dbCreateUser(lower.split("@")[0] ?? "Admin", lower, hash, "super_admin");
+    } else {
+      const { users } = await import("@/lib/db/schema/users");
+      await db
+        .update(users)
+        .set({ role: "super_admin", updatedAt: new Date().toISOString() })
+        .where(eq(users.id, user.id));
+      user = { ...user, role: "super_admin" };
+    }
+    invalidateAdminSessionCache(user.id);
+  }
+
+  if (!user.isActive) return null;
+
+  const { startSession } = await import("@/lib/session.server");
+  await startSession("admin", user);
+  writeAuditLog({
+    userId: user.id,
+    action: "login",
+    resource: "auth",
+    resourceId: user.id,
+    newValue: { method: "supabase" },
+    ipAddress: ip,
+  }).catch((err) => console.error("Failed to write audit log:", err));
+  return { success: true, user: toPublicUser(user) };
 }
 
 // ─── adminLogoutImpl ──────────────────────────────────────────────────────────

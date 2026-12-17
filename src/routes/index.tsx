@@ -1,7 +1,9 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { HomeHero, HowItWorks } from "@/components/home/HomeHero";
-import { DealTiles } from "@/components/home/DealTiles";
+import { BulkDealsBanner } from "@/components/home/BulkDealsBanner";
+import { DrinksBanners } from "@/components/home/DrinksBanners";
+import { PromoPopup } from "@/components/home/PromoPopup";
 import { ProductSection } from "@/components/home/ProductSection";
 import { BrandsSection } from "@/components/home/BrandsSection";
 import { FlashSale } from "@/components/home/FlashSale";
@@ -127,20 +129,26 @@ function Index() {
       {/* The page's one H1 — descriptive for search engines and screen readers */}
       <h1 className="sr-only">{homeSeoDefaults(config.name).h1}</h1>
 
+      <PromoPopup />
       <HomeHero className="mt-4 md:mt-6" />
-      <DealTiles className={GAP} />
       <FlashSale className={GAP} initialProducts={loaderData?.flash ?? null} />
-      <OfferBanners className={GAP} />
+      {/* No Best Sellers section: "Shop by category" keeps its spot under Hot Deals */}
+      {bestIdx === -1 && <OfferBanners className={GAP} />}
       {sections.map((s, i) => (
         <React.Fragment key={s.id}>
           {section(i)}
-          {/* "Brands we carry" sits right after the Best Sellers section */}
+          {/* "Shop by category", then "Brands we carry", sit right after Best Sellers */}
+          {i === bestIdx && <OfferBanners className={GAP} />}
           {i === bestIdx && <BrandsSection className={GAP} />}
           {i === 1 && <HowItWorks className={GAP} />}
+          {i === 1 && <BulkDealsBanner className={GAP} />}
         </React.Fragment>
       ))}
       {sections.length < 2 && <HowItWorks className={GAP} />}
+      {sections.length < 2 && <BulkDealsBanner className={GAP} />}
       {bestIdx === -1 && <BrandsSection className={GAP} />}
+      {/* Beer + cold drinks — last on the page, just above "Get the Best Wholesale Deals" */}
+      <DrinksBanners className={GAP} />
     </div>
   );
 }

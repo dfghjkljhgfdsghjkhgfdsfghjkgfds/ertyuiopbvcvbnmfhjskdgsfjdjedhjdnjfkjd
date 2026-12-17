@@ -31,14 +31,14 @@ export function LockedPrice({
   const body = (
     <>
       <Lock className={size === "lg" || size === "block" ? "size-3.5" : "size-3"} aria-hidden />
-      Sign in to see price
+      Register to see price
     </>
   );
   if (!asButton) return <span className={cls}>{body}</span>;
   return (
     <Link
       to="/auth"
-      search={{ tab: "login" }}
+      search={{ tab: "register" }}
       onClick={(e) => e.stopPropagation()}
       className={cn(cls, "transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground")}
     >

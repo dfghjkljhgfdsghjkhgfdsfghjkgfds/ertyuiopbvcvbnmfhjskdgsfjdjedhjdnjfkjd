@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { useQuery } from "@tanstack/react-query";
 import { adminListChats } from "@/lib/admin/aftersales-fn";
+import { adminNewInquiryCount } from "@/lib/admin/inquiries-fn";
 import type { Permission } from "@/lib/db/schema/roles";
 import {
   LayoutDashboard,
@@ -43,6 +44,10 @@ import {
   BadgeCheck,
   FileText,
   Palette,
+  Percent,
+  Inbox,
+  Mail,
+  MailPlus,
 } from "lucide-react";
 
 /** The nav href that best matches the current path (longest prefix wins). */
@@ -97,7 +102,7 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "products.view",
       },
       {
-        label: "Categories",
+        label: "Departments",
         href: "/admin/categories",
         icon: Tag,
         permission: "categories.view",
@@ -138,7 +143,7 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "homepage.view",
       },
       {
-        label: "Offers & Banners",
+        label: "Offer Banners",
         href: "/admin/offers",
         icon: Tag,
         permission: "homepage.view",
@@ -179,6 +184,12 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "customers.view",
       },
       {
+        label: "Contact Forms",
+        href: "/admin/inquiries",
+        icon: Inbox,
+        permission: "customers.view",
+      },
+      {
         label: "Users",
         href: "/admin/users",
         icon: Users,
@@ -195,6 +206,18 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Marketing",
     items: [
+      {
+        label: "Offers",
+        href: "/admin/product-offers",
+        icon: Percent,
+        permission: "products.view",
+      },
+      {
+        label: "Subscribers",
+        href: "/admin/subscribers",
+        icon: MailPlus,
+        permission: "customers.view",
+      },
       {
         label: "Promo Codes",
         href: "/admin/promo-codes",
@@ -240,6 +263,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Payment Methods",
         href: "/admin/settings/payments",
         icon: CreditCard,
+        permission: "settings.view",
+      },
+      {
+        label: "Email",
+        href: "/admin/email",
+        icon: Mail,
         permission: "settings.view",
       },
       {
@@ -313,7 +342,17 @@ export function AdminSidebar({
     enabled: canChat,
     retry: false,
   });
-  const counts: Record<string, number> = { "/admin/messages": chats?.unread ?? 0 };
+  const { data: newInquiries } = useQuery({
+    queryKey: ["admin", "inquiries-new"],
+    queryFn: () => adminNewInquiryCount(),
+    refetchInterval: 30_000,
+    enabled: canChat,
+    retry: false,
+  });
+  const counts: Record<string, number> = {
+    "/admin/messages": chats?.unread ?? 0,
+    "/admin/inquiries": newInquiries ?? 0,
+  };
 
   React.useEffect(() => {
     if (!isOpen) return;
@@ -336,24 +375,51 @@ export function AdminSidebar({
   const { name: storeName } = useStoreConfig();
   const storeLogo = useStoreLogo();
 
+  // Collapsible groups + quick search. The group holding the current page is
+  // always open; Catalog and Sales start open, the rest stay folded.
+  const activeGroup = NAV_GROUPS.find((g) => g.items.some((i) => i.href === activeHref))?.title;
+  const [openGroups, setOpenGroups] = React.useState<Set<string>>(
+    () => new Set(["Catalog", "Sales", ...(activeGroup ? [activeGroup] : [])]),
+  );
+  React.useEffect(() => {
+    if (!activeGroup) return;
+    setOpenGroups((prev) => (prev.has(activeGroup) ? prev : new Set(prev).add(activeGroup)));
+  }, [activeGroup]);
+  const toggleGroup = (title: string) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      return next;
+    });
+  const [query, setQuery] = React.useState("");
+  const q = query.trim().toLowerCase();
+
   // Called as a function (not rendered as <Component />) so the nav keeps its
   // DOM — and its scroll position — across re-renders
   const renderContent = (isMobile: boolean) => (
     <>
       {/* Logo area */}
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4 shrink-0 bg-sidebar">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <img
-            src={storeLogo}
-            alt={`${storeName} logo`}
-            width={32}
-            height={32}
-            className="size-8 shrink-0 object-contain"
-          />
-          {(!isCollapsed || isMobile) && (
-            <span className="text-sm font-bold text-sidebar-foreground truncate">
-              {storeName} Admin
+        <div className="flex min-w-0 flex-1 items-center">
+          {!isCollapsed || isMobile ? (
+            <span className="flex min-w-0 flex-col">
+              <img
+                src={storeLogo}
+                alt={`${storeName} logo`}
+                className="h-9 w-auto max-w-[150px] object-contain object-left"
+              />
+              <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+                Admin panel
+              </span>
             </span>
+          ) : (
+            // Collapsed: just the basket mark from the left of the logo
+            <img
+              src={storeLogo}
+              alt={`${storeName} logo`}
+              className="size-8 shrink-0 object-cover object-left"
+            />
           )}
         </div>
 
@@ -385,28 +451,66 @@ export function AdminSidebar({
         )}
       </div>
 
+      {/* Quick search */}
+      {(!isCollapsed || isMobile) && (
+        <div className="shrink-0 border-b border-sidebar-border bg-sidebar px-3 py-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-sidebar-foreground/50" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search menu…"
+              aria-label="Search admin menu"
+              className="h-8 w-full rounded-md border border-sidebar-border bg-sidebar-accent/40 pl-8 pr-2 text-xs text-sidebar-foreground placeholder:text-sidebar-foreground/50 outline-none focus:border-sidebar-primary"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Nav scroll area */}
       <nav
         ref={isMobile ? undefined : navRef}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2 space-y-0.5 bg-sidebar [scrollbar-width:thin]"
       >
         {NAV_GROUPS.map((group) => {
-          const visible = group.items.filter(
+          const allowed = group.items.filter(
             (item) => !item.permission || permSet.has(item.permission),
           );
+          const searching = q.length > 0 && (!isCollapsed || isMobile);
+          const visible = searching
+            ? allowed.filter((i) => i.label.toLowerCase().includes(q))
+            : allowed;
           if (visible.length === 0) return null;
+
+          // Single-item group (Dashboard) has nothing to fold
+          const foldable = (!isCollapsed || isMobile) && !searching && group.items.length > 1;
+          const expanded = !foldable || openGroups.has(group.title);
 
           return (
             <div key={group.title} className="mb-1">
-              {(!isCollapsed || isMobile) && (
-                <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/50 select-none">
-                  {group.title}
-                </p>
-              )}
+              {(!isCollapsed || isMobile) &&
+                (foldable ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.title)}
+                    aria-expanded={expanded}
+                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                  >
+                    {group.title}
+                    <ChevronDown
+                      className={cn("size-3 transition-transform", !expanded && "-rotate-90")}
+                    />
+                  </button>
+                ) : (
+                  <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/50 select-none">
+                    {group.title}
+                  </p>
+                ))}
               {isCollapsed && !isMobile && visible.length > 0 && (
                 <div className="h-px bg-sidebar-border/30 mx-2 my-2" />
               )}
-              {visible.map((item) => {
+              {expanded && visible.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.href === activeHref;
                 const count = counts[item.href] ?? 0;

@@ -15,13 +15,20 @@ import { readSession } from "@/lib/session.server";
 const activeCache = new Map<string, { active: boolean; at: number }>();
 const ACTIVE_TTL_MS = 60_000;
 
-/** The account behind a valid token must still exist and be active. */
-async function isActiveCustomer(userId: string): Promise<boolean> {
+/** Forget cached approval (call after approving / rejecting / deactivating a customer). */
+export function clearPriceGateCache(userId?: string): void {
+  if (userId) activeCache.delete(userId);
+  else activeCache.clear();
+}
+
+/** The account behind a valid token must exist, be active and be an approved business. */
+export async function isActiveCustomer(userId: string): Promise<boolean> {
   const hit = activeCache.get(userId);
   if (hit && Date.now() - hit.at < ACTIVE_TTL_MS) return hit.active;
   const { dbGetUserById } = await import("@/lib/db/repositories/users.repo");
   const user = await dbGetUserById(userId);
-  const active = !!user && user.isActive !== false;
+  const active =
+    !!user && user.isActive !== false && (user as { businessStatus?: string }).businessStatus !== "pending" && (user as { businessStatus?: string }).businessStatus !== "rejected";
   activeCache.set(userId, { active, at: Date.now() });
   return active;
 }

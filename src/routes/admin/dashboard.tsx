@@ -135,6 +135,89 @@ function DashboardPage() {
         />
       )}
 
+      {/* ── Needs attention + quick actions ──────────────────────────────── */}
+      <section className="grid gap-3 lg:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-4 lg:col-span-2">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Needs your attention
+          </h2>
+          {isLoading || !d ? (
+            <Skeleton className="h-16 w-full rounded-lg" />
+          ) : (
+            (() => {
+              const items = [
+                {
+                  n: d.orderKPIs.pending + d.orderKPIs.paymentPending,
+                  label: "orders waiting to be confirmed",
+                  href: "/admin/orders",
+                  tone: "text-warning",
+                },
+                {
+                  n: d.productKPIs.outOfStock,
+                  label: "products out of stock",
+                  href: "/admin/inventory",
+                  tone: "text-destructive",
+                },
+                {
+                  n: d.productKPIs.lowStock,
+                  label: "products running low",
+                  href: "/admin/inventory",
+                  tone: "text-warning",
+                },
+                {
+                  n: d.reviewKPIs.pending,
+                  label: "reviews to moderate",
+                  href: "/admin/reviews",
+                  tone: "text-primary",
+                },
+              ].filter((i) => i.n > 0);
+              if (items.length === 0)
+                return (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle className="size-4 text-success" /> You're all caught up.
+                  </p>
+                );
+              return (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {items.map((i) => (
+                    <li key={i.label}>
+                      <Link
+                        to={i.href as "/admin"}
+                        className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors hover:bg-accent"
+                      >
+                        <span className={cn("text-xl font-bold tabular-nums", i.tone)}>{i.n}</span>
+                        <span className="text-sm text-foreground">{i.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()
+          )}
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Quick actions
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: "Add product", href: "/admin/products" },
+              { label: "View orders", href: "/admin/orders" },
+              { label: "Update stock", href: "/admin/inventory" },
+              { label: "New promo", href: "/admin/promo-codes" },
+            ].map((a) => (
+              <Link
+                key={a.label}
+                to={a.href as "/admin"}
+                className="rounded-lg border border-border px-3 py-2 text-center text-sm font-medium text-foreground transition-colors hover:bg-accent"
+              >
+                {a.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Sales KPIs ───────────────────────────────────────────────────── */}
       <section>
         <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
@@ -305,7 +388,7 @@ function DashboardPage() {
                   tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(v: number) => `Rs.${(v / 1000).toFixed(0)}k`}
+                  tickFormatter={(v: number) => `$${(v / 1000).toFixed(0)}k`}
                 />
                 <Tooltip
                   contentStyle={{

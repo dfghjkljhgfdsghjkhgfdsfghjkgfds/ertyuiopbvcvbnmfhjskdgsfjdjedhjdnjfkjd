@@ -40,7 +40,7 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    // Admin panel is served at /p1c2 (see lib/admin-path.ts)
+    // Admin panel is served at /A1S2D3 (see lib/admin-path.ts)
     rewrite: adminPathRewrite,
     scrollRestoration: true,
     // Start loading a page when the user hovers / touches its link

@@ -45,7 +45,7 @@ const getAllStorefrontProducts = createServerFn({ method: "GET" }).handler(async
   const USE_DB = process.env["USE_DB"] !== "false";
   if (!USE_DB) {
     const { getPublishedProducts } = await import("@/lib/products");
-    return getPublishedProducts();
+    return (await import("@/lib/price-gate.server")).gatePrices(getPublishedProducts());
   }
   const { dbGetPublishedProducts } = await import("@/lib/db/repositories/products.repo");
   return (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetPublishedProducts", [], () =>

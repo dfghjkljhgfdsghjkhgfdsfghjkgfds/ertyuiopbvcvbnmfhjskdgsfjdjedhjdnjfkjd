@@ -1,3 +1,4 @@
+import { toPublicAdminPath } from "@/lib/admin-path";
 import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -13,11 +14,11 @@ import {
   PackageCheck,
   CircleDollarSign,
   FileSpreadsheet,
-  Loader2,
-} from "lucide-react";
+  Loader2, FileText, ClipboardList } from "lucide-react";
 import { exportOrdersXlsx } from "@/lib/admin/orders-export";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
+import { splitOrderDiscounts } from "@/lib/order-totals";
 import { AdminPageHeader } from "@/components/admin/shared/AdminPageHeader";
 import {
   AdminEmptyState,
@@ -169,7 +170,20 @@ export const getOrderDetail = createServerFn({ method: "GET" })
       await import("@/lib/db/repositories/orders.repo");
     const [order, history] = await Promise.all([dbGetOrder(id), dbGetOrderStatusHistory(id)]);
     if (!order) throw new Error("Order not found");
-    return { order, history };
+    // Pack size of each product (e.g. "Case of 12 × 32 oz") so staff know what one unit means.
+    const packs: Record<string, string> = {};
+    const ids = [...new Set(order.items.map((i) => i.productId))];
+    if (ids.length) {
+      const { db } = await import("@/lib/db/client");
+      const { products } = await import("@/lib/db/schema/catalog");
+      const { inArray } = await import("drizzle-orm");
+      const rows = await db
+        .select({ id: products.id, pack: products.shortDescription })
+        .from(products)
+        .where(inArray(products.id, ids));
+      for (const r of rows) if (r.pack) packs[r.id] = r.pack;
+    }
+    return { order, history, packs };
   });
 
 const searchSchema = z.object({
@@ -283,7 +297,7 @@ function OrdersPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <OrderStat
           icon={Clock3}
           label="Needs attention"
@@ -316,7 +330,7 @@ function OrdersPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-48 max-w-xs">
+        <div className="relative w-full min-w-48 sm:max-w-xs sm:flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <input
             type="search"
@@ -330,6 +344,7 @@ function OrdersPage() {
           />
         </div>
 
+        <div className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
         {(["all", ...ORDER_STATUSES] as const).map((s) => (
           <button
             key={s}
@@ -338,7 +353,7 @@ function OrdersPage() {
               navigate({ search: { ...routeSearch, status: s, page: 1 } });
             }}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+              "shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
               (routeSearch.status ?? "all") === s
                 ? "bg-primary text-primary-foreground"
                 : "border border-border text-muted-foreground hover:bg-accent",
@@ -347,6 +362,7 @@ function OrdersPage() {
             {s === "all" ? "All" : STATUS_LABELS[s]}
           </button>
         ))}
+        </div>
       </div>
 
       {isError && <AdminErrorState onRetry={() => refetch()} />}
@@ -491,6 +507,26 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
       <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader className="mb-4">
           <SheetTitle>Order {orderId}</SheetTitle>
+          {orderId && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <a
+                href={toPublicAdminPath(`/admin/print/${encodeURIComponent(orderId)}?type=invoice`)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted"
+              >
+                <FileText className="size-3.5" /> Invoice
+              </a>
+              <a
+                href={toPublicAdminPath(`/admin/print/${encodeURIComponent(orderId)}?type=slip`)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted"
+              >
+                <ClipboardList className="size-3.5" /> Packing slip
+              </a>
+            </div>
+          )}
         </SheetHeader>
 
         {isLoading || !order ? (
@@ -524,10 +560,20 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                       >
                         {item.productName}
                       </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {item.variantLabel ? `${item.variantLabel} · ` : ""}
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+                        <span className="rounded-md bg-primary/10 px-2 py-0.5 font-bold text-primary">
+                          Qty {item.quantity}
+                        </span>
+                        {(item.variantLabel || data?.packs?.[item.productId]) && (
+                          <span className="rounded-md bg-muted px-2 py-0.5 font-medium text-foreground">
+                            {item.quantity > 1 ? "each: " : ""}
+                            {item.variantLabel || data?.packs?.[item.productId]}
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {item.sku ? `SKU ${item.sku} · ` : ""}
-                        {item.quantity} × {formatPrice(item.unitPrice, storeConfig)}
+                        {formatPrice(item.unitPrice, storeConfig)} per unit
                       </p>
                       <PolicyLine raw={item.policySnapshot} />
                     </div>
@@ -541,7 +587,7 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                 {(
                   [
                     ["Subtotal", order.subtotal],
-                    ["Discounts", -order.discountTotal],
+                    ["Promo code", -splitOrderDiscounts(order).promoDiscount],
                     ["Shipping", order.shippingCost],
                     ["Tax", order.taxAmount],
                   ] as const
@@ -560,6 +606,12 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                   <dt>Total</dt>
                   <dd className="tabular-nums">{formatPrice(order.orderTotal, storeConfig)}</dd>
                 </div>
+                {splitOrderDiscounts(order).saleSavings > 0 && (
+                  <p className="pt-1 text-right text-[11px] text-success">
+                    Customer saved {formatPrice(splitOrderDiscounts(order).saleSavings, storeConfig)} with
+                    sale prices (already in the subtotal)
+                  </p>
+                )}
               </dl>
             </section>
 
@@ -578,7 +630,7 @@ function OrderDetailSheet({ orderId, onClose }: { orderId: string | null; onClos
                 </h3>
                 <p>
                   {order.address}
-                  {order.ward && `, Ward ${order.ward}`}
+                  {order.ward && `, ${order.ward}`}
                 </p>
                 {order.landmark && <p>Business: {order.landmark}</p>}
                 <p>{[order.city, order.district, order.state].filter(Boolean).join(", ")}</p>
@@ -676,12 +728,12 @@ function OrderStat({
     success: "bg-success/10 text-success",
   };
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div className={cn("grid size-10 place-items-center rounded-xl", tones[tone])}>
+    <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm sm:gap-3 sm:p-4">
+      <div className={cn("grid size-9 shrink-0 place-items-center rounded-xl sm:size-10", tones[tone])}>
         <Icon className="size-5" />
       </div>
       <div>
-        <p className="text-2xl font-bold leading-none text-foreground">{value}</p>
+        <p className="text-xl font-bold leading-none text-foreground sm:text-2xl">{value}</p>
         <p className="mt-1 text-xs font-medium text-muted-foreground">{label}</p>
       </div>
     </div>

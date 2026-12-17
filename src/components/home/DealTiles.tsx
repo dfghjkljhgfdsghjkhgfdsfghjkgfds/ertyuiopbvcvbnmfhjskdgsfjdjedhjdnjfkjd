@@ -38,7 +38,7 @@ export function DealTiles({ className }: { className?: string }) {
             <a
               href={t.href}
               className={cn(
-                "group relative flex aspect-[4/5] flex-col overflow-hidden rounded-2xl md:rounded-[22px] transition-shadow duration-300 hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.25)]",
+                "lift group relative flex aspect-[4/5] flex-col overflow-hidden rounded-2xl md:rounded-[22px]",
                 TINTS[i % TINTS.length],
               )}
             >

@@ -589,7 +589,7 @@ function PromoSheet({
             </div>
             {form.type !== "free_shipping" && (
               <Field
-                label={form.type === "percent" ? "Percent (1–100) *" : "Amount (Rs.) *"}
+                label={form.type === "percent" ? "Percent (1–100) *" : "Amount ($) *"}
                 error={errors["value"]}
               >
                 <input
@@ -676,7 +676,7 @@ function PromoSheet({
           <fieldset className="space-y-3 rounded-xl border border-border p-4">
             <legend className="px-1 text-sm font-semibold">Limits & schedule</legend>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Min order (Rs.)" error={errors["minOrderAmount"]}>
+              <Field label="Min order ($)" error={errors["minOrderAmount"]}>
                 <input
                   type="number"
                   min="0"

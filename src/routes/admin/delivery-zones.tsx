@@ -79,8 +79,8 @@ function DeliveryZonesPage() {
       />
 
       <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-        A customer's district (or municipality) is matched to the most specific zone: area →
-        district → province; ties go to the higher priority. Anything unmatched uses the{" "}
+        A customer's city (or county) is matched to the most specific zone: city →
+        county → state; ties go to the higher priority. Anything unmatched uses the{" "}
         <b>fallback</b> zone. If no zone matches and there's no fallback, the location is shown as
         not deliverable.
       </div>
@@ -194,12 +194,12 @@ function describeCoverage(z: Zone, tree: Tree, localityNames: Record<string, str
     l.localityId
       ? `Tole: ${localityNames[l.localityId] ?? l.localityId}`
       : l.areaId && l.wardNumber
-        ? `${tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId} ward ${l.wardNumber}`
+        ? `${tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId} area ${l.wardNumber}`
         : l.areaId
           ? (tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId)
           : l.districtId
             ? (tree.districts.find((d) => d.id === l.districtId)?.name ?? l.districtId)
-            : `${tree.provinces.find((p) => p.id === l.provinceId)?.name ?? l.provinceId} Province`,
+            : `${tree.provinces.find((p) => p.id === l.provinceId)?.name ?? l.provinceId} (state)`,
   );
   return names.length > 8
     ? `${names.slice(0, 8).join(", ")} +${names.length - 8} more`
@@ -365,7 +365,7 @@ function ZoneSheet({
                 className={input}
               />
             </Field>
-            <Field label="Standard charge (Rs.) *">
+            <Field label="Standard charge ($) *">
               <input
                 type="number"
                 min={0}
@@ -375,7 +375,7 @@ function ZoneSheet({
                 className={input}
               />
             </Field>
-            <Field label="Free delivery above (Rs.)" hint="blank = store setting">
+            <Field label="Free delivery above ($)" hint="blank = store setting">
               <input
                 type="number"
                 min={0}
@@ -616,7 +616,7 @@ function WardAndToleRules({
     "w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring";
   return (
     <div>
-      <p className="text-sm font-semibold">Specific wards or toles</p>
+      <p className="text-sm font-semibold">Specific ZIP areas or neighborhoods</p>
       <p className="mb-2 text-xs text-muted-foreground">
         Most specific wins: tole → ward → municipality → district → province → fallback zone.
       </p>
@@ -629,7 +629,7 @@ function WardAndToleRules({
             >
               {l.localityId
                 ? `Tole: ${localityNames[l.localityId] ?? l.localityId}`
-                : `${tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId} · ward ${l.wardNumber}`}
+                : `${tree.areas.find((a) => a.id === l.areaId)?.name ?? l.areaId} · area ${l.wardNumber}`}
               <button type="button" aria-label="Remove rule" onClick={() => onRemove(l)}>
                 <X className="size-3" />
               </button>
@@ -645,10 +645,10 @@ function WardAndToleRules({
               setDistrictId(e.target.value);
               setAreaId("");
             }}
-            aria-label="District"
+            aria-label="County"
             className={sel}
           >
-            <option value="">District…</option>
+            <option value="">County…</option>
             {tree.districts.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -659,10 +659,10 @@ function WardAndToleRules({
             value={areaId}
             disabled={!districtId}
             onChange={(e) => setAreaId(e.target.value)}
-            aria-label="Municipality"
+            aria-label="City"
             className={sel}
           >
-            <option value="">Municipality…</option>
+            <option value="">City…</option>
             {tree.areas
               .filter((a) => a.districtId === districtId)
               .map((a) => (
@@ -674,7 +674,7 @@ function WardAndToleRules({
         </div>
         {area?.wardCount ? (
           <div>
-            <p className="mb-1 text-xs text-muted-foreground">Add a ward of {area.name}:</p>
+            <p className="mb-1 text-xs text-muted-foreground">Add an area of {area.name}:</p>
             <div className="flex flex-wrap gap-1">
               {Array.from({ length: area.wardCount }, (_, i) => i + 1).map((n) => (
                 <button
@@ -701,7 +701,7 @@ function WardAndToleRules({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search a tole / village to add…"
+            placeholder="Search a neighborhood / town to add…"
             className={sel}
           />
           {isFetching && <Loader2 className="mt-1 size-4 animate-spin" />}

@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Search, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCatalog, useStoreConfig } from "@/providers/StoreProvider";
+import { useAuth } from "@/providers/AuthProvider";
 import { useQuery } from "@tanstack/react-query";
 import { getSearchSuggestions, type SearchSuggestion } from "@/lib/search-suggestions";
 import { imgUrl } from "@/lib/image-url";
@@ -43,6 +44,7 @@ export function HeaderSearchBar({
   onSearch,
   autoFocus = false,
 }: HeaderSearchBarProps) {
+  const { user } = useAuth();
   const { name } = useStoreConfig();
   const { categories } = useCatalog();
   const navigate = useNavigate();
@@ -382,8 +384,8 @@ export function HeaderSearchBar({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-foreground">{s.label}</span>
-                {s.type === "product" && s.priceHidden ? (
-                  <span className="block text-xs font-medium text-primary">Sign in to see price</span>
+                {s.type === "product" && (!user || s.priceHidden) ? (
+                  <span className="block text-xs font-medium text-primary">Register to see price</span>
                 ) : s.type === "product" ? (
                   <span className="flex items-center gap-1.5 text-xs">
                     <span className="font-bold text-primary">{formatPrice(s.price, storeCfg)}</span>

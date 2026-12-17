@@ -14,7 +14,7 @@ import { confirmAction } from "@frontend/admin/shared/ConfirmHost";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { Copy, ImagePlus, Plus, Trash2, Wand2, X } from "lucide-react";
+import { Boxes, Copy, ImagePlus, Plus, Trash2, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MediaPicker } from "@/components/admin/media/MediaPicker";
 import type { AttributeValues, ProductValues, VariantRow } from "@/lib/admin/product-schema";
@@ -262,6 +262,41 @@ export function VariantsEditor({ form }: { form: Form }) {
 
   return (
     <div className="space-y-6">
+      {attributes.length === 0 && (
+        <SingleCaseSetup
+          basePrice={basePrice}
+          onCreate={(units, casePrice) => {
+            const caseLabel = `Case of ${units}`;
+            setAttributes([
+              {
+                name: "Pack",
+                values: [
+                  { label: "Single", swatch: null, imageUrls: [] },
+                  { label: caseLabel, swatch: null, imageUrls: [] },
+                ],
+              },
+            ]);
+            const row = (label: string, price: number, compare: number | null): VariantRow => ({
+              attributes: { Pack: label },
+              sku: null,
+              barcode: null,
+              price,
+              compareAtPrice: compare,
+              stockQty: null,
+              lowStockThreshold: null,
+              weightKg: null,
+              isActive: true,
+              imageUrls: [],
+            });
+            setVariants([
+              row("Single", basePrice, baseCompare),
+              // Crossed-out price on the case = the single price × units, so buyers see the saving.
+              row(caseLabel, casePrice, casePrice < basePrice * units ? Math.round(basePrice * units * 100) / 100 : null),
+            ]);
+          }}
+        />
+      )}
+
       <div>
         <h3 className="text-sm font-semibold text-foreground">Options</h3>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -885,6 +920,75 @@ function ImagesDialog({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** One-click "sell as Single and Case" — creates a Pack option with two variants. */
+function SingleCaseSetup({
+  basePrice,
+  onCreate,
+}: {
+  basePrice: number;
+  onCreate: (units: number, casePrice: number) => void;
+}) {
+  const [units, setUnits] = React.useState("24");
+  const [casePrice, setCasePrice] = React.useState("");
+  const n = Math.floor(Number(units));
+  const suggested = basePrice > 0 && n > 1 ? Math.round(basePrice * n * 0.95 * 100) / 100 : 0;
+  const price = casePrice.trim() === "" ? suggested : Number(casePrice);
+  const ok = n > 1 && n <= 1000 && price > 0 && basePrice > 0;
+
+  return (
+    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <div className="flex items-center gap-2">
+        <Boxes className="size-5 text-primary" />
+        <h3 className="text-sm font-bold text-foreground">Sell as Single and Case</h3>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Buyers choose <b>Single</b> or <b>Case</b> on the product page and can switch it in the cart.
+        Single uses the selling price on the Pricing tab
+        {basePrice > 0 ? ` ($${basePrice.toFixed(2)})` : " (set it first)"}.
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="text-xs font-semibold">
+          Units in a case
+          <input
+            type="number"
+            min={2}
+            value={units}
+            onChange={(e) => setUnits(e.target.value)}
+            className={cn(inputCls, "mt-1 w-28")}
+          />
+        </label>
+        <label className="text-xs font-semibold">
+          Case price ($)
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={casePrice}
+            placeholder={suggested ? suggested.toFixed(2) : "0.00"}
+            onChange={(e) => setCasePrice(e.target.value)}
+            className={cn(inputCls, "mt-1 w-32")}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={!ok}
+          onClick={() => onCreate(n, Math.round(price * 100) / 100)}
+          className="h-9 rounded-lg bg-primary px-4 text-sm font-bold text-white disabled:opacity-50"
+        >
+          Create Single + Case
+        </button>
+      </div>
+      {ok && (
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          ${(price / n).toFixed(2)} per unit in a case
+          {price < basePrice * n ? ` — buyers save $${(basePrice * n - price).toFixed(2)} vs. ${n} singles` : ""}.
+          Leave case price empty to use 5% off.
+        </p>
+      )}
     </div>
   );
 }

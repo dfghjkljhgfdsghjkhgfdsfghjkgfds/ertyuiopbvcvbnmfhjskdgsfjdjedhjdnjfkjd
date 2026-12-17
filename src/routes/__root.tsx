@@ -20,6 +20,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BottomNav } from "@/components/shop/BottomNav";
 import { Header } from "@/components/header/Header";
 import { SiteFooter } from "@/components/home/SiteFooter";
+import { SubscribeBanner } from "@/components/home/SubscribeBanner";
+import { MotionEffects } from "@/components/MotionEffects";
 import { StoreProvider } from "@/providers/StoreProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -213,7 +215,14 @@ function RootComponent() {
 
               <Header />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-              <Outlet />
+              <div key={pathname} className="page-enter">
+                <Outlet />
+              </div>
+              <MotionEffects />
+              {/* "Get the Best Wholesale Deals" — above the footer, not on sign-in / cart / checkout */}
+              {!["/auth", "/cart", "/checkout"].some((p) => pathname.startsWith(p)) && (
+                <SubscribeBanner className="-mb-12 mt-12 md:mt-16" />
+              )}
               <SiteFooter />
               {/* Product pages use their own fixed "Add to cart / Buy now" bar on mobile */}
               {!pathname.startsWith("/product/") && <BottomNav />}

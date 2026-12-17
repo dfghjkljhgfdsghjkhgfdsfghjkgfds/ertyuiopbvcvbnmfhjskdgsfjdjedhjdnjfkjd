@@ -48,6 +48,8 @@ export type PublicUser = {
   /** YYYY-MM-DD */
   dateOfBirth: string | null;
   createdAt: string;
+  /** Wholesale approval — prices and checkout need "approved" */
+  businessStatus?: "pending" | "approved" | "rejected";
 };
 
 export type AuthTokens = {

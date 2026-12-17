@@ -22,6 +22,10 @@ type Slide = {
   crop: [number, number, number, number];
   /** Centre of the dots drawn into the artwork (2000×667 units) */
   dots: [number, number];
+  /** Optional wider area to show on phones (zooms the artwork out); gaps are filled with `bg` */
+  mobileCrop?: [number, number, number, number];
+  /** Fill colour behind the artwork (matches the banner edge) */
+  bg?: string;
 };
 
 const ART_W = 2000;
@@ -29,12 +33,23 @@ const ASPECT = 3.3; // width ÷ height of the hero box (sm and up; keep in sync 
 
 const SLIDES: Slide[] = [
   {
-    file: "ads wholesalleer.png",
-    alt: "Open a free business account — wholesale prices, doorstep delivery, bulk ordering",
-    to: "/auth",
-    search: { tab: "register" },
-    crop: [115, 62, 1880, 603],
-    dots: [1000, 582],
+    // Full-bleed artwork (no border, arrows or dots drawn in) — 2000×670 units
+    file: "wholesale suppuy.png",
+    alt: "Wholesale supply for your business — buy in bulk, better prices, reliable supply",
+    to: "/shop",
+    crop: [0, 0, 2000, 670],
+    // Phones: show the full width (headline + handshake); navy strips fill above/below
+    mobileCrop: [0, -141, 2000, 811],
+    bg: "#0b2a55",
+    dots: [1000, 630],
+  },
+  {
+    file: "dairy-and-eggs.png",
+    alt: "Dairy and eggs, delivered fresh daily",
+    to: "/shop",
+    search: { cat: "dairy-eggs" },
+    crop: [120, 58, 1880, 596],
+    dots: [1000, 572],
   },
   {
     file: "everythins for  busiines.png",
@@ -50,14 +65,6 @@ const SLIDES: Slide[] = [
     search: { cat: "fruits-vegetables" },
     crop: [110, 68, 1890, 596],
     dots: [1000, 560],
-  },
-  {
-    file: "dairy-and-eggs.png",
-    alt: "Dairy and eggs, delivered fresh daily",
-    to: "/shop",
-    search: { cat: "dairy-eggs" },
-    crop: [120, 58, 1880, 596],
-    dots: [1000, 572],
   },
   {
     file: "pick up.png",
@@ -90,8 +97,8 @@ type Box = { w: number; l: number; t: number; dl: number; dt: number };
  * in % of the box. Wide boxes fit the crop's width (centred vertically);
  * narrower boxes fit the crop's height and anchor it to the left.
  */
-function layout(s: Slide, a: number): Box {
-  const [x0, y0, x1, y1] = s.crop;
+function layout(s: Slide, a: number, crop: Slide["crop"] = s.crop): Box {
+  const [x0, y0, x1, y1] = crop;
   const cw = x1 - x0;
   const ch = y1 - y0;
   if (a >= cw / ch) {
@@ -117,7 +124,7 @@ function layout(s: Slide, a: number): Box {
 
 /** CSS variables for both breakpoints; classes below pick the right one. */
 function vars(s: Slide): React.CSSProperties {
-  const m = layout(s, ASPECT_MOBILE);
+  const m = layout(s, ASPECT_MOBILE, s.mobileCrop);
   const d = layout(s, ASPECT);
   const out: Record<string, string> = {};
   for (const k of ["w", "l", "t", "dl", "dt"] as const) {
@@ -179,6 +186,7 @@ export function HomeHero({ className }: { className?: string }) {
               aria-label={`${i + 1} of ${count}: ${s.alt}`}
               aria-hidden={i !== index}
               tabIndex={i === index ? 0 : -1}
+              style={s.bg ? { backgroundColor: s.bg } : undefined}
               className={cn(
                 "absolute inset-0 block h-full w-full overflow-hidden transition-opacity duration-500 ease-out",
                 i === index ? "z-10 opacity-100" : "pointer-events-none opacity-0",

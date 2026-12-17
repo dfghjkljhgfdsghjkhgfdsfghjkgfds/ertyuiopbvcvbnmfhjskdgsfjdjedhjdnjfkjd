@@ -7,12 +7,12 @@
  * guess. Change ADMIN_PUBLIC_PATH to move the admin panel to another address.
  */
 
-export const ADMIN_PUBLIC_PATH = "/p1c2";
+export const ADMIN_PUBLIC_PATH = "/A1S2D3";
 const INTERNAL = "/admin";
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
-/** "/admin/orders?x=1" → "/p1c2/orders?x=1" (anything else is returned unchanged). */
+/** "/admin/orders?x=1" → "/A1S2D3/orders?x=1" (anything else is returned unchanged). */
 export function toPublicAdminPath(path: string): string {
   return under(path.split(/[?#]/)[0]!, INTERNAL)
     ? ADMIN_PUBLIC_PATH + path.slice(INTERNAL.length)
@@ -24,7 +24,7 @@ export function isAdminBrowserPath(pathname: string): boolean {
   return under(pathname, ADMIN_PUBLIC_PATH);
 }
 
-/** Router rewrite: public /p1c2/… ⇄ internal /admin/…; a typed-in /admin/… is hidden. */
+/** Router rewrite: public /A1S2D3/… ⇄ internal /admin/…; a typed-in /admin/… is hidden. */
 export const adminPathRewrite = {
   input: ({ url }: { url: URL }) => {
     const p = url.pathname;

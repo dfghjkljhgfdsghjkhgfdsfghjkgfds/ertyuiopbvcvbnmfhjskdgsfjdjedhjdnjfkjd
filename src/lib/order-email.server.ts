@@ -1,3 +1,4 @@
+import { splitOrderDiscounts } from "@/lib/order-totals";
 /**
  * ORDER EMAILS — ADS Wholesaler (server only)
  * ─────────────────────────────────────────────────────────────────────────────
@@ -79,10 +80,11 @@ function orderTable(order: Order): string {
     </tr></thead>
     <tbody>${rows}
       ${line("Subtotal", money(order, order.subtotal))}
-      ${order.discountTotal > 0 ? line("Discount", `− ${money(order, order.discountTotal)}`) : ""}
+      ${splitOrderDiscounts(order).promoDiscount > 0 ? line("Promo code", `− ${money(order, splitOrderDiscounts(order).promoDiscount)}`) : ""}
       ${line("Delivery", order.shippingCost > 0 ? money(order, order.shippingCost) : "Free")}
       ${order.taxAmount > 0 ? line("Tax", money(order, order.taxAmount)) : ""}
       ${line("Order total", money(order, order.orderTotal), true)}
+      ${order.discountTotal > 0 ? line("You saved", money(order, order.discountTotal)) : ""}
     </tbody>
   </table>`;
 }

@@ -58,6 +58,7 @@ import {
   optionImage,
 } from "@/lib/variants";
 import type { Product, ProductImage, ProductVariant } from "@/lib/products";
+import { useAuth } from "@/providers/AuthProvider";
 import { RESOLUTION_LABEL, destinationKey, termLines } from "@/lib/fulfilment";
 
 type Props = {
@@ -190,6 +191,10 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
   }
 
   async function add(mode: "cart" | "buy") {
+    if (priceHidden) {
+      navigate({ to: "/auth", search: { tab: "register" } as never });
+      return;
+    }
     if (adding) return; // no double submits
     if (mode === "buy" && inCart) {
       selectOnly(product.id, variant?.id);
@@ -239,8 +244,11 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
 
   const titleTooLong = product.name.length > 90;
   const policies = product.policies;
+  const { user: viewer } = useAuth();
   // Guests: the server zeroes prices (B2B price gate) — never show "$0.00".
-  const priceHidden = !!product.priceHidden;
+  const priceHidden = !viewer || !!product.priceHidden;
+  // Signed in but not approved yet → explain instead of asking them to sign in
+  const awaitingApproval = !!product.priceHidden && !!viewer;
 
   return (
     <div className="flex flex-col">
@@ -286,16 +294,23 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
       {priceHidden ? (
         <div className="mt-4 rounded-xl border border-border bg-secondary/60 p-4">
           <LockedPrice size="lg" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            Wholesale prices are shown to registered business customers.{" "}
-            <Link
-              to="/auth"
-              search={{ tab: "register" }}
-              className="font-semibold text-primary hover:underline"
-            >
-              Open a free business account
-            </Link>
-          </p>
+          {awaitingApproval ? (
+            <p className="mt-2 text-sm text-amber-800">
+              Your business account is being reviewed. Prices and ordering unlock as soon as our team approves it
+              (usually within 1 business day).
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Wholesale prices are shown to registered business customers.{" "}
+              <Link
+                to="/auth"
+                search={{ tab: "register" }}
+                className="font-semibold text-primary hover:underline"
+              >
+                Open a free business account
+              </Link>
+            </p>
+          )}
           {product.sku && <p className="mt-2 text-xs text-muted-foreground">SKU: {product.sku}</p>}
         </div>
       ) : (
@@ -567,23 +582,18 @@ export function ProductBuyBox({ product, preset, onImagesChange }: Props) {
           "md:sticky md:bottom-0 md:mt-6 md:border-0 md:px-0 md:py-3 md:shadow-none",
         )}
       >
-        {priceHidden ? (
-          <>
-            <Link
-              to="/auth"
-              search={{ tab: "register" }}
-              className="flex items-center justify-center rounded-xl border border-[#C2C2C2] bg-white py-3 text-base font-semibold text-foreground transition-colors hover:bg-[#F5F6F8]"
-            >
-              Open account
-            </Link>
-            <Link
-              to="/auth"
-              search={{ tab: "login" }}
-              className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              Sign in to order
-            </Link>
-          </>
+        {awaitingApproval ? (
+          <p className="col-span-full flex items-center justify-center rounded-xl bg-amber-50 py-3 text-base font-semibold text-amber-800">
+            Awaiting account approval
+          </p>
+        ) : priceHidden ? (
+          <Link
+            to="/auth"
+            search={{ tab: "register" }}
+            className="col-span-full flex items-center justify-center rounded-xl bg-primary py-3 text-base font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+          >
+            Register to see price
+          </Link>
         ) : inCart && !justAdded ? (
           <button
             type="button"

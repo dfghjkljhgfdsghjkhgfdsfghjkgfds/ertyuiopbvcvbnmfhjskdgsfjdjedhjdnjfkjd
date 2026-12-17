@@ -617,7 +617,7 @@ function ProfilePanel({
             <p className="text-muted-foreground">
               {[
                 defaultAddress.address,
-                defaultAddress.ward && `Ward ${defaultAddress.ward}`,
+                defaultAddress.ward,
                 defaultAddress.area,
                 defaultAddress.district,
                 defaultAddress.province,

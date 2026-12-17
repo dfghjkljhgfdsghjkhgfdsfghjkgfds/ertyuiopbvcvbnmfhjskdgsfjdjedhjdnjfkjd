@@ -10,6 +10,7 @@ import { useWishlist } from "@/lib/wishlist";
 import { PriceDisplay } from "@/components/shop/PriceDisplay";
 import { CardCartControl } from "@/components/shop/CardCartControl";
 import { useCatalog } from "@/providers/StoreProvider";
+import { useAuth } from "@/providers/AuthProvider";
 
 /**
  * PRODUCT CARD — supermarket style
@@ -41,8 +42,9 @@ export function ProductCard({
 }: ProductCardProps) {
   const { toggleItem, isWishlisted } = useWishlist();
   const { getBrand } = useCatalog();
+  const { user } = useAuth();
   const soldOut = isProductOutOfStock(product);
-  const locked = !!product.priceHidden;
+  const locked = !user || !!product.priceHidden;
 
   const image = getPrimaryImage(product);
   const discountPct = locked ? 0 : getDiscountPercent(product);
@@ -156,7 +158,7 @@ export function ProductCard({
 
   const wrapperClass = cn(
     "group relative overflow-hidden rounded-xl border border-border bg-card",
-    "transition-shadow duration-200 hover:shadow-[var(--shadow-md)]",
+    "lift",
     horizontal ? "flex gap-3 p-2.5" : "flex flex-col",
     className,
   );

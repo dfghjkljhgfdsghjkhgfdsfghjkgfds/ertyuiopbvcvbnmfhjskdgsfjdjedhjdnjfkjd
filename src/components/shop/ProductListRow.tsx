@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { PriceDisplay } from "@/components/shop/PriceDisplay";
 import { CardCartControl } from "@/components/shop/CardCartControl";
 import { useCatalog } from "@/providers/StoreProvider";
+import { useAuth } from "@/providers/AuthProvider";
 
 /**
  * PRODUCT LIST ROW — dense "order sheet" view of the shop listing.
@@ -16,9 +17,10 @@ import { useCatalog } from "@/providers/StoreProvider";
  */
 export function ProductListRow({ product, note }: { product: Product; note?: string }) {
   const { getBrand } = useCatalog();
+  const { user } = useAuth();
   const image = getPrimaryImage(product);
   const soldOut = isProductOutOfStock(product);
-  const locked = !!product.priceHidden;
+  const locked = !user || !!product.priceHidden;
   const discountPct = locked ? 0 : getDiscountPercent(product);
   const brandName = getBrand(product.brand)?.name ?? product.brand;
   const link = { to: "/product/$id", params: { id: product.id }, search: cardSearch(product) } as const;

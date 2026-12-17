@@ -49,7 +49,7 @@ const SECTIONS: SettingsSection[] = [
         type: "dates",
         get: (c) => c.shipping.holidays,
         placeholder: "2026-10-21\n2026-10-22",
-        help: "e.g. Dashain and Tihar closures. Skipped like non-working days.",
+        help: "e.g. Thanksgiving and Christmas closures. Skipped like non-working days.",
       },
     ],
   },
@@ -73,7 +73,7 @@ const SECTIONS: SettingsSection[] = [
       },
       {
         key: "shipping.freeThreshold",
-        label: "Free delivery on orders above (Rs.)",
+        label: "Free delivery on orders above ($)",
         type: "number",
         nullable: true,
         get: (c) => c.shipping.freeShippingThreshold,

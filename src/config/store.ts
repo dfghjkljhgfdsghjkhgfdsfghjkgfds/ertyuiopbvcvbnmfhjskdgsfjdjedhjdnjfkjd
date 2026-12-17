@@ -207,6 +207,15 @@ export type StoreConfig = {
     navBeam: boolean;
     /** Show the floating "Messages" chat button on the storefront */
     chatWidgetEnabled: boolean;
+    /** Homepage promo popup (image banner, shown once per session) */
+    promoPopup: {
+      enabled: boolean;
+      imageUrl: string | null;
+      /** Where the Shop Now area goes */
+      linkUrl: string | null;
+      /** Seconds after the homepage opens */
+      delaySeconds: number;
+    };
     /** Festive Welcome Overlay configuration */
     festiveOverlay: {
       /** Whether to show the overlay */
@@ -345,6 +354,12 @@ export const storeConfig: StoreConfig = {
     festiveHeroSlide: false,
     navBeam: true,
     chatWidgetEnabled: true,
+    promoPopup: {
+      enabled: true,
+      imageUrl: "/images/popup/promo-popup.png",
+      linkUrl: "/shop?cat=fruits-vegetables",
+      delaySeconds: 2,
+    },
     festiveOverlay: {
       enabled: false,
       imageUrl: null,

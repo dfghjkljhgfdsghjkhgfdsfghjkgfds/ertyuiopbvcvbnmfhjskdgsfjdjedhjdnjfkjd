@@ -20,6 +20,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { storeConfig } from "@/config/store";
 import { useCatalog } from "@/providers/StoreProvider";
 import { imgUrl } from "@/lib/image-url";
+import { REGISTER_EMAIL_KEY } from "@/components/home/SubscribeBanner";
 
 // ─── Route ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,9 @@ type RegisterValues = z.infer<typeof registerSchema>;
 function AuthPage() {
   const { redirect, tab } = Route.useSearch();
   const [activeTab, setActiveTab] = React.useState<"login" | "register">(tab ?? "login");
+  React.useEffect(() => {
+    if (tab) setActiveTab(tab);
+  }, [tab]);
   const navigate = useNavigate();
   const { setUser } = useAuth();
 
@@ -284,6 +288,19 @@ function RegisterForm({ onSuccess }: { onSuccess: (u: PublicUser) => void }) {
       confirmPassword: "",
     },
   });
+
+  // Email typed into the "Get the Best Wholesale Deals" banner, handed over in sessionStorage
+  React.useEffect(() => {
+    try {
+      const email = sessionStorage.getItem(REGISTER_EMAIL_KEY);
+      if (email) {
+        sessionStorage.removeItem(REGISTER_EMAIL_KEY);
+        form.setValue("email", email);
+      }
+    } catch {
+      /* storage blocked */
+    }
+  }, [form]);
 
   const mutation = useMutation({
     mutationFn: (data: RegisterValues) =>

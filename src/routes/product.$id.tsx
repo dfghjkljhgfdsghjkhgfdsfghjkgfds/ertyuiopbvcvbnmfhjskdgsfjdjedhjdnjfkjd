@@ -56,7 +56,7 @@ const getStorefrontProduct = createServerFn({ method: "GET" })
     const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       const { getProduct } = await import("@/lib/products");
-      return getProduct(id) ?? null;
+      return (await import("@/lib/price-gate.server")).gatePrices(getProduct(id) ?? null);
     }
     const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
     return (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetProduct", [id], () =>
@@ -79,9 +79,11 @@ const getStorefrontRelated = createServerFn({ method: "GET" })
     const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       const { getPublishedProducts } = await import("@/lib/products");
-      return getPublishedProducts()
-        .filter((p) => p.isPublished && p.id !== productId && p.categorySlug === categorySlug)
-        .slice(0, limit);
+      return (await import("@/lib/price-gate.server")).gatePrices(
+        getPublishedProducts()
+          .filter((p) => p.isPublished && p.id !== productId && p.categorySlug === categorySlug)
+          .slice(0, limit),
+      );
     }
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
     const products = await (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetProductsByCategory", [categorySlug], () =>
@@ -96,9 +98,11 @@ const getStorefrontByBrand = createServerFn({ method: "GET" })
     const USE_DB = process.env["USE_DB"] !== "false";
     if (!USE_DB) {
       const { getProductsByBrand } = await import("@/lib/products");
-      return getProductsByBrand(brandId)
-        .filter((p) => p.id !== productId)
-        .slice(0, 4);
+      return (await import("@/lib/price-gate.server")).gatePrices(
+        getProductsByBrand(brandId)
+          .filter((p) => p.id !== productId)
+          .slice(0, 4),
+      );
     }
     const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
     const products = await (await import("@/lib/price-gate.server")).gatedCachedRead("dbGetProductsByBrand", [brandId], () => dbGetProductsByBrand(brandId));
@@ -166,8 +170,12 @@ export const Route = createFileRoute("/product/$id")({
         ...productImageUrls(product)
           .slice(0, 1)
           .map((src) => ({ property: "og:image", content: src })),
-        { property: "product:price:amount", content: String(product.price) },
-        { property: "product:price:currency", content: config.currencyCode },
+        ...(product.priceHidden
+          ? []
+          : [
+              { property: "product:price:amount", content: String(product.price) },
+              { property: "product:price:currency", content: config.currencyCode },
+            ]),
         ...(product.isPublished ? [] : [{ name: "robots", content: "noindex" }]),
       ],
       links: [{ rel: "canonical", href: url }],

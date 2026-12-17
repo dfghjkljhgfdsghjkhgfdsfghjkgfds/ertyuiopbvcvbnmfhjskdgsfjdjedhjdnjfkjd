@@ -39,7 +39,7 @@ const STORE_LINKS = [
   { to: "/", label: "Home" },
   { to: "/shop", label: "Shop All" },
   { to: "/quick-order", label: "Quick Order" },
-  { to: "/specials", label: "Specials" },
+  { to: "/specials", label: "Offers" },
   { to: "/categories", label: "Departments" },
   { to: "/brands", label: "Brands" },
   { to: "/contact", label: "Contact" },
@@ -211,14 +211,14 @@ export function Header() {
             navVisible ? "pointer-events-auto translate-y-0" : "-translate-y-full",
           )}
         >
-          <div className="mx-auto flex h-12 max-w-7xl items-center gap-1 px-6">
+          <div className="mx-auto flex h-12 max-w-7xl items-center gap-1 px-4 lg:px-6">
             <DepartmentsMenu />
             <ul className="ml-2 flex items-center">
               {STORE_LINKS.map((l) => (
                 <li key={l.label}>
                   <Link
                     to={l.to as "/"}
-                    className="relative flex h-12 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium text-[var(--nav-fg)]/85 xl:px-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--nav-fg)_8%,transparent)] hover:text-[var(--nav-fg)]"
+                    className="relative flex h-12 items-center gap-1.5 whitespace-nowrap px-2 text-sm font-medium lg:px-3 text-[var(--nav-fg)]/85 xl:px-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--nav-fg)_8%,transparent)] hover:text-[var(--nav-fg)]"
                     activeOptions={{ exact: true, includeHash: false }}
                     activeProps={{ className: "!text-[var(--nav-fg)] font-semibold after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t after:bg-[var(--theme-highlight)]" }}
                   >

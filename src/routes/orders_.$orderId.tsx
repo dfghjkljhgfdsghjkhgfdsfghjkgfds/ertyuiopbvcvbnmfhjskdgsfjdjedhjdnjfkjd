@@ -1,6 +1,7 @@
 import { termLines } from "@/lib/fulfilment";
 import { imgUrl } from "@/lib/image-url";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,12 +12,10 @@ import {
   Loader2,
   MessageSquareText,
   Package,
-  PartyPopper,
   Store,
   Truck,
   X,
 } from "lucide-react";
-import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
@@ -124,6 +123,11 @@ function Celebration({ order }: { order: MyOrder }) {
   const navigate = useNavigate();
   const config = useStoreConfig();
   const [visible, setVisible] = React.useState(true);
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const close = React.useCallback(() => {
     setVisible(false);
@@ -137,49 +141,72 @@ function Celebration({ order }: { order: MyOrder }) {
   }, [navigate, order.id]);
 
   React.useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced) {
-      const colors = ["#f97316", "#fbbf24", "#34d399", "#60a5fa", "#f472b6"];
-      void confetti({ particleCount: 140, spread: 90, origin: { y: 0.55 }, colors, zIndex: 9999 });
-      const end = Date.now() + 2200;
-      const frame = () => {
-        if (Date.now() > end) return;
-        void confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.7 }, colors, zIndex: 9999 });
-        void confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.7 }, colors, zIndex: 9999 });
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    }
-    const t = setTimeout(close, 4500);
-    return () => clearTimeout(t);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
-  if (!visible) return null;
-  return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in-0">
-      <div className="w-full max-w-sm rounded-2xl bg-card p-7 text-center shadow-2xl animate-in zoom-in-90 duration-300">
-        <div className="mx-auto grid size-20 place-items-center rounded-full bg-success/15 text-success">
-          <CheckCircle2 className="size-11" strokeWidth={1.75} />
+  if (!visible || !mounted) return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="order-confirmed-title"
+      onClick={close}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-2xl sm:p-8"
+      >
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <CheckCircle2 className="size-8" strokeWidth={2} />
         </div>
-        <h2 className="mt-4 flex items-center justify-center gap-2 text-2xl font-extrabold">
-          <PartyPopper className="size-5 text-warning" /> Thank you!
-          <PartyPopper className="size-5 -scale-x-100 text-warning" />
+        <h2 id="order-confirmed-title" className="mt-4 text-xl font-bold text-[#153153]">
+          Thank you for your order
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">Your order has been placed successfully.</p>
-        <p className="mt-4 rounded-lg bg-muted px-3 py-2 font-mono text-sm font-bold">{order.id}</p>
-        <p className="mt-2 text-sm">
-          Total <b className="text-primary">{formatPrice(order.orderTotal, config)}</b> ·{" "}
-          {PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod}
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Your order has been received and is being processed.
         </p>
-        <button
-          type="button"
-          onClick={close}
-          className="mt-6 w-full rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
-        >
-          Track my order
-        </button>
+
+        <div className="mt-5 space-y-2 rounded-lg border border-border bg-secondary/40 px-4 py-3 text-left text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Order ID</span>
+            <span className="font-mono font-semibold text-foreground">{order.id}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Total</span>
+            <span className="font-bold text-primary">{formatPrice(order.orderTotal, config)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Payment</span>
+            <span className="font-medium text-foreground">
+              {PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={close}
+            className="h-10 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+          >
+            View Order Details
+          </button>
+          <Link
+            to="/shop"
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+          >
+            Continue Shopping
+          </Link>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

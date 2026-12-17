@@ -34,7 +34,7 @@ type CartItemRowProps = {
 };
 
 export function CartItemRow({ item, compact = false, className }: CartItemRowProps) {
-  const { removeItem, updateQty } = useCart();
+  const { removeItem, updateQty, addItem } = useCart();
   const config = useStoreConfig();
 
   const { product, variant, quantity } = item;
@@ -64,6 +64,19 @@ export function CartItemRow({ item, compact = false, className }: CartItemRowPro
         })
         .join(" · ")
     : null;
+
+  // Single / Case switch: products with one option type (e.g. "Pack") can be
+  // switched right in the cart, keeping the same quantity.
+  const packAttr = variant && product.attributes.length === 1 ? product.attributes[0]! : null;
+  const packChoices = packAttr
+    ? product.variants.filter((v) => v.isActive !== false && v.attributes[packAttr.slug] != null)
+    : [];
+  const switchTo = (next: (typeof product.variants)[number]) => {
+    if (!variant || next.id === variant.id) return;
+    const res = addItem(product, next, quantity);
+    if (res === "out_of_stock") return;
+    removeItem(product.id, variant.id);
+  };
 
   const imgSize = compact ? "size-16 sm:size-20" : "size-20 sm:size-24";
 
@@ -110,8 +123,37 @@ export function CartItemRow({ item, compact = false, className }: CartItemRowPro
         </Link>
 
         {/* Variant / attribute tags */}
-        {variantLabel && (
-          <p className="text-[11px] font-medium text-muted-foreground">{variantLabel}</p>
+        {packAttr && packChoices.length > 1 ? (
+          <div role="group" aria-label={packAttr.name} className="flex flex-wrap gap-1">
+            {packChoices.map((v) => {
+              const val = v.attributes[packAttr.slug]!;
+              const label = packAttr.options.find((o) => o.value === val)?.label ?? val;
+              const active = v.id === variant?.id;
+              const out = product.trackInventory && v.stockQty !== null && v.stockQty <= 0;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  disabled={out}
+                  aria-pressed={active}
+                  onClick={() => switchTo(v)}
+                  className={cn(
+                    "rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors",
+                    active
+                      ? "border-primary bg-primary text-white"
+                      : "border-border text-foreground hover:border-primary hover:text-primary",
+                    out && "cursor-not-allowed opacity-40",
+                  )}
+                >
+                  {label} · {formatPrice(v.price, config)}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          variantLabel && (
+            <p className="text-[11px] font-medium text-muted-foreground">{variantLabel}</p>
+          )
         )}
 
         {/* Stock warning */}

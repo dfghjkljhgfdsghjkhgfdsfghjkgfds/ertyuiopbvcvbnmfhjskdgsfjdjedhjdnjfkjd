@@ -1,6 +1,6 @@
 /**
  * ADMIN — SEASONAL OFFERS MANAGEMENT
- * Manage promotional offer banners (e.g., "Dashain Special Offers — Shop Your Favorites")
+ * Manage promotional offer banners (e.g., "Holiday Special Offers — Shop Your Favorites")
  */
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -425,7 +425,7 @@ function OffersAdmin() {
                 <p className="mt-2 text-xs text-muted-foreground">
                   Opens:{" "}
                   <span className="font-mono text-foreground">
-                    {currentLinkUrl || "/shop?q=battery (default)"}
+                    {currentLinkUrl || "/shop (default)"}
                   </span>
                 </p>
               </div>

@@ -40,6 +40,12 @@ export const users = pgTable(
     businessType: text("business_type"),
     /** Texas sales-tax permit / resale certificate number (optional) */
     taxId: text("tax_id"),
+    /** Wholesale approval: new accounts wait for staff before seeing prices or ordering */
+    businessStatus: text("business_status", { enum: ["pending", "approved", "rejected"] })
+      .notNull()
+      .default("pending"),
+    /** Resale certificate on file — no sales tax is charged on this customer's orders */
+    taxExempt: boolean("tax_exempt").notNull().default(false),
     createdAt: text("created_at")
       .notNull()
       .default(sql`now()`),

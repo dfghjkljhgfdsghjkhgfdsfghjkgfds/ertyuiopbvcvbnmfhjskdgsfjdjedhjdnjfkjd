@@ -8,17 +8,17 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, MessageSquareText, Send, Store, X } from "lucide-react";
+import { ArrowLeft, Check, Loader2, MessageSquareText, Send, Store, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { playNotifySound, primeNotifySound } from "@/lib/notify-sound";
 import { useAuth } from "@/providers/AuthProvider";
 import { useStoreConfig, useStoreLogo } from "@/providers/StoreProvider";
 import { getMyChat, listMyChats, sendMyChatMessage } from "@/lib/my-orders-fn";
-import { askAdsBot } from "@/lib/ads-bot-fn";
+import { submitContactInquiry } from "@/lib/contact-fn";
 import { OPEN_CHAT_EVENT, type ChatContext } from "./chat-events";
 
-type View = { kind: "bot" } | { kind: "list" } | { kind: "thread"; id: string } | { kind: "new"; ctx: ChatContext };
+type View = { kind: "list" } | { kind: "thread"; id: string } | { kind: "new"; ctx: ChatContext };
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
@@ -44,7 +44,7 @@ export function ChatWidget({
   const logo = useStoreLogo();
   const qc = useQueryClient();
   const [open, setOpen] = React.useState(false);
-  const [view, setView] = React.useState<View>({ kind: "bot" });
+  const [view, setView] = React.useState<View>({ kind: "list" });
 
   const { data: chats } = useQuery({
     queryKey: ["my-chats"],
@@ -94,7 +94,7 @@ export function ChatWidget({
       const ctx = (e as CustomEvent<ChatContext>).detail ?? {};
       setOpen(true);
       if (!ctx.orderId && !ctx.productId) {
-        setView({ kind: "bot" });
+        setView(threads.length > 0 ? { kind: "list" } : { kind: "new", ctx });
         return;
       }
       const match = threads.find(
@@ -117,7 +117,7 @@ export function ChatWidget({
           type="button"
           onClick={() => {
             setOpen(true);
-            setView({ kind: "bot" });
+            setView(threads.length > 0 ? { kind: "list" } : { kind: "new", ctx: {} });
           }}
           className={cn(
             compact
@@ -159,7 +159,7 @@ export function ChatWidget({
               "fixed inset-x-0 bottom-0 z-[61] flex flex-col overflow-hidden border border-border bg-card shadow-2xl",
               "rounded-t-2xl",
               // List / sign-in: only as tall as needed. Open chat: room to scroll.
-              (user || view.kind === "bot") && view.kind !== "list"
+              user && view.kind !== "list"
                 ? "h-[min(75dvh,560px)] sm:h-[min(520px,calc(100dvh-2rem))]"
                 : "max-h-[75dvh] sm:max-h-[min(460px,calc(100dvh-2rem))]",
               // Laptop / desktop: a card that always fits the window, never cut off at the top
@@ -169,7 +169,7 @@ export function ChatWidget({
           >
             {/* Header */}
             <div className="flex shrink-0 items-center gap-2.5 bg-gradient-to-r from-primary to-primary/85 px-3 py-2.5 text-primary-foreground">
-              {view.kind !== "list" && view.kind !== "bot" && (
+              {user && view.kind !== "list" && (
                 <button
                   type="button"
                   onClick={() => setView({ kind: "list" })}
@@ -190,7 +190,7 @@ export function ChatWidget({
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-sm font-bold">{storeName}</p>
                 <p className="truncate text-[11px] opacity-85">
-                  {view.kind === "bot" ? "Virtual assistant · replies instantly" : "Usually replies within a few hours"}
+                  Our team · usually replies within a few hours
                 </p>
               </div>
               <button
@@ -203,30 +203,8 @@ export function ChatWidget({
               </button>
             </div>
 
-            {view.kind === "bot" ? (
-              <BotConversation
-                storeName={storeName}
-                signedIn={!!user}
-                onSeller={() => setView({ kind: "list" })}
-              />
-            ) : !user ? (
-              <div className="flex flex-col items-center justify-center gap-2 px-6 py-6 text-center">
-                <span className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
-                  <Store className="size-5" />
-                </span>
-                <p className="font-semibold">Sign in to chat with the seller</p>
-                <p className="text-sm text-muted-foreground">
-                  Ask about products, your orders, delivery or returns.
-                </p>
-                <Link
-                  to="/auth"
-                  search={{ tab: "login" }}
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
-                >
-                  Sign in
-                </Link>
-              </div>
+            {!user ? (
+              <GuestMessage onClose={() => setOpen(false)} />
             ) : view.kind === "list" ? (
               <ThreadList
                 threads={threads}
@@ -499,147 +477,82 @@ function Conversation({
   );
 }
 
-// ─── ADS Assistant (AI bot) ───────────────────────────────────────────────────
+// ─── Guests: quick message (saved to Admin → Contact Forms) ──────────────────
 
-type BotChatMessage = { id: number; role: "user" | "assistant"; content: string };
+function GuestMessage({ onClose }: { onClose: () => void }) {
+  const [form, setForm] = React.useState({ name: "", email: "", message: "" });
+  const [state, setState] = React.useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = React.useState("");
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
 
-const QUICK_QUESTIONS = [
-  "How do I see prices?",
-  "Delivery & free shipping",
-  "Payment methods",
-  "Returns policy",
-];
-
-function BotConversation({
-  storeName,
-  signedIn,
-  onSeller,
-}: {
-  storeName: string;
-  signedIn: boolean;
-  onSeller: () => void;
-}) {
-  const [messages, setMessages] = React.useState<BotChatMessage[]>([
-    {
-      id: 0,
-      role: "assistant",
-      content: `Hello! 👋 I'm the ${storeName} assistant. Ask me about prices, delivery, payment, returns or how to order.`,
-    },
-  ]);
-  const [text, setText] = React.useState("");
-  const [thinking, setThinking] = React.useState(false);
-  const idRef = React.useRef(1);
-  const endRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, thinking]);
-
-  const ask = async (raw: string) => {
-    const body = raw.trim();
-    if (!body || thinking) return;
-    const next: BotChatMessage[] = [...messages, { id: idRef.current++, role: "user", content: body }];
-    setMessages(next);
-    setText("");
-    setThinking(true);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setState("sending");
+    setError("");
     try {
-      const res = await askAdsBot({
-        data: { messages: next.map((m) => ({ role: m.role, content: m.content })) },
+      const res = await submitContactInquiry({
+        data: { name: form.name, email: form.email, subject: "Chat message", message: form.message },
       });
-      setMessages((cur) => [...cur, { id: idRef.current++, role: "assistant", content: res.reply }]);
+      if (!res.ok) {
+        setError(res.error);
+        setState("idle");
+        return;
+      }
+      setState("sent");
     } catch {
-      setMessages((cur) => [
-        ...cur,
-        {
-          id: idRef.current++,
-          role: "assistant",
-          content: "Sorry, I couldn't answer that just now. Please try again in a moment.",
-        },
-      ]);
-    } finally {
-      setThinking(false);
+      setError("Could not send your message. Please try again.");
+      setState("idle");
     }
-  };
+  }
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-muted/40 px-3 py-3 [scrollbar-width:thin]">
-        {messages.map((m) => (
-          <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-            <div
-              className={cn(
-                "max-w-[82%] rounded-2xl px-3 py-2 text-sm shadow-sm",
-                m.role === "user"
-                  ? "rounded-br-md bg-primary text-primary-foreground"
-                  : "rounded-bl-md border border-border/60 bg-card text-foreground",
-              )}
-            >
-              <p className="whitespace-pre-wrap break-words leading-snug">{m.content}</p>
-            </div>
-          </div>
-        ))}
-        {thinking && (
-          <div className="flex justify-start">
-            <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-border/60 bg-card px-3 py-2.5 shadow-sm">
-              {[0, 150, 300].map((d) => (
-                <span
-                  key={d}
-                  className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60"
-                  style={{ animationDelay: `${d}ms` }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        {messages.length === 1 && !thinking && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {QUICK_QUESTIONS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => void ask(q)}
-                className="rounded-full border border-primary/30 bg-card px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/10"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
-        <div ref={endRef} />
+  if (state === "sent") {
+    return (
+      <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+        <span className="grid size-11 place-items-center rounded-full bg-green-50 text-green-600">
+          <Check className="size-5" />
+        </span>
+        <p className="font-semibold">Message sent</p>
+        <p className="text-sm text-muted-foreground">We&apos;ll reply to {form.email} soon.</p>
+        <button type="button" onClick={onClose} className="mt-1 text-sm font-semibold text-primary hover:underline">
+          Close
+        </button>
       </div>
-      <form
-        className="flex shrink-0 items-center gap-2 border-t border-border bg-card p-2.5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(text);
-        }}
+    );
+  }
+
+  const field =
+    "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+  return (
+    <form onSubmit={submit} className="flex min-h-0 flex-col gap-2.5 overflow-y-auto p-4">
+      <p className="text-sm text-muted-foreground">
+        Send us a message and our team will reply by email.{" "}
+        <Link to="/auth" search={{ tab: "login" }} onClick={onClose} className="font-semibold text-primary hover:underline">
+          Sign in
+        </Link>{" "}
+        to chat here instead.
+      </p>
+      <input required value={form.name} onChange={set("name")} placeholder="Your name" autoComplete="name" aria-label="Your name" className={field} />
+      <input required type="email" value={form.email} onChange={set("email")} placeholder="Email" autoComplete="email" aria-label="Email" className={field} />
+      <textarea
+        required
+        rows={3}
+        maxLength={2000}
+        value={form.message}
+        onChange={set("message")}
+        placeholder="How can we help?"
+        aria-label="Message"
+        className={cn(field, "h-auto resize-none py-2")}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
+      <button
+        type="submit"
+        disabled={state === "sending"}
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:bg-[var(--primary-hover)] disabled:opacity-60"
       >
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={500}
-          placeholder="Type your question…"
-          aria-label="Type your question"
-          className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm outline-none focus:border-primary"
-        />
-        <button
-          type="submit"
-          disabled={!text.trim() || thinking}
-          aria-label="Send"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50"
-        >
-          <Send className="size-4" />
-        </button>
-      </form>
-      {signedIn && (
-        <button
-          type="button"
-          onClick={onSeller}
-          className="shrink-0 border-t border-border bg-card py-2 text-xs font-semibold text-muted-foreground hover:text-primary"
-        >
-          Prefer a person? Message the seller →
-        </button>
-      )}
-    </div>
+        {state === "sending" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+        Send message
+      </button>
+    </form>
   );
 }

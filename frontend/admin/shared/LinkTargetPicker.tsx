@@ -214,7 +214,7 @@ export function LinkTargetPicker({
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="/shop?q=battery or https://…"
+          placeholder="/shop?q=rice or https://…"
           className={inputCls}
         />
       )}

@@ -20,10 +20,11 @@ import {
   EyeOff,
   Loader2,
   Lock,
+  Mail,
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { adminPinLogin } from "@/lib/admin/login-fn";
+import { adminLogin } from "@/lib/admin/login-fn";
 import { getAdminSessionFn } from "@/lib/admin/session";
 import { storeConfig } from "@/config/store";
 
@@ -67,7 +68,8 @@ export const Route = createFileRoute("/admin_/login")({
 // ─── Form schema ──────────────────────────────────────────────────────────────
 
 const loginSchema = z.object({
-  pin: z.string().min(1, "PIN is required"),
+  email: z.string().trim().min(1, "Email is required").email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -81,28 +83,26 @@ function AdminLoginPage() {
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { pin: "" },
+    defaultValues: { email: "", password: "" },
   });
 
   const [thrownError, setThrownError] = React.useState<string | null>(null);
 
   const mutation = useMutation({
-    mutationFn: (data: LoginValues) => adminPinLogin({ data }),
+    mutationFn: (data: LoginValues) => adminLogin({ data }),
     onSuccess: (result) => {
-      console.log("[AdminLogin] onSuccess result:", result);
       if (result.success) {
         // Hard navigation ensures the SSR beforeLoad picks up the new session cookie.
         const dest = toPublicAdminPath(redirectTo ?? "/admin/dashboard");
-        console.log("[AdminLogin] Navigating to:", dest);
         window.location.href = dest;
       } else {
         setThrownError(null); // clear thrown errors on API-level failure
+        form.resetField("password");
       }
     },
     onError: (err: unknown) => {
       console.error("[AdminLogin] mutation error:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      setThrownError(msg);
+      setThrownError("Could not sign in. Check your connection and try again.");
     },
   });
 
@@ -119,15 +119,6 @@ function AdminLoginPage() {
       <div className="relative z-10 w-full max-w-md">
         {/* Header */}
         <div className="mb-5 text-center">
-          <div className="mb-3 inline-flex items-center gap-2.5">
-            <img src="/images/logoo.png" alt={storeConfig.name} className="h-14 w-auto rounded-xl" />
-            <span className="text-left leading-tight">
-              <span className="block text-3xl font-extrabold tracking-tight text-white">
-                {storeConfig.name}
-              </span>
-              <span className="block text-xs text-white/70">{storeConfig.slogan}</span>
-            </span>
-          </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white">Admin Login</h1>
           <p className="mt-1 text-sm text-white/75">{storeConfig.name} management console</p>
         </div>
@@ -149,39 +140,67 @@ function AdminLoginPage() {
             noValidate
             className="space-y-4"
           >
-            {/* PIN */}
+            {/* Email */}
             <div className="flex flex-col gap-1.5">
               <label
-                htmlFor="admin-pin"
+                htmlFor="admin-email"
                 className="flex items-center gap-2 text-sm font-semibold text-slate-800"
               >
-                <Lock className="size-4" /> Admin PIN
+                <Mail className="size-4" /> Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="you@company.com"
+                disabled={mutation.isPending}
+                aria-invalid={!!form.formState.errors.email}
+                {...form.register("email")}
+                className={inputCls(!!form.formState.errors.email, mutation.isPending)}
+              />
+              {form.formState.errors.email && (
+                <p className="flex items-center gap-1 text-xs text-destructive">
+                  <AlertCircle className="size-3 shrink-0" />
+                  {form.formState.errors.email.message}
+                </p>
+              )}
+            </div>
+
+            {/* Password */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="admin-password"
+                className="flex items-center gap-2 text-sm font-semibold text-slate-800"
+              >
+                <Lock className="size-4" /> Password
               </label>
               <div className="relative">
                 <input
-                  id="admin-pin"
+                  id="admin-password"
                   type={showPw ? "text" : "password"}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="••••"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
                   disabled={mutation.isPending}
-                  {...form.register("pin")}
-                  className={cn(inputCls(!!form.formState.errors.pin, mutation.isPending), "pr-10")}
+                  aria-invalid={!!form.formState.errors.password}
+                  {...form.register("password")}
+                  className={cn(inputCls(!!form.formState.errors.password, mutation.isPending), "pr-10")}
                 />
                 <button
                   type="button"
-                  tabIndex={-1}
                   onClick={() => setShowPw((s) => !s)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                  aria-label={showPw ? "Hide PIN" : "Show PIN"}
+                  aria-label={showPw ? "Hide password" : "Show password"}
                 >
                   {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
-              {form.formState.errors.pin && (
+              {form.formState.errors.password && (
                 <p className="flex items-center gap-1 text-xs text-destructive">
                   <AlertCircle className="size-3 shrink-0" />
-                  {form.formState.errors.pin.message}
+                  {form.formState.errors.password.message}
                 </p>
               )}
             </div>

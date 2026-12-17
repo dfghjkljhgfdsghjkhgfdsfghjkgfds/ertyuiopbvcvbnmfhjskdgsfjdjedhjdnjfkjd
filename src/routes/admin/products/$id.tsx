@@ -1188,7 +1188,7 @@ function ProductFormPage() {
           {/* ── Pricing ────────────────────────────────────────────── */}
           <TabsContent value="pricing" className="space-y-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <Field label="Original / compare-at price (Rs.) — MRP">
+              <Field label="Regular price ($) — shown crossed out">
                 <input
                   type="number"
                   step="0.01"
@@ -1197,7 +1197,7 @@ function ProductFormPage() {
                   className={inputCls(false)}
                 />
               </Field>
-              <Field label="Selling price (Rs.) *" error={form.formState.errors.price?.message}>
+              <Field label="Selling price ($) *" error={form.formState.errors.price?.message}>
                 <input
                   type="number"
                   step="0.01"

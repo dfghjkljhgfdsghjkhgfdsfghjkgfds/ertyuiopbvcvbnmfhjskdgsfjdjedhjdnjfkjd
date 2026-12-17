@@ -42,6 +42,7 @@ import type { Product, ProductVariant } from "@/lib/products";
 import { storeConfig as defaultStoreConfig, type StoreConfig } from "@/config/store";
 import { getStorefrontProductsByIds } from "@/lib/storefront-data";
 import { getDiscountPercent } from "@/lib/products";
+import { useAuth } from "@/providers/AuthProvider";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -161,7 +162,7 @@ function computeTotals(
       // Use getDiscountPercent for products without compareAtPrice but with discountPercent
       const pct = getDiscountPercent(item.product);
       if (pct > 0) {
-        const fakeCompare = Math.round(price / (1 - pct / 100));
+        const fakeCompare = Math.round((price / (1 - pct / 100)) * 100) / 100;
         subtotal += fakeCompare * item.quantity;
         discountTotal += (fakeCompare - price) * item.quantity;
       } else {
@@ -177,7 +178,7 @@ function computeTotals(
   // Tax (only added on top when prices do NOT include tax; applied on discounted amount)
   let taxAmount = 0;
   if (!storeConfig.tax.pricesIncludeTax && storeConfig.tax.defaultRate !== null) {
-    taxAmount = Math.round(discountedSubtotal * storeConfig.tax.defaultRate);
+    taxAmount = Math.round(discountedSubtotal * storeConfig.tax.defaultRate * 100) / 100;
   }
 
   const orderTotal = discountedSubtotal + taxAmount;
@@ -236,13 +237,16 @@ export function CartProvider({
   children: ReactNode;
   config?: StoreConfig | undefined;
 }) {
+  const { user, authResolved } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
-  // Latest items, so addItem can report its outcome synchronously.
+  // Latest items, so addItem/removeSelected can report & persist synchronously.
   const itemsRef = useRef<CartItem[]>([]);
   itemsRef.current = items;
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [unselected, setUnselected] = useState<Set<string>>(() => new Set());
+  const unselectedRef = useRef(unselected);
+  unselectedRef.current = unselected;
 
   useEffect(() => {
     try {
@@ -266,12 +270,21 @@ export function CartProvider({
     }
   }, [unselected, items, hydrated]);
 
-  // ── Restore from localStorage on first mount ──────────────────────────────
+  // ── Restore from localStorage once auth state is known ────────────────────
   // Products are re-fetched from the server so prices, stock and admin-created
   // products are current (the static catalogue doesn't know about DB products).
+  // Guests cannot hold or view priced basket items.
   useEffect(() => {
     // The admin panel never shows the cart — don't fetch products for it there.
     if (isAdminBrowserPath(window.location.pathname)) return;
+    if (!authResolved) return;
+    if (!user) {
+      itemsRef.current = [];
+      setItems([]);
+      setHydrated(true);
+      return;
+    }
+
     const saved = loadCart();
     if (saved.length === 0) {
       setHydrated(true);
@@ -285,7 +298,7 @@ export function CartProvider({
         const restored: CartItem[] = [];
         for (const s of saved) {
           const product = byId.get(s.productId);
-          if (!product || !product.isPublished) continue;
+          if (!product || !product.isPublished || product.priceHidden) continue;
 
           let variant: ProductVariant | null = null;
           if (s.variantId) {
@@ -300,6 +313,7 @@ export function CartProvider({
 
           restored.push({ product, variant, quantity: qty });
         }
+        itemsRef.current = restored;
         setItems(restored);
         setHydrated(true);
       })
@@ -307,13 +321,13 @@ export function CartProvider({
         // Server unreachable: leave `hydrated` false so the saved cart in
         // localStorage isn't overwritten — it is restored on the next load.
       });
-  }, []);
+  }, [authResolved, user]);
 
-  // ── Persist whenever items change (after hydration) ───────────────────────
+  // ── Persist whenever items change (after hydration, for signed-in users) ──
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !user) return;
     saveCart(items);
-  }, [items, hydrated]);
+  }, [items, hydrated, user]);
 
   // ── addItem ───────────────────────────────────────────────────────────────
 
@@ -323,6 +337,7 @@ export function CartProvider({
       variant: ProductVariant | null = null,
       qty = 1,
     ): "ok" | "out_of_stock" | "max_reached" => {
+      if (!user || product.priceHidden) return "out_of_stock";
       const stock = maxStock(product, variant);
 
       // Pre-flight: is anything available?
@@ -342,6 +357,7 @@ export function CartProvider({
         : [...prev, { product, variant, quantity: clamped }];
       itemsRef.current = next;
       setItems(next);
+      saveCart(next);
       // Adding (again) selects the line for checkout
       setUnselected((u) => {
         if (!u.has(key)) return u;
@@ -351,14 +367,17 @@ export function CartProvider({
       });
       return "ok";
     },
-    [],
+    [user],
   );
 
   // ── removeItem ────────────────────────────────────────────────────────────
 
   const removeItem = useCallback((productId: string, variantId?: string | null) => {
     const key = lineKey(productId, variantId);
-    setItems((prev) => prev.filter((i) => lineKey(i.product.id, i.variant?.id) !== key));
+    const next = itemsRef.current.filter((i) => lineKey(i.product.id, i.variant?.id) !== key);
+    itemsRef.current = next;
+    setItems(next);
+    saveCart(next);
   }, []);
 
   // ── updateQty ─────────────────────────────────────────────────────────────
@@ -366,26 +385,35 @@ export function CartProvider({
   const updateQty = useCallback(
     (productId: string, variantId: string | null | undefined, qty: number) => {
       const key = lineKey(productId, variantId);
-      setItems((prev) => {
-        if (qty <= 0) {
-          return prev.filter((i) => lineKey(i.product.id, i.variant?.id) !== key);
-        }
-        return prev.map((i) => {
-          if (lineKey(i.product.id, i.variant?.id) !== key) return i;
-          const stock = maxStock(i.product, i.variant);
-          const clamped = stock !== null ? Math.min(qty, stock) : qty;
-          return { ...i, quantity: clamped };
-        });
-      });
+      const next =
+        qty <= 0
+          ? itemsRef.current.filter((i) => lineKey(i.product.id, i.variant?.id) !== key)
+          : itemsRef.current.map((i) => {
+              if (lineKey(i.product.id, i.variant?.id) !== key) return i;
+              const stock = maxStock(i.product, i.variant);
+              const clamped = stock !== null ? Math.min(qty, stock) : qty;
+              return { ...i, quantity: clamped };
+            });
+      itemsRef.current = next;
+      setItems(next);
+      saveCart(next);
     },
     [],
   );
 
   const clearCart = useCallback(() => {
+    itemsRef.current = [];
     setItems([]);
+    setUnselected(new Set());
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(UNSELECTED_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
   }, []);
-  const unselectedRef = useRef(unselected);
-  unselectedRef.current = unselected;
   const isSelected = useCallback(
     (productId: string, variantId?: string | null) =>
       !unselected.has(lineKey(productId, variantId)),
@@ -416,9 +444,35 @@ export function CartProvider({
     );
   }, []);
   const removeSelected = useCallback(() => {
-    setItems((prev) =>
-      prev.filter((i) => unselectedRef.current.has(lineKey(i.product.id, i.variant?.id))),
+    const next = itemsRef.current.filter((i) =>
+      unselectedRef.current.has(lineKey(i.product.id, i.variant?.id)),
     );
+    itemsRef.current = next;
+    setItems(next);
+    if (next.length === 0) {
+      setUnselected(new Set());
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(UNSELECTED_KEY);
+        } catch {
+          // ignore storage errors
+        }
+      }
+    } else {
+      saveCart(next);
+      if (typeof window !== "undefined") {
+        try {
+          const keys = new Set(next.map((i) => lineKey(i.product.id, i.variant?.id)));
+          localStorage.setItem(
+            UNSELECTED_KEY,
+            JSON.stringify([...unselectedRef.current].filter((k) => keys.has(k))),
+          );
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
   }, []);
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);

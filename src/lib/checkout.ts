@@ -81,6 +81,19 @@ async function buildQuote(data: {
   destination?: z.infer<typeof destinationSchema>;
   pickup?: boolean | undefined;
 }): Promise<CartQuote> {
+  const { viewerCanSeePrices } = await import("@/lib/price-gate.server");
+  if (!(await viewerCanSeePrices())) {
+    return {
+      subtotal: 0,
+      shippingCost: 0,
+      shippingPending: true,
+      taxAmount: 0,
+      orderTotal: 0,
+      delivery: null,
+      issues: [{ code: "AUTH_REQUIRED", message: "Register or sign in to see wholesale prices." }],
+      promo: null,
+    };
+  }
   const customer = await currentCustomer();
   const { calculateOrderTotals } = await import("@/lib/orders");
   const totals = await calculateOrderTotals(
@@ -265,6 +278,19 @@ export const placeOrder = createServerFn({ method: "POST" })
       return {
         success: false,
         errors: [{ code: "ADDRESS_INVALID", message: "Please sign in again to place your order." }],
+      };
+    }
+    // Wholesale: only approved business accounts can order.
+    const { isActiveCustomer } = await import("@/lib/price-gate.server");
+    if (!(await isActiveCustomer(userId))) {
+      return {
+        success: false,
+        errors: [
+          {
+            code: "ADDRESS_INVALID",
+            message: "Your business account is waiting for approval. You can order as soon as our team approves it.",
+          },
+        ],
       };
     }
     const { saveAddress, ...rest } = data;

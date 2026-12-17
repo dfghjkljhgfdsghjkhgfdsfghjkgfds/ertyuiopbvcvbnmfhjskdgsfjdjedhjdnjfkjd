@@ -203,7 +203,7 @@ export function DeliveryTab({
                   <th className="px-3 py-2 text-left">Delivers here</th>
                   <th className="px-3 py-2 text-left">Min days</th>
                   <th className="px-3 py-2 text-left">Max days</th>
-                  <th className="px-3 py-2 text-left">Charge (Rs.)</th>
+                  <th className="px-3 py-2 text-left">Charge ($)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

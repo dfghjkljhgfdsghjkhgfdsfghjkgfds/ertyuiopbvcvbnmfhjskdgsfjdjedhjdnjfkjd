@@ -1,15 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import * as React from "react";
-import { Briefcase, Check, ChevronDown, Clock, Headset, Mail, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
+import { ArrowRight, Briefcase, Check, ChevronDown, Clock, Mail, MapPin, Phone, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, storeConfig } from "@/config/store";
 import { loadBootstrap } from "@/lib/bootstrap-query";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdScript } from "@/lib/seo";
 import { useStoreConfig } from "@/providers/StoreProvider";
-import { openSellerChat } from "@/components/chat/chat-events";
 import { useAuth } from "@/providers/AuthProvider";
-import { sendMyChatMessage } from "@/lib/my-orders-fn";
+import { submitContactInquiry } from "@/lib/contact-fn";
 
 /** CONTACT US — details from Admin → Settings (General + Pages) */
 export const Route = createFileRoute("/contact")({
@@ -73,7 +72,7 @@ const SUBJECTS = ["Product question", "Order or delivery", "Business account", "
  * email app addressed to the store email, or asks them to sign in when the
  * store has no email set.
  */
-function ContactForm({ storeEmail }: { storeEmail: string | null }) {
+function ContactForm() {
   const { user } = useAuth();
   const [form, setForm] = React.useState({
     name: user?.name ?? "",
@@ -93,43 +92,39 @@ function ContactForm({ storeEmail }: { storeEmail: string | null }) {
       phone: f.phone || user.phone || "",
     }));
   }, [user]);
-  const [state, setState] = React.useState<"idle" | "sending" | "sent" | "error" | "needs-sign-in">("idle");
+  const [state, setState] = React.useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = React.useState<string | null>(null);
+  const honeypot = React.useRef<HTMLInputElement>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const details = [
-    `Subject: ${form.subject}`,
-    `Name: ${form.name}`,
-    form.business ? `Business: ${form.business}` : null,
-    `Email: ${form.email}`,
-    form.phone ? `Phone: ${form.phone}` : null,
-  ].filter(Boolean);
-  const body = `${details.join("\n")}\n\n${form.message}`;
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (user) {
-      setState("sending");
-      try {
-        const res = await sendMyChatMessage({
-          data: { threadId: null, orderId: null, productId: null, body: body.slice(0, 2000) },
-        });
-        if (!res.ok) {
-          setState("error");
-          return;
-        }
-        setState("sent");
-        setForm((f) => ({ ...f, message: "" }));
-      } catch {
+    setState("sending");
+    setError(null);
+    try {
+      // Saved for staff in Admin → Contact Forms (guests and customers).
+      const res = await submitContactInquiry({
+        data: {
+          name: form.name,
+          email: form.email,
+          phone: form.phone || undefined,
+          business: form.business || undefined,
+          subject: form.subject,
+          message: form.message,
+          website: honeypot.current?.value || undefined,
+        },
+      });
+      if (!res.ok) {
+        setError(res.error);
         setState("error");
+        return;
       }
-      return;
+      setState("sent");
+      setForm((f) => ({ ...f, message: "" }));
+    } catch {
+      setState("error");
     }
-    if (storeEmail) {
-      window.location.href = `mailto:${storeEmail}?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`;
-      return;
-    }
-    setState("needs-sign-in");
   }
 
   if (state === "sent") {
@@ -142,7 +137,7 @@ function ContactForm({ storeEmail }: { storeEmail: string | null }) {
           Message sent
         </h3>
         <p className="text-sm text-muted-foreground">
-          Our team will reply in your messages. You&apos;ll also get a notification.
+          Thanks! Our team will reply to your email soon.
         </p>
         <button type="button" onClick={() => setState("idle")} className="text-sm font-semibold text-primary hover:underline">
           Send another message
@@ -152,7 +147,9 @@ function ContactForm({ storeEmail }: { storeEmail: string | null }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-border border-t-4 border-t-primary bg-white p-6 md:p-8">
+    <form onSubmit={submit} className="rounded-2xl border border-border bg-white p-6 md:p-8">
+      {/* Hidden from people; bots fill it and their message is dropped */}
+      <input ref={honeypot} name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name">
           <input required value={form.name} onChange={set("name")} autoComplete="name" className={inputCls} />
@@ -189,22 +186,9 @@ function ContactForm({ storeEmail }: { storeEmail: string | null }) {
         </div>
       </div>
 
-      {state === "needs-sign-in" && (
-        <p className="mt-4 rounded-lg bg-[#fff3e8] px-4 py-3 text-sm text-foreground">
-          Please{" "}
-          <Link to="/auth" search={{ tab: "login" }} className="font-semibold text-primary hover:underline">
-            sign in
-          </Link>{" "}
-          to send a message, or{" "}
-          <button type="button" onClick={() => openSellerChat({ title: "Contact" })} className="font-semibold text-primary hover:underline">
-            start a chat
-          </button>
-          .
-        </p>
-      )}
       {state === "error" && (
         <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-          Your message couldn&apos;t be sent. Please try again or start a chat.
+          {error ?? "Your message couldn\u2019t be sent. Please try again or call us."}
         </p>
       )}
 
@@ -225,40 +209,6 @@ function ContactPage() {
   const tel = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : null;
   const free = config.shipping.freeShippingThreshold;
   const cod = config.payments.cod;
-  const chat = () => openSellerChat({ title: "Contact" });
-
-  const options = [
-    {
-      icon: Headset,
-      title: "Customer support",
-      text: "Questions about products, prices or your account.",
-      action: (
-        <button type="button" onClick={chat} className="text-sm font-semibold text-primary hover:underline">
-          Start a chat
-        </button>
-      ),
-    },
-    {
-      icon: Truck,
-      title: "Order & delivery",
-      text: "Track an order, delivery times or a return.",
-      action: (
-        <Link to="/orders" className="text-sm font-semibold text-primary hover:underline">
-          View my orders
-        </Link>
-      ),
-    },
-    {
-      icon: Briefcase,
-      title: "Business enquiries",
-      text: "New accounts, bulk orders and regular supply.",
-      action: (
-        <a href="#message" className="text-sm font-semibold text-primary hover:underline">
-          Send a message
-        </a>
-      ),
-    },
-  ];
 
   // Short answers, only about things the store really does (from settings).
   const pickup = config.shipping.pickupEnabled ?? true;
@@ -332,145 +282,110 @@ function ContactPage() {
 
   return (
     <div className="pb-16">
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 pt-6 md:px-6 md:pt-8">
-        <div className="grid items-stretch overflow-hidden rounded-xl border border-border bg-white md:h-[400px] md:grid-cols-[1.1fr_1fr]">
-          <div className="flex flex-col justify-center px-6 py-10 md:px-12">
-            <h1 className="text-4xl font-bold tracking-tight md:text-5xl" style={{ color: NAVY }}>
-              How can we help?
-            </h1>
-            <p className="mt-3 text-base text-muted-foreground md:text-lg">
-              Here to help with your orders, products and delivery.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={chat}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)]"
-              >
-                <MessageCircle className="size-4" /> Start a chat
-              </button>
-              <a
-                href="#faq"
-                className="inline-flex h-11 items-center rounded-lg border border-border px-6 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
-                style={{ color: NAVY }}
-              >
-                FAQs
-              </a>
-            </div>
-            <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-6 text-sm">
-              {hours && (
-                <li className="flex items-center gap-2.5">
-                  <Clock className="size-[18px] text-primary" />
-                  <span className="text-foreground">{hours}</span>
-                </li>
-              )}
-              <li className="flex items-center gap-2.5">
-                <MapPin className="size-[18px] text-primary" />
-                <span className="text-foreground">Serving businesses across Texas</span>
-              </li>
-            </ul>
-          </div>
-          <div className="relative h-64 overflow-hidden bg-[#fff6ee] sm:h-80 md:h-auto">
-            {/* Soft backdrop behind the photo */}
-            <span aria-hidden className="absolute -bottom-24 left-1/2 size-[30rem] -translate-x-1/2 rounded-full bg-[#fde3cd]" />
-            <span aria-hidden className="absolute -bottom-10 left-1/2 size-[22rem] -translate-x-1/2 rounded-full bg-[#fbcfa8]/70" />
-            <img
-              src={`/images/${encodeURIComponent("contact page.png")}`}
-              alt="ADS Wholesaler customer support team member at work"
-              className="absolute inset-x-0 bottom-0 mx-auto h-full w-full object-contain object-bottom"
-            />
-          </div>
-        </div>
-      </section>
+      <h1 className="sr-only">Contact us</h1>
 
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        {/* ── Contact options ───────────────────────────────────────────── */}
-        <ul className="mt-8 grid gap-4 md:grid-cols-3">
-          {options.map((o) => (
-            <li
-              key={o.title}
-              className="group flex gap-4 rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40 md:flex-col md:gap-0 md:p-6"
-            >
-              <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#fff1e6] text-primary transition-colors group-hover:bg-primary group-hover:text-white md:mb-4">
-                <o.icon className="size-5" />
-              </span>
-              <div className="flex flex-1 flex-col">
-                <h2 className="font-semibold" style={{ color: NAVY }}>
-                  {o.title}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">{o.text}</p>
-                <div className="mt-auto pt-3 md:pt-4">{o.action}</div>
-              </div>
-            </li>
-          ))}
-        </ul>
-
+      <div className="mx-auto max-w-7xl px-4 md:px-6">
         {/* ── Form + details ────────────────────────────────────────────── */}
-        <section id="message" className="mt-12 grid scroll-mt-40 items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <section id="message" className="mt-6 grid md:mt-8 scroll-mt-40 items-start gap-8 lg:grid-cols-[5fr_6fr] lg:gap-12">
           <div>
-            <h2 className="mb-4 text-2xl font-bold tracking-tight" style={{ color: NAVY }}>
+            <h2 className="mb-1 text-2xl font-bold tracking-tight" style={{ color: NAVY }}>
               Send us a message
             </h2>
-            <ContactForm storeEmail={email} />
+            <p className="mb-5 text-sm text-muted-foreground">Fill in the form and our team will get back to you.</p>
+            <ContactForm />
           </div>
 
-          <aside className="space-y-4 lg:pt-12">
-            {hours && (
-              <div className="rounded-xl border border-border bg-white p-6">
-                <h3 className="text-sm font-semibold" style={{ color: NAVY }}>
-                  Business hours
-                </h3>
-                <p className="mt-2 text-sm text-foreground">{hours}</p>
-              </div>
-            )}
-            {(phone || email) && (
-              <div className="space-y-1.5 rounded-xl border border-border bg-white p-6 text-sm">
-                <h3 className="font-semibold" style={{ color: NAVY }}>
-                  Call or email
-                </h3>
+          <aside>
+            <h2 className="mb-1 text-2xl font-bold tracking-tight" style={{ color: NAVY }}>
+              Visit &amp; hours
+            </h2>
+            <p className="mb-5 text-sm text-muted-foreground">Serving businesses across Texas.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="h-full overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+              <ul className="divide-y divide-border text-sm">
+                {hours && (
+                  <li className="flex gap-3 p-5">
+                    <Clock className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-semibold" style={{ color: NAVY }}>Business hours</p>
+                      <p className="mt-0.5 text-foreground">{hours}</p>
+                    </div>
+                  </li>
+                )}
+                {address && (
+                  <li className="flex gap-3 p-5">
+                    <MapPin className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-semibold" style={{ color: NAVY }}>Address</p>
+                      <p className="mt-0.5 whitespace-pre-line text-foreground">{address}</p>
+                    </div>
+                  </li>
+                )}
                 {phone && (
-                  <a href={tel!} className="flex items-center gap-2 text-foreground hover:text-primary">
-                    <Phone className="size-4 text-muted-foreground" /> {phone}
-                  </a>
+                  <li className="flex gap-3 p-5">
+                    <Phone className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-semibold" style={{ color: NAVY }}>Phone</p>
+                      <a href={tel!} className="mt-0.5 block text-foreground hover:text-primary">{phone}</a>
+                    </div>
+                  </li>
                 )}
                 {email && (
-                  <a href={`mailto:${email}`} className="flex items-center gap-2 break-all text-foreground hover:text-primary">
-                    <Mail className="size-4 text-muted-foreground" /> {email}
-                  </a>
+                  <li className="flex gap-3 p-5">
+                    <Mail className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <p className="font-semibold" style={{ color: NAVY }}>Email</p>
+                      <a href={`mailto:${email}`} className="mt-0.5 block break-all text-foreground hover:text-primary">{email}</a>
+                    </div>
+                  </li>
                 )}
-              </div>
-            )}
-            {address && (
-              <div className="overflow-hidden rounded-xl border border-border bg-white">
-                <div className="p-6">
-                  <h3 className="text-sm font-semibold" style={{ color: NAVY }}>
-                    Address
-                  </h3>
-                  <p className="mt-2 whitespace-pre-line text-sm text-foreground">{address}</p>
-                </div>
-                {mapEmbedUrl && (
-                  <iframe
-                    title={`${config.name} location`}
-                    src={mapEmbedUrl}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="h-56 w-full border-t border-border"
-                  />
+                {!hours && !address && !phone && !email && (
+                  <li className="flex gap-3 p-5">
+                    <Briefcase className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <p className="text-foreground">
+                      Start a chat or send us a message and we&apos;ll get back to you.
+                    </p>
+                  </li>
                 )}
+              </ul>
+              {address && mapEmbedUrl && (
+                <iframe
+                  title={`${config.name} location`}
+                  src={mapEmbedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-56 w-full border-t border-border"
+                />
+              )}
+            </div>
+            <div className="flex h-full gap-3 rounded-2xl border border-primary/15 bg-[#fff3e8] p-5 text-sm shadow-sm">
+              <UserPlus className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+              <div>
+                <p className="font-semibold" style={{ color: NAVY }}>New business?</p>
+                <p className="mt-1 text-muted-foreground">Open a free account to see wholesale prices.</p>
+                <Link to="/auth" search={{ tab: "register" }} className="mt-3 inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                  Create account <ArrowRight className="size-4" />
+                </Link>
               </div>
-            )}
+            </div>
+            </div>
+            <img
+              src="/images/contact.png"
+              alt="ADS Wholesaler team helping a business customer order wholesale products in bulk"
+              loading="lazy"
+              className="mt-6 w-full object-contain lg:mt-8"
+            />
           </aside>
         </section>
 
         {/* ── FAQ ───────────────────────────────────────────────────────── */}
-        <section id="faq" aria-labelledby="faq-title" className="mx-auto mt-16 max-w-3xl scroll-mt-40">
-          <h2 id="faq-title" className="text-center text-2xl font-bold tracking-tight" style={{ color: NAVY }}>
+        <section id="faq" aria-labelledby="faq-title" className="mt-16 scroll-mt-40">
+          <h2 id="faq-title" className="text-2xl font-bold tracking-tight" style={{ color: NAVY }}>
             Frequently asked questions
           </h2>
-          <div className="mt-6 divide-y divide-border rounded-xl border border-border bg-white">
+          <div className="mt-5 grid items-start gap-x-6 gap-y-3 md:grid-cols-2">
             {faqs.map((f) => (
-              <details key={f.q} className="group px-5 sm:px-6">
+              <details key={f.q} className="group rounded-xl border border-border bg-white px-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 font-medium text-foreground hover:text-primary [&::-webkit-details-marker]:hidden">
                   {f.q}
                   <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />

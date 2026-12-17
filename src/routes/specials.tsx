@@ -29,10 +29,10 @@ export const Route = createFileRoute("/specials")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: `Specials — ${storeConfig.name}` },
+      { title: `Offers — ${storeConfig.name}` },
       {
         name: "description",
-        content: `This week's wholesale specials at ${storeConfig.name} — reduced case prices for Texas businesses.`,
+        content: `This week's wholesale offers at ${storeConfig.name} — reduced case prices for Texas businesses.`,
       },
     ],
   }),
@@ -79,7 +79,7 @@ function SpecialsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-3 md:px-6 md:pb-16 md:pt-8">
-      {user && <h1 className="sr-only">Specials</h1>}
+      {user && <h1 className="sr-only">Offers</h1>}
       {/* Header — hidden once signed in */}
       {!user && (
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-white px-6 py-7 md:flex-row md:items-center md:justify-between md:px-8">
@@ -89,7 +89,7 @@ function SpecialsPage() {
           </span>
           <div>
             <h1 className="text-3xl font-bold tracking-tight" style={{ color: NAVY }}>
-              Specials
+              Offers
             </h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               Reduced case prices this week
@@ -113,7 +113,7 @@ function SpecialsPage() {
       {depts.length > 0 && (
         <div className={cn("flex flex-col gap-3 md:flex-row md:items-center", user ? "mt-0" : "mt-5")}>
           <nav
-            aria-label="Filter specials by department"
+            aria-label="Filter offers by department"
             className="-mx-4 min-w-0 overflow-x-auto scroll-smooth md:flex-1 px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
           >
             <ul className="flex gap-2">
@@ -123,7 +123,7 @@ function SpecialsPage() {
                   onClick={() => navigate({ search: (s) => ({ ...s, cat: undefined }), resetScroll: false })}
                   className={pill(!cat)}
                 >
-                  All specials
+                  All offers
                 </button>
               </li>
               {depts.map((d) => (
@@ -153,7 +153,7 @@ function SpecialsPage() {
         ) : shown.length === 0 ? (
           <div className="rounded-xl border border-border bg-white px-6 py-16 text-center">
             <p className="font-semibold" style={{ color: NAVY }}>
-              No specials right now
+              No offers right now
             </p>
             <p className="mt-1 text-sm text-muted-foreground">New offers are added every week.</p>
             <Link to="/shop" className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">

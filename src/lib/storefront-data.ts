@@ -180,11 +180,16 @@ export const getStorefrontCategorySpotlights = createServerFn({ method: "GET" })
 // These bridge static lib/products.ts helpers and DB repository functions.
 // When USE_DB=true, admin panel changes are immediately reflected on the site.
 
+async function gateStatic<T>(data: T): Promise<T> {
+  const { gatePrices } = await import("@/lib/price-gate.server");
+  return gatePrices(data);
+}
+
 export const getStorefrontPublishedProducts = createServerFn({ method: "GET" }).handler(
   async () => {
     if (!USE_DB) {
       const { getPublishedProducts } = await import("@/lib/products");
-      return getPublishedProducts();
+      return gateStatic(getPublishedProducts());
     }
     const { dbGetPublishedProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetPublishedProducts", [], () => dbGetPublishedProducts());
@@ -196,7 +201,7 @@ export const getStorefrontFeaturedProducts = createServerFn({ method: "GET" })
   .handler(async ({ data: limit }) => {
     if (!USE_DB) {
       const { getFeaturedProducts } = await import("@/lib/products");
-      return getFeaturedProducts(limit);
+      return gateStatic(getFeaturedProducts(limit));
     }
     const { dbGetFeaturedProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetFeaturedProducts", [limit], () => dbGetFeaturedProducts(limit));
@@ -207,7 +212,7 @@ export const getStorefrontBestSellingProducts = createServerFn({ method: "GET" }
   .handler(async ({ data: limit }) => {
     if (!USE_DB) {
       const { getBestSellingProducts } = await import("@/lib/products");
-      return getBestSellingProducts(limit);
+      return gateStatic(getBestSellingProducts(limit));
     }
     const { dbGetBestSellingProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetBestSellingProducts", [limit], () => dbGetBestSellingProducts(limit));
@@ -218,7 +223,7 @@ export const getStorefrontNewestProducts = createServerFn({ method: "GET" })
   .handler(async ({ data: limit }) => {
     if (!USE_DB) {
       const { getNewestProducts } = await import("@/lib/products");
-      return getNewestProducts(limit);
+      return gateStatic(getNewestProducts(limit));
     }
     const { dbGetNewestProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetNewestProducts", [limit], () => dbGetNewestProducts(limit));
@@ -229,7 +234,7 @@ export const getStorefrontOnSaleProducts = createServerFn({ method: "GET" })
   .handler(async ({ data: limit }) => {
     if (!USE_DB) {
       const { getOnSaleProducts } = await import("@/lib/products");
-      return getOnSaleProducts(limit);
+      return gateStatic(getOnSaleProducts(limit));
     }
     const { dbGetOnSaleProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetOnSaleProducts", [limit], () => dbGetOnSaleProducts(limit));
@@ -243,7 +248,7 @@ export const getStorefrontTopRatedProducts = createServerFn({ method: "GET" })
       const sorted = getPublishedProducts().sort(
         (a, b) => b.rating - a.rating || b.ratingsCount - a.ratingsCount,
       );
-      return limit ? sorted.slice(0, limit) : sorted;
+      return gateStatic(limit ? sorted.slice(0, limit) : sorted);
     }
     const { dbGetTopRatedProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetTopRatedProducts", [limit], () => dbGetTopRatedProducts(limit));
@@ -255,7 +260,7 @@ export const getStorefrontProductsByCategory = createServerFn({ method: "GET" })
     if (!USE_DB) {
       const { getProductsByCategory } = await import("@/lib/products");
       const products = getProductsByCategory(categorySlug);
-      return limit ? products.slice(0, limit) : products;
+      return gateStatic(limit ? products.slice(0, limit) : products);
     }
     // In DB mode, categorySlug is actually stored as categoryId
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
@@ -270,7 +275,7 @@ export const getStorefrontProductById = createServerFn({ method: "GET" })
   .handler(async ({ data: id }) => {
     if (!USE_DB) {
       const { getProduct } = await import("@/lib/products");
-      return getProduct(id) ?? null;
+      return gateStatic(getProduct(id) ?? null);
     }
     const { dbGetProduct } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetProduct", [id], () => dbGetProduct(id));
@@ -281,9 +286,11 @@ export const getStorefrontRelatedProducts = createServerFn({ method: "GET" })
   .handler(async ({ data: { productId, categorySlug, limit = 4 } }) => {
     if (!USE_DB) {
       const { getPublishedProducts } = await import("@/lib/products");
-      return getPublishedProducts()
-        .filter((p) => p.isPublished && p.id !== productId && p.categorySlug === categorySlug)
-        .slice(0, limit);
+      return gateStatic(
+        getPublishedProducts()
+          .filter((p) => p.isPublished && p.id !== productId && p.categorySlug === categorySlug)
+          .slice(0, limit),
+      );
     }
     const { dbGetProductsByCategory } = await import("@/lib/db/repositories/products.repo");
     const products = await sfCached("dbGetProductsByCategory", [categorySlug], () =>
@@ -297,7 +304,7 @@ export const getStorefrontProductsByBrand = createServerFn({ method: "GET" })
   .handler(async ({ data: brandId }) => {
     if (!USE_DB) {
       const { getProductsByBrand } = await import("@/lib/products");
-      return getProductsByBrand(brandId);
+      return gateStatic(getProductsByBrand(brandId));
     }
     const { dbGetProductsByBrand } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetProductsByBrand", [brandId], () => dbGetProductsByBrand(brandId));
@@ -450,7 +457,7 @@ export const getStorefrontProductsByIds = createServerFn({ method: "GET" })
     if (ids.length === 0) return [];
     if (!USE_DB) {
       const { getProduct } = await import("@/lib/products");
-      return ids.map((id) => getProduct(id)).filter((p) => p !== undefined);
+      return gateStatic(ids.map((id) => getProduct(id)).filter((p) => p !== undefined));
     }
     const { dbGetProductsByIds } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetProductsByIds", [ids], () => dbGetProductsByIds(ids));
@@ -514,7 +521,7 @@ export const getStorefrontSectionProducts = createServerFn({ method: "GET" })
           break;
       }
 
-      return [...pinned, ...candidates.slice(0, remaining)];
+      return gateStatic([...pinned, ...candidates.slice(0, remaining)]);
     }
     const { dbGetSectionProducts } = await import("@/lib/db/repositories/products.repo");
     return sfCached("dbGetSectionProducts", [{ ...data, limit }], () =>

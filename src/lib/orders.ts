@@ -463,12 +463,24 @@ export async function calculateOrderTotals(
   const discountedSubtotal = Math.max(0, subtotal - merchandiseDiscount);
 
   // Tax (only when not included in prices)
+  // Tax-exempt customers (resale certificate on file in Admin → Users) pay no sales tax.
+  let taxExempt = false;
+  if (customer.userId) {
+    try {
+      const { dbGetUserById } = await import("@/lib/db/repositories/users.repo");
+      const u = (await dbGetUserById(customer.userId)) as { taxExempt?: boolean } | null;
+      taxExempt = !!u?.taxExempt;
+    } catch {
+      taxExempt = false;
+    }
+  }
   let taxAmount = 0;
-  if (!config.tax.pricesIncludeTax && config.tax.defaultRate !== null) {
-    taxAmount = Math.round(discountedSubtotal * config.tax.defaultRate);
+  if (!taxExempt && !config.tax.pricesIncludeTax && config.tax.defaultRate !== null) {
+    // Round to the cent (USD), not to whole units.
+    taxAmount = Math.round(discountedSubtotal * config.tax.defaultRate * 100) / 100;
   }
 
-  const orderTotal = discountedSubtotal + shippingCost + taxAmount;
+  const orderTotal = Math.round((discountedSubtotal + shippingCost + taxAmount) * 100) / 100;
   // Shown to the customer as total savings: product markdowns + promo
   discountTotal += merchandiseDiscount;
 

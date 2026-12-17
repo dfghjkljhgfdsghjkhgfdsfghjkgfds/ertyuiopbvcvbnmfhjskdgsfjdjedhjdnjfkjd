@@ -82,6 +82,12 @@ export function getPrecisePosition(
       reject(new Error("Location is not supported on this device."));
       return;
     }
+    // Browsers only allow location on secure pages (https or localhost). On a plain http
+    // address (e.g. the dev server opened from a phone) they deny it without asking.
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      reject(new Error("Location detection needs a secure (https) connection. Search your city or ZIP code instead."));
+      return;
+    }
     let best: GeolocationPosition | null = null;
     let done = false;
     const finish = (pos: GeolocationPosition | null, err?: GeolocationPositionError) => {

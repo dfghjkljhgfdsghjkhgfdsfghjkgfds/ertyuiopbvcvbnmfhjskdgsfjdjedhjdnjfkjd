@@ -56,6 +56,7 @@ export type User = {
   phone: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
+  businessStatus?: "pending" | "approved" | "rejected";
   createdAt: string;
   updatedAt: string;
 };
@@ -71,6 +72,8 @@ export type PublicUser = {
   gender: string | null;
   /** YYYY-MM-DD */
   dateOfBirth: string | null;
+  /** Wholesale approval — prices and checkout need "approved" */
+  businessStatus?: "pending" | "approved" | "rejected";
   createdAt: string;
 };
 
@@ -98,11 +101,11 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 
 // ─── JWT helpers ───────────────────────────────────────────────────────────────
 
-export async function signAccessToken(payload: JWTPayload): Promise<string> {
+export async function signAccessToken(payload: JWTPayload, ttlSeconds: number = ACCESS_TTL): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${ACCESS_TTL}s`)
+    .setExpirationTime(`${ttlSeconds}s`)
     .sign(ACCESS_SECRET);
 }
 
@@ -227,6 +230,7 @@ export function toPublicUser(user: User): PublicUser {
     phone: user.phone,
     gender: user.gender ?? null,
     dateOfBirth: user.dateOfBirth ?? null,
+    businessStatus: user.businessStatus ?? "approved",
     createdAt: user.createdAt,
   };
 }

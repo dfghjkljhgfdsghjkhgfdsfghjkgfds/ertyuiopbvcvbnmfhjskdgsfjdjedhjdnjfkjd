@@ -17,7 +17,7 @@ export const Route = createFileRoute("/brands")({
       { title: `All Brands — ${storeConfig.name}` },
       {
         name: "description",
-        content: `Shop lighting, battery and electrical products by brand at ${storeConfig.name}.`,
+        content: `Shop wholesale grocery and drinks by brand at ${storeConfig.name}.`,
       },
     ],
   }),

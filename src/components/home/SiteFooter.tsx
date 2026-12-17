@@ -96,7 +96,7 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-[var(--theme-footer-divide)]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 py-6 md:px-6 lg:flex-row lg:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 py-6 md:px-6 md:pb-24 lg:flex-row lg:justify-between lg:pb-6 lg:pr-52">
           <div className="text-center text-xs text-white/60 lg:text-left">
             <p>
               © {year} {config.name}. All rights reserved.
@@ -121,7 +121,7 @@ export function SiteFooter() {
           <ul className="flex items-center gap-3">
             {social.map((s) => {
               const cls =
-                "grid size-10 place-items-center rounded-full bg-white text-[#153153] transition-colors";
+                "lift grid size-10 place-items-center rounded-full bg-white text-[#153153] transition-colors";
               return (
                 <li key={s.label}>
                   {s.href ? (
@@ -207,7 +207,9 @@ function StoreBadge({ href, kind }: { href: string | null; kind: "apple" | "goog
         </svg>
       )}
       <span className="flex flex-col leading-none">
-        <span className="text-[9px] font-medium tracking-wide">{apple ? "Download on the" : "GET IT ON"}</span>
+        <span className="text-[9px] font-medium tracking-wide">
+          {href ? (apple ? "Download on the" : "GET IT ON") : "Coming soon on"}
+        </span>
         <span className="mt-0.5 text-[15px] font-semibold">{apple ? "App Store" : "Google Play"}</span>
       </span>
     </>
@@ -219,7 +221,11 @@ function StoreBadge({ href, kind }: { href: string | null; kind: "apple" | "goog
       {body}
     </a>
   ) : (
-    <span title="App coming soon" aria-label={(apple ? "App Store" : "Google Play") + " app coming soon"} className={cls}>
+    <span
+      title="App coming soon"
+      aria-label={(apple ? "App Store" : "Google Play") + " app coming soon"}
+      className={cls + " cursor-default opacity-75"}
+    >
       {body}
     </span>
   );

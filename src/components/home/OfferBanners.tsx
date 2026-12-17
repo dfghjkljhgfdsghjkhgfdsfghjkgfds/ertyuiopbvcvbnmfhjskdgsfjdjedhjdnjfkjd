@@ -1,59 +1,51 @@
 /**
  * OFFER BANNERS — ADS Wholesaler
  * ─────────────────────────────────────────────────────────────────────────────
- * Three pastel aisle banners (Fruits · Protein · Dryfruit): small eyebrow with
- * a rule, serif title, one line of copy and "Shop Now", photo on the right
- * fading into the card colour. Sits right after "This week's specials".
+ * Three category cards (Fruits · Fish & Meat · Dry Fruits): bold two-line title,
+ * a short 3-word line, an orange "Shop Now" pill, and a cut-out product photo on
+ * the right. Sits right after "This week's specials".
  */
 
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const U = (id: string, w = 700) =>
-  `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`;
-
 type Banner = {
-  eyebrow: string;
-  title: string[];
+  title: [string, string];
   text: string;
   search: { cat: string; sub?: string };
   image: string;
   alt: string;
-  /** card background, accent (eyebrow rule + link) */
+  /** card background and the colour of the 3-word line */
   bg: string;
   accent: string;
 };
 
 const BANNERS: Banner[] = [
   {
-    eyebrow: "Fresh & seasonal",
-    title: ["Fruits"],
+    title: ["Fresh", "Fruits"],
     text: "Fresh, juicy, seasonal",
     search: { cat: "fruits-vegetables", sub: "fresh-fruits" },
-    image: U("1610832958506-aa56368176cf"),
+    image: "/images/category/fruits-card.png",
     alt: "Fresh fruit",
-    bg: "#e6f1dc",
-    accent: "#2f6b2a",
+    bg: "#fdecd2",
+    accent: "#c2570c",
   },
   {
-    eyebrow: "High-quality protein",
-    title: ["Protein", "Fish & Meat"],
+    title: ["Fish &", "Meat"],
     text: "Fresh, hygienic, protein-rich",
     search: { cat: "meat-seafood" },
-    image: U("1607623814075-e51df1bdc82f"),
-    alt: "Fresh meat and sausages",
+    image: "/images/category/meats-card.png",
+    alt: "Fresh fish and meat",
     bg: "#fbe4df",
     accent: "#b4321f",
   },
   {
-    eyebrow: "Premium quality",
-    title: ["Dryfruit"],
+    title: ["Dry", "Fruits"],
     text: "Premium nuts, dried fruit",
     search: { cat: "snacks-candy", sub: "nuts-dried-fruit" },
-    image: U("1508061253366-f7da158b6d46"),
-    alt: "Almonds",
-    bg: "#f6e8d3",
+    image: "/images/category/dryfruits-card.png",
+    alt: "Nuts and dried fruit",
+    bg: "#f3e6d0",
     accent: "#8a5a1c",
   },
 ];
@@ -62,50 +54,49 @@ export function OfferBanners({ className }: { className?: string }) {
   return (
     <section aria-labelledby="shop-by-category" className={className}>
       <div className="mb-4 flex items-end justify-between gap-3 md:mb-5">
-        <div>
-          <h2 id="shop-by-category" className="text-xl font-bold tracking-tight text-[#153153] md:text-2xl">
-            Shop by category
-          </h2>
-        </div>
+        <h2 id="shop-by-category" className="text-xl font-bold tracking-tight text-[#153153] md:text-2xl">
+          Shop by category
+        </h2>
         <Link to="/categories" className="shrink-0 text-sm font-semibold text-primary hover:underline">
           All categories →
         </Link>
       </div>
       <div className="grid gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
-      {BANNERS.map((b) => (
-        <Link
-          key={b.title.join(" ")}
-          to="/shop"
-          search={b.search}
-          className="group relative flex min-h-[190px] overflow-hidden rounded-2xl sm:min-h-[220px] md:min-h-[260px]"
-          style={{ backgroundColor: b.bg }}
-        >
-          {/* Photo on the right, fading into the card colour */}
-          <img
-            src={b.image}
-            alt={b.alt}
-            loading="lazy"
-            className="absolute inset-y-0 right-0 h-full w-[58%] object-cover transition-transform duration-500 [mask-image:linear-gradient(to_right,transparent,black_35%)] group-hover:scale-105"
-          />
+        {BANNERS.map((b) => (
+          <Link
+            key={b.title.join(" ")}
+            to="/shop"
+            search={b.search}
+            className={cn(
+              "lift group relative flex min-h-[104px] items-center overflow-hidden rounded-2xl px-4 py-3 sm:min-h-[150px] sm:px-6",
+              "md:min-h-[200px] md:px-6 md:py-0 lg:px-8",
+            )}
+            style={{ backgroundColor: b.bg }}
+          >
+            <div className="relative z-10 w-[56%]">
+              <span className="block text-lg font-extrabold leading-[1.08] tracking-tight text-[#22243a] sm:text-2xl md:text-[1.75rem] lg:text-[2rem]">
+                {/* Phones: one line ("Fresh Fruits"); larger screens: two lines */}
+                {b.title[0]} <br className="hidden md:block" />
+                {b.title[1]}
+              </span>
+              <span className="mt-2 hidden text-sm font-medium leading-snug sm:block" style={{ color: b.accent }}>
+                {b.text}
+              </span>
+              <span className="mt-2.5 inline-flex h-8 items-center rounded-full bg-primary px-4 text-xs font-semibold sm:mt-4 sm:h-10 sm:px-6 sm:text-sm text-primary-foreground transition-colors group-hover:bg-[var(--primary-hover)]">
+                Shop Now
+              </span>
+            </div>
 
-          <div className="relative flex w-[58%] flex-col p-5 sm:p-6 md:p-7">
-            <span className="font-serif text-[1.65rem] font-bold sm:text-3xl leading-[1.05] text-foreground md:text-[1.75rem] xl:text-[2rem]">
-              {b.title.map((t) => (
-                <span key={t} className="block whitespace-nowrap">
-                  {t}
-                </span>
-              ))}
-            </span>
-            <span className="mt-3 text-sm font-medium text-foreground/70">{b.text}</span>
-            <span
-              className="mt-auto inline-flex items-center gap-1.5 pt-5 text-base font-semibold transition-all group-hover:gap-2.5"
-              style={{ color: b.accent }}
-            >
-              Shop Now <ArrowRight className="size-4" />
-            </span>
-          </div>
-        </Link>
-      ))}
+            {/* Cut-out photo, right side */}
+            <img
+              src={b.image}
+              alt={b.alt}
+              loading="lazy"
+              width={520}
+              className="pointer-events-none absolute -right-1 top-1/2 w-[40%] max-w-[260px] -translate-y-1/2 sm:-right-2 sm:w-[46%] md:w-[48%] object-contain drop-shadow-xl transition-transform duration-500 group-hover:scale-105 group-hover:-rotate-2"
+            />
+          </Link>
+        ))}
       </div>
     </section>
   );

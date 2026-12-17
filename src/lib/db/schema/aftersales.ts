@@ -106,6 +106,51 @@ export const chatMessages = pgTable(
   (t) => [index("idx_chat_messages_thread").on(t.threadId, t.createdAt)],
 );
 
+// ─── contact_inquiries ────────────────────────────────────────────────────────
+// Every message sent from the Contact page (guests and signed-in customers).
+
+export const contactInquiries = pgTable(
+  "contact_inquiries",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    business: text("business"),
+    subject: text("subject").notNull(),
+    message: text("message").notNull(),
+    status: text("status", { enum: ["new", "read", "replied", "archived"] })
+      .notNull()
+      .default("new"),
+    ipAddress: text("ip_address"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index("idx_contact_inquiries_status").on(t.status, t.createdAt)],
+);
+
+export type ContactInquiry = typeof contactInquiries.$inferSelect;
 export type OrderRequest = typeof orderRequests.$inferSelect;
 export type ChatThread = typeof chatThreads.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+
+/** Emails from the "Get the Best Wholesale Deals" box — Admin → Subscribers. */
+export const subscribers = pgTable(
+  "subscribers",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull().unique(),
+    source: text("source").notNull().default("home_banner"),
+    status: text("status", { enum: ["active", "unsubscribed"] })
+      .notNull()
+      .default("active"),
+    ipAddress: text("ip_address"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index("idx_subscribers_status").on(t.status, t.createdAt)],
+);
+export type Subscriber = typeof subscribers.$inferSelect;

@@ -73,4 +73,4 @@ export function useApplyColorMode(isAdmin: boolean): void {
 }
 
 /** Inline <head> script: apply the saved mode before first paint (storefront only). */
-export const COLOR_MODE_SCRIPT = `(function(){try{var m=localStorage.getItem("${KEY}");var p=location.pathname;if(p==="/p1c2"||p.indexOf("/p1c2/")===0)return;var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;
+export const COLOR_MODE_SCRIPT = `(function(){try{var m=localStorage.getItem("${KEY}");var p=location.pathname;if(p==="/A1S2D3"||p.indexOf("/A1S2D3/")===0)return;var d=m==="dark"||(m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;

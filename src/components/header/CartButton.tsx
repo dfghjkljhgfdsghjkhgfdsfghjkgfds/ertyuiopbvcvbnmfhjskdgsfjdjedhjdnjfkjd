@@ -50,9 +50,10 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
         <ShoppingBasket className="size-5.5" strokeWidth={2} />
         {!isEmpty && (
           <span
+            key={displayQty}
             aria-hidden="true"
             className={cn(
-              "absolute -right-0.5 -top-0.5",
+              "badge-pop absolute -right-0.5 -top-0.5",
               "flex h-5 min-w-5 items-center justify-center rounded-full",
               "bg-primary text-primary-foreground",
               "px-1 text-[10px] font-bold leading-none shadow-sm",
@@ -83,7 +84,7 @@ export function CartButton({ variant = "pill", className }: CartButtonProps) {
       <ShoppingBasket className="size-5 shrink-0" strokeWidth={2} />
       <span>Basket</span>
       {!isEmpty && (
-        <span className="grid size-6 min-w-6 place-items-center rounded-full bg-white px-1 text-xs font-extrabold leading-none text-primary tabular-nums">
+        <span key={displayQty} className="badge-pop grid size-6 min-w-6 place-items-center rounded-full bg-white px-1 text-xs font-extrabold leading-none text-primary tabular-nums">
           {displayQty}
         </span>
       )}

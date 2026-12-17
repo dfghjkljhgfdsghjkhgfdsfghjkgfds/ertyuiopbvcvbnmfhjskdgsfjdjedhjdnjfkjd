@@ -1012,3 +1012,60 @@ export async function adminUnreadCount(): Promise<number> {
     .from(chatThreads);
   return row?.n ?? 0;
 }
+
+/**
+ * Store → customer message that is not a reply (e.g. "Thanks for subscribing").
+ * Goes into the customer's open general conversation, or starts one, and shows
+ * as unread in their "Chat with us" box. Does not count as unread for admins.
+ */
+export async function sendStoreMessageToCustomer(
+  userId: string,
+  body: string,
+  subject = "Welcome",
+): Promise<void> {
+  const text = body.trim().slice(0, MAX_MESSAGE);
+  if (!text) return;
+  const now = new Date().toISOString();
+  const [existing] = await db
+    .select({ id: chatThreads.id })
+    .from(chatThreads)
+    .where(
+      and(
+        eq(chatThreads.userId, userId),
+        eq(chatThreads.status, "open"),
+        isNull(chatThreads.orderId),
+        isNull(chatThreads.productId),
+      ),
+    )
+    .limit(1);
+  let threadId = existing?.id;
+  if (!threadId) {
+    threadId = genId("chat");
+    await db.insert(chatThreads).values({
+      id: threadId,
+      userId,
+      orderId: null,
+      productId: null,
+      subject,
+      status: "open",
+      lastMessageAt: now,
+      createdAt: now,
+    });
+  }
+  await db.insert(chatMessages).values({
+    id: genId("msg"),
+    threadId,
+    sender: "seller",
+    senderId: null,
+    body: text,
+    createdAt: now,
+  });
+  await db
+    .update(chatThreads)
+    .set({
+      lastMessage: text.slice(0, 200),
+      lastMessageAt: now,
+      customerUnread: sql`${chatThreads.customerUnread} + 1`,
+    })
+    .where(eq(chatThreads.id, threadId));
+}

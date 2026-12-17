@@ -185,6 +185,11 @@ export const SETTINGS_SCHEMA = {
   "contactButtons.call.enabled": z.boolean(),
   "contactButtons.call.number": phoneNumber,
   "contactButtons.call.label": z.string().trim().min(1, "Button text is required").max(40),
+  // Homepage promo popup
+  "display.popupEnabled": z.boolean(),
+  "display.popupImageUrl": cloudinaryUrl,
+  "display.popupLinkUrl": url,
+  "display.popupDelaySeconds": z.number().int().min(0).max(60),
   "display.festiveOverlayEnabled": z.boolean(),
   "display.festiveOverlayImageUrl": cloudinaryUrl,
   "display.festiveOverlayHeading": text(100),

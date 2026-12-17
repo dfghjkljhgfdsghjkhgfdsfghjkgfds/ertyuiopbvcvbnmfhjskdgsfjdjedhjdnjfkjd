@@ -145,7 +145,7 @@ export const archiveCategory = createServerFn({ method: "POST" })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/categories")({
-  head: () => ({ meta: [{ title: "Categories — ADS Wholesaler Admin" }] }),
+  head: () => ({ meta: [{ title: "Departments — ADS Wholesaler Admin" }] }),
   component: CategoriesPage,
 });
 
@@ -180,8 +180,8 @@ function CategoriesPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="Categories"
-        description={`${data?.length ?? 0} categories`}
+        title="Departments"
+        description={`${data?.length ?? 0} departments · shown in the store's Departments menu and Shop by category`}
         action={
           <button
             onClick={() => setEditCat("new")}

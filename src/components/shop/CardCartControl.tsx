@@ -6,6 +6,7 @@ import type { Product } from "@/lib/products";
 import { cardSearch, isProductOutOfStock } from "@/lib/variants";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
 
 /**
  * CARD CART CONTROL — the add / quantity control shared by product cards,
@@ -20,14 +21,19 @@ import { cn } from "@/lib/utils";
 
 export function useCardCart(product: Product) {
   const { addItem, items, updateQty, removeItem } = useCart();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const line = items.find((i) => i.product.id === product.id && !i.variant);
   const quantity = items.filter((i) => i.product.id === product.id).reduce((n, i) => n + i.quantity, 0);
   const hasOptions = product.variants.length > 0;
   const soldOut = isProductOutOfStock(product);
-  const locked = !!product.priceHidden;
+  const locked = !user || !!product.priceHidden;
 
   function add(qty = 1) {
+    if (locked) {
+      void navigate({ to: "/auth", search: { tab: "register" } as never });
+      return;
+    }
     if (soldOut) {
       toast.error("This item is out of stock.");
       return;
@@ -67,7 +73,24 @@ type CardCartControlProps = {
 export function CardCartControl({ product, layout = "full", className }: CardCartControlProps) {
   const { line, quantity, hasOptions, soldOut, locked, add, setQty } = useCardCart(product);
   const navigate = useNavigate();
+  const { user } = useAuth();
   const width = layout === "full" ? "w-full" : "w-36";
+
+  if (!!product.priceHidden && user) {
+    // Signed in, but the business account isn't approved yet
+    return (
+      <p
+        className={cn(
+          "flex h-9 items-center gap-1.5 text-[13px] font-semibold text-amber-700",
+          layout === "full" ? "w-full border-t border-border pt-2" : "",
+          className,
+        )}
+      >
+        <Lock className="size-3.5" aria-hidden />
+        Awaiting approval
+      </p>
+    );
+  }
 
   if (locked) {
     return (
@@ -76,16 +99,16 @@ export function CardCartControl({ product, layout = "full", className }: CardCar
         type="button"
         onClick={(e) => {
           stop(e);
-          void navigate({ to: "/auth", search: { tab: "login" } as never });
+          void navigate({ to: "/auth", search: { tab: "register" } as never });
         }}
+        aria-label={`Register to see price for ${product.name}`}
         className={cn(
-          "flex h-9 items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline",
-          layout === "full" ? "w-full border-t border-border pt-2" : "",
+          "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover active:scale-[0.98] sm:text-[13px]",
+          width,
           className,
         )}
       >
-        <Lock className="size-3.5" aria-hidden />
-        Sign in for price
+        Register to see price
       </button>
     );
   }

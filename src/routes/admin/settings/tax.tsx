@@ -22,7 +22,7 @@ const SECTIONS: SettingsSection[] = [
         label: "Tax name",
         type: "text",
         get: (c) => c.tax.label,
-        placeholder: "VAT",
+        placeholder: "Sales tax",
       },
       {
         key: "tax.defaultRate",
@@ -30,12 +30,13 @@ const SECTIONS: SettingsSection[] = [
         type: "percent",
         nullable: true,
         get: (c) => c.tax.defaultRate,
-        placeholder: "13",
-        help: "Blank = no tax charged.",
+        placeholder: "8.25",
+        help: "Texas: 6.25% state + up to 2% local (max 8.25%). Blank = no tax. Customers marked Tax exempt in Users never pay tax.",
       },
       {
         key: "tax.registrationNumber",
-        label: "PAN / VAT registration no.",
+        label: "Texas sales tax permit no.",
+        help: "Printed on invoices.",
         type: "text",
         get: (c) => c.tax.registrationNumber,
       },
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/admin/settings/tax")({
   component: function TaxSettingsPage() {
     return (
       <div>
-        <AdminPageHeader title="Store Settings" description="How tax is calculated at checkout." />
+        <AdminPageHeader title="Store Settings" description="Sales tax added at checkout. Most groceries are tax-free in Texas — check with the Texas Comptroller which of your items are taxable." />
         <SettingsTabs />
         <SettingsForm sections={SECTIONS} />
       </div>

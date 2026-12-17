@@ -91,10 +91,10 @@ function CartPage() {
     setConfirmDelete(null);
   }
 
-  function moveToWishlist(item: CartItem) {
-    if (!isWishlisted(item.product.id)) toggleItem(item.product);
-    cart.removeItem(item.product.id, item.variant?.id);
-    toast.success("Moved to wishlist");
+  function toggleWishlist(item: CartItem) {
+    const adding = !isWishlisted(item.product.id);
+    toggleItem(item.product);
+    toast.success(adding ? "Added to wishlist" : "Removed from wishlist");
   }
 
   function checkout() {
@@ -181,7 +181,7 @@ function CartPage() {
                   onToggle={() => cart.toggleSelected(item.product.id, item.variant?.id)}
                   onQty={(q) => cart.updateQty(item.product.id, item.variant?.id, q)}
                   onDelete={() => setConfirmDelete([item])}
-                  onWishlist={() => moveToWishlist(item)}
+                  onWishlist={() => toggleWishlist(item)}
                   wished={isWishlisted(item.product.id)}
                 />
               ))}
@@ -437,7 +437,8 @@ function CartLine({
             <button
               type="button"
               onClick={onWishlist}
-              aria-label="Move to wishlist"
+              aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
+              aria-pressed={wished}
               className={cn("text-muted-foreground hover:text-primary", wished && "text-primary")}
             >
               <Heart className={cn("size-4", wished && "fill-current")} />

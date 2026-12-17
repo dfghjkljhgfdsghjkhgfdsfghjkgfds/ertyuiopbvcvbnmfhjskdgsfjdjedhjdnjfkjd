@@ -1,5 +1,5 @@
 import * as React from "react";
-import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter, redirect } from "@tanstack/react-router";
 import { ArrowLeft, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
@@ -74,6 +74,7 @@ function CheckoutPage() {
   const { selectedItems: items, selectedTotals, removeSelected, hydrated } = useCart();
   const totalQty = selectedTotals.totalQty;
   const navigate = useNavigate();
+  const router = useRouter();
   const { promo: promoCode, pay } = Route.useSearch();
 
   // Form submit ref — lets "Place Order" button outside the form trigger submit
@@ -111,10 +112,11 @@ function CheckoutPage() {
 
   // Loading / error state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [orderPlaced, setOrderPlaced] = React.useState(false);
   const [serverErrors, setServerErrors] = React.useState<OrderValidationError[]>([]);
 
   // Redirect to cart if cart is empty (no SSR redirect needed — client guard)
-  const isEmpty = items.length === 0;
+  const isEmpty = items.length === 0 && !orderPlaced;
 
   // ── Handle validated form submission ──────────────────────────────────────
 
@@ -164,19 +166,26 @@ function CheckoutPage() {
       });
 
       if (result.success) {
-        void qc.invalidateQueries({ queryKey: ["my-addresses"] });
-        // Navigate FIRST — TanStack Router keeps checkout mounted while the confirmation
-        // loader runs. Clearing the cart before navigate() makes isEmpty=true immediately,
-        // which triggers the empty-cart guard and shows "Your basket is empty" for the entire
-        // loader round-trip. Awaiting navigate() ensures the confirmation route has loaded
-        // and checkout is unmounted before the cart is cleared.
+        setOrderPlaced(true);
+        // Clear purchased items immediately (updates React state, refs, and localStorage synchronously)
+        removeSelected();
+        // Refresh cart, order history, and product stock/data automatically
+        void Promise.all([
+          qc.invalidateQueries({ queryKey: ["my-addresses"] }),
+          qc.invalidateQueries({ queryKey: ["my-orders"] }),
+          qc.invalidateQueries({ queryKey: ["storefront-section"] }),
+          qc.invalidateQueries({ queryKey: ["flash-sale"] }),
+          qc.invalidateQueries({ queryKey: ["specials-all"] }),
+          qc.invalidateQueries({ queryKey: ["storefront-published-products"] }),
+          qc.invalidateQueries({ queryKey: ["cart-quote"] }),
+          router.invalidate(),
+        ]);
         await navigate({
           to: "/orders/$orderId",
           params: { orderId: result.order.id },
           search: { placed: 1 },
           replace: true,
         });
-        removeSelected();
       } else {
         setServerErrors(result.errors);
         // Scroll to top so errors are visible
